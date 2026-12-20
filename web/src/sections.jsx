@@ -303,6 +303,9 @@ function Bars({ title, rows }) {
 export function Blocklists() {
   const { tr, lang, num } = useT();
   const biggest = D.network?.clusters?.[0];
+  const tpl = D.claims?.census?.mostViewedTemplateShareOfViews;
+  const shared = D.claims?.census?.sharedTemplates;
+  const coord = D.claims?.census?.coordination;
   const bl = D.claims?.evaluation?.blocklists;
   const rep = D.reputation;
   return (
@@ -316,6 +319,12 @@ export function Blocklists() {
           <Reveal className="bl-copy">
             {biggest && <h3>{C.blocklists.clusterTitle[lang](biggest.channels)}</h3>}
             <p>{tr(C.blocklists.clusterText)}</p>
+            {tpl && coord && (
+              <>
+                <h3>{C.blocklists.templateTitle[lang](tpl.channels, pct(tpl.value))}</h3>
+                <p>{C.blocklists.templateText[lang](num(shared?.value), num(shared?.channels), coord)}</p>
+              </>
+            )}
             {bl && (
               <div className="bl-compare">
                 <h3>{tr(C.blocklists.compareTitle)}</h3>
@@ -366,16 +375,16 @@ function HistoryChart({ runs }) {
   const { tr, lang, num } = useT();
   const shown = runs.slice(-28);
   const max = Math.max(...shown.map((r) => r.lures));
-  const changes = shown.some((r, i) => i > 0 && r.signalSet && shown[i - 1].signalSet && r.signalSet !== shown[i - 1].signalSet);
+  const changes = shown.some((r, i) => i > 0 && ((r.signalSet && shown[i - 1].signalSet && r.signalSet !== shown[i - 1].signalSet) || (r.querySet && shown[i - 1].querySet && r.querySet !== shown[i - 1].querySet)));
   return (
     <div className="history">
       <h3>{tr(C.census.historyTitle)}</h3>
       <ol className="history-bars">
         {shown.map((r, i) => {
-          const changed = i > 0 && r.signalSet && shown[i - 1].signalSet && r.signalSet !== shown[i - 1].signalSet;
+          const changed = i > 0 && ((r.signalSet && shown[i - 1].signalSet && r.signalSet !== shown[i - 1].signalSet) || (r.querySet && shown[i - 1].querySet && r.querySet !== shown[i - 1].querySet));
           return (
             <li key={r.run} className={changed ? 'set-change' : undefined} style={{ '--h': `${Math.max(4, (r.lures / max) * 100)}%` }} title={`${new Date(r.date).toLocaleString(lang === 'es' ? 'es-ES' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' })} UTC · ${num(r.lures)}${r.signalSet ? ` · ${r.signalSet}` : ''}`}>
-              {changed && <span className="history-set">{r.signalSet}</span>}
+              {changed && <span className="history-set">{r.signalSet !== shown[i - 1].signalSet ? r.signalSet : r.querySet}</span>}
               <span className="history-n">{num(r.lures)}</span>
             </li>
           );
@@ -639,7 +648,10 @@ export function Method() {
                       <tr key={m.name}>
                         <th scope="row">{METHOD_NAMES[m.name] ? tr(METHOD_NAMES[m.name]) : m.name}</th>
                         <td>{pct(m.precision)} <span className="ci">{range(m.ci?.precision)}</span></td>
-                        <td>{pct(m.recall)} <span className="ci">{range(m.ci?.recall)}</span></td>
+                        <td>
+                          {pct(m.recall)} <span className="ci">{range(m.ci?.recall)}</span>
+                          {m.bounds?.recall && m.bounds.recall[0] !== m.bounds.recall[1] && <span className="ci">{C.method.bounds[lang](range(m.bounds.recall))}</span>}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

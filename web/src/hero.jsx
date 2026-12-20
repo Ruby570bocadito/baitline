@@ -75,7 +75,7 @@ export function YouTubeMock() {
 export function CensusTile({ children }) {
   const { tr, num, lang } = useT();
   const k = HD.claims?.census;
-  const g = HD.reputation?.genericHostLinks;
+  const t = k?.mostViewedTemplateShareOfViews;
   if (!k) return null;
   const when = new Date(k.date).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   return (
@@ -84,7 +84,7 @@ export function CensusTile({ children }) {
       <ul className="tile-stats">
         <li><b>{num(k.lures.value)}</b> {C.hero.tileLures[lang](num(k.lures.of))}</li>
         <li><b>{num(k.viewsOnLures.value)}</b> {C.hero.tileViews[lang](num(k.luresHoldingHalfOfViews?.value))}</li>
-        {g && <li><b>{num(g.flagged)}</b> {C.hero.tileBlock[lang](num(g.checked))}</li>}
+        {t && <li><b>{Math.round(t.value * 100)}%</b> {C.hero.tileTemplate[lang](num(t.channels))}</li>}
       </ul>
       <p className="tile-when">{tr(C.hero.tileTitle)}: {when}</p>
     </div>

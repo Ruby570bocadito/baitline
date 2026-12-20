@@ -19,6 +19,8 @@ export function Footer() {
             <a href={REPO} target="_blank" rel="noreferrer">github.com/Ruby570bocadito/baitline</a>
             {' · '}
             <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">{tr(C.footer.license)}</a>
+            {' · '}
+            <a href="privacy.html">{tr(C.footer.privacy)}</a>
           </p>
         </div>
         <p className="foot-credits">

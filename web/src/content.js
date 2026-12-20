@@ -63,6 +63,11 @@ export const C = {
       en: (k) => `views on them; half are on just ${k} videos`,
       es: (k) => `visitas en ellos; la mitad, en solo ${k} vídeos`,
     },
+    tileTemplate: {
+      en: (ch) => `of those views are on one description template, copied by ${ch} channels`,
+      es: (ch) => `de esas visitas están en una sola plantilla de descripción, copiada por ${ch} canales`,
+    },
+    chromeNote: { en: 'The extension is for Chrome on a computer.', es: 'La extensión es para Chrome en el ordenador.' },
     tileBlock: {
       en: (n) => `of ${n} sampled links to file hosts and shorteners flagged by blocklists`,
       es: (n) => `de ${n} enlaces de la muestra a alojadores y acortadores marcados por listas negras`,
@@ -123,17 +128,17 @@ export const C = {
       },
     ],
     specimenCaption: {
-      en: 'A real description from the census, links defanged.',
-      es: 'Una descripción real del censo, con los enlaces desactivados.',
+      en: 'Adapted from a real description in the census: title cut, password and links removed.',
+      es: 'Adaptada de una descripción real del censo: título recortado, sin contraseña ni enlaces.',
     },
   },
   tryit: {
     title: { en: 'Paste a description', es: 'Pega una descripción' },
     lead: {
-      en: 'Pick one of today’s real lures or paste any YouTube description. The check runs in this page: nothing is sent anywhere.',
-      es: 'Elige uno de los cebos reales de hoy o pega cualquier descripción de YouTube. La comprobación se hace en esta página: no se envía nada.',
+      en: 'Pick a lure adapted from the census or paste any YouTube description. The check runs in this page: nothing is sent anywhere.',
+      es: 'Elige un cebo adaptado del censo o pega cualquier descripción de YouTube. La comprobación se hace en esta página: no se envía nada.',
     },
-    pick: { en: 'Real lures from the census', es: 'Cebos reales del censo' },
+    pick: { en: 'Lures adapted from the census', es: 'Cebos adaptados del censo' },
     yours: { en: 'Or paste your own', es: 'O pega la tuya' },
     titleField: { en: 'Video title', es: 'Título del vídeo' },
     descField: { en: 'Video description', es: 'Descripción del vídeo' },
@@ -164,6 +169,14 @@ export const C = {
     graphLabel: {
       en: (c, d) => `Network graph: ${c} channels grouped around ${d} shared download links`,
       es: (c, d) => `Grafo de red: ${c} canales agrupados alrededor de ${d} enlaces de descarga compartidos`,
+    },
+    templateTitle: {
+      en: (ch, share) => `One template, ${ch} channels, ${share} of the views`,
+      es: (ch, share) => `Una plantilla, ${ch} canales, el ${share} de las visitas`,
+    },
+    templateText: {
+      en: (t, ch, g) => `Shared links are only part of it. The same description, with only its links, numbers and passwords changed, runs through ${t} templates copied by ${ch} channels. Joined by a link or a template, ${g.channels} channels form ${g.groups} groups; the largest has ${g.largest.channels}.`,
+      es: (t, ch, g) => `Los enlaces compartidos son solo una parte. La misma descripción, cambiando solo enlaces, números y contraseñas, se repite en ${t} plantillas copiadas por ${ch} canales. Unidos por un enlace o una plantilla, ${g.channels} canales forman ${g.groups} grupos; el mayor tiene ${g.largest.channels}.`,
     },
     compareTitle: { en: 'Share of lure videos each method catches', es: 'Parte de los vídeos cebo que pilla cada método' },
     compareHow: {
@@ -199,8 +212,8 @@ export const C = {
     survivalTitle: { en: 'How long a lure stays up', es: 'Cuánto dura un cebo' },
     historyTitle: { en: 'Lures found in each census run', es: 'Cebos encontrados en cada pasada' },
     historyChange: {
-      en: 'A label over a bar marks a new set of signals: counts before and after it are not comparable.',
-      es: 'Una etiqueta sobre una barra marca un juego de señales nuevo: las cifras de antes y de después no se pueden comparar.',
+      en: 'A label over a bar marks a new set of signals or of searches: counts before and after it are not comparable.',
+      es: 'Una etiqueta sobre una barra marca un juego de señales o de búsquedas nuevo: las cifras de antes y de después no se pueden comparar.',
     },
     survivalEmpty: {
       en: (n, d) => `Following ${n} lures for ${d < 1 ? 'less than a day' : d === 1 ? 'one day' : `${d} days`} so far, and none has been removed yet. The curve fills in as YouTube removes them.`,
@@ -422,6 +435,7 @@ export const C = {
       es: 'El etiquetado a ciegas de este censo sigue en marcha; las cifras aparecen aquí cuando termine.',
     },
     precision: { en: 'Precision', es: 'Precisión' },
+    bounds: { en: (r) => `bounds ${r}`, es: (r) => `cotas ${r}` },
     recall: { en: 'Recall', es: 'Exhaustividad' },
     method: { en: 'Method', es: 'Método' },
     agreement: {
@@ -456,6 +470,7 @@ export const C = {
     docs: { en: 'Read the full evaluation', es: 'Leer la evaluación completa' },
   },
   footer: {
+    privacy: { en: 'Privacy', es: 'Privacidad' },
     made: {
       en: 'Built by Rafa (Ruby570bocadito), a 17-year-old vocational student in Málaga, for Cosmo Hacks 2026, Middle/High School division.',
       es: 'Hecho por Rafa (Ruby570bocadito), estudiante de FP de 17 años en Málaga, para Cosmo Hacks 2026, división Middle/High School.',

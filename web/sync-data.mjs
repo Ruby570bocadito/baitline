@@ -53,14 +53,14 @@ const data = {
   evaluation: evaluation && {
     sample: evaluation.sample,
     agreement: evaluation.agreement,
-    methods: evaluation.methods.map(({ name, precision, recall, f1, ci }) => ({ name, precision, recall, f1, ci })),
+    methods: evaluation.methods.map(({ name, precision, recall, f1, ci, bounds }) => ({ name, precision, recall, f1, ci, bounds })),
     control: evaluation.control,
     adjudicated: evaluation.annotators?.adjudicated ?? 0,
   },
   claims,
   findings: findings && (findings.exactSentence ?? findings.talksToAi),
   week: week && week.lure && { ...week.lure, weekFrom: week.weekFrom, weekTo: week.weekTo, fallback: week.fallback },
-  history: history && history.runs.map(({ run, date, videosSeen, lures, viewsOnLures, signalSet }) => ({ run, date, videosSeen, lures, viewsOnLures, signalSet })),
+  history: history && history.runs.map(({ run, date, videosSeen, lures, viewsOnLures, signalSet, querySet }) => ({ run, date, videosSeen, lures, viewsOnLures, signalSet, querySet })),
   reputation: reputation && {
     checkedAt: reputation.checkedAt,
     genericHostLinks: reputation.genericHostLinks ?? null,
