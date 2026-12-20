@@ -22,6 +22,7 @@ const pct = (x) => (x == null || Number.isNaN(x) ? '–' : `${Math.round(x * 100
 /* ------------------------------------------------------------------ a lure description with its signals marked */
 
 export function Specimen({ s, className = '' }) {
+  const { lang } = useT();
   const label = useLabel();
   const { signals } = scoreVideo(refang(s.title), refang(s.description));
   const pieces = marks(s.description, signals);
@@ -29,7 +30,7 @@ export function Specimen({ s, className = '' }) {
     <figure className={`specimen ${className}`} data-ui>
       <figcaption className="spec-bar">
         <span>{s.game}</span>
-        <span>{signals.length} / {SIGNALS.length}</span>
+        <span>{C.tryit.signsShort[lang](signals.length)}</span>
       </figcaption>
       <p className="spec-title">{s.title}</p>
       <pre className="spec-body">
@@ -236,7 +237,7 @@ export function TryIt() {
           </Reveal>
           <Reveal i={1} className={`try-result is-${result.verdict}`} aria-live="polite">
             <p className="try-verdict">{tr(C.tryit.verdict[result.verdict])}</p>
-            <p className="try-count">{C.tryit.found[lang](result.score, SIGNALS.length)}</p>
+            <p className="try-count">{C.tryit.found[lang](result.score)}</p>
             {result.signals.length ? (
               <ul className="try-signals">
                 {result.signals.map((id) => (

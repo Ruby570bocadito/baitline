@@ -138,11 +138,12 @@ export const C = {
     titleField: { en: 'Video title', es: 'Título del vídeo' },
     descField: { en: 'Video description', es: 'Descripción del vídeo' },
     verdict: {
-      lure: { en: 'Looks like bait', es: 'Tiene pinta de cebo' },
+      lure: { en: 'Looks like a lure', es: 'Tiene pinta de cebo' },
       suspicious: { en: 'One warning sign', es: 'Una señal de alarma' },
       clean: { en: 'No warning signs', es: 'Sin señales de alarma' },
     },
-    found: { en: (n, of) => `${n} of ${of} warning signs`, es: (n, of) => `${n} de ${of} señales de alarma` },
+    found: { en: (n) => (n === 1 ? 'One warning sign' : `${n} warning signs`), es: (n) => (n === 1 ? 'Una señal de alarma' : `${n} señales de alarma`) },
+    signsShort: { en: (n) => (n === 1 ? '1 sign' : `${n} signs`), es: (n) => (n === 1 ? '1 señal' : `${n} señales`) },
     none: { en: 'Nothing here matches the lure signals.', es: 'Aquí nada coincide con las señales de un cebo.' },
     clear: { en: 'Clear', es: 'Borrar' },
   },
@@ -233,13 +234,6 @@ export const C = {
       { en: 'Open chrome://extensions and turn on Developer mode.', es: 'Abre chrome://extensions y activa el modo desarrollador.' },
       { en: 'Drop the zip on the page, or click “Load unpacked” and choose the extension folder.', es: 'Arrastra el zip a la página, o pulsa «Cargar descomprimida» y elige la carpeta extension.' },
     ],
-    mockTitle: { en: 'Stop. This video looks like bait.', es: 'Para. Este vídeo tiene pinta de cebo.' },
-    mockLead: {
-      en: 'Free cheats and executors like this one are a common way to spread programs that steal your Discord, Roblox and Steam logins, plus passwords and cards saved in your browser.',
-      es: 'Los cheats y executors gratis como este son una forma habitual de repartir programas que roban tus cuentas de Discord, Roblox y Steam, y las contraseñas y tarjetas guardadas en el navegador.',
-    },
-    mockDismiss: { en: 'I understand, hide this', es: 'Entendido, ocultar' },
-    mockPrivacy: { en: 'Checked on your device. Nothing was sent.', es: 'Comprobado en tu dispositivo. No se ha enviado nada.' },
     mockLabel: {
       en: 'The Baitline warning as it appears on a YouTube video page',
       es: 'El aviso de Baitline tal como aparece en la página de un vídeo de YouTube',
