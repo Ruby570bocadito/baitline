@@ -52,7 +52,7 @@ export const C = {
     tileViews: { en: 'views on them', es: 'visitas en ellos' },
     tileBlock: { en: 'of their file links flagged by blocklists', es: 'de sus enlaces a archivos marcados por listas negras' },
     mockChannel: { en: 'Channel name hidden', es: 'Nombre del canal oculto' },
-    // Real figure of this video ((withheld)) in the census of 20 Dec 2026, 11:47 UTC.
+    // The real view count of the Fortnite specimen's video in the census of 20 Dec 2026, 11:47 UTC.
     mockViews: { en: '3.2K views', es: '3,2 mil visualizaciones' },
     mockLabel: {
       en: 'Baitline on a YouTube video page: the warning appears above the description of a free-cheat video',
