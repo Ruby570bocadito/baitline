@@ -23,6 +23,7 @@
 //   npm run build:extension && node dev/e2e-youtube.mjs        English
 //   node dev/e2e-youtube.mjs --lang=es --headed                 Spanish, visible window
 //   node dev/e2e-youtube.mjs --ext=<folder>                     an unzipped store package instead of extension/
+//   node dev/e2e-youtube.mjs --also-ext=<folder>                also load another extension (the blur for filming)
 //   node dev/e2e-youtube.mjs --allow-accounts                   only if YouTube ever insists on accounts.google.com for consent
 // Screenshots go to <temp>/baitline-e2e-youtube/, never into the repository. Set CHROME to the browser's path if needed.
 import { spawn } from 'node:child_process';
@@ -42,6 +43,8 @@ const option = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(nam
 const LANGS = (option('lang') ?? 'en').split(',');
 const HEADED = args.includes('--headed');
 const LOAD = option('ext') ?? EXT;
+/** Another unpacked extension to load next to Baitline, e.g. the blur used when filming the demo (--also-ext=<folder>). */
+const ALSO = option('also-ext');
 const CHROME =
   process.env.CHROME ??
   [
@@ -404,6 +407,7 @@ async function run(lang) {
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'deny', eventsEnabled: true });
     await cdp.send('Target.setDiscoverTargets', { discover: true });
     ({ id: extId } = await cdp.send('Extensions.loadUnpacked', { path: LOAD }));
+    if (ALSO) await cdp.send('Extensions.loadUnpacked', { path: ALSO });
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
     mainTarget = targetId;
     page = await attach(cdp, targetId);
