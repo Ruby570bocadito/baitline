@@ -15,7 +15,7 @@
 // docs/EVALUATION.md with one section per published round, and refreshes data/public/claims.json. Logic in
 // analysis/evaluate-lib.ts.
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
 import { LABELLING } from './sample-lib.ts';
@@ -24,6 +24,12 @@ import { writeClaims } from './claims.ts';
 
 const dir = process.argv[2] ?? LABELLING;
 const readJson = (f: string) => JSON.parse(readFileSync(f, 'utf8'));
+
+// The labels are private (data/raw is git-ignored): a fresh clone has none. Say so in one line and change nothing.
+if (!existsSync(join(dir, 'key.json'))) {
+  console.log(`no private labels on this machine: ${dir.replaceAll('\\', '/')} is git-ignored; nothing to evaluate (published results: docs/EVALUATION.md, data/public/evaluation.json)`);
+  process.exit(0);
+}
 
 const { input, writes, notes } = readRound(dir);
 for (const w of writes) writeFileAtomic(w.path, w.data);

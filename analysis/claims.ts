@@ -10,7 +10,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
-import { querySetOfRun } from '../census/query-set.ts';
+import { QUERY_SETS, querySetOfRun } from '../census/query-set.ts';
+import { templateGroups } from '../census/templates.ts';
+import { SIGNAL_SET } from '../src/signals.ts';
 
 /** File name of a run (as census/lib.ts names it): 2026-12-20T11:47:33.015Z → 2026-12-20T1147. */
 const runName = (stamp: string): string => stamp.replace(/[:]/g, '').slice(0, 15);
@@ -23,8 +25,42 @@ const median = (xs: number[]) => {
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null;
 };
 
-/** Census numbers of one run, from its summary (latest.json) and, while it exists, its run file. */
-function censusClaims(latest: any, run: any, runId: string) {
+/** The Spanish census searches of a query set: those added by a set that says it is Spanish (census/query-set.ts). */
+export function spanishQueries(querySet: string | null): string[] {
+  const at = QUERY_SETS.findIndex((q) => q.id === querySet);
+  if (at < 0) return [];
+  const out = new Set<string>();
+  for (let k = 1; k <= at; k++) {
+    if (!/spanish/i.test(QUERY_SETS[k].why)) continue;
+    for (const q of QUERY_SETS[k].census) if (!QUERY_SETS[k - 1].census.includes(q)) out.add(q);
+  }
+  return [...out].filter((q) => QUERY_SETS[at].census.includes(q));
+}
+
+/** Run-level numbers (they need the private run file). Without it (a fresh clone, the Action before its first census,
+ *  a lost cache), the values already published for the same run are kept: a known value is never replaced by null. */
+export const RUN_LEVEL = [
+  'medianViewsPerLure',
+  'top7ShareOfViews',
+  'luresHoldingHalfOfViews',
+  'topChannelShareOfViews',
+  'top2ChannelsShareOfViews',
+  'spanishSearches',
+  'mostViewedTemplateShareOfViews',
+] as const;
+export function keepRunLevel<T extends Record<string, any>>(fresh: T, old: Record<string, any> | null | undefined): T {
+  if (!old || old.run !== fresh.run) return fresh;
+  const out: Record<string, any> = { ...fresh };
+  for (const k of RUN_LEVEL) if ((out[k] === null || out[k] === undefined) && old[k] != null) out[k] = old[k];
+  return out as T;
+}
+
+/** Views rounded to two significant figures (728,465 → 730,000): exact view counts of one channel are a fingerprint. */
+export const twoFigures = (n: number): number => (n > 0 ? Number(n.toPrecision(2)) : n);
+
+/** Census numbers of one run, from its summary (latest.json), network.json when it describes the same run, and, while
+ *  it exists, the run file. */
+function censusClaims(latest: any, run: any, runId: string, network: any) {
   const census = run ? run.videos.filter((v: any) => (v.group ?? 'census') === 'census') : null;
   const lures = census ? census.filter((v: any) => v.verdict === 'lure') : null;
   const views = lures ? lures.map((v: any) => v.views as number).sort((a: number, b: number) => b - a) : null;
@@ -33,15 +69,42 @@ function censusClaims(latest: any, run: any, runId: string) {
   let half = 0;
   if (views) for (let acc = 0; acc < totalViews / 2; half++) acc += views[half];
   const lureCount = lures?.length ?? latest.lures;
+  // Views on lures by channel (the run's salted channel key, never an id or a name).
+  const byChannel = lures ? [...Map.groupBy(lures, (v: any) => v.channelKey ?? v.channelId ?? v.id).values()].map((vs) => ({ views: vs.reduce((a: number, v: any) => a + v.views, 0), videos: vs.length })) : null;
+  byChannel?.sort((a, b) => b.views - a.views);
+  const topChannels = (n: number) => {
+    const top = byChannel!.slice(0, n);
+    const v = top.reduce((a, c) => a + c.views, 0);
+    return { value: r3(v / totalViews), views: twoFigures(v), videos: top.map((c) => c.videos), of: totalViews };
+  };
+  // Lures found by the Spanish searches of the run's query set (each run row lists the searches that found it).
+  const querySet = typeof latest.querySet === 'string' ? latest.querySet : run ? querySetOfRun(run) : null;
+  const spanish = new Set(spanishQueries(querySet));
+  const bySpanish = lures && spanish.size ? lures.filter((v: any) => (v.queries ?? []).some((q: string) => spanish.has(q))) : null;
+  const onlySpanish = bySpanish ? bySpanish.filter((v: any) => (v.queries ?? []).every((q: string) => spanish.has(q))) : null;
+  // Description templates: the clusters network.json counts (census/templates.ts, the same rule), here for the share of
+  // views the most-viewed one holds, exactly, from the run file. Only templates used by 2 or more channels count.
+  const viewsOf = new Map<string, any>((lures ?? []).map((v: any) => [v.id, v]));
+  const templateClusters = lures
+    ? templateGroups(lures.filter((v: any) => v.template).map((v: any) => ({ key: v.id, template: v.template })))
+        .map((ids) => ({
+          channels: new Set(ids.map((id) => viewsOf.get(id).channelKey ?? viewsOf.get(id).channelId ?? id)).size,
+          videos: ids.length,
+          views: ids.reduce((a, id) => a + viewsOf.get(id).views, 0),
+        }))
+        .filter((t) => t.channels >= 2)
+    : null;
+  const mostViewedTemplate = templateClusters?.length ? templateClusters.reduce((a, b) => (b.views > a.views ? b : a)) : null;
+  const net = network && network.run === runId ? network : null;
   return {
     run: runId,
     date: latest.generatedAt,
     searches: latest.queries,
     windowDays: latest.windowDays ?? 60,
-    signalSet: run?.signalSet ?? null,
+    signalSet: run?.signalSet ?? latest.signalSet ?? null,
     // The searches behind these numbers (census/query-set.ts): numbers of different query sets are not comparable.
     querySet: typeof latest.querySet === 'string' ? latest.querySet : run ? querySetOfRun(run) : null,
-    rule: `a video is flagged as a lure at 2 or more signals of the signal set the run used${run?.signalSet ? '' : ' (v1: this run predates the signalSet field)'}`,
+    rule: `a video is flagged as a lure at 2 or more signals of the signal set the run used${run?.signalSet ?? latest.signalSet ? '' : ' (v1: this run predates the signalSet field)'}`,
     videosSeen: {
       value: latest.videosSeen,
       scope: `distinct videos returned by the ${latest.queries} census searches for free cheats, executors and Robux, published in the ${latest.windowDays ?? 60} days before the run; videos found only by the control searches are not counted`,
@@ -62,6 +125,56 @@ function censusClaims(latest: any, run: any, runId: string) {
       ? { value: r3(top7! / totalViews), views: top7, of: totalViews, scope: 'share of the views on flagged lures held by the 7 most-viewed lures: the views total is driven by a few videos' }
       : null,
     luresHoldingHalfOfViews: views ? { value: half, of: lureCount, scope: 'fewest flagged lures that together hold half of the views on lures' } : null,
+    topChannelShareOfViews: byChannel?.length
+      ? {
+          ...topChannels(1),
+          scope: "share of the views on flagged lures held by the one channel with the most (never named); views rounded to two significant figures, as a channel's exact views would identify it; videos: how many of that channel's videos are flagged lures",
+        }
+      : null,
+    top2ChannelsShareOfViews:
+      byChannel && byChannel.length >= 2
+        ? { ...topChannels(2), scope: "share of the views on flagged lures held by the two channels with the most; views rounded to two significant figures; videos: each channel's flagged lures" }
+        : null,
+    sharedTemplates: net?.templates
+      ? {
+          value: net.templates.sharedTemplates,
+          channels: net.templates.channelsInSharedTemplates,
+          luresWithTemplate: net.templates.luresWithTemplate,
+          of: lureCount,
+          largest: net.templates.largest ?? null,
+          mostViewed: net.templates.mostViewed ?? null,
+          method: net.templates.method ?? null,
+          scope: 'description templates (a fingerprint of the description with links, numbers and passwords removed) shared by 2 or more channels among the flagged lures, from network.json (views rounded there to two significant figures); they see campaigns whose link sits in a comment, which grouping by link cannot',
+        }
+      : null,
+    coordination: net?.coordination
+      ? {
+          ...net.coordination,
+          scope: 'channels joined by a download link or a description template that 2 or more of them share, from network.json: how many channels, in how many groups, and the largest group (views rounded); never named',
+        }
+      : null,
+    largestSharedLink: net?.largestCluster
+      ? { ...net.largestCluster, scope: 'the largest group of channels tied by one download link (destinations: how many links tie them), from network.json; views rounded' }
+      : null,
+    mostViewedTemplateShareOfViews: mostViewedTemplate
+      ? {
+          value: r3(mostViewedTemplate.views / totalViews),
+          channels: mostViewedTemplate.channels,
+          videos: mostViewedTemplate.videos,
+          of: totalViews,
+          scope: 'share of the views on flagged lures held by the most-viewed description template shared by 2 or more channels, computed exactly from the private run file (census/templates.ts); only the share is published, not its views',
+        }
+      : null,
+    spanishSearches: bySpanish
+      ? {
+          querySet,
+          searches: spanish.size,
+          flaggedFoundBySpanish: { value: bySpanish.length, of: lureCount },
+          flaggedOnlyBySpanish: { value: onlySpanish!.length, of: lureCount },
+          languageOfDescription: null,
+          scope: `flagged lures that at least one of the ${spanish.size} Spanish census searches of query set ${querySet} found, and those that only Spanish searches found (an English search may also have found the others). The language of the descriptions is not recorded in the run file, so these counts say which searches found a lure, not which language it is written in`,
+        }
+      : null,
     lureChannels: {
       value: latest.lureChannels,
       scope: 'distinct channels with at least one flagged lure in this run (many are hijacked accounts of real creators: never named)',
@@ -74,6 +187,22 @@ function censusClaims(latest: any, run: any, runId: string) {
         }
       : null,
   };
+}
+
+/** What the paired differences of the blocklist comparison allow one to say, as one rule. */
+function differencesRule(d: any): string | null {
+  if (!d) return null;
+  const p = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(100 * v).toFixed(1)}`;
+  const say = (x: any, what: string) => `${what} (${p(x.value)} points, 95 % interval ${p(x.ci[0])} to ${p(x.ci[1])})`;
+  const items = [
+    [d.eitherMinusBaitline, 'Either catches more than Baitline alone'],
+    [d.eitherMinusBlocklists, 'Either catches more than the blocklists alone'],
+    [d.baitlineMinusBlocklists, 'Baitline catches more than the blocklists on all lures'],
+    [d.blocklistsMinusBaitlineLinked, 'the blocklists catch more than Baitline on the lures with a looked-up link'],
+  ] as const;
+  const clear = items.filter(([x]) => x.clear).map(([x, w]) => say(x, w));
+  const not = items.filter(([x]) => !x.clear).map(([x, w]) => say(x, w));
+  return `Say that one method catches more than another only when the 95 % interval of their paired difference leaves 0 out (evaluation.blocklists.differences.*.clear).${clear.length ? ` Shown: ${clear.join('; ')}.` : ''}${not.length ? ` Not shown, so never say it: ${not.join('; ')}.` : ''}`;
 }
 
 function evaluationClaims(ev: any, rep: any) {
@@ -101,12 +230,30 @@ function evaluationClaims(ev: any, rep: any) {
       kappaPerStratum: perStratum,
       disputed: ev.agreement.disputed,
       undecidedCensusVideos: ev.labelSource?.undecidedCensus ?? null,
-      scope: 'agreement between two AI models of one family measures consistency, not accuracy; no person has checked the labels unless humanLabelled or humanAdjudicated is above 0',
+      agreementCensusWeighted: r3(ev.agreement.censusWeighted?.percent),
+      kappaCensusWeighted: r3(ev.agreement.censusWeighted?.kappa3),
+      sameDecidedLabel: r3(ev.agreement.sameDecidedLabel),
+      aiAddressedText: ev.aiAddressedText ?? null,
+      scope:
+        'agreement between two AI models of one family measures consistency, not accuracy; the plain figures are on the sample, which oversamples the lure stratum where they always agreed, so quote the census-weighted ones next to them. sameDecidedLabel: both gave the same lure or legit label. aiAddressedText: sampled videos whose text speaks to AI readers, which the AI annotators read as plain items. No person has checked the labels unless humanLabelled or humanAdjudicated is above 0',
     },
+    provenance: ev.provenance
+      ? {
+          measured: ev.provenance.measured,
+          thresholdOrigin: ev.provenance.thresholdOrigin,
+          premiseInSample: ev.provenance.premiseInSample ?? null,
+          tuning: ev.provenance.tuning,
+          shipsNow: ev.provenance.shipsNow,
+          scope: 'what this round measured, how its threshold was set before it, what was tuned on it afterwards, and what ships now: what ships is not what was measured',
+        }
+      : null,
     precision: {
       ...metric(main, 'precision'),
       lures: main.counts?.flaggedLure ?? null,
       of: main.counts?.flagged ?? null,
+      channelsAsUnit: ev.robustness?.precisionByChannel
+        ? { ci95: pair(ev.robustness.precisionByChannel.ci), channels: ev.robustness.precisionByChannel.channels, scope: 'robustness check: the exact interval with the channel, not the video, as the unit' }
+        : null,
       scope: `sampled census videos that Baitline flagged (${t} or more signals) and the annotators settled: how many were lures. Read it against baseline.precision`,
     },
     baseline: ev.baseline
@@ -122,12 +269,15 @@ function evaluationClaims(ev: any, rep: any) {
           ci95: pair(ev.prevalence.ci),
           bounds: pair(ev.prevalence.bounds),
           estimatedLures: ev.strata ? Math.round(ev.prevalence.value * ev.strata.filter((s: any) => s.stratum !== 'control').reduce((a: number, s: any) => a + s.populationSize, 0)) : null,
+          leanToDecided: r3(ev.sensitivity?.leanToDecided?.prevalence),
           scope: 'share of lures among the census videos of the run, weighted from the stratified sample (undecided videos missing at random within stratum); these are search results for free cheats, not YouTube as a whole',
         }
       : null,
     recall: {
       ...metric(main, 'recall'),
       boundsScope: 'every undecided sampled video a lure / none of them',
+      leanToDecided: r3(ev.sensitivity?.leanToDecided?.methods?.[0]?.recall),
+      leanToDecidedScope: 'each undecided video takes the label of the annotator who decided (they lean legit, so missing-at-random fits badly); quote it next to the bounds',
       scope: `share of all lures among the census videos that Baitline flagged (${t} or more signals), weighted from the stratified sample; undecided videos missing at random within stratum`,
     },
     controlFalseAlarms: ev.control.falseAlarms
@@ -137,6 +287,9 @@ function evaluationClaims(ev: any, rep: any) {
           of: ev.control.legitLabelled,
           ci95: pair(ev.control.falseAlarms.ci),
           interval: 'exact (Clopper–Pearson)',
+          channelsAsUnit: ev.robustness?.controlByChannel
+            ? { ci95: pair(ev.robustness.controlByChannel.ci), channels: ev.robustness.controlByChannel.channels, scope: 'robustness check: the exact interval with the channel, not the video, as the unit' }
+            : null,
           scope: `legitimate tutorials from the control searches, sampled and labelled legit, that Baitline flagged (${t} or more signals)`,
         }
       : null,
@@ -192,6 +345,60 @@ function evaluationClaims(ev: any, rep: any) {
                 scope: 'blocklists catch up with time: these lookups are a snapshot of the first hour after the census',
               }
             : null,
+          differences: bc.differences
+            ? {
+                ...Object.fromEntries(
+                  (['baitlineMinusBlocklists', 'blocklistsMinusBaitlineLinked', 'eitherMinusBaitline', 'eitherMinusBlocklists'] as const).map((k) => [
+                    k,
+                    {
+                      value: r3(bc.differences[k].value),
+                      ci95: pair(bc.differences[k].ci),
+                      atOrBelowZero: r3(bc.differences[k].atOrBelowZero),
+                      clear: bc.differences[k].clear,
+                    },
+                  ]),
+                ),
+                reps: bc.differences.reps,
+                scope:
+                  'paired differences of recall on the same lures (first method minus second, as a fraction: 0.087 = 8.7 points), from one cluster bootstrap where both recalls come from the same resample; clear = the 95 % interval leaves 0 out. An interval that includes 0 means neither method is shown to catch more',
+              }
+            : null,
+        }
+      : null,
+    sensitivity: ev.sensitivity
+      ? {
+          leanToDecided: {
+            recall: r3(ev.sensitivity.leanToDecided.methods?.[0]?.recall),
+            precision: r3(ev.sensitivity.leanToDecided.methods?.[0]?.precision),
+            prevalence: r3(ev.sensitivity.leanToDecided.prevalence),
+            settled: ev.sensitivity.leanToDecided.settled,
+            stillUndecided: ev.sensitivity.leanToDecided.stillUndecided,
+            scope: ev.sensitivity.leanToDecided.rule,
+          },
+          withoutPremise: ev.sensitivity.withoutPremise
+            ? {
+                excluded: ev.sensitivity.withoutPremise.excluded,
+                precision: {
+                  value: r3(ev.sensitivity.withoutPremise.methods[0].precision),
+                  ci95: pair(ev.sensitivity.withoutPremise.methods[0].ci.precision),
+                  lures: ev.sensitivity.withoutPremise.methods[0].counts?.flaggedLure ?? null,
+                  of: ev.sensitivity.withoutPremise.methods[0].counts?.flagged ?? null,
+                },
+                recall: { value: r3(ev.sensitivity.withoutPremise.methods[0].recall), ci95: pair(ev.sensitivity.withoutPremise.methods[0].ci.recall) },
+                scope: 'the same estimates without the sampled videos that were part of the premise check on which the threshold was set',
+              }
+            : null,
+        }
+      : null,
+    missedLures: ev.missedLures
+      ? {
+          threshold: ev.missedLures.threshold,
+          sampled: ev.missedLures.sampled,
+          noSignal: r3(ev.missedLures.byScore?.['0']),
+          oneSignal: r3(ev.missedLures.byScore?.['1']),
+          bySingleSignal: Object.fromEntries(Object.entries<number>(ev.missedLures.bySingleSignal ?? {}).map(([k, v]) => [k, r3(v)])),
+          byDelivery: ev.missedLures.byDelivery ? Object.fromEntries(Object.entries<number>(ev.missedLures.byDelivery).map(([k, v]) => [k, r3(v)])) : null,
+          scope: `weighted shares of all the lures Baitline did not flag (${ev.missedLures.threshold} or more signals): how many signals they showed, which signal when they showed one (as a share of all misses), and how their download was handed out (these overlap: a video can link out and carry a chat invite)`,
         }
       : null,
   };
@@ -246,6 +453,9 @@ export function buildClaims(pub = join('data', 'public')) {
   const rep = read('reputation.json');
   const survival = read('survival.json');
   const findings = read('findings.json');
+  const network = read('network.json');
+  const old = read('claims.json');
+  const census = latest && runId ? keepRunLevel(censusClaims(latest, run, runId, network), old?.census) : null;
   return {
     about:
       'Every headline number the README and the website may quote, each with its exact scope and denominator. Written by analysis/claims.ts from the other files in data/public; do not edit by hand, and quote a number together with its scope.',
@@ -255,15 +465,35 @@ export function buildClaims(pub = join('data', 'public')) {
       'Baitline flags (census.lures) are its own verdicts; how often they are right is evaluation.precision, how many lures they miss is evaluation.recall.',
       'Precision is read against evaluation.baseline: most videos these searches return are lures.',
       'Blocklists and Baitline are complementary: compare them on the same lures (evaluation.blocklists), not as a ratio of their recall on all lures.',
+      ...(differencesRule(ev?.blocklistComparison?.differences) ? [differencesRule(ev.blocklistComparison.differences)!] : []),
+      'Quote recall with its bounds (evaluation.recall.bounds) or next to evaluation.recall.leanToDecided: the central value assumes the undecided videos are like the decided ones, and they lean legit.',
+      'Quote the annotators\' agreement weighted back to the census (evaluation.labels.agreementCensusWeighted, kappaCensusWeighted) next to the sample figure, and say they are two AI models of one family.',
+      "Never publish round 1 re-scored with a signal set written after it (v2 and later): those sets were tuned partly on round 1's errors. Say which signal set a number belongs to: round 1 measured v1 at 2 or more signals; what ships (ships) has not been evaluated.",
     ],
+    // What the extension and the census use now: not what round 1 measured.
+    ships: {
+      signalSet: SIGNAL_SET,
+      warningAt: 2,
+      cautionAt: 1,
+      evaluated: false,
+      scope: 'the live signal set (src/signals.ts) and the extension\'s operating points: a warning at 2 or more signals and a caution note at 1. Not evaluated: the evaluation measured another set (evaluation.signalSet)',
+    },
     sources: {
-      census: runId ? `latest.json${run ? ` and the run file ${runId}.json` : ` (the run file ${runId}.json is not on this machine: run-level numbers are null)`}` : null,
+      // Without the run file, the run-level numbers of the same run are kept (keepRunLevel), and so is this line.
+      census: runId
+        ? run
+          ? `latest.json and the run file ${runId}.json`
+          : old?.census?.run === runId && old?.sources?.census
+            ? old.sources.census
+            : `latest.json (the run file ${runId}.json is not on this machine: run-level numbers are null)`
+        : null,
+      network: network ? 'network.json' : null,
       evaluation: ev ? `evaluation.json (round ${ev.round ?? 1})` : null,
       reputation: rep ? 'reputation.json' : null,
       survival: survival ? 'survival.json' : null,
       findings: findings ? 'findings.json' : null,
     },
-    census: latest && runId ? censusClaims(latest, run, runId) : null,
+    census,
     evaluation: ev ? evaluationClaims(ev, rep) : null,
     survival: survival ? survivalClaims(survival, latest) : null,
     talksToAi: findings?.talksToAi ? findingClaims(findings) : null,

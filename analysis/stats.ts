@@ -58,11 +58,26 @@ export function kaplanMeier(subjects: Subject[], opts: { minAtRisk?: number } = 
  *  every item: there is no variation to agree on beyond chance. */
 export function cohenKappa(a: string[], b: string[]): number {
   if (a.length !== b.length || a.length === 0) throw new Error('kappa needs two equal, non-empty lists');
-  const n = a.length;
-  const cats = [...new Set([...a, ...b])];
-  const po = a.filter((x, i) => x === b[i]).length / n;
-  const pe = cats.reduce((acc, c) => acc + (a.filter((x) => x === c).length / n) * (b.filter((x) => x === c).length / n), 0);
-  return pe === 1 ? NaN : (po - pe) / (1 - pe);
+  return weightedAgreement(a, b, a.map(() => 1)).kappa;
+}
+
+/** Agreement and Cohen's kappa with a weight per item, for example the sampling weight that takes a stratified sample
+ *  back to its population: an oversampled stratum where everybody agrees then counts only as much as it is common.
+ *  With equal weights it is plain Cohen's kappa. Kappa is NaN when both used one and the same label for every item. */
+export function weightedAgreement(a: string[], b: string[], w: number[]): { percent: number; kappa: number } {
+  if (a.length !== b.length || a.length !== w.length || a.length === 0) throw new Error('agreement needs equal, non-empty lists');
+  const total = w.reduce((x, y) => x + y, 0);
+  const pa = new Map<string, number>();
+  const pb = new Map<string, number>();
+  let po = 0;
+  a.forEach((x, i) => {
+    if (x === b[i]) po += w[i];
+    pa.set(x, (pa.get(x) ?? 0) + w[i]);
+    pb.set(b[i], (pb.get(b[i]) ?? 0) + w[i]);
+  });
+  po /= total;
+  const pe = [...new Set([...a, ...b])].reduce((acc, c) => acc + ((pa.get(c) ?? 0) / total) * ((pb.get(c) ?? 0) / total), 0);
+  return { percent: po, kappa: Math.abs(pe - 1) < 1e-12 ? NaN : (po - pe) / (1 - pe) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -145,7 +160,12 @@ export interface Labelled {
   stratumSize: number;
   /** Resampling unit of the bootstrap, the channel. Without it each video is its own unit. */
   cluster?: string;
+  /** false: outside the part of the population being measured (a domain, such as "videos not used to set the
+   *  threshold"). The video still counts for its stratum's weights, but not in the metrics. Default true. */
+  domain?: boolean;
 }
+
+const inDomain = (x: { domain?: boolean }) => x.domain !== false;
 
 /** The decided videos, each weighted by stratumSize / decided videos of its stratum: undecided videos are treated as
  *  missing at random within their stratum, so their share of the population is spread over the decided ones instead
@@ -162,7 +182,7 @@ export function decidedWeights<T extends Labelled>(items: T[]): (T & { actual: b
 function settled(items: Labelled[], ifFlagged: boolean, ifNotFlagged: boolean): Weighted[] {
   const sampled = new Map<string, number>();
   for (const x of items) sampled.set(x.stratum, (sampled.get(x.stratum) ?? 0) + 1);
-  return items.map((x) => ({
+  return items.filter(inDomain).map((x) => ({
     predicted: x.predicted,
     actual: x.actual ?? (x.predicted ? ifFlagged : ifNotFlagged),
     weight: x.stratumSize / sampled.get(x.stratum)!,
@@ -179,7 +199,7 @@ const pick = (c: ReturnType<typeof confusion>) => ({ precision: c.precision, rec
  *  - scenarios: every undecided video a lure, and none. For a method that flags no undecided video they are the
  *    bounds. */
 export function estimate(items: Labelled[]) {
-  const central = confusion(decidedWeights(items));
+  const central = confusion(decidedWeights(items).filter(inDomain));
   const worst = pick(confusion(settled(items, false, true)));
   const best = pick(confusion(settled(items, true, false)));
   return {
@@ -213,15 +233,13 @@ export function percentileInterval(values: number[]): [number, number] {
   return s.length ? [s[Math.floor(0.025 * (s.length - 1))], s[Math.ceil(0.975 * (s.length - 1))]] : [NaN, NaN];
 }
 
-/** 95 % percentile cluster bootstrap. Each replicate draws, within every stratum, as many clusters (channels) as the
- *  stratum has, with replacement, and keeps all their sampled videos, decided or not; `stat` then recomputes its
- *  weights from what was drawn (see decidedWeights). So the interval carries the channel clustering and the varying
- *  number of decided videos, not just video-to-video noise. */
-export function clusterBootstrap<T extends Labelled, K extends string>(
+/** Every replicate of a cluster bootstrap (see clusterBootstrap), statistic by statistic. Statistics computed in the
+ *  same replicate are paired: the replicates of a difference are the differences of the replicates. */
+export function clusterBootstrapReplicates<T extends Labelled, K extends string>(
   items: T[],
   stat: (sample: T[]) => Record<K, number>,
   opts: { reps?: number; seed?: number } = {},
-): Record<K, [number, number]> {
+): Record<K, number[]> {
   const reps = opts.reps ?? 2000;
   const r = rng(opts.seed ?? 7);
   const strata = new Map<string, Map<string, T[]>>();
@@ -242,8 +260,35 @@ export function clusterBootstrap<T extends Labelled, K extends string>(
       acc.get(k)!.push(v);
     }
   }
-  return Object.fromEntries([...acc].map(([k, v]) => [k, percentileInterval(v)])) as Record<K, [number, number]>;
+  return Object.fromEntries(acc) as Record<K, number[]>;
 }
 
-/** The usual statistic of the cluster bootstrap: weighted precision, recall and F1 of one replicate. */
-export const metricsOf = <T extends Labelled>(sample: T[]) => pick(confusion(decidedWeights(sample)));
+/** 95 % percentile cluster bootstrap. Each replicate draws, within every stratum, as many clusters (channels) as the
+ *  stratum has, with replacement, and keeps all their sampled videos, decided or not; `stat` then recomputes its
+ *  weights from what was drawn (see decidedWeights). So the interval carries the channel clustering and the varying
+ *  number of decided videos, not just video-to-video noise. */
+export function clusterBootstrap<T extends Labelled, K extends string>(
+  items: T[],
+  stat: (sample: T[]) => Record<K, number>,
+  opts: { reps?: number; seed?: number } = {},
+): Record<K, [number, number]> {
+  const all = clusterBootstrapReplicates(items, stat, opts);
+  return Object.fromEntries(Object.entries<number[]>(all).map(([k, v]) => [k, percentileInterval(v)])) as Record<K, [number, number]>;
+}
+
+/** A paired difference (A minus B, both computed in every replicate of one bootstrap): its point value, 95 % interval,
+ *  the share of replicates where it is 0 or less, and whether the interval leaves 0 out. Only then may one say that
+ *  A does more than B (or less, when the whole interval is below 0). */
+export function pairedDifference(point: number, replicates: number[]) {
+  const valid = replicates.filter((v) => !Number.isNaN(v));
+  const ci = percentileInterval(valid);
+  return {
+    value: point,
+    ci,
+    atOrBelowZero: valid.length ? valid.filter((v) => v <= 0).length / valid.length : NaN,
+    clear: ci[0] > 0 || ci[1] < 0,
+  };
+}
+
+/** The usual statistic of the cluster bootstrap: weighted precision, recall and F1 of one replicate (in the domain). */
+export const metricsOf = <T extends Labelled>(sample: T[]) => pick(confusion(decidedWeights(sample).filter(inDomain)));

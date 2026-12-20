@@ -1,6 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clopperPearson, clusterBootstrap, cohenKappa, confusion, decidedWeights, estimate, kaplanMeier, metricsOf, type Labelled } from '../analysis/stats.ts';
+import {
+  clopperPearson,
+  clusterBootstrap,
+  clusterBootstrapReplicates,
+  cohenKappa,
+  confusion,
+  decidedWeights,
+  estimate,
+  kaplanMeier,
+  metricsOf,
+  pairedDifference,
+  weightedAgreement,
+  type Labelled,
+} from '../analysis/stats.ts';
 
 const near = (a: number, b: number, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} is not ${b}`);
 
@@ -156,4 +169,63 @@ test('the cluster bootstrap recomputes the weights in every replicate and keeps 
   const point = metricsOf(small);
   assert.ok(ci.recall[0] <= point.recall && point.recall <= ci.recall[1]);
   assert.deepEqual(ci.precision, [1, 1]);
+});
+
+test('weighted agreement: equal weights give Cohen\'s kappa; weights move both agreement and kappa', () => {
+  const a = ['lure', 'lure', 'legit', 'legit'];
+  const b = ['lure', 'legit', 'legit', 'legit'];
+  const plain = weightedAgreement(a, b, [1, 1, 1, 1]);
+  assert.equal(plain.percent, 0.75);
+  near(plain.kappa, cohenKappa(a, b));
+  // Down-weighting the agreeing items (an oversampled stratum where everybody agrees) lowers the agreement.
+  const w = weightedAgreement(a, b, [0.1, 1, 0.1, 1]);
+  near(w.percent, 1.2 / 2.2); // agreeing weights 0.1 + 0.1 + 1 of 2.2
+  assert.ok(w.kappa < plain.kappa);
+  assert.ok(Number.isNaN(weightedAgreement(['x'], ['x'], [3]).kappa));
+});
+
+test('paired differences come from the same replicates: their interval is narrower than the two intervals suggest', () => {
+  // Two methods that flag almost the same lures: each recall varies a lot from replicate to replicate, their
+  // difference hardly at all.
+  const items = Array.from({ length: 60 }, (_, i) => ({
+    predicted: false,
+    actual: true as boolean | null,
+    stratum: 's',
+    stratumSize: 60,
+    cluster: `c${i % 20}`,
+    a: i % 3 !== 0,
+    b: i % 3 !== 0 || i === 3,
+  }));
+  const stat = (sample: typeof items) => {
+    const ma = metricsOf(sample.map((x) => ({ ...x, predicted: x.a })));
+    const mb = metricsOf(sample.map((x) => ({ ...x, predicted: x.b })));
+    return { a: ma.recall, b: mb.recall, diff: mb.recall - ma.recall };
+  };
+  const reps = clusterBootstrapReplicates(items, stat, { reps: 400 });
+  assert.equal(reps.diff.length, 400);
+  reps.a.forEach((x, i) => near(reps.b[i] - x, reps.diff[i]));
+  const d = pairedDifference(stat(items).diff, reps.diff);
+  assert.ok(d.value > 0);
+  assert.ok(d.ci[1] - d.ci[0] < 0.1, `paired interval ${d.ci} should be tight`);
+  assert.equal(d.atOrBelowZero, reps.diff.filter((v) => v <= 0).length / 400);
+  assert.equal(d.clear, d.ci[0] > 0);
+  // A difference that straddles 0 is not clear either way.
+  assert.equal(pairedDifference(0.01, [-0.1, -0.02, 0.03, 0.05, 0.2]).clear, false);
+  assert.equal(pairedDifference(-0.2, [-0.3, -0.25, -0.2, -0.1]).clear, true);
+});
+
+test('a domain is measured with the whole stratum\'s weights', () => {
+  // Stratum of 40 with 4 settled videos (weight 10 each); the domain leaves one flagged lure out.
+  const items: Labelled[] = [
+    { predicted: true, actual: true, stratum: 's', stratumSize: 40, domain: false },
+    { predicted: true, actual: true, stratum: 's', stratumSize: 40 },
+    { predicted: false, actual: true, stratum: 's', stratumSize: 40 },
+    { predicted: true, actual: false, stratum: 's', stratumSize: 40 },
+  ];
+  const e = estimate(items);
+  near(e.tp, 10, 1e-9);
+  near(e.recall, 0.5);
+  near(e.precision, 0.5);
+  assert.equal(decidedWeights(items)[0].weight, 10, 'the video outside the domain still counts for the weights');
+  near(metricsOf(items).recall, 0.5);
 });

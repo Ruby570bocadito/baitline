@@ -3,13 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chatLinkCount, hostKind, lookupKey, pointsToComment, summarise, type CacheEntry } from '../analysis/reputation.ts';
 import { aiSentences, sentenceAround, talksToAiFinding } from '../analysis/findings.ts';
 import { buildSurvival } from '../analysis/survival.ts';
-import { buildClaims } from '../analysis/claims.ts';
+import { RUN_LEVEL, buildClaims, keepRunLevel, spanishQueries, twoFigures } from '../analysis/claims.ts';
+import { templateFingerprint } from '../census/templates.ts';
 import { evaluateRound, type RoundInput, type RunVerdict } from '../analysis/evaluate-lib.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -225,4 +226,83 @@ test('published claims.json is up to date with the evaluation, blocklist and fin
   assert.deepEqual(published.evaluation, fresh.evaluation, 'run node analysis/claims.ts');
   assert.deepEqual(published.talksToAi, fresh.talksToAi, 'run node analysis/claims.ts');
   assert.doesNotMatch(JSON.stringify(published), /twice as many|tie-breaker/i);
+});
+
+test('run-level census numbers are kept for the same run when its file is gone, and never for another run', () => {
+  const old = { run: 'r1', medianViewsPerLure: { value: 937 }, top7ShareOfViews: { value: 0.5 }, luresHoldingHalfOfViews: { value: 7 }, spanishSearches: { querySet: 'q2' } };
+  const fresh = { run: 'r1', medianViewsPerLure: null, top7ShareOfViews: null, luresHoldingHalfOfViews: null, lures: { value: 139 } };
+  const kept = keepRunLevel(fresh, old);
+  assert.equal((kept as any).luresHoldingHalfOfViews.value, 7);
+  assert.equal((kept as any).medianViewsPerLure.value, 937);
+  assert.deepEqual((kept as any).spanishSearches, { querySet: 'q2' });
+  assert.equal(kept.lures.value, 139);
+  assert.deepEqual(Object.keys(kept).sort(), [...new Set([...Object.keys(fresh), 'spanishSearches'])].sort(), 'no field of its own is added');
+  assert.equal(keepRunLevel(fresh, { ...old, run: 'r0' }).luresHoldingHalfOfViews, null, 'another run: nothing carried over');
+  const computed = { ...fresh, luresHoldingHalfOfViews: { value: 9 } };
+  assert.equal(keepRunLevel(computed, old).luresHoldingHalfOfViews.value, 9, 'a fresh value always wins');
+  assert.ok(RUN_LEVEL.includes('mostViewedTemplateShareOfViews'));
+});
+
+test('claims.ts on a clone without the private run file keeps every published census number', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'baitline-claims-clone-'));
+  try {
+    const pub = join(dir, 'data', 'public');
+    cpSync(PUB, pub, { recursive: true });
+    const before = JSON.parse(readFileSync(join(pub, 'claims.json'), 'utf8'));
+    const after = buildClaims(pub); // no data/runs-private next to this copy
+    assert.deepEqual(JSON.parse(JSON.stringify(after.census)), before.census);
+    assert.equal(after.sources.census, before.sources.census);
+    assert.ok(after.census!.luresHoldingHalfOfViews !== null && after.census!.medianViewsPerLure !== null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('views of single channels are rounded to two significant figures; Spanish searches come from the query sets', () => {
+  assert.equal(twoFigures(728465), 730000);
+  assert.equal(twoFigures(1414047), 1400000);
+  assert.equal(twoFigures(0), 0);
+  assert.deepEqual(spanishQueries('q2'), ['executor roblox gratis', 'hack fortnite gratis descargar', 'mod menu gta 5 gratis pc', 'cheat valorant gratis', 'hack minecraft descargar gratis']);
+  assert.deepEqual(spanishQueries('q1.1'), []);
+  assert.deepEqual(spanishQueries('x-12345678'), []);
+});
+
+test('claims: channel and template concentration and the Spanish searches, from a run file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'baitline-claims-conc-'));
+  try {
+    const pub = join(dir, 'public');
+    mkdirSync(join(dir, 'runs-private'), { recursive: true });
+    mkdirSync(pub, { recursive: true });
+    const campaign = 'Get the best free executor for every game today, features include auto farm, fly, speed and more, link in the pinned comment below';
+    const other = (i: number) => `A completely different description number ${'abcdefghij'[i]} about building houses in survival mode with friends and pets`;
+    const videos = [
+      // channel a: 3 lures with the campaign template; channel b: 1 lure with the same template; c and d: other text
+      ...[0, 1, 2].map((i) => ({ id: `a${i}`, views: 1000, channelKey: 'a', queries: ['free robux executor'], template: templateFingerprint(campaign) })),
+      { id: 'b0', views: 500, channelKey: 'b', queries: ['executor roblox gratis'], template: templateFingerprint(campaign) },
+      { id: 'c0', views: 400, channelKey: 'c', queries: ['executor roblox gratis', 'free robux executor'], template: templateFingerprint(other(1)) },
+      { id: 'd0', views: 100, channelKey: 'd', queries: ['cheat valorant gratis'], template: templateFingerprint(other(2)) },
+    ].map((v) => ({ ...v, group: 'census', verdict: 'lure' }));
+    writeFileSync(join(dir, 'runs-private', '2026-12-01T0000.json'), JSON.stringify({ generatedAt: '2026-12-01T00:00:00.000Z', signalSet: 'v2.2', querySet: 'q2', videos }));
+    writeFileSync(
+      join(pub, 'latest.json'),
+      JSON.stringify({ generatedAt: '2026-12-01T00:00:00.000Z', run: '2026-12-01T0000', querySet: 'q2', signalSet: 'v2.2', queries: 20, windowDays: 60, videosSeen: 6, lures: 6, lureChannels: 4, viewsOnLures: 4000 }),
+    );
+    writeFileSync(join(pub, 'network.json'), JSON.stringify({ run: '2026-12-01T0000', largestCluster: { channels: 2, destinations: 1, views: 3500 }, templates: { sharedTemplates: 1, channelsInSharedTemplates: 2, luresWithTemplate: 6 }, coordination: { channels: 2, groups: 1, largest: { channels: 2, videos: 4, views: 3500 } } }));
+    const c = buildClaims(pub).census!;
+    assert.deepEqual([c.topChannelShareOfViews!.value, c.topChannelShareOfViews!.views, c.topChannelShareOfViews!.videos], [0.75, 3000, [3]]);
+    assert.deepEqual([c.top2ChannelsShareOfViews!.value, c.top2ChannelsShareOfViews!.videos], [0.875, [3, 1]]);
+    assert.deepEqual([c.spanishSearches!.flaggedFoundBySpanish.value, c.spanishSearches!.flaggedOnlyBySpanish.value], [3, 2]);
+    assert.equal(c.spanishSearches!.languageOfDescription, null);
+    // The campaign template is shared by channels a and b: 3,500 of 4,000 views.
+    assert.deepEqual([c.mostViewedTemplateShareOfViews!.value, c.mostViewedTemplateShareOfViews!.channels, c.mostViewedTemplateShareOfViews!.videos], [0.875, 2, 4]);
+    assert.ok(!('views' in c.mostViewedTemplateShareOfViews!), 'a share, never the views');
+    assert.equal(c.sharedTemplates!.value, 1);
+    assert.equal(c.coordination!.groups, 1);
+    assert.equal(c.largestSharedLink!.channels, 2);
+    // network.json of another run is not used.
+    writeFileSync(join(pub, 'network.json'), JSON.stringify({ run: 'other', templates: { sharedTemplates: 9 }, coordination: { groups: 9 } }));
+    assert.equal(buildClaims(pub).census!.sharedTemplates, null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

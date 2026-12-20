@@ -1,0 +1,24 @@
+# Frozen signal sets
+
+Exact copies of `src/signals.ts` and `src/defang.ts` as they were when a signal set was measured or pre-registered.
+Never edit these files: `test/frozen.test.ts` checks their SHA-256 below, and `.gitattributes` keeps git from changing
+their line endings on checkout. To freeze a new set, copy both files from the
+commit that introduced it, read-only:
+
+```bash
+mkdir -p analysis/frozen/<set>
+git show <commit>:src/signals.ts > analysis/frozen/<set>/signals.ts
+git show <commit>:src/defang.ts  > analysis/frozen/<set>/defang.ts
+```
+
+then add the set to `index.ts` and its hashes to the table and to `test/frozen.test.ts`.
+
+| Set | Commit | What it is | `signals.ts` SHA-256 | `defang.ts` SHA-256 |
+|---|---|---|---|---|
+| v1 | `edc53ff` | the six signals of 20 Dec 2026, measured by round 1 (run `2026-12-20T1147`) | `e29d801afef40705fc883b49d4fa5a598e440b8163b71d7cafb05117e2a45289` | `7cb859fe513a1f15cf32ae7842721924fae69b1ea984b41fe0f53b46c85cfef2` |
+| v2.2 | `797a4c5` | v2.1 plus Spanish patterns; the census run `2026-12-20T1529` was scored with it | `80bad63e6a5d381eeed489e9ec9b9fcf46cf1b806cc63debc43f075464960c9d` | `7cb859fe513a1f15cf32ae7842721924fae69b1ea984b41fe0f53b46c85cfef2` |
+| v2.3 | `b5bb58c` | v2.2 plus links without https://, subdomains, a final dot and discordapp.com invites; the set the extension ships and round 2 measures | `6ba5b8967c8e8a06ddea435ed52d62af2af549b8a97fb24fc700f2049b60670d` | `ab85bf50bcf11b6517e60ba8c500782cc73146057ae576b6f44988e6b2ebf246` |
+
+Checked on 20 Dec 2026: v1 reproduces every verdict of run `2026-12-20T1147` (898 of 898) and v2.2 every verdict of
+run `2026-12-20T1529` (1,101 of 1,101), scoring the raw exports with their links re-fanged (the exports store
+descriptions defanged, the census scored them as published).

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-20T14:31:02.607Z",
+ "generatedAt": "2026-12-20T16:07:01.691Z",
  "run": "data/public/runs/2026-12-20T1147.json",
  "annotators": {
   "A": "Claude Opus (blind, codebook)",
@@ -43,7 +43,13 @@
     "kappa3": 0.679144385026738,
     "kappaLure": 0.8484848484848482
    }
-  ]
+  ],
+  "censusWeighted": {
+   "percent": 0.8275345622119817,
+   "kappa3": 0.6368424462418695,
+   "kappaLure": 0.7968262260203565
+  },
+  "sameDecidedLabel": 0.8785714285714286
  },
  "strata": [
   {
@@ -413,7 +419,9 @@
    "reps": 2000,
    "seed": 7,
    "unit": "channel within stratum"
-  }
+  },
+  "signalSets": null,
+  "primary": "all"
  },
  "labelSource": {
   "modelAgreement": 254,
@@ -599,7 +607,208 @@
      "other": 7
     }
    }
+  },
+  "differences": {
+   "reps": 10000,
+   "seed": 11,
+   "baitlineMinusBlocklists": {
+    "value": 0.08670892521298995,
+    "ci": [
+     -0.0054190241790710025,
+     0.16375546736605737
+    ],
+    "atOrBelowZero": 0.0319,
+    "clear": false
+   },
+   "blocklistsMinusBaitlineLinked": {
+    "value": 0.11406822639658465,
+    "ci": [
+     -0.056476125562922586,
+     0.31356651946379976
+    ],
+    "atOrBelowZero": 0.0935,
+    "clear": false
+   },
+   "eitherMinusBaitline": {
+    "value": 0.11169083297943333,
+    "ci": [
+     0.04575555492980499,
+     0.19567990193642434
+    ],
+    "atOrBelowZero": 0,
+    "clear": true
+   },
+   "eitherMinusBlocklists": {
+    "value": 0.19839975819242328,
+    "ci": [
+     0.15953054037555292,
+     0.23747615417373438
+    ],
+    "atOrBelowZero": 0,
+    "clear": true
+   }
   }
  },
- "human": null
+ "human": null,
+ "sensitivity": {
+  "leanToDecided": {
+   "rule": "an undecided video takes the label of the annotator who decided when the other said \"unclear\"; lure-vs-legit disagreements and videos both called unclear stay undecided (missing at random)",
+   "settled": 17,
+   "stillUndecided": 14,
+   "prevalence": 0.7745686797639256,
+   "methods": [
+    {
+     "name": "Baitline signals (2 or more)",
+     "precision": 1,
+     "recall": 0.27566008116368024
+    },
+    {
+     "name": "Blocklists only (URLhaus or 2+ VirusTotal engines)",
+     "precision": 0.7596694809422124,
+     "recall": 0.1565119866731244
+    },
+    {
+     "name": "Either",
+     "precision": 0.8820138087468661,
+     "recall": 0.3701485495749763
+    },
+    {
+     "name": "1 or more signals (exploratory)",
+     "precision": 0.9414831007230535,
+     "recall": 0.5844077222398502
+    }
+   ]
+  },
+  "withoutPremise": {
+   "excluded": 22,
+   "byStratum": {
+    "lure": 13,
+    "suspicious": 5,
+    "clean": 4
+   },
+   "methods": [
+    {
+     "name": "Baitline signals (2 or more)",
+     "tp": 116.41249999999988,
+     "fp": 0,
+     "fn": 382.42823529411737,
+     "tn": 98.08941176470586,
+     "precision": 1,
+     "recall": 0.23336606608793262,
+     "f1": 0.37842141518963246,
+     "ci": {
+      "precision": [
+       0.9464303458729032,
+       1
+      ],
+      "recall": [
+       0.2026002798507465,
+       0.2732514234342221
+      ],
+      "f1": [
+       0.33693702428855415,
+       0.4292183278259475
+      ]
+     },
+     "ciMethod": {
+      "precision": "exact (Clopper–Pearson)",
+      "recall": "cluster bootstrap",
+      "f1": "cluster bootstrap"
+     },
+     "bounds": {
+      "precision": [
+       1,
+       1
+      ],
+      "recall": [
+       0.2185996291340985,
+       0.3012258627939321
+      ],
+      "f1": [
+       0.35877186223900137,
+       0.4629878200347998
+      ]
+     },
+     "scenarios": {
+      "undecidedAllLure": {
+       "precision": 1,
+       "recall": 0.2185996291340985,
+       "f1": 0.35877186223900137
+      },
+      "undecidedNoneLure": {
+       "precision": 1,
+       "recall": 0.3012258627939321,
+       "f1": 0.4629878200347998
+      }
+     },
+     "counts": {
+      "flagged": 67,
+      "flaggedLure": 67,
+      "flaggedUndecided": 0,
+      "lures": 153,
+      "luresFlagged": 67
+     }
+    }
+   ]
+  }
+ },
+ "robustness": {
+  "precisionByChannel": {
+   "channels": 55,
+   "allLures": 55,
+   "ci": [
+    0.9351292391745754,
+    1
+   ]
+  },
+  "controlByChannel": {
+   "channels": 45,
+   "withFalseAlarm": 0,
+   "ci": [
+    0,
+    0.07870510040684298
+   ]
+  }
+ },
+ "missedLures": {
+  "threshold": 2,
+  "signalSet": null,
+  "sampled": 92,
+  "byScore": {
+   "0": 0.6152183916079846,
+   "1": 0.38478160839201536
+  },
+  "bySingleSignal": {
+   "undetected_claim": 0.2067483268972025,
+   "archive_password": 0.07465911804621206,
+   "link_in_pinned_comment": 0.0459440726438228,
+   "link_shortener": 0.0344580544828671,
+   "file_host": 0.01722902724143355,
+   "disable_antivirus": 0.00574300908047785
+  },
+  "byDelivery": {
+   "lookedUpLink": 0.44051675432618687,
+   "chatInvite": 0.2223115320321284,
+   "pointsToComment": 0.1279828991129207,
+   "noneOfThese": 0.35356782982986507
+  }
+ },
+ "aiAddressedText": {
+  "sampled": 2,
+  "labels": {
+   "A lure / B lure": 1,
+   "A lure / B unclear": 1
+  },
+  "undecided": 1
+ },
+ "provenance": {
+  "measured": "signal set v1 (the six signals of 20 Dec 2026): a video is flagged at 2 or more signals",
+  "thresholdOrigin": "the 2-or-more threshold was set before round 1 in a premise check of 20 Dec 2026: 60 videos from an earlier search the same day (30 with 2 or more of the premise signals, 15 with 1, 15 with none), labelled by one AI annotator (Claude) from defanged descriptions; all 30 with 2 or more signals were lures. Those files were never part of this repository.",
+  "tuning": "signal sets v2, v2.1 and v2.2 were written partly from round 1's errors (pinned-comment wording, chat downloads, the v2.1 guards), so scoring round 1's videos with them is contaminated: such numbers are never published as results",
+  "shipsNow": "what ships is not what was measured: the extension uses a later signal set (claims.json, ships) and also shows a caution note at 1 signal; this round evaluated neither",
+  "premiseInSample": 22
+ },
+ "setComparison": null,
+ "newTemplates": null,
+ "models": null
 }

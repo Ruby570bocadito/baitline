@@ -1,0 +1,14 @@
+// The signal sets that evaluation rounds measure, frozen byte for byte from git (see README.md in this folder).
+// src/signals.ts moves on; a round always scores and labels with the set it names here, so its numbers never change
+// because the live rules did.
+import * as v1 from './v1/signals.ts';
+import * as v22 from './v2.2/signals.ts';
+import * as v23 from './v2.3/signals.ts';
+
+export const FROZEN = { v1, 'v2.2': v22, 'v2.3': v23 } as const;
+export type FrozenSet = keyof typeof FROZEN;
+
+export const isFrozen = (set: string): set is FrozenSet => set in FROZEN;
+
+/** Labels of every frozen signal, the newest set's wording first. */
+export const FROZEN_LABELS: Record<string, string> = Object.fromEntries([...v1.SIGNALS, ...v22.SIGNALS, ...v23.SIGNALS].map((s) => [s.id, s.label]));

@@ -74,6 +74,8 @@ export function drawSample(input: {
   seed: number;
   perStratum?: Record<Stratum, number>;
   exclude?: Set<string>;
+  /** A random source to use instead of the seeded mulberry32 (round 2: a stream from a secret 256-bit seed). */
+  random?: () => number;
 }): Draw {
   const per = input.perStratum ?? PER_STRATUM;
   const strata: Record<Stratum, string[]> = { lure: [], suspicious: [], clean: [], control: [] };
@@ -85,7 +87,7 @@ export function drawSample(input: {
     if (input.exclude?.has(v.id)) excluded[s]++;
     else strata[s].push(v.id);
   }
-  const r = rng(input.seed);
+  const r = input.random ?? rng(input.seed);
   const key: Record<string, KeyEntry> = {};
   const picked: string[] = [];
   for (const s of STRATA) {

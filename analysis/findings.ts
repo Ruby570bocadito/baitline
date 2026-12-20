@@ -138,6 +138,12 @@ export function talksToAiFinding(input: {
 async function main() {
   const [rawPath, runPath, labDir = LABELLING] = process.argv.slice(2);
   if (!rawPath || !runPath) throw new Error('usage: node analysis/findings.ts <raw.jsonl> <run.json> [labelling folder]');
+  // The raw export and the run file are private (git-ignored): a fresh clone has neither.
+  const missingPrivate = [rawPath, runPath].filter((p) => !existsSync(p));
+  if (missingPrivate.length) {
+    console.log(`no private data on this machine (${missingPrivate.join(', ')}): data/raw and data/runs-private are git-ignored; nothing to compute`);
+    return;
+  }
   const run = new Map<string, RunRow>(JSON.parse(readFileSync(runPath, 'utf8')).videos.map((v: RunRow) => [v.id, v]));
   const raw: RawRow[] = readFileSync(rawPath, 'utf8')
     .split('\n')

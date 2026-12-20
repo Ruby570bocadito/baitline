@@ -130,6 +130,12 @@ export function summarise(items: RawItem[], cache: Record<string, CacheEntry>, c
 async function main() {
   const [rawPath, keyPath] = process.argv.slice(2);
   if (!rawPath || !keyPath) throw new Error('usage: node analysis/reputation.ts <raw.jsonl> <key.json> (ABUSECH_AUTH_KEY, VT_API_KEY for lookups not cached)');
+  // The raw export and the labelling key are private (data/raw is git-ignored): a fresh clone has neither.
+  const missingPrivate = [rawPath, keyPath].filter((p) => !existsSync(p));
+  if (missingPrivate.length) {
+    console.log(`no private data on this machine (${missingPrivate.join(', ')}): data/raw is git-ignored; nothing to look up`);
+    return;
+  }
   const ABUSE = process.env.ABUSECH_AUTH_KEY;
   const VT = process.env.VT_API_KEY;
 

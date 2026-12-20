@@ -31,6 +31,11 @@ const [runPath, rawPath] = positional;
 if (!runPath || !rawPath) {
   throw new Error('usage: node analysis/sample.ts <run.json> <raw.jsonl> [--round N] [--exclude <dir>]... [--seed N] [--force]');
 }
+// The run file and the raw export are private (git-ignored): a fresh clone has neither.
+if (![runPath, rawPath].every((p) => existsSync(p))) {
+  console.log(`no private data on this machine (${[runPath, rawPath].filter((p) => !existsSync(p)).join(', ')}): data/raw and data/runs-private are git-ignored; nothing to draw`);
+  process.exit(0);
+}
 
 const round = Number(values('--round')[0] ?? 1);
 if (!Number.isInteger(round) || round < 1) throw new Error('--round must be a whole number from 1');

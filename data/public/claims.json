@@ -5,10 +5,22 @@
   "Channels are never named: many lure channels are hijacked accounts of real creators.",
   "Baitline flags (census.lures) are its own verdicts; how often they are right is evaluation.precision, how many lures they miss is evaluation.recall.",
   "Precision is read against evaluation.baseline: most videos these searches return are lures.",
-  "Blocklists and Baitline are complementary: compare them on the same lures (evaluation.blocklists), not as a ratio of their recall on all lures."
+  "Blocklists and Baitline are complementary: compare them on the same lures (evaluation.blocklists), not as a ratio of their recall on all lures.",
+  "Say that one method catches more than another only when the 95 % interval of their paired difference leaves 0 out (evaluation.blocklists.differences.*.clear). Shown: Either catches more than Baitline alone (+11.2 points, 95 % interval +4.6 to +19.6); Either catches more than the blocklists alone (+19.8 points, 95 % interval +16.0 to +23.7). Not shown, so never say it: Baitline catches more than the blocklists on all lures (+8.7 points, 95 % interval −0.5 to +16.4); the blocklists catch more than Baitline on the lures with a looked-up link (+11.4 points, 95 % interval −5.6 to +31.4).",
+  "Quote recall with its bounds (evaluation.recall.bounds) or next to evaluation.recall.leanToDecided: the central value assumes the undecided videos are like the decided ones, and they lean legit.",
+  "Quote the annotators' agreement weighted back to the census (evaluation.labels.agreementCensusWeighted, kappaCensusWeighted) next to the sample figure, and say they are two AI models of one family.",
+  "Never publish round 1 re-scored with a signal set written after it (v2 and later): those sets were tuned partly on round 1's errors. Say which signal set a number belongs to: round 1 measured v1 at 2 or more signals; what ships (ships) has not been evaluated."
  ],
+ "ships": {
+  "signalSet": "v2.3",
+  "warningAt": 2,
+  "cautionAt": 1,
+  "evaluated": false,
+  "scope": "the live signal set (src/signals.ts) and the extension's operating points: a warning at 2 or more signals and a caution note at 1. Not evaluated: the evaluation measured another set (evaluation.signalSet)"
+ },
  "sources": {
   "census": "latest.json and the run file 2026-12-20T1529.json",
+  "network": "network.json",
   "evaluation": "evaluation.json (round 1)",
   "reputation": "reputation.json",
   "survival": "survival.json",
@@ -52,6 +64,83 @@
    "value": 11,
    "of": 189,
    "scope": "fewest flagged lures that together hold half of the views on lures"
+  },
+  "topChannelShareOfViews": {
+   "value": 0.378,
+   "views": 730000,
+   "videos": [
+    14
+   ],
+   "of": 1929269,
+   "scope": "share of the views on flagged lures held by the one channel with the most (never named); views rounded to two significant figures, as a channel's exact views would identify it; videos: how many of that channel's videos are flagged lures"
+  },
+  "top2ChannelsShareOfViews": {
+   "value": 0.733,
+   "views": 1400000,
+   "videos": [
+    14,
+    15
+   ],
+   "of": 1929269,
+   "scope": "share of the views on flagged lures held by the two channels with the most; views rounded to two significant figures; videos: each channel's flagged lures"
+  },
+  "sharedTemplates": {
+   "value": 14,
+   "channels": 60,
+   "luresWithTemplate": 189,
+   "of": 189,
+   "largest": {
+    "id": "t1",
+    "channels": 20,
+    "videos": 30,
+    "views": 40000
+   },
+   "mostViewed": {
+    "id": "t6",
+    "channels": 6,
+    "videos": 33,
+    "views": 1500000
+   },
+   "method": "MinHash (64 hashes) of 5-word shingles of the description with links, hosts, handles, password values, numbers and punctuation removed; one template = estimated Jaccard similarity of at least 0.5",
+   "scope": "description templates (a fingerprint of the description with links, numbers and passwords removed) shared by 2 or more channels among the flagged lures, from network.json (views rounded there to two significant figures); they see campaigns whose link sits in a comment, which grouping by link cannot"
+  },
+  "coordination": {
+   "rule": "channels joined by a download link or a description template that 2 or more of them share",
+   "channels": 75,
+   "groups": 10,
+   "largest": {
+    "channels": 37,
+    "videos": 77,
+    "views": 99000
+   },
+   "scope": "channels joined by a download link or a description template that 2 or more of them share, from network.json: how many channels, in how many groups, and the largest group (views rounded); never named"
+  },
+  "largestSharedLink": {
+   "channels": 15,
+   "destinations": 1,
+   "views": 2800,
+   "scope": "the largest group of channels tied by one download link (destinations: how many links tie them), from network.json; views rounded"
+  },
+  "mostViewedTemplateShareOfViews": {
+   "value": 0.756,
+   "channels": 6,
+   "videos": 33,
+   "of": 1929269,
+   "scope": "share of the views on flagged lures held by the most-viewed description template shared by 2 or more channels, computed exactly from the private run file (census/templates.ts); only the share is published, not its views"
+  },
+  "spanishSearches": {
+   "querySet": "q2",
+   "searches": 5,
+   "flaggedFoundBySpanish": {
+    "value": 93,
+    "of": 189
+   },
+   "flaggedOnlyBySpanish": {
+    "value": 30,
+    "of": 189
+   },
+   "languageOfDescription": null,
+   "scope": "flagged lures that at least one of the 5 Spanish census searches of query set q2 found, and those that only Spanish searches found (an English search may also have found the others). The language of the descriptions is not recorded in the run file, so these counts say which searches found a lure, not which language it is written in"
   },
   "lureChannels": {
    "value": 108,
@@ -100,7 +189,26 @@
    },
    "disputed": 26,
    "undecidedCensusVideos": 31,
-   "scope": "agreement between two AI models of one family measures consistency, not accuracy; no person has checked the labels unless humanLabelled or humanAdjudicated is above 0"
+   "agreementCensusWeighted": 0.828,
+   "kappaCensusWeighted": 0.637,
+   "sameDecidedLabel": 0.879,
+   "aiAddressedText": {
+    "sampled": 2,
+    "labels": {
+     "A lure / B lure": 1,
+     "A lure / B unclear": 1
+    },
+    "undecided": 1
+   },
+   "scope": "agreement between two AI models of one family measures consistency, not accuracy; the plain figures are on the sample, which oversamples the lure stratum where they always agreed, so quote the census-weighted ones next to them. sameDecidedLabel: both gave the same lure or legit label. aiAddressedText: sampled videos whose text speaks to AI readers, which the AI annotators read as plain items. No person has checked the labels unless humanLabelled or humanAdjudicated is above 0"
+  },
+  "provenance": {
+   "measured": "signal set v1 (the six signals of 20 Dec 2026): a video is flagged at 2 or more signals",
+   "thresholdOrigin": "the 2-or-more threshold was set before round 1 in a premise check of 20 Dec 2026: 60 videos from an earlier search the same day (30 with 2 or more of the premise signals, 15 with 1, 15 with none), labelled by one AI annotator (Claude) from defanged descriptions; all 30 with 2 or more signals were lures. Those files were never part of this repository.",
+   "premiseInSample": 22,
+   "tuning": "signal sets v2, v2.1 and v2.2 were written partly from round 1's errors (pinned-comment wording, chat downloads, the v2.1 guards), so scoring round 1's videos with them is contaminated: such numbers are never published as results",
+   "shipsNow": "what ships is not what was measured: the extension uses a later signal set (claims.json, ships) and also shows a caution note at 1 signal; this round evaluated neither",
+   "scope": "what this round measured, how its threshold was set before it, what was tuned on it afterwards, and what ships now: what ships is not what was measured"
   },
   "precision": {
    "value": 1,
@@ -115,6 +223,14 @@
    ],
    "lures": 80,
    "of": 80,
+   "channelsAsUnit": {
+    "ci95": [
+     0.935,
+     1
+    ],
+    "channels": 55,
+    "scope": "robustness check: the exact interval with the channel, not the video, as the unit"
+   },
    "scope": "sampled census videos that Baitline flagged (2 or more signals) and the annotators settled: how many were lures. Read it against baseline.precision"
   },
   "baseline": {
@@ -144,6 +260,7 @@
     0.895
    ],
    "estimatedLures": 543,
+   "leanToDecided": 0.775,
    "scope": "share of lures among the census videos of the run, weighted from the stratified sample (undecided videos missing at random within stratum); these are search results for free cheats, not YouTube as a whole"
   },
   "recall": {
@@ -158,6 +275,8 @@
     0.327
    ],
    "boundsScope": "every undecided sampled video a lure / none of them",
+   "leanToDecided": 0.276,
+   "leanToDecidedScope": "each undecided video takes the label of the annotator who decided (they lean legit, so missing-at-random fits badly); quote it next to the bounds",
    "scope": "share of all lures among the census videos that Baitline flagged (2 or more signals), weighted from the stratified sample; undecided videos missing at random within stratum"
   },
   "controlFalseAlarms": {
@@ -169,6 +288,14 @@
     0.066
    ],
    "interval": "exact (Clopper–Pearson)",
+   "channelsAsUnit": {
+    "ci95": [
+     0,
+     0.079
+    ],
+    "channels": 45,
+    "scope": "robustness check: the exact interval with the channel, not the video, as the unit"
+   },
    "scope": "legitimate tutorials from the control searches, sampled and labelled legit, that Baitline flagged (2 or more signals)"
   },
   "exploratoryOneSignal": {
@@ -314,7 +441,98 @@
      "Google Safe Browsing"
     ],
     "scope": "blocklists catch up with time: these lookups are a snapshot of the first hour after the census"
+   },
+   "differences": {
+    "baitlineMinusBlocklists": {
+     "value": 0.087,
+     "ci95": [
+      -0.005,
+      0.164
+     ],
+     "atOrBelowZero": 0.032,
+     "clear": false
+    },
+    "blocklistsMinusBaitlineLinked": {
+     "value": 0.114,
+     "ci95": [
+      -0.056,
+      0.314
+     ],
+     "atOrBelowZero": 0.094,
+     "clear": false
+    },
+    "eitherMinusBaitline": {
+     "value": 0.112,
+     "ci95": [
+      0.046,
+      0.196
+     ],
+     "atOrBelowZero": 0,
+     "clear": true
+    },
+    "eitherMinusBlocklists": {
+     "value": 0.198,
+     "ci95": [
+      0.16,
+      0.237
+     ],
+     "atOrBelowZero": 0,
+     "clear": true
+    },
+    "reps": 10000,
+    "scope": "paired differences of recall on the same lures (first method minus second, as a fraction: 0.087 = 8.7 points), from one cluster bootstrap where both recalls come from the same resample; clear = the 95 % interval leaves 0 out. An interval that includes 0 means neither method is shown to catch more"
    }
+  },
+  "sensitivity": {
+   "leanToDecided": {
+    "recall": 0.276,
+    "precision": 1,
+    "prevalence": 0.775,
+    "settled": 17,
+    "stillUndecided": 14,
+    "scope": "an undecided video takes the label of the annotator who decided when the other said \"unclear\"; lure-vs-legit disagreements and videos both called unclear stay undecided (missing at random)"
+   },
+   "withoutPremise": {
+    "excluded": 22,
+    "precision": {
+     "value": 1,
+     "ci95": [
+      0.946,
+      1
+     ],
+     "lures": 67,
+     "of": 67
+    },
+    "recall": {
+     "value": 0.233,
+     "ci95": [
+      0.203,
+      0.273
+     ]
+    },
+    "scope": "the same estimates without the sampled videos that were part of the premise check on which the threshold was set"
+   }
+  },
+  "missedLures": {
+   "threshold": 2,
+   "sampled": 92,
+   "noSignal": 0.615,
+   "oneSignal": 0.385,
+   "bySingleSignal": {
+    "undetected_claim": 0.207,
+    "archive_password": 0.075,
+    "link_in_pinned_comment": 0.046,
+    "link_shortener": 0.034,
+    "file_host": 0.017,
+    "disable_antivirus": 0.006
+   },
+   "byDelivery": {
+    "lookedUpLink": 0.441,
+    "chatInvite": 0.222,
+    "pointsToComment": 0.128,
+    "noneOfThese": 0.354
+   },
+   "scope": "weighted shares of all the lures Baitline did not flag (2 or more signals): how many signals they showed, which signal when they showed one (as a share of all misses), and how their download was handed out (these overlap: a video can link out and carry a chat invite)"
   }
  },
  "survival": {
