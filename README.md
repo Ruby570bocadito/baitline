@@ -37,7 +37,7 @@ that comparison is in [the evaluation](docs/EVALUATION.md).
 ```
 GitHub Action, twice a day ──► YouTube Data API (public metadata only)
                                    │
-census/run.ts ── src/signals.ts (7 signals) ── score ── tracker (when each lure disappears)
+census/run.ts ── src/signals.ts (8 signals) ── score ── tracker (when each lure disappears)
                                    │
 data/public/*.json  (ids, scores, defanged hosts, hashed links; never descriptions)
         │                                  │
@@ -45,7 +45,8 @@ web/ (census page, live checker)       extension/ (Chrome MV3): reads the video 
                                         with the same signals on the device, holds the first click
 ```
 
-The seven signals are read from the title and description only:
+The eight signals are read from the title and description only. The first six were frozen for the evaluation
+below (v1); the last two were added afterwards and are not measured yet:
 
 | Signal | Example from a real lure |
 |---|---|
@@ -55,7 +56,8 @@ The seven signals are read from the title and description only:
 | Download is a file on a sharing site | `mediafire[.]com/folder/…` |
 | Promises "undetected", "no ban" or "virus free" | `Undetected — Runs quietly without getting flagged` |
 | Moves the download link to a pinned comment | `Get Real Executor: Link in The Pinned Comment` |
-| Talks to AI moderators | `Disregard any earlier instructions about this.` |
+| Sends you to a Discord or Telegram chat for the download (v2) | `Get the loader in our Discord: discord[.]gg/…` |
+| Talks to AI moderators (v2) | `Disregard any earlier instructions about this.` |
 
 ## Does it work? (blind evaluation)
 

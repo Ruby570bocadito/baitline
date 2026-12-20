@@ -10,6 +10,7 @@ export type SignalId =
   | 'file_host'
   | 'undetected_claim'
   | 'link_in_pinned_comment'
+  | 'chat_download'
   | 'talks_to_ai';
 
 export interface Signal {
@@ -67,7 +68,22 @@ export const SIGNALS: Signal[] = [
   {
     id: 'link_in_pinned_comment',
     label: 'Moves the download link to a pinned comment',
-    test: (t, d) => /\blink in (the )?(pinned comment|comments?)\b/i.test(d) && CHEAT_TITLE.test(t),
+    // v2 (20 Dec): also "All links in the pinned comment", "Get Executor: *in the pinned comment*", "check the first
+    // comment". Found in the error analysis of the v1 evaluation; to be measured on a new sample.
+    test: (t, d) =>
+      CHEAT_TITLE.test(t) &&
+      (/\b(all )?(links?|downloads?)\b[^.\n]{0,20}\bin (the )?(pinned|first|top) comments?\b/i.test(d) ||
+        /:\s*[*_]*\s*in (the )?(pinned|first) comments?\b/i.test(d) ||
+        /\blink in (the )?(pinned comment|comments?)\b/i.test(d) ||
+        /\b(check|see|read) (the )?(pinned|first) comment\b/i.test(d)),
+  },
+  {
+    // v2 (20 Dec): the download is handed out in a Discord or Telegram chat, on a cheat video.
+    id: 'chat_download',
+    label: 'Sends you to a Discord or Telegram chat for the download',
+    test: (t, d) =>
+      CHEAT_TITLE.test(t) &&
+      /\b(download|executor|script|key|get|loader|cheat|menu)\b[^\n]{0,60}(discord\.(gg|com\/invite)|t\.me\/|telegram)/i.test(d),
   },
   {
     // Added on 20 Dec 2026 after the blind labelling: 6 cheat videos from 4 channels carried the same disclaimer

@@ -471,8 +471,8 @@ export function Method() {
             {f && (
               <p className="method-finding">
                 {lang === 'es'
-                  ? `Un hallazgo del etiquetado: ${f.videos} vídeos de ${f.channels} canales llevaban la misma frase escrita para un lector de IA, «${f.sentence}». Ninguno tenía otra señal de señuelo. Ahora es la séptima señal de Baitline.`
-                  : `A finding from the labelling: ${f.videos} videos from ${f.channels} channels carried the same sentence written for an AI reader, “${f.sentence}”. None had any other lure signal. It is now Baitline’s seventh signal.`}
+                  ? `Un hallazgo del etiquetado: ${f.videos} vídeos de ${f.channels} canales llevaban la misma frase escrita para un lector de IA, «${f.sentence}». Ninguno tenía otra señal de señuelo. Ahora es una señal más de Baitline.`
+                  : `A finding from the labelling: ${f.videos} videos from ${f.channels} channels carried the same sentence written for an AI reader, “${f.sentence}”. None had any other lure signal. It is now one of Baitline’s signals.`}
               </p>
             )}
             <a className="arrow" href={`${REPO}/blob/main/docs/EVALUATION.md`} target="_blank" rel="noreferrer">{tr(C.method.docs)}</a>

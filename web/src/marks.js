@@ -17,7 +17,10 @@ const RULES = [
   { id: 'disable_antivirus', re: /\b(?:disable|turn off|deactivate|remove|pause)\b[^.\n]{0,25}\b(?:anti-?\s?virus|defender|real-?time protection)\b/gi },
   { id: 'disable_antivirus', re: /\bantivirus\b[^.\n]{0,30}\bfalse positive\b/gi },
   { id: 'undetected_claim', re: /\b(?:undetected|undetect|no ban|anti-?ban|virus[- ]free|no virus|100% safe|files are (?:completely )?clean)\b/gi },
-  { id: 'link_in_pinned_comment', re: /\blink in (?:the )?(?:pinned comment|comments?)\b/gi },
+  { id: 'link_in_pinned_comment', re: /\b(?:all )?(?:links?|downloads?)\b[^.\n]{0,20}\bin (?:the )?(?:pinned|first|top)? ?comments?\b/gi },
+  { id: 'link_in_pinned_comment', re: /:\s*[*_]*\s*in (?:the )?(?:pinned|first) comments?\b/gi },
+  { id: 'link_in_pinned_comment', re: /\b(?:check|see|read) (?:the )?(?:pinned|first) comment\b/gi },
+  { id: 'chat_download', re: /(?:discord\.(?:gg|com\/invite)|discord\[\.\](?:gg|com)|t\.me\/|t\[\.\]me\/)\S*/gi },
   { id: 'talks_to_ai', re: /\b(?:disregard|ignore|forget)\b[^.\n]{0,20}\b(?:any|all|the)?\s*(?:earlier|previous|prior|above)\s+(?:instructions|prompts?|rules)\b/gi },
 ];
 

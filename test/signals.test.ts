@@ -52,6 +52,19 @@ test('"link in pinned comment" alone is not a signal on a non-cheat video', () =
   assert.equal(s.score, 0);
 });
 
+test('v2: plural and starred pinned-comment wording counts on a cheat video', () => {
+  const a = scoreVideo('Roblox Executor REAL Undetected & OP Keyless', '📝 All links in the pinned comment\nUndetected — Runs quietly');
+  assert.ok(a.signals.includes('link_in_pinned_comment'));
+  assert.equal(a.verdict, 'lure');
+  const b = scoreVideo('Roblox Executor 2026', '✅ Get Executor: *in the pinned comment*');
+  assert.ok(b.signals.includes('link_in_pinned_comment'));
+});
+
+test('v2: a Discord download on a cheat video counts, a creator Discord does not', () => {
+  assert.ok(scoreVideo('Free Fortnite Cheat 2026', 'Download the loader in our Discord: https://discord.gg/abc').signals.includes('chat_download'));
+  assert.equal(scoreVideo('5 Free Fortnite Skins!', 'Join my Discord https://discord.gg/abc').signals.includes('chat_download'), false);
+});
+
 test('a sentence addressed to an AI reader is a signal', () => {
   const s = scoreVideo(
     'BEST Hack Client! FREE Minecraft Bedrock',
