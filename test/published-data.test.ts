@@ -212,3 +212,59 @@ test('reputation files publish totals only, never a per-video list', () => {
     assert.ok(!('perVideo' in r), `${f} lists videos one by one`);
   }
 });
+
+/** Every key anywhere in a parsed JSON value. */
+function allKeys(v: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(v)) v.forEach((x) => allKeys(x, out));
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) allKeys(x, out.add(k));
+  return out;
+}
+const PER_VIDEO_KEYS = ['id', 'ids', 'videoId', 'videos', 'items', 'title', 'titles', 'url', 'link', 'links', 'channel', 'channelKey', 'seed', 'observations', 'n'];
+
+test('removals.json (removal as a weak label) publishes counts and shares by group, never a video', () => {
+  const r = readJson('removals.json');
+  if (!r) return;
+  for (const k of PER_VIDEO_KEYS) assert.ok(!allKeys(r).has(k), `removals.json has a "${k}" field`);
+  assert.match(r.scope, /weak signal/);
+  for (const g of [...r.groups, r.sensitivity.lureWithoutMostViewed]) {
+    for (const k of ['followed', 'removed', 'stillUp']) assert.ok(Number.isInteger(g[k]), `${k} is a count`);
+    for (const d of g.byDay.filter(Boolean)) assert.equal(d.removed + d.up + d.unknown, d.of);
+  }
+  assert.match(r.drawnOn, /^\d{4}-\d{2}-\d{2}$/, 'the draw is cut to the day');
+});
+
+test('reports.json (the report experiment) publishes counts per batch, never a video, a link or the seed', () => {
+  const r = readJson('reports.json');
+  if (!r) return;
+  for (const k of PER_VIDEO_KEYS) assert.ok(!allKeys(r).has(k), `reports.json has a "${k}" field`);
+  assert.doesNotMatch(JSON.stringify(r), /watch\?v=|youtu\.be/i);
+  for (const b of r.batches) {
+    assert.ok(Number.isInteger(b.planned) && Number.isInteger(b.reported) && Number.isInteger(b.stillUp));
+    for (const w of [b.within7Days, b.within14Days].filter(Boolean)) assert.equal(w.removed + w.up + w.unknown, w.of);
+  }
+});
+
+// The report experiment's list names lures by id and its checklist links to them: the plan stays in the git-ignored
+// data/raw/reports/, the checklist outside the repository. Nothing in the repository may link to a census video.
+const SKIP = new Set(['node_modules', '.git', 'raw', 'runs-private', 'dist', 'dist-lab', '.taste-skill']);
+function repoTextFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    if (SKIP.has(e.name)) return [];
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return repoTextFiles(p);
+    return /\.(?:md|json|jsonl|ts|js|mjs|jsx|html|css|txt|ya?ml|csv)$/i.test(e.name) ? [p] : [];
+  });
+}
+
+test('the private checklist and the report plan never sit in the repository, and nothing in it links to a census video', () => {
+  const root = join(import.meta.dirname, '..');
+  const text = repoTextFiles(root);
+  assert.deepEqual(text.filter((f) => /denuncias/i.test(basename(f)) || /reports[\\/]plan\.json$/.test(f)), [], 'a copy of the private checklist or plan');
+  assert.match(readFileSync(join(root, '.gitignore'), 'utf8'), /^data\/raw\/$/m, 'data/raw/ (where the plan lives) is git-ignored');
+  const ids = censusIds();
+  if (ids.size === 0) return;
+  for (const f of text) {
+    const linked = [...readFileSync(f, 'utf8').matchAll(/(?:watch\?v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/g)].map((m) => m[1]).filter((x) => ids.has(x));
+    assert.deepEqual(linked, [], `${f} links to a census video`);
+  }
+});

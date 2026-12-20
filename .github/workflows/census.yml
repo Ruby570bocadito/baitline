@@ -4,14 +4,21 @@ name: census
 # update the analysis (history with the 30-day retention of run files, survival, network, lure of the week) and commit
 # data/public only. Reads public metadata only; never visits or downloads any link from a video description.
 #
-# The per-video run files and the tracker (every lure followed, by video id) are never committed. They live in
-# data/runs-private (git-ignored) and travel from one run of this workflow to the next in the Actions cache, only ever as
-# a tarball encrypted with gpg (AES-256) under the RUNS_CACHE_PASSPHRASE secret: a workflow run for a pull request, a
-# fork's included, can restore this repository's caches, but it is never given the secret. The newest cache whose key
-# starts with runs-private-gpg- is restored; after a census and its commit the files are saved under a new key and every
-# older cache is deleted, so no copy outlives the 30-day retention that analysis/history.ts applies. Without the secret
-# no cache is restored or saved (a warning says so). If the cache is lost or cannot be decrypted, the next census starts
-# a new tracker (survival.json and latest.json say since when: trackingSince).
+# The per-video run files, the tracker (every lure followed, by video id) and the removal cohort are never committed.
+# They live in data/runs-private (git-ignored) and travel from one run of this workflow to the next in the Actions cache,
+# only ever as a tarball encrypted with gpg (AES-256) under the RUNS_CACHE_PASSPHRASE secret: a workflow run for a pull
+# request, a fork's included, can restore this repository's caches, but it is never given the secret. The newest cache
+# whose key starts with runs-private-gpg- is restored; after a census and its commit the files are saved under a new key
+# and every older cache is deleted, so no copy outlives the 30-day retention that analysis/history.ts applies. Without
+# the secret no cache is restored or saved (a warning says so).
+#
+# Backup: GitHub evicts a cache after 7 days without use, so after each census the same files, minus run files older
+# than 16 days, are also uploaded as a workflow artifact kept 14 days (runs-private-backup), encrypted the same way: an
+# artifact of a public repository can be downloaded by any signed-in GitHub user, so it is never anything but the gpg
+# file. Older backups are deleted after each upload. The backup is restored only when there is no usable cache (missing
+# or not decryptable), and only from an artifact uploaded by a scheduled or manual run of this workflow on main of this
+# repository. If neither is usable, the next census starts a new tracker (survival.json and latest.json say since when:
+# trackingSince) and a new removal cohort.
 #
 # The author sets two secrets (docs/DATA.md, SECURITY.md): YOUTUBE_API_KEY and RUNS_CACHE_PASSPHRASE. Without the API
 # key the census is skipped with a warning; the analysis and the tests still run, but nothing is committed and the
@@ -40,13 +47,17 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write # commit data/public
-      actions: write # delete the older caches of the private files
+      actions: write # delete the older caches and backups of the private files; read the backups
     defaults:
       run:
         shell: bash # -eo pipefail
     env:
       RUNS_CACHE_KEY: runs-private-gpg-${{ github.run_id }}-${{ github.run_attempt }}
       RUNS_CACHE_PREFIX: runs-private-gpg-
+      BACKUP_NAME: runs-private-backup
+      BACKUP_FILE: runs-private-backup.tar.gz.gpg
+      # Run files younger than this go into the backup: kept 14 days, none of them outlives its 30 days there.
+      BACKUP_RUN_DAYS: 16
       HAS_API_KEY: ${{ secrets.YOUTUBE_API_KEY != '' }}
       HAS_CACHE_PASSPHRASE: ${{ secrets.RUNS_CACHE_PASSPHRASE != '' }}
     steps:
@@ -82,24 +93,63 @@ jobs:
           key: ${{ env.RUNS_CACHE_KEY }}
           restore-keys: ${{ env.RUNS_CACHE_PREFIX }}
 
-      - name: Decrypt the private files
+      # The cache if there is one; else (GitHub evicts a cache after 7 days without use) the newest backup artifact.
+      - name: Decrypt the private files (the cache, or else the newest backup)
         if: steps.private.outputs.use == 'true'
         env:
           RUNS_CACHE_PASSPHRASE: ${{ secrets.RUNS_CACHE_PASSPHRASE }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           mkdir -p data/runs-private
-          if [ ! -f runs-private.tar.gz.gpg ]; then
-            echo "No private cache yet: this census starts a new tracker."
-            exit 0
+          # Decrypted to a file first and unpacked only once gpg has verified all of it, so a damaged file, or one that
+          # was not encrypted under this passphrase, never half-unpacks.
+          unpack() {
+            rm -f runs-private.tar.gz
+            if ! gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --output runs-private.tar.gz \
+                --decrypt "$1" 3<<<"$RUNS_CACHE_PASSPHRASE"; then
+              rm -f runs-private.tar.gz
+              return 1
+            fi
+            if ! tar -xzf runs-private.tar.gz -C data; then
+              rm -f runs-private.tar.gz
+              return 1
+            fi
+            rm -f runs-private.tar.gz
+          }
+          if [ -f runs-private.tar.gz.gpg ]; then
+            if unpack runs-private.tar.gz.gpg; then
+              rm -f runs-private.tar.gz.gpg
+              echo "Private files restored from the cache."
+              exit 0
+            fi
+            rm -f runs-private.tar.gz.gpg
+            echo "::warning title=Private cache unreadable::The cached private files could not be decrypted (was RUNS_CACHE_PASSPHRASE changed?). Trying the newest backup (docs/DATA.md)."
           fi
-          # Decrypted to a file first and unpacked only once gpg has verified it, so a damaged cache never half-unpacks.
-          if gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --output runs-private.tar.gz \
-              --decrypt runs-private.tar.gz.gpg 3<<<"$RUNS_CACHE_PASSPHRASE"; then
-            tar -xzf runs-private.tar.gz -C data
-          else
-            echo "::warning title=Private cache unreadable::The cached run files and tracker could not be decrypted (was RUNS_CACHE_PASSPHRASE changed?). This census starts a new tracker, as after a lost cache (docs/DATA.md)."
-          fi
-          rm -f runs-private.tar.gz runs-private.tar.gz.gpg
+          # No usable cache: the newest backup still kept (14 days). Only artifacts uploaded by a scheduled or manual run
+          # of this workflow on main of this repository are tried, at most 3: a pull request's workflow can upload an
+          # artifact under any name (it would not decrypt, but it is not even downloaded).
+          candidates=$(gh api "repos/$GH_REPO/actions/artifacts?name=$BACKUP_NAME&per_page=30" \
+            --jq '.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id) | .workflow_run.id' || true)
+          tried=0
+          for run_id in $candidates; do
+            [ "$tried" -ge 3 ] && break
+            origin=$(gh api "repos/$GH_REPO/actions/runs/$run_id" --jq '"\(.path) \(.event) \(.head_branch)"' || true)
+            case "$origin" in
+              ".github/workflows/census.yml schedule main" | ".github/workflows/census.yml workflow_dispatch main") ;;
+              *) continue ;;
+            esac
+            tried=$((tried + 1))
+            rm -rf backup-restore
+            mkdir backup-restore
+            if gh run download "$run_id" --name "$BACKUP_NAME" --dir backup-restore && [ -f "backup-restore/$BACKUP_FILE" ] && unpack "backup-restore/$BACKUP_FILE"; then
+              rm -rf backup-restore
+              echo "::notice title=Private files restored from the backup::No usable cache, so the private files come from the encrypted backup of run $run_id."
+              exit 0
+            fi
+          done
+          rm -rf backup-restore
+          echo "No usable cache or backup: this census starts a new tracker and a new removal cohort (docs/DATA.md)."
 
       - name: Run census
         id: census
@@ -161,17 +211,35 @@ jobs:
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $basic" pull --rebase --quiet origin "$GITHUB_REF_NAME"
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $basic" push --quiet origin "HEAD:$GITHUB_REF_NAME"
 
-      # Cached only after a census whose public data was committed, so the two never drift apart, and never in clear.
-      - name: Encrypt the private files
+      # Cached and backed up only after a census whose public data was committed, so the two never drift apart, and
+      # never in clear.
+      - name: Encrypt the private files (for the cache and the backup)
         id: encrypt
         if: ${{ !cancelled() && steps.private.outputs.use == 'true' && steps.census.outputs.ran == 'true' && steps.census.outcome == 'success' && steps.commit.outcome == 'success' }}
         env:
           RUNS_CACHE_PASSPHRASE: ${{ secrets.RUNS_CACHE_PASSPHRASE }}
         run: |
+          encrypt() {
+            gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+              --output "$2" "$1" 3<<<"$RUNS_CACHE_PASSPHRASE"
+            rm "$1"
+          }
           tar -czf runs-private.tar.gz -C data runs-private
-          gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
-            --output runs-private.tar.gz.gpg runs-private.tar.gz 3<<<"$RUNS_CACHE_PASSPHRASE"
-          rm runs-private.tar.gz
+          encrypt runs-private.tar.gz runs-private.tar.gz.gpg
+          # The backup holds the same files except run files older than BACKUP_RUN_DAYS (by the run's own name): it is
+          # kept 14 days, so none of them outlives its 30 days in it. The tracker and the removal cohort are always in.
+          cutoff=$(date -u -d "$BACKUP_RUN_DAYS days ago" +%Y%m%d%H%M)
+          shopt -s nullglob
+          members=()
+          for path in data/runs-private/*; do
+            name=${path#data/runs-private/}
+            if [[ "$name" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}\.json$ ]] && (( ${name//[^0-9]/} <= cutoff )); then
+              continue
+            fi
+            members+=("runs-private/$name")
+          done
+          tar -czf runs-private-backup.tar.gz -C data "${members[@]}"
+          encrypt runs-private-backup.tar.gz "$BACKUP_FILE"
 
       - name: Save the encrypted private files
         id: save
@@ -192,4 +260,31 @@ jobs:
         run: |
           gh cache list --key runs-private- --limit 100 --json key --jq '.[].key' | while read -r key; do
             if [ "$key" != "$RUNS_CACHE_KEY" ]; then gh cache delete "$key"; fi
+          done
+
+      # The backup for when the cache is evicted (7 days without a census): the gpg file only, kept 14 days. It is
+      # stored as is (compression-level 0: it is compressed and encrypted already).
+      - name: Upload the encrypted backup of the private files
+        id: backup
+        if: ${{ !cancelled() && steps.encrypt.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+          include-hidden-files: false
+
+      # One backup is enough, and fewer copies of the private files is better: every other one is deleted once the new
+      # one is uploaded (never when the upload did not say which artifact it made).
+      - name: Delete older backups of the private files
+        if: ${{ !cancelled() && steps.backup.outcome == 'success' && steps.backup.outputs.artifact-id != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEW_BACKUP_ID: ${{ steps.backup.outputs.artifact-id }}
+        run: |
+          gh api "repos/$GH_REPO/actions/artifacts?name=$BACKUP_NAME&per_page=100" --jq '.artifacts[].id' | while read -r id; do
+            if [ "$id" != "$NEW_BACKUP_ID" ]; then gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$id" > /dev/null; fi
           done

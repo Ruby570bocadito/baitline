@@ -18,5 +18,19 @@
  "minAtRisk": 10,
  "removedOffCurve": 0,
  "curveFrom": null,
- "longestObservedDays": 0.2
+ "longestObservedDays": 0.2,
+ "afterFlagged": {
+  "scale": "days since the census first flagged the lure",
+  "lures": 213,
+  "medianDays": null,
+  "stillUp": [],
+  "longestDays": 0.2
+ },
+ "viewsGainedAfterFlagged": {
+  "value": null,
+  "lures": 201,
+  "archived": 0,
+  "minFollowUpDays": 7,
+  "rule": "views at each lure's last sighting minus its views when the census first flagged it, summed over the tracked lures that have both (for at most about 30 days after its flag: then its own numbers are dropped and its gain is kept in a sum); null until the census has followed lures for 7 days and 10 lures count"
+ }
 }

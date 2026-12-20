@@ -1,22 +1,35 @@
 // How long does a lure video stay up? Kaplan–Meier on the tracker, on the scale "days since the video was published",
-// with delayed entry: a lure first seen when it was already 30 days old only counts from day 30 on.
-// Writes data/public/survival.json.
+// with delayed entry: a lure first seen when it was already 30 days old only counts from day 30 on. Also on the scale
+// "days since the census first flagged it" (everyone enters at 0), and the views the tracked lures gained after they
+// were flagged. Writes data/public/survival.json.
 //
 // Only steps with at least MIN_AT_RISK lures at risk are published: the curve starts at the first removal with that
 // many at risk (it is then the share still up among lures still up at that age) and stops where the risk set gets
-// smaller again. Until then the file says how long the census has been following the lures, and nothing more.
+// smaller again. Until then the file says how long the census has been following the lures, and nothing more. The views
+// gained stay null until the census has followed lures for MIN_GAIN_DAYS days and MIN_AT_RISK lures have both views.
 //
 // The tracker is private (data/runs-private/tracker.json): only these aggregates are published. If the Action's cache is
 // lost, the next census starts a new tracker; trackingSince says when the tracker behind this file began.
+//
+// It also writes data/public/removals.json from the private removal cohort (census/cohort.ts, analysis/removals-lib.ts):
+// how many flagged and unflagged videos of one run YouTube removed. Without a cohort, removals.json stays as it is.
 
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
-import { RUNS_DIR, readRun, readTracker, runNames, trackingSince } from '../census/runs.ts';
+import { addGains } from '../census/lib.ts';
+import { RUNS_DIR, readCohort, readRun, readTracker, runNames, trackingSince } from '../census/runs.ts';
+import { buildRemovals, withEarlier } from './removals-lib.ts';
 import { kaplanMeier, type Subject } from './stats.ts';
 
 export const MIN_AT_RISK = 10;
+/** The views gained after the first flag are published once the census has followed lures this many days. */
+export const MIN_GAIN_DAYS = 7;
+/** Days after the first flag at which the share still up is given. */
+export const AFTER_FLAGGED_DAYS = [7, 14, 21, 28];
 const DAY = 864e5;
+const round1 = (x: number) => Math.round(x * 10) / 10;
+const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
 interface TrackedLure {
   firstSeen: string;
@@ -25,6 +38,9 @@ interface TrackedLure {
   /** The description stopped being a lure while the video stayed up: followed no further (censored), not removed. */
   cleanedAt?: string;
   published?: string;
+  /** Views at lastAlive, and at the first flag (census/lib.ts Tracked). */
+  views?: number;
+  firstViews?: number;
 }
 
 /** Subjects for Kaplan–Meier: entry at the age the lure was first seen; exit at its removal (event), or when it
@@ -46,8 +62,44 @@ export function survivalSubjects(videos: Record<string, TrackedLure>, published:
   return { subjects, missing };
 }
 
+/** Subjects on the scale "days since the census first flagged the lure": everyone enters at 0 and leaves at its
+ *  removal (event), when it stopped being a lure, or at its last sighting (censored). */
+export function afterFlaggedSubjects(videos: Record<string, TrackedLure>): Subject[] {
+  const out: Subject[] = [];
+  for (const t of Object.values(videos)) {
+    const exit = (Date.parse(t.removedAt ?? t.cleanedAt ?? t.lastAlive) - Date.parse(t.firstSeen)) / DAY;
+    if (Number.isFinite(exit)) out.push({ entry: 0, exit: Math.max(0, exit), event: Boolean(t.removedAt) });
+  }
+  return out;
+}
+
+/** The Kaplan–Meier share still up `day` days after entry, or null when fewer than `minAtRisk` subjects were followed
+ *  that long, or the published curve does not cover the days up to it (it started late or stopped early). */
+export function shareStillUp(subjects: Subject[], km: ReturnType<typeof kaplanMeier>, day: number, minAtRisk = MIN_AT_RISK) {
+  const atRisk = subjects.filter((s) => s.exit >= day).length;
+  if (atRisk < minAtRisk || km.eventsBeforeStart > 0 || (km.stoppedAt !== null && km.stoppedAt <= day)) return null;
+  const share = km.steps.filter((s) => s.t <= day).reduce((acc, s) => acc * (1 - s.events / s.atRisk), 1);
+  return { days: day, share: round3(share), atRisk };
+}
+
+/** Views the tracked lures gained after the census first flagged them: for each lure that has both, views at its last
+ *  sighting minus views at its first flag, plus the archive of lures whose first-flag views aged out after 30 days (so a
+ *  lure counts for about its first 30 days after the flag). Can be negative for a lure whose count went down. */
+export function viewsGained(tracker: { gainArchive?: { lures?: number; views?: number }; videos: Record<string, TrackedLure> }) {
+  let lures = 0;
+  let views = 0;
+  for (const t of Object.values(tracker.videos)) {
+    if (typeof t.views === 'number' && typeof t.firstViews === 'number') {
+      lures++;
+      views += t.views - t.firstViews;
+    }
+  }
+  const archive = addGains(tracker.gainArchive, null);
+  return { views: views + archive.views, lures: lures + archive.lures, following: lures, archived: archive.lures };
+}
+
 export function buildSurvival(
-  tracker: { startedAt?: string; updatedAt?: string; videos: Record<string, TrackedLure> },
+  tracker: { startedAt?: string; updatedAt?: string; gainArchive?: { lures?: number; views?: number }; videos: Record<string, TrackedLure> },
   published: Map<string, string>,
   minAtRisk = MIN_AT_RISK,
 ) {
@@ -57,6 +109,11 @@ export function buildSurvival(
   const firstSeen = Object.values(tracker.videos).map((t) => t.firstSeen).sort()[0] ?? null;
   const to = tracker.updatedAt ?? null;
   const span = firstSeen && to ? Math.max(0, Date.parse(to) - Date.parse(firstSeen)) : 0;
+  // The same lures on the scale of the census itself: days since each was first flagged.
+  const flagged = afterFlaggedSubjects(tracker.videos);
+  const kmFlagged = kaplanMeier(flagged, { minAtRisk });
+  const gained = viewsGained(tracker);
+  const gainReady = span / DAY >= MIN_GAIN_DAYS && gained.lures >= minAtRisk;
   return {
     generatedAt: tracker.updatedAt,
     scale: 'days since publication',
@@ -80,12 +137,40 @@ export function buildSurvival(
     removedOffCurve: km.events - km.steps.reduce((a, s) => a + s.events, 0),
     curveFrom: km.from === null ? null : Math.round(km.from * 10) / 10,
     longestObservedDays: subjects.length ? Math.round(Math.max(...subjects.map((s) => s.exit - s.entry)) * 10) / 10 : 0,
+    // Days since the census first flagged each lure (no delayed entry: every lure enters when it is flagged).
+    afterFlagged: {
+      scale: 'days since the census first flagged the lure',
+      lures: flagged.length,
+      medianDays: kmFlagged.median === null ? null : round1(kmFlagged.median),
+      stillUp: AFTER_FLAGGED_DAYS.map((d) => shareStillUp(flagged, kmFlagged, d, minAtRisk)).filter((x) => x !== null),
+      longestDays: flagged.length ? round1(Math.max(...flagged.map((s) => s.exit))) : 0,
+    },
+    // Views gained after the first flag: null until MIN_GAIN_DAYS of follow-up and minAtRisk lures with both views.
+    viewsGainedAfterFlagged: {
+      value: gainReady ? gained.views : null,
+      lures: gained.lures,
+      archived: gained.archived,
+      minFollowUpDays: MIN_GAIN_DAYS,
+      rule: `views at each lure's last sighting minus its views when the census first flagged it, summed over the tracked lures that have both (for at most about 30 days after its flag: then its own numbers are dropped and its gain is kept in a sum); null until the census has followed lures for ${MIN_GAIN_DAYS} days and ${minAtRisk} lures count`,
+    },
   };
 }
 
 function main() {
   const PUB = join('data', 'public');
   const OUT = join(PUB, 'survival.json');
+
+  // The removal cohort first: it does not depend on the tracker. Without one (no census drew it yet, a lost cache, or
+  // the retention deleted it), removals.json stays as it is.
+  const cohort = readCohort(RUNS_DIR);
+  if (cohort) {
+    const path = join(PUB, 'removals.json');
+    const old = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
+    const removals = withEarlier(buildRemovals(cohort), old);
+    writeFileAtomic(path, JSON.stringify(removals, null, 1));
+    console.log(`removals: cohort of ${removals.run}, ${removals.daysFollowed} days of follow-up · ${removals.groups.map((g) => `${g.group} ${g.removed}/${g.followed} removed`).join(' · ')}`);
+  }
+
   // The tracker lives in data/runs-private (git-ignored) and is never read from data/public. Without it (no census
   // yet, or the cache was lost and no census has run since), the last survival.json stays as it is: there is nothing
   // newer to say.
@@ -104,7 +189,8 @@ function main() {
   const out = buildSurvival(tracker ?? { videos: {} }, published);
   writeFileAtomic(OUT, JSON.stringify(out, null, 1));
   console.log(
-    `tracked ${out.tracked} · removed ${out.removed} · median days up: ${out.medianDaysUp ?? 'not reached'} · following lures for ${out.observedHours} hours (${out.observedDays} days)`,
+    `tracked ${out.tracked} · removed ${out.removed} · median days up: ${out.medianDaysUp ?? 'not reached'} · following lures for ${out.observedHours} hours (${out.observedDays} days)` +
+      ` · views gained after the flag: ${out.viewsGainedAfterFlagged.value ?? `not yet (${out.viewsGainedAfterFlagged.lures} lures with both views)`}`,
   );
 }
 

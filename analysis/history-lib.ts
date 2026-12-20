@@ -7,15 +7,17 @@
 // (census/query-set.ts): counts are only comparable within one signal set and one query set, and history.json lists
 // where either changed, so a change of rules or of searches is never drawn as a trend.
 // The tracker (data/runs-private/tracker.json, private) is rewritten by every census; here it gets the publication dates
-// it still lacks and loses the views of lures that could not be refreshed for 30 days. latest.json loses the plain list
-// of live lure ids of older versions.
+// it still lacks and, for lures flagged before the tracker kept it, their views at the first flag (firstViews); it loses
+// the views of lures that could not be refreshed for 30 days, and the first-flag views of lures flagged more than 30
+// days ago (their gain moves into gainArchive, a sum). latest.json loses the plain list of live lure ids of older
+// versions. The removal cohort (data/runs-private/removal-cohort.json) is deleted 30 days after its last refresh.
 
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
-import { LEGACY_SIGNAL_SET, RETENTION_DAYS, channelOf, compactTracker, normalizeTracker, upgradeLatest } from '../census/lib.ts';
+import { LEGACY_SIGNAL_SET, RETENTION_DAYS, addGains, channelOf, compactTracker, normalizeTracker, upgradeLatest } from '../census/lib.ts';
 import { querySetOfRun } from '../census/query-set.ts';
-import { readRun, runNames, trackerPathIn } from '../census/runs.ts';
+import { cohortPathIn, readCohort, readRun, runNames, trackerPathIn } from '../census/runs.ts';
 
 export { RETENTION_DAYS };
 const DAY = 864e5;
@@ -201,12 +203,46 @@ export function fillPublished(tracked: Record<string, { published?: string }>, r
   return filled;
 }
 
+/** Copies into the tracker the views each lure had when it was first flagged, for entries written before the tracker
+ *  kept them (firstViews): from the first run at or after the entry's firstSeen that saw the video (a later run gives
+ *  a smaller gain, never a larger one). Entries flagged more than `days` before `now` are left alone: that snapshot would
+ *  already be past the retention. Returns how many entries were filled. */
+export function fillFirstViews(
+  tracked: Record<string, { firstSeen?: string; firstViews?: number }>,
+  runs: { date: string; rows: { id?: string; views?: number }[] }[],
+  now: number,
+  days = RETENTION_DAYS,
+): number {
+  const ordered = runs.filter((r) => Number.isFinite(Date.parse(r.date))).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+  let filled = 0;
+  for (const [id, t] of Object.entries(tracked)) {
+    const first = Date.parse(t.firstSeen ?? '');
+    if (typeof t.firstViews === 'number' || !Number.isFinite(first) || now - first > days * DAY) continue;
+    for (const r of ordered) {
+      if (Date.parse(r.date) < first) continue;
+      const row = r.rows.find((x) => x.id === id && typeof x.views === 'number');
+      if (row) {
+        t.firstViews = row.views;
+        filled++;
+        break;
+      }
+    }
+  }
+  return filled;
+}
+
 export interface HistoryResult {
   history: History;
   /** Run files deleted (or, in a dry run, that would be). */
   deleted: string[];
   /** Tracker entries that got their publication date from a run file. */
   filledPublished: number;
+  /** Tracker entries that got their first-flag views from a run file. */
+  filledFirstViews: number;
+  /** Tracker entries whose first-flag views aged out; their gains were added to the tracker's gainArchive. */
+  archivedGains: number;
+  /** The removal cohort was deleted (its last refresh was more than the retention period ago). */
+  cohortDeleted: boolean;
   /** Tracker entries whose views were dropped because they could not be refreshed for the retention period. */
   droppedViews: number;
   /** latest.json was in an older form (plain lure ids, link keys, vendor hosts or exact views) and was brought up to date. */
@@ -243,9 +279,12 @@ export function updateHistory(opts: { dir: string; runsDir: string; now?: number
   };
   writeFileAtomic(historyPath, formatHistory(history));
 
-  // The tracker: publication dates still missing (before any run file goes), minimal entries, and no views for a lure
-  // that could not be refreshed for the retention period.
+  // The tracker: publication dates and first-flag views still missing (before any run file goes), minimal entries, no
+  // views for a lure that could not be refreshed for the retention period, and no first-flag views older than it (their
+  // gains join the archive).
   let filledPublished = 0;
+  let filledFirstViews = 0;
+  let archivedGains = 0;
   let droppedViews = 0;
   let staleTrackerDays: number | null = null;
   if (existsSync(trackerPath)) {
@@ -253,14 +292,27 @@ export function updateHistory(opts: { dir: string; runsDir: string; now?: number
     const tracker = JSON.parse(raw);
     const videos = normalizeTracker(tracker.videos ?? {});
     for (const f of files) filledPublished += fillPublished(videos, f.rows);
+    filledFirstViews = fillFirstViews(videos, files, now, days);
     const compacted = compactTracker(videos, now, days);
     droppedViews = compacted.dropped;
-    const next = JSON.stringify({ ...tracker, videos: compacted.tracker }, null, 1);
+    archivedGains = compacted.archived.lures;
+    const gainArchive = addGains(tracker.gainArchive, compacted.archived);
+    const { videos: _old, gainArchive: _archive, ...top } = tracker;
+    const next = JSON.stringify({ ...top, ...(gainArchive.lures > 0 ? { gainArchive } : {}), videos: compacted.tracker }, null, 1);
     if (!opts.dryRun && next !== raw) writeFileAtomic(trackerPath, next);
     if (tracker.updatedAt) {
       const age = (now - Date.parse(tracker.updatedAt)) / DAY;
       if (age > days) staleTrackerDays = Math.round(age * 10) / 10;
     }
+  }
+
+  // The removal cohort: once it has not been refreshed for the retention period (its 28 days of follow-up are long
+  // over), its video ids and states go; survival.ts keeps the counts it last published in removals.json.
+  let cohortDeleted = false;
+  const cohort = readCohort(opts.runsDir);
+  if (cohort && now - Date.parse(cohort.updatedAt ?? '') > days * DAY) {
+    cohortDeleted = true;
+    if (!opts.dryRun) rmSync(cohortPathIn(opts.runsDir));
   }
 
   let latestUpgraded = false;
@@ -275,5 +327,5 @@ export function updateHistory(opts: { dir: string; runsDir: string; now?: number
   const deleted = expiredRuns(files, onDisk, now, days);
   if (!opts.dryRun) for (const run of deleted) rmSync(join(opts.runsDir, `${run}.json`));
 
-  return { history, deleted, filledPublished, droppedViews, latestUpgraded, staleTrackerDays };
+  return { history, deleted, filledPublished, filledFirstViews, archivedGains, cohortDeleted, droppedViews, latestUpgraded, staleTrackerDays };
 }

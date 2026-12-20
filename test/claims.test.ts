@@ -225,6 +225,8 @@ test('published claims.json is up to date with the evaluation, blocklist and fin
   const fresh = JSON.parse(JSON.stringify(buildClaims(PUB)));
   assert.deepEqual(published.evaluation, fresh.evaluation, 'run node analysis/claims.ts');
   assert.deepEqual(published.talksToAi, fresh.talksToAi, 'run node analysis/claims.ts');
+  // reports.json changes by hand too (analysis/reports.ts, which also rebuilds claims.json).
+  assert.deepEqual(published.reportExperiment ?? null, fresh.reportExperiment ?? null, 'run node analysis/claims.ts');
   assert.doesNotMatch(JSON.stringify(published), /twice as many|tie-breaker/i);
 });
 

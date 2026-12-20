@@ -4,8 +4,9 @@
 //
 // The README and the website should quote a headline number only from this file, with the scope written next to it.
 // Everything is read from the other published files (latest.json and the run file it names, evaluation.json,
-// reputation.json, survival.json, findings.json); nothing is typed by hand. A section whose source file is missing
-// is null. The file carries no timestamp of its own, so rebuilding it from the same sources changes nothing.
+// reputation.json, survival.json, findings.json, removals.json, reports.json); nothing is typed by hand. A section
+// whose source file is missing is null. The file carries no timestamp of its own, so rebuilding it from the same sources
+// changes nothing.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -404,9 +405,30 @@ function evaluationClaims(ev: any, rep: any) {
   };
 }
 
+const plain = (n: number) => n.toLocaleString('en-US');
+
+/** The sentence about how long lures stay up after Baitline flags them and the views they gain meanwhile, built only
+ *  from numbers that are ready: null until the follow-up gives at least one of them. */
+export function survivalSentence(s: any): string | null {
+  const af = s.afterFlagged;
+  const gained = s.viewsGainedAfterFlagged?.value;
+  const last = Array.isArray(af?.stillUp) && af.stillUp.length ? af.stillUp.at(-1) : null;
+  const up =
+    af?.medianDays != null
+      ? `half of them were removed within ${af.medianDays} days of being flagged`
+      : last
+        ? `${Math.round(last.share * 100)}% were still up ${last.days} days after Baitline first flagged them`
+        : null;
+  if (up === null && gained == null) return null;
+  const parts = [up, gained != null ? `they gained ${plain(gained)} views after Baitline flagged them` : null].filter(Boolean);
+  return `The census followed ${plain(s.tracked + (s.missingPublishDate ?? 0))} lures for ${s.observedDays} days: ${parts.join(', and ')}.`;
+}
+
 function survivalClaims(s: any, latest: any) {
   const hours = typeof s.observedHours === 'number' ? s.observedHours : null;
   const ready = Boolean(s.steps?.length) && s.medianDaysUp !== null;
+  const af = s.afterFlagged ?? null;
+  const gained = s.viewsGainedAfterFlagged ?? null;
   return {
     tracked: latest?.tracked ?? s.tracked + (s.missingPublishDate ?? 0),
     withPublishDate: s.tracked,
@@ -418,6 +440,71 @@ function survivalClaims(s: any, latest: any) {
       ? `half of the lures were still up ${s.medianDaysUp} days after publication (Kaplan–Meier with delayed entry, steps with at least ${s.minAtRisk ?? 10} lures at risk)`
       : `too early: ${s.removed} removals in ${hours !== null && hours < 48 ? `${hours} hours` : `${s.observedDays} days`} of follow-up, so no survival number can be quoted yet`,
     scope: 'lures tracked by the census since they were first seen; a lure counts as removed when a later census no longer finds it public',
+    // How long lures stay up after the census flags them, and the views they gain meanwhile (survival.json).
+    afterFlagged: af
+      ? {
+          medianDays: af.medianDays ?? null,
+          stillUp: af.stillUp ?? [],
+          lures: af.lures ?? null,
+          scope: `Kaplan–Meier on days since the census first flagged each lure (every lure enters when it is flagged; a lure that stops being a lure is censored there): medianDays is when half had been removed, null until it happens; stillUp is the share still up 7, 14, 21 and 28 days after the flag, given only for days that at least ${s.minAtRisk ?? 10} lures were followed`,
+        }
+      : null,
+    viewsGainedAfterFlagged: gained
+      ? {
+          value: gained.value ?? null,
+          lures: gained.lures ?? null,
+          scope: `views, not people, and never infections: the views the tracked lures gained between the census that first flagged each one and the last census that saw it up (about 30 days at most per lure), summed over the lures that have both counts (lures); null until the census has followed lures for ${gained.minFollowUpDays ?? 7} days`,
+        }
+      : null,
+    sentence: survivalSentence(s),
+  };
+}
+
+/** Removal as a weak external label, from removals.json (analysis/removals-lib.ts). */
+function removalClaims(r: any) {
+  const day = (g: any) => g.byDay?.find((x: any) => x?.day === r.primaryDay) ?? null;
+  return {
+    run: r.run,
+    drawnOn: r.drawnOn,
+    daysFollowed: r.daysFollowed,
+    primaryDay: r.primaryDay,
+    groups: Object.fromEntries(
+      (r.groups ?? []).map((g: any) => [
+        g.group,
+        { followed: g.followed, population: g.population, removedSoFar: g.removed, atPrimaryDay: day(g) ? { removed: day(g).removed, of: day(g).of, share: day(g).share, ci95: day(g).ci95, unknown: day(g).unknown } : null },
+      ]),
+    ),
+    lureWithoutMostViewed: r.sensitivity?.lureWithoutMostViewed
+      ? {
+          excluded: r.sensitivity.lureWithoutMostViewed.excluded,
+          atPrimaryDay: (() => {
+            const x = r.sensitivity.lureWithoutMostViewed.byDay?.find((d: any) => d?.day === r.primaryDay);
+            return x ? { removed: x.removed, of: x.of, share: x.share, ci95: x.ci95 } : null;
+          })(),
+        }
+      : null,
+    status: r.status,
+    scope: r.scope,
+  };
+}
+
+/** The report experiment, from reports.json (analysis/reports-lib.ts). */
+function reportClaims(r: any) {
+  return {
+    plannedOn: r.plannedOn,
+    batches: (r.batches ?? []).map((b: any) => ({
+      batch: b.batch,
+      planned: b.planned,
+      reportedOn: b.reportedOn,
+      reported: b.reported,
+      within7Days: b.within7Days,
+      within14Days: b.within14Days,
+      stillUp: b.stillUp,
+    })),
+    concurrentWindow: r.concurrentWindow ?? null,
+    lastCheck: r.lastCheck ?? null,
+    status: r.status,
+    scope: `${r.scope}. ${r.outcome}`,
   };
 }
 
@@ -454,6 +541,8 @@ export function buildClaims(pub = join('data', 'public')) {
   const survival = read('survival.json');
   const findings = read('findings.json');
   const network = read('network.json');
+  const removals = read('removals.json');
+  const reports = read('reports.json');
   const old = read('claims.json');
   const census = latest && runId ? keepRunLevel(censusClaims(latest, run, runId, network), old?.census) : null;
   return {
@@ -469,6 +558,8 @@ export function buildClaims(pub = join('data', 'public')) {
       'Quote recall with its bounds (evaluation.recall.bounds) or next to evaluation.recall.leanToDecided: the central value assumes the undecided videos are like the decided ones, and they lean legit.',
       'Quote the annotators\' agreement weighted back to the census (evaluation.labels.agreementCensusWeighted, kappaCensusWeighted) next to the sample figure, and say they are two AI models of one family.',
       "Never publish round 1 re-scored with a signal set written after it (v2 and later): those sets were tuned partly on round 1's errors. Say which signal set a number belongs to: round 1 measured v1 at 2 or more signals; what ships (ships) has not been evaluated.",
+      'Removal is a weak signal: YouTube removes videos for many reasons and leaves many lures up. Quote removalLabel as agreement with YouTube, never as precision or accuracy, and say a video "was no longer public", not that YouTube judged it.',
+      'Report experiment: quote counts with their batch and dates (reportExperiment); 15 lures per batch shows a signal, not proof that the reports caused the removals. Never name or link a reported video.',
     ],
     // What the extension and the census use now: not what round 1 measured.
     ships: {
@@ -492,11 +583,16 @@ export function buildClaims(pub = join('data', 'public')) {
       reputation: rep ? 'reputation.json' : null,
       survival: survival ? 'survival.json' : null,
       findings: findings ? 'findings.json' : null,
+      removals: removals ? 'removals.json' : null,
+      reports: reports ? 'reports.json' : null,
     },
     census,
     evaluation: ev ? evaluationClaims(ev, rep) : null,
     survival: survival ? survivalClaims(survival, latest) : null,
     talksToAi: findings?.talksToAi ? findingClaims(findings) : null,
+    // Sections added on 20 Dec 2026, evening: null until their source file exists.
+    removalLabel: removals ? removalClaims(removals) : null,
+    reportExperiment: reports ? reportClaims(reports) : null,
   };
 }
 
@@ -509,6 +605,7 @@ export function writeClaims(pub = join('data', 'public')) {
 if (import.meta.main) {
   const c = writeClaims();
   console.log(
-    `claims: census ${c.census?.run ?? 'missing'} · evaluation round ${c.evaluation?.round ?? 'missing'} · survival ${c.survival ? (c.survival.curve ? 'curve' : 'too early') : 'missing'}`,
+    `claims: census ${c.census?.run ?? 'missing'} · evaluation round ${c.evaluation?.round ?? 'missing'} · survival ${c.survival ? (c.survival.curve ? 'curve' : 'too early') : 'missing'}` +
+      ` · removal label ${c.removalLabel ? `${c.removalLabel.daysFollowed} days` : 'not started'} · report experiment ${c.reportExperiment ? 'planned' : 'missing'}`,
   );
 }

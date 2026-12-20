@@ -12,14 +12,27 @@ Baitline studies malware lures, so it is built not to touch them:
 - Live lures appear only as hashes of their video ids, for the extension's offline check. The hashes keep the list
   from being read at a glance, but anyone who reruns the census's public searches can match them, just as they could
   rerun the open scorer; a test fails if a census video id appears anywhere in the published data.
-- The per-video census files and the tracker (the list of lures followed, by video id) are never committed: they stay
-  in a git-ignored folder and travel between census runs in the GitHub Actions cache only as a tarball encrypted with
-  gpg (AES-256), because a pull request's workflow, a fork's included, can read a repository's caches but never gets
-  its secrets. They hold no description, raw link or channel id, and run files are deleted after 30 days. Raw exports
+- The per-video census files, the tracker (the list of lures followed, by video id) and the removal cohort (one run's
+  videos followed for 28 days, by video id) are never committed: they stay in a git-ignored folder and travel between
+  census runs in the GitHub Actions cache only as a tarball encrypted with gpg (AES-256), because a pull request's
+  workflow, a fork's included, can read a repository's caches but never gets its secrets. They hold no description,
+  raw link or channel id; run files are deleted after 30 days, the cohort 30 days after its last refresh. Raw exports
   with live links stay on the author's machine (`data/raw/`, git-ignored).
+- In case the cache is evicted (7 days without a census), the same files, without run files older than 16 days, are
+  also kept as a workflow artifact for 14 days, encrypted the same way: an artifact of a public repository can be
+  downloaded by any signed-in GitHub user, so it is never anything but the gpg file. Each census deletes the older
+  backups. A backup is restored only when there is no usable cache, only from an artifact uploaded by a scheduled or
+  manual run of the census workflow on `main` of this repository (a pull request's workflow can upload an artifact
+  under any name; such an artifact is not even downloaded), and only unpacked once gpg has decrypted all of it.
+- The report experiment (the author reports the most-viewed lures to YouTube by hand, in two batches a week apart)
+  keeps its list of videos on the author's machine (`data/raw/reports/`, git-ignored) and its printable checklist,
+  the one file with links to the lures, outside the repository. Only counts per batch are published
+  (`data/public/reports.json`); a test fails if a copy of the checklist or the plan is in the repository or if any file
+  in it links to a census video. Reports are made on YouTube's own page; nothing in a description is opened.
 - The census Action runs on `main` only, uses actions pinned to full commit SHAs, keeps no git credentials after the
-  checkout, and commits only after a census. `.github/workflows/ci.yml` checks every push and pull request with a
-  read-only token and no secrets.
+  checkout, and commits only after a census. `test/workflow.test.ts` fails if one of these rules, or the encrypted
+  cache and backup, goes. `.github/workflows/ci.yml` checks every push and pull request with a read-only token and no
+  secrets.
 - The local preview server (`dev/serve.mjs`) listens on 127.0.0.1 only, answers only requests addressed to localhost,
   and refuses `data/raw/`, the private run files, `.env` files and `.git`.
 - The browser extension makes no network requests and sends nothing anywhere.
@@ -31,10 +44,11 @@ Only the author can create these, in the repository's Settings → Secrets and v
 repository holds them, and no workflow run for a pull request receives them.
 
 - `YOUTUBE_API_KEY`: a YouTube Data API v3 key, restricted to that API. Without it the census is skipped.
-- `RUNS_CACHE_PASSPHRASE`: a long random passphrase that encrypts the private run files and the tracker in the Actions
-  cache, for example `openssl rand -base64 48 | gh secret set RUNS_CACHE_PASSPHRASE`. Without it nothing private is
-  cached at all, and each census starts a new tracker. Changing it makes the cached files unreadable, which only starts
-  a new tracker.
+- `RUNS_CACHE_PASSPHRASE`: a long random passphrase that encrypts the private run files, the tracker and the removal
+  cohort in the Actions cache and in the backup artifact, for example
+  `openssl rand -base64 48 | gh secret set RUNS_CACHE_PASSPHRASE`. Without it nothing private is cached or backed up at
+  all, and each census starts a new tracker. Changing it makes the cached and backed-up files unreadable, which only
+  starts a new tracker.
 
 ## Reporting a vulnerability
 

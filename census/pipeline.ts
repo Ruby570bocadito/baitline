@@ -7,12 +7,16 @@
 // The tracker lives with the run files in the private folder (data/runs-private/tracker.json): its video ids say where
 // the live lures are, so it is never published. Without one (first run, or the Action's cache was lost), this pass
 // starts a new tracker and records when (startedAt).
+//
+// The removal cohort (census/cohort.ts, data/runs-private/removal-cohort.json) lives there too: the first pass that finds
+// none draws one from its own rows, and every pass in the 28 days after refreshes it, last, with part=status only.
 
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import {
   DAY,
   WINDOW_DAYS,
+  addGains,
   addLures,
   applyRefresh,
   buildRow,
@@ -25,6 +29,7 @@ import {
   refreshPlan,
   runFile,
   runName,
+  statusFromRefresh,
   summarize,
   type RefreshChunk,
   type SearchResult,
@@ -33,9 +38,10 @@ import {
   type YtChannel,
   type YtVideo,
 } from './lib.ts';
+import { applyCohortRefresh, canDrawCohort, cohortAsk, cohortChunks, cohortFollowed, drawCohort, type Cohort, type CohortChunk, type CohortStats } from './cohort.ts';
 import { writeFilesAtomic, type PendingFile } from './files.ts';
 import { querySetOf } from './query-set.ts';
-import { readTracker, trackerPathIn, trackingSince } from './runs.ts';
+import { cohortPathIn, readCohort, readTracker, trackerPathIn, trackingSince } from './runs.ts';
 import { QuotaExceededError } from './youtube.ts';
 
 export interface ApiClient {
@@ -53,12 +59,26 @@ export interface CensusOptions {
   /** data/raw, only when BAITLINE_RAW=1: descriptions and raw links for labelling, git-ignored, never published. */
   rawDir?: string | null;
   now?: Date;
+  /** Seed of the removal cohort's draw (tests); a random one otherwise. */
+  cohortSeed?: number;
+}
+
+export interface CohortResult {
+  /** This pass drew the cohort. */
+  drawn: boolean;
+  /** The cohort is still in its follow-up (refreshed by this pass, or drawn by it). */
+  followed: boolean;
+  size: number;
+  /** What this pass's refresh did (null when it drew the cohort or the follow-up is over). */
+  check: CohortStats | null;
 }
 
 export interface CensusResult {
   run: string;
   summary: Summary;
   written: string[];
+  /** The removal cohort after this pass, or null when there is none (this pass could not draw one). */
+  cohort: CohortResult | null;
 }
 
 /** Thrown when YouTube's answer looks broken; writing it would corrupt the tracker. */
@@ -148,22 +168,59 @@ export async function runCensus(o: CensusOptions): Promise<CensusResult> {
   if (plan.open.length >= MIN_OPEN_FOR_GLITCH && openChunks > 0 && refreshed.untrustedChunks === openChunks) {
     throw new SuspiciousAnswerError(`YouTube answered none of the ${plan.open.length} tracked lures; refusing to mark them all removed`);
   }
-  tracker = compactTracker(refreshed.tracker, now.getTime()).tracker;
+  const compacted = compactTracker(refreshed.tracker, now.getTime());
+  tracker = compacted.tracker;
+  // Gains of lures whose first-flag snapshot just aged out join the archive (a sum, no video).
+  const gainArchive = addGains(file?.gainArchive, compacted.archived);
 
-  // 5. Summary, then every file in one atomic step. Both name the query set of this pass's searches.
+  // 4b. The removal cohort. The first pass that finds none (and has enough lures and unflagged videos) draws it from its
+  //     own rows: all of them are public now. Later passes, for 28 days, settle what they can for free (this pass's
+  //     search, the tracker's refresh just above) and ask the rest, 50 ids per call, part=status only.
   const run = runName(stamp);
   const querySet = querySetOf(o.queries, o.controlQueries);
+  const seen = new Set(found.keys());
+  let cohort: Cohort | null = readCohort(o.runsDir);
+  let cohortResult: CohortResult | null = null;
+  let cohortChanged = false;
+  if (!cohort) {
+    if (canDrawCohort(rows)) {
+      cohort = drawCohort(rows, { stamp, run, querySet, seed: o.cohortSeed ?? randomBytes(4).readUInt32BE(0) });
+      cohortChanged = true;
+      cohortResult = { drawn: true, followed: true, size: Object.keys(cohort.videos).length, check: null };
+    }
+  } else {
+    const known = statusFromRefresh(answers);
+    const ask = cohortAsk(cohort, { now: now.getTime(), seen, known });
+    const followed = cohortFollowed(cohort, now.getTime());
+    let check: CohortStats | null = null;
+    if (followed) {
+      const cohortAnswers: CohortChunk[] = [];
+      for (const ids of cohortChunks(ask)) {
+        const r = await o.client.call('videos', { part: 'status', id: ids.join(',') });
+        cohortAnswers.push({ ids, items: Array.isArray(r?.items) ? r.items.filter((v: any) => typeof v?.id === 'string') : null });
+      }
+      const applied = applyCohortRefresh(cohort, { stamp, seen, known, answers: cohortAnswers });
+      cohort = applied.cohort;
+      check = applied.stats;
+      cohortChanged = true;
+    }
+    cohortResult = { drawn: false, followed, size: Object.keys(cohort.videos).length, check };
+  }
+
+  // 5. Summary, then every file in one atomic step. Both name the query set of this pass's searches.
   const summary = summarize({ rows, tracker, stamp, run, queries: o.queries.length, querySet, check: refreshed.stats, trackingSince: startedAt });
+  const trackerFile = { startedAt, updatedAt: stamp, ...(gainArchive.lures > 0 ? { gainArchive } : {}), videos: tracker };
   const files: PendingFile[] = [
     { path: join(o.runsDir, `${run}.json`), data: JSON.stringify(runFile({ stamp, queries: o.queries, controlQueries: o.controlQueries, rows })) },
-    { path: trackerPath, data: JSON.stringify({ startedAt, updatedAt: stamp, videos: tracker }, null, 1) },
+    { path: trackerPath, data: JSON.stringify(trackerFile, null, 1) },
     { path: join(o.outDir, 'latest.json'), data: JSON.stringify(summary, null, 1) },
   ];
+  if (cohort && cohortChanged) files.push({ path: cohortPathIn(o.runsDir), data: JSON.stringify(cohort, null, 1) });
   if (o.rawDir) files.push({ path: join(o.rawDir, `${run}.jsonl`), data: videos.map((v) => rawLine(v, groupOf(v.id))).join('\n') });
   try {
     writeFilesAtomic(files);
   } catch (err: any) {
     throw new CensusWriteError(`could not write the census files (${err?.code ?? err?.message ?? err})`);
   }
-  return { run, summary, written: files.map((f) => f.path) };
+  return { run, summary, written: files.map((f) => f.path), cohort: cohortResult };
 }

@@ -63,6 +63,10 @@ export function fakeYouTube(world: FakeWorld, hook?: Hook) {
         })),
       });
     }
+    // The removal cohort and the report experiment ask for the status only.
+    if (endpoint === 'videos' && params.part === 'status') {
+      return json({ items: ids.map(visible).filter(Boolean).map((v) => ({ id: v!.id, status: { privacyStatus: v!.privacy ?? 'public' } })) });
+    }
     if (endpoint === 'videos' && params.part === 'status,statistics') {
       return json({
         items: ids.map(visible).filter(Boolean).map((v) => ({

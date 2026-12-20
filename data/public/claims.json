@@ -9,7 +9,9 @@
   "Say that one method catches more than another only when the 95 % interval of their paired difference leaves 0 out (evaluation.blocklists.differences.*.clear). Shown: Either catches more than Baitline alone (+11.2 points, 95 % interval +4.6 to +19.6); Either catches more than the blocklists alone (+19.8 points, 95 % interval +16.0 to +23.7). Not shown, so never say it: Baitline catches more than the blocklists on all lures (+8.7 points, 95 % interval −0.5 to +16.4); the blocklists catch more than Baitline on the lures with a looked-up link (+11.4 points, 95 % interval −5.6 to +31.4).",
   "Quote recall with its bounds (evaluation.recall.bounds) or next to evaluation.recall.leanToDecided: the central value assumes the undecided videos are like the decided ones, and they lean legit.",
   "Quote the annotators' agreement weighted back to the census (evaluation.labels.agreementCensusWeighted, kappaCensusWeighted) next to the sample figure, and say they are two AI models of one family.",
-  "Never publish round 1 re-scored with a signal set written after it (v2 and later): those sets were tuned partly on round 1's errors. Say which signal set a number belongs to: round 1 measured v1 at 2 or more signals; what ships (ships) has not been evaluated."
+  "Never publish round 1 re-scored with a signal set written after it (v2 and later): those sets were tuned partly on round 1's errors. Say which signal set a number belongs to: round 1 measured v1 at 2 or more signals; what ships (ships) has not been evaluated.",
+  "Removal is a weak signal: YouTube removes videos for many reasons and leaves many lures up. Quote removalLabel as agreement with YouTube, never as precision or accuracy, and say a video \"was no longer public\", not that YouTube judged it.",
+  "Report experiment: quote counts with their batch and dates (reportExperiment); 15 lures per batch shows a signal, not proof that the reports caused the removals. Never name or link a reported video."
  ],
  "ships": {
   "signalSet": "v2.3",
@@ -24,7 +26,9 @@
   "evaluation": "evaluation.json (round 1)",
   "reputation": "reputation.json",
   "survival": "survival.json",
-  "findings": "findings.json"
+  "findings": "findings.json",
+  "removals": null,
+  "reports": "reports.json"
  },
  "census": {
   "run": "2026-12-20T1529",
@@ -548,7 +552,19 @@
   "curve": false,
   "medianDaysUp": null,
   "status": "too early: 0 removals in 4.5 hours of follow-up, so no survival number can be quoted yet",
-  "scope": "lures tracked by the census since they were first seen; a lure counts as removed when a later census no longer finds it public"
+  "scope": "lures tracked by the census since they were first seen; a lure counts as removed when a later census no longer finds it public",
+  "afterFlagged": {
+   "medianDays": null,
+   "stillUp": [],
+   "lures": 213,
+   "scope": "Kaplan–Meier on days since the census first flagged each lure (every lure enters when it is flagged; a lure that stops being a lure is censored there): medianDays is when half had been removed, null until it happens; stillUp is the share still up 7, 14, 21 and 28 days after the flag, given only for days that at least 10 lures were followed"
+  },
+  "viewsGainedAfterFlagged": {
+   "value": null,
+   "lures": 201,
+   "scope": "views, not people, and never infections: the views the tracked lures gained between the census that first flagged each one and the last census that saw it up (about 30 days at most per lure), summed over the lures that have both counts (lures); null until the census has followed lures for 7 days"
+  },
+  "sentence": null
  },
  "talksToAi": {
   "run": "2026-12-20T1147.json",
@@ -600,5 +616,33 @@
   },
   "reading": "The sentence appears aimed at AI readers, for example an automated moderator or classifier; it could also be a leftover from a description written with an AI tool. The text alone cannot tell which.",
   "scope": "census and control videos of run 2026-12-20T1147 whose description contains this sentence (case and spacing ignored)"
+ },
+ "removalLabel": null,
+ "reportExperiment": {
+  "plannedOn": "2026-12-20",
+  "batches": [
+   {
+    "batch": "A",
+    "planned": 15,
+    "reportedOn": null,
+    "reported": 0,
+    "within7Days": null,
+    "within14Days": null,
+    "stillUp": 15
+   },
+   {
+    "batch": "B",
+    "planned": 15,
+    "reportedOn": null,
+    "reported": 0,
+    "within7Days": null,
+    "within14Days": null,
+    "stillUp": 15
+   }
+  ],
+  "concurrentWindow": null,
+  "lastCheck": null,
+  "status": "planned on 2026-12-20: batch A to be reported on 2026-12-23 and batch B on 2026-12-30; nothing reported yet",
+  "scope": "counts only. 15 lures per batch is a small experiment: a difference between the batches is a signal, not proof that the reports caused the removals, and a removal may be YouTube acting on anyone's report, on its own review, or the uploader deleting the video. a video counts as removed at the first check that found it no longer public (a lookup of its status in the YouTube Data API: deleted by YouTube or by its uploader, made private or unlisted, or its channel removed), whoever removed it; days are UTC. within7Days and within14Days count the reported lures of a batch from its report day, null until a check on or after that day; unknown = no check settled it"
  }
 }

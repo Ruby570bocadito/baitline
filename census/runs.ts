@@ -6,8 +6,13 @@
 //                   analysis/history.ts deletes each file 30 days after its run (YouTube API Services terms).
 //   tracker.json    every lure the census follows, by video id: when it was first seen, removed, re-opened or cleaned.
 //                   Its ids say where the live lures are, so it is never published; data/public has only aggregates.
+//   removal-cohort.json
+//                   a fixed sample of one run's census videos (flagged lures, and videos Baitline did not flag), by video
+//                   id and group, followed for 28 days to count how many YouTube removes (census/cohort.ts). Private
+//                   for the same reason as the tracker; analysis/survival.ts publishes counts only (removals.json).
 //
-// If the cache is lost, the next census starts a new tracker (startedAt): the survival analysis starts again from it.
+// If the cache is lost, the next census starts a new tracker (startedAt): the survival analysis starts again from it,
+// and a new removal cohort is drawn.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -41,7 +46,24 @@ export interface TrackerFile {
   startedAt?: string;
   /** The last census that refreshed it. */
   updatedAt?: string;
+  /** Views gained after being flagged by lures whose own snapshot was dropped after 30 days: a sum, never per video
+   *  (census/lib.ts compactTracker). Absent until the first one is dropped. */
+  gainArchive?: { lures: number; views: number };
   videos: Record<string, any>;
+}
+
+/** File name of the removal cohort inside RUNS_DIR (census/cohort.ts). */
+export const COHORT_FILE = 'removal-cohort.json';
+
+export const cohortPathIn = (dir: string): string => join(dir, COHORT_FILE);
+
+/** The removal cohort in `dir`, or null when there is none (no census drew one yet, the cache was lost, or the
+ *  retention deleted it). */
+export function readCohort(dir: string): any | null {
+  const path = cohortPathIn(dir);
+  if (!existsSync(path)) return null;
+  const c = JSON.parse(readFileSync(path, 'utf8'));
+  return c && typeof c === 'object' && c.videos && typeof c.videos === 'object' ? c : null;
 }
 
 /** The tracker in `dir`, or null when there is none (first run, or the cache was lost). */

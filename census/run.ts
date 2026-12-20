@@ -9,6 +9,9 @@
 //   data/runs-private/<stamp>.json   every video seen in this pass (git-ignored, never published, kept 30 days)
 //   data/runs-private/tracker.json   every lure followed, by video id: first seen, removed, re-opened or cleaned
 //                                    (git-ignored, never published: its ids say where the live lures are)
+//   data/runs-private/removal-cohort.json
+//                                    a fixed sample of one run's census videos, flagged or not, followed 28 days to
+//                                    count how many YouTube removes (git-ignored, never published; census/cohort.ts)
 //   data/public/latest.json          a small summary for the web page and the browser extension (counts and hashes)
 //
 // Exit codes: 0 done · 1 failed, nothing written · 2 YouTube API quota exhausted, nothing written.
@@ -41,7 +44,7 @@ async function main(): Promise<number> {
   const client = createYouTubeClient({ key: KEY, log: (m) => console.warn(`retrying ${m}`) });
 
   try {
-    const { run, summary: s } = await runCensus({
+    const { run, summary: s, cohort } = await runCensus({
       client,
       queries,
       controlQueries,
@@ -60,6 +63,13 @@ async function main(): Promise<number> {
     if (c && c.unchecked > 0) {
       console.warn(`warning: ${c.unchecked} tracked lure(s) were left unchecked (a broken answer, or found by this run's own search); they are asked again next run`);
     }
+    // The removal cohort (census/cohort.ts): counts only, never an id.
+    if (!cohort) console.log('removal cohort: none yet (this run had too few lures or unflagged videos to draw one)');
+    else if (cohort.drawn) console.log(`removal cohort: drawn from this run, ${cohort.size} videos, followed for 28 days`);
+    else if (cohort.check) {
+      const k = cohort.check;
+      console.log(`removal cohort: ${cohort.size} videos · ${k.asked} asked, ${k.settledFree} settled by the search or the tracker · ${k.up} up, ${k.removed} newly removed, ${k.reopened} back, ${k.unchecked} unchecked`);
+    } else console.log(`removal cohort: ${cohort.size} videos, follow-up over (no longer refreshed)`);
     return 0;
   } catch (err: any) {
     const spent = `${client.stats.requests} requests, ~${client.stats.units} quota units spent`;

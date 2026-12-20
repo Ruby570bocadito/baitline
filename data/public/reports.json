@@ -1,0 +1,42 @@
+{
+ "about": "The report experiment: the author reports lures to YouTube by hand in two batches drawn at random, a week apart, and counts how many YouTube removes. Written by analysis/reports.ts from a plan that stays on the author's machine; counts only, never a video, a title, a channel or a link.",
+ "plannedOn": "2026-12-20",
+ "fromRun": "2026-12-20T1529",
+ "selection": "the 30 most-viewed lures the census was still following (flagged, public and still a lure) at run 2026-12-20T1529",
+ "assignment": "ranked by views and paired (1st with 2nd, 3rd with 4th...); a seeded coin flip sent one of each pair to batch A and the other to batch B, so the batches are alike in views. The seed and the list stay on the author's machine",
+ "how": "each lure reported once by hand on YouTube (Report → Spam or misleading → Scams or fraud); batch A first, batch B a week later, so that until then batch B is the comparison",
+ "outcome": "a video counts as removed at the first check that found it no longer public (a lookup of its status in the YouTube Data API: deleted by YouTube or by its uploader, made private or unlisted, or its channel removed), whoever removed it; days are UTC. within7Days and within14Days count the reported lures of a batch from its report day, null until a check on or after that day; unknown = no check settled it",
+ "batches": [
+  {
+   "batch": "A",
+   "planned": 15,
+   "scheduledFor": "2026-12-23",
+   "reportedOn": null,
+   "reported": 0,
+   "notReported": 0,
+   "goneBeforeReport": 0,
+   "within7Days": null,
+   "within14Days": null,
+   "stillUp": 15,
+   "lastSeenDown": 0
+  },
+  {
+   "batch": "B",
+   "planned": 15,
+   "scheduledFor": "2026-12-30",
+   "reportedOn": null,
+   "reported": 0,
+   "notReported": 0,
+   "goneBeforeReport": 0,
+   "within7Days": null,
+   "within14Days": null,
+   "stillUp": 15,
+   "lastSeenDown": 0
+  }
+ ],
+ "concurrentWindow": null,
+ "checks": 0,
+ "lastCheck": null,
+ "status": "planned on 2026-12-20: batch A to be reported on 2026-12-23 and batch B on 2026-12-30; nothing reported yet",
+ "scope": "counts only. 15 lures per batch is a small experiment: a difference between the batches is a signal, not proof that the reports caused the removals, and a removal may be YouTube acting on anyone's report, on its own review, or the uploader deleting the video"
+}

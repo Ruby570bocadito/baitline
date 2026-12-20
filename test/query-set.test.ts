@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { QUERY_SET, QUERY_SETS, fingerprint, querySetOf, querySetOfRun } from '../census/query-set.ts';
 import { QUOTA_COST } from '../census/youtube.ts';
+import { COHORT_REFRESH_UNITS } from '../census/cohort.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const read = (...p: string[]) => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8'));
@@ -45,11 +46,14 @@ test('the fingerprint ignores order, capitals, spaces and repeats, which change 
 
 // docs/DATA.md ("Searches and quota") shows the same arithmetic. Per run: 100 units per search; videos.list and
 // channels.list take 50 ids per call (1 unit), at most one call each per search; the tracker refresh asks 50 tracked lures
-// per call (1 unit): 100 units cover 5,000 lures asked, far more than the census follows. Two runs a day.
+// per call (1 unit): 100 units cover 5,000 lures asked, far more than the census follows; the removal cohort
+// (census/cohort.ts) asks at most 400 ids, 50 per call: 8 units. Two runs a day.
 test('two census runs a day stay under 6,000 of the 10,000 daily quota units', () => {
   const searches = QUERIES.length + CONTROL.length;
-  const perRun = searches * QUOTA_COST.search + searches * QUOTA_COST.videos + searches * QUOTA_COST.channels + 100;
+  const perRun = searches * QUOTA_COST.search + searches * QUOTA_COST.videos + searches * QUOTA_COST.channels + 100 + COHORT_REFRESH_UNITS;
   assert.equal(QUOTA_COST.search, 100);
+  assert.equal(COHORT_REFRESH_UNITS, 8);
+  assert.equal(perRun, 2862, 'the bound docs/DATA.md gives for one run');
   assert.ok(2 * perRun <= 6000, `${searches} searches cost ${2 * perRun} units a day`);
 });
 

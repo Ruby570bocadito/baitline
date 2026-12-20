@@ -66,17 +66,24 @@ generic file host or shortener nor `other site` (in a `host` field, a `hosts` li
 shared link with a key, a lure of the week with an exact title, a video id or a hash of it, exact views or a date
 finer than the day, a network node with an id that is not an ordinal or a channel node with views, exact views in any
 cluster, or a history line without a signal set. It also checks that the private tracker, when present, holds no
-channel or title and no views it could no longer refresh. `test/query-set.test.ts` fails if a history line has no
-query set or a change of query set is missing from `querySetChanges`.
+channel or title and no views it could no longer refresh; that `removals.json` and `reports.json` hold counts only (no
+`id`, `videos`, `items`, `title`, `url`, `link`, `channel`, `seed` or `observations` field anywhere, and counts that add
+up); and that no copy of the report experiment's private checklist or plan sits in the repository and no file in it
+(outside `data/raw/` and `data/runs-private/`) links to a census video. `test/query-set.test.ts` fails if a history
+line has no query set or a change of query set is missing from `querySetChanges`, and `test/workflow.test.ts` if the
+census workflow loses one of its safety rules (pinned actions, no git credentials, `main` only, private files cached
+and backed up only as gpg files, the backup restored only from this workflow's own runs).
 
 ## Where the data lives
 
 | Place | In git | Published | Holds | Kept |
 |---|---|---|---|---|
 | `data/public/` | yes | yes (repository and website) | aggregates and the other files below; no video id of a census video | for good |
-| `data/runs-private/` | no (git-ignored) | no | one run file per census (every video it saw) and `tracker.json` (every lure followed, by video id) | run files 30 days after the run; the tracker as long as the cache lives, its views dropped after 30 days without refresh |
+| `data/runs-private/` | no (git-ignored) | no | one run file per census (every video it saw), `tracker.json` (every lure followed, by video id) and `removal-cohort.json` (one run's videos followed 28 days, by video id) | run files 30 days after the run; the tracker as long as the cache lives, its views dropped after 30 days without refresh; the cohort until 30 days after its last refresh |
 | GitHub Actions cache `runs-private-gpg-<run id>-<attempt>` | no | no | `data/runs-private/` as a tarball encrypted with gpg (AES-256) under the `RUNS_CACHE_PASSPHRASE` secret, carried from one census to the next | replaced after every census, older caches deleted; evicted by GitHub after 7 days without a census |
-| `data/raw/` | no (git-ignored) | no | raw exports (`BAITLINE_RAW=1`) with defanged descriptions and the raw links; the labelling rounds | see Retention |
+| GitHub Actions artifact `runs-private-backup` | no | no | the same, encrypted the same way, without run files older than 16 days: the backup for an evicted cache | 14 days; older backups deleted after each upload |
+| `data/raw/` | no (git-ignored) | no | raw exports (`BAITLINE_RAW=1`) with defanged descriptions and the raw links; the labelling rounds; `reports/plan.json`, the report experiment's list (by video id) and its checks | see Retention |
+| `../entrega/privado/denuncias.md`, outside the repository | no | no | the report experiment's printable checklist, with the links the author opens to report each lure | deleted with `data/raw/reports/` |
 
 `data/public/runs/` held the run files before 20 Dec 2026. It is git-ignored now so that no run file can be committed
 again, and the files and their history were removed from the repository; the two runs of 20 Dec 2026 were moved,
@@ -86,11 +93,12 @@ unchanged, to `data/runs-private/` on the author's machine.
 ids, with `removedAt: null`, listed where the live lures were.
 
 A cache is not published, but it is not secret either: any workflow of this repository can restore it, including one
-added by a pull request from a fork once its workflows run. So the Action only ever caches the private files encrypted
-(see "The GitHub Action and its cache"): a pull request's workflow can download the tarball but never receives the
-`RUNS_CACHE_PASSPHRASE` secret that opens it. Run files and the tracker also hold no description, no raw link and no
-channel id, only what the analysis needs: defanged titles, signals and scores, views and dates, channel keys salted per
-run, and hashed links.
+added by a pull request from a fork once its workflows run. An artifact of a public repository is even less private:
+any signed-in GitHub user can download it. So the Action only ever caches or uploads the private files encrypted (see
+"The GitHub Action and its cache"): whoever downloads the tarball never receives the `RUNS_CACHE_PASSPHRASE` secret
+that opens it. Run files, the tracker and the removal cohort also hold no description, no raw link and no channel id,
+only what the analysis needs: defanged titles, signals and scores, views and dates, channel keys salted per run, and
+hashed links (the cohort: ids, groups and dates only).
 
 ## Who writes what
 
@@ -98,9 +106,11 @@ run, and hashed links.
 |---|---|---|
 | `data/runs-private/<stamp>.json` | `census/run.ts` | every census (GitHub Action, 06:17 and 18:17 UTC) |
 | `data/runs-private/tracker.json` (private), `latest.json` | `census/run.ts`; `analysis/history.ts` brings an older file to the current form and applies the retention | every census |
-| `survival.json` | `analysis/survival.ts` | after every census |
+| `data/runs-private/removal-cohort.json` (private) | `census/run.ts` (the first census that finds none draws it; the next 28 days refresh it); `analysis/history.ts` deletes it 30 days after its last refresh | every census |
+| `survival.json`, `removals.json` | `analysis/survival.ts` (`removals.json` only when there is a removal cohort) | after every census |
+| `reports.json` (and `claims.json`) | `analysis/reports.ts`, from the private plan in `data/raw/reports/` | by hand: when the plan is drawn, a batch is recorded or a check is made |
 | `network.json` | `analysis/network.ts` | after every census |
-| `history.json` (+ retention of run files; fills missing `published` in the tracker) | `analysis/history.ts` | after every census, also when the census is skipped |
+| `history.json` (+ retention of run files, of the tracker's views and first-flag views, and of the removal cohort; fills missing `published` and `firstViews` in the tracker) | `analysis/history.ts` | after every census, also when the census is skipped |
 | `week.json` | `analysis/week.ts` | after every census |
 | `evaluation.json`, `evaluation-round-<n>.json` | `analysis/evaluate.ts` | by hand, after a labelling round |
 | `reputation.json`, `reputation-round-<n>.json` | `analysis/reputation.ts` | by hand (URLhaus and VirusTotal lookups) |
@@ -129,8 +139,12 @@ repository holds them):
 Each run:
 
 1. If both secrets exist, restores the newest cache whose key starts with `runs-private-gpg-` (none on the first run),
-   decrypts it with gpg and unpacks `data/runs-private/` (run files and tracker). A cache that does not decrypt (wrong
-   passphrase, damaged file) is never unpacked.
+   decrypts it with gpg and unpacks `data/runs-private/` (run files, tracker, removal cohort). A cache that does not
+   decrypt (wrong passphrase, damaged file) is never unpacked. When there is no usable cache (missing or not
+   decryptable), it restores the newest backup instead (step 6), and only one uploaded by a scheduled or manual run of
+   this workflow on `main` of this repository (at most 3 are tried): a pull request's workflow can upload an artifact
+   under any name, and such an artifact is never even downloaded. A backup that does not decrypt is never unpacked
+   either. With neither, the census starts a new tracker and a new removal cohort.
 2. Runs the census (skipped without the API key), then `history.ts` (history lines and the 30-day retention first),
    `survival.ts`, `network.ts`, `week.ts`, and last `claims.ts`, which rebuilds `claims.json` from the files the others
    just wrote. Each copes with an empty or missing `data/runs-private/` and with missing files.
@@ -143,16 +157,23 @@ Each run:
    `runs-private-gpg-<run id>-<attempt>` (cache keys cannot be overwritten), then deletes every older `runs-private-`
    cache (encrypted or of the older, unencrypted form), so no copy of an expired run file outlives the retention. This
    needs `actions: write`. A cache that no census refreshes is evicted by GitHub after 7 days.
+6. In the same step it packs a second tarball, the backup: the same files without the run files older than 16 days
+   (by the run's own name), encrypted the same way, uploaded as the workflow artifact `runs-private-backup` with a
+   retention of 14 days (`actions/upload-artifact`, stored as is), and every older backup is deleted once the new one
+   exists. Kept 14 days at most, no run file in it outlives its 30 days, and no plain tarball ever leaves the runner.
+   The backup only matters if the census stops for more than 7 days (the cache is evicted) and starts again within 14.
 
 The actions it uses are pinned to full commit SHAs. `.github/workflows/ci.yml` runs the tests, the type check and the
 builds on every push to `main` and every pull request, with a read-only token and no secrets.
 
-**If the cache is lost** (evicted after 7 days without a census, deleted by hand, or no longer decryptable), the run
-files and the tracker are gone:
+**If the cache is lost** (evicted after 7 days without a census, deleted by hand, or no longer decryptable) and no
+backup is left (none from the last 14 days, or none that decrypts), the run files, the tracker and the removal cohort
+are gone:
 
 - The next census starts a new tracker and records when (`startedAt`). Every lure it finds is first seen again then,
   and lures removed meanwhile are never known. `latest.json` and `survival.json` say since when the tracker behind
   their numbers has been tracking (`trackingSince`); the survival curve starts again from that date.
+- It also draws a new removal cohort; `removals.json` keeps the last summary of the lost one under `earlier`.
 - `history.json` keeps every line: it holds only aggregates and lives in git.
 - Until a census runs again, the Action commits nothing, so every published file stays as it is. Run by hand without
   the private files, the scripts keep `survival.json`, and `network.json` and `week.json` while less than 30 days old
@@ -192,12 +213,15 @@ and returns one page of up to 50 videos; `videos.list` and `channels.list` cost 
 | Video details: at most 50 new ids per search, 50 ids per call | 27 | 23 (1,101 videos) |
 | Channel details: at most one call per video call | 27 | 15 |
 | Tracker refresh: 50 tracked lures per call, plus re-checks of removed ones | 100 allowed (5,000 lures) | 1 (22 lures asked) |
-| **One run** | **2,854** | **2,739** (66 requests) |
-| **A day: two runs (06:17 and 18:17 UTC)** | **5,708** | about 5,480 |
+| Removal cohort refresh (28 days after its draw): at most 400 ids, 50 per call, part=status; ids that the search or the tracker refresh already settled are not asked | 8 | 0 (no cohort yet) |
+| **One run** | **2,862** | **2,739** (66 requests) |
+| **A day: two runs (06:17 and 18:17 UTC)** | **5,724** | about 5,480 |
 
-A day of scheduled census stays under 6,000 units, which leaves at least 4,292 for a manual run (`workflow_dispatch`,
+A day of scheduled census stays under 6,000 units, which leaves at least 4,276 for a manual run (`workflow_dispatch`,
 about 2,750) and checks. Each extra search costs 204 units a day (two runs of 100 + 2): the list can grow by one search at
-most before the bound passes 6,000. Before `q2` (20 searches) a day cost at most 4,280 units.
+most before the bound passes 6,000. Before `q2` (20 searches) a day cost at most 4,280 units. The report experiment's
+checks (`analysis/reports.ts check`, run by hand) cost 1 unit each: one call for its 30 ids. `test/query-set.test.ts`
+computes the same bound (2,862 a run) and fails above 6,000 a day.
 
 ## Files and fields
 
@@ -245,9 +269,10 @@ never meet.
 
 ### `data/runs-private/tracker.json` — every lure followed, and what became of it (not published)
 
-`startedAt` (the census that began this tracker; a lost cache starts a new one), `updatedAt` (last census) and
-`videos`, keyed by video id. Only census lures are tracked, never control videos. It is not published because its ids,
-with `removedAt: null`, list where the live lures are; `latest.json` and `survival.json` publish its aggregates.
+`startedAt` (the census that began this tracker; a lost cache starts a new one), `updatedAt` (last census),
+`gainArchive` (below; absent until it holds something) and `videos`, keyed by video id. Only census lures are tracked,
+never control videos. It is not published because its ids, with `removedAt: null`, list where the live lures are;
+`latest.json` and `survival.json` publish its aggregates.
 
 | Field | Meaning |
 |---|---|
@@ -259,7 +284,15 @@ with `removedAt: null`, list where the live lures are; `latest.json` and `surviv
 | `cleanedSet` | the signal set that judged it no longer a lure. If it differs from `signalSet`, the rules changed, maybe not the video |
 | `published` | publication date |
 | `views` | views at `lastAlive`; dropped once `lastAlive` is more than 30 days old |
+| `firstViews` | views at `firstSeen`, when the census first flagged it: where "views gained after the flag" starts. Never refreshed, so dropped once `firstSeen` is more than 30 days old; its gain then moves into `gainArchive` |
 | `signals`, `signalSet` | the signals that flagged it at first sight, and the set they belong to |
+
+`gainArchive` (`lures`, `views`) is a running sum, never per video: when an entry's `firstViews` is dropped, its
+`views − firstViews` is added to `views` and `lures` grows by one. So each lure counts for about its first 30 days after
+the flag, and `survival.json` can keep quoting the views gained by every lure the tracker has followed. `views` can be
+negative for a lure whose count went down (YouTube removes invalid views). Entries written before 20 Dec 2026, evening,
+have no `firstViews`: `analysis/history.ts` copies it from the first run file at or after their `firstSeen` that saw
+the video (a later run gives a smaller gain, never a larger one), as long as their first flag is less than 30 days old.
 
 How every census updates it:
 
@@ -277,6 +310,35 @@ How every census updates it:
   is re-opened (this also undoes a wrong removal).
 - Entries written before 20 Dec 2026 lose their `channelId` and get `signalSet` v1. A tracker without `startedAt`
   began with its earliest `firstSeen`; the next census writes that as its `startedAt`.
+- New lures join with `firstViews` (their views at that census); entries whose first flag is more than 30 days old lose
+  it into `gainArchive`, after the refresh, so the gain counted is up to that census.
+
+### `data/runs-private/removal-cohort.json` — one run's videos, followed 28 days (not published)
+
+Removal as a weak external label (`census/cohort.ts`): if YouTube removes the videos Baitline flags more often than the
+ones it does not flag, that is a label from outside Baitline and outside any AI model. A weak one, because YouTube
+removes videos for many reasons and leaves many lures up.
+
+The first census that finds no cohort draws one from its own census rows (control videos never), if it has at least 10
+lures and 10 videos it did not flag: every lure (a random 250 if there are more), a random 75 of its `suspicious`
+videos (1 signal) and a random 75 of its `clean` ones (no signal), with a seed of its own. The group is Baitline's
+verdict at that run and never changes. For the next 28 days every census refreshes it, after the tracker: ids that its
+own search found are up; ids that the tracker's refresh just settled take that answer; the rest are asked with
+`videos.list` and `part=status` only, 50 ids per call (at most 8 calls). A video is removed at the first census that
+finds it missing or not public; one found public again is re-opened. A chunk whose answer is not a list, or is empty
+for 10 or more ids, and an answer without a status, mark nothing. After 28 days nothing is asked or rewritten, and
+`analysis/history.ts` deletes the file 30 days after its last refresh; the next census then draws a new cohort.
+
+| Field | Meaning |
+|---|---|
+| `drawnAt`, `run` | the census that drew it (the start of the follow-up) and its run file name |
+| `signalSet`, `querySet` | the rules and the searches of that run |
+| `followDays` | 28 |
+| `population` | census videos of each group in that run (`lure`, `suspicious`, `clean`) |
+| `sampled` | how many of each were drawn |
+| `seed` | the draw's seed |
+| `updatedAt` | the last census that refreshed it |
+| `videos` | keyed by video id: `group`, `lastAlive`, `removedAt` (`null` while public), `reopenedAt` (absent if never), `mostViewed` (`true` for the 30 most-viewed lures of the draw: the report experiment reports the most-viewed lures, which can make YouTube remove them for another reason) |
 
 ### `latest.json` — the summary of the last census
 
@@ -398,7 +460,34 @@ less than 30 days old is kept as it is.
   `missingPublishDate`, `removed`, `stillUp`, `medianDaysUp`, `steps[]` of `day`, `survival`, `atRisk`, `removed`,
   `observedDays`), and `trackingSince`: when the tracker behind it began (a lost cache starts a new tracker, and the
   curve starts again from that date). Aggregates only, no video id. Without any tracker the file is left as it was.
-  See the section below for its other later fields.
+  See the section below for its other later fields, and two that make the January sentence ("the census followed N
+  lures for D days: half were removed within X days of being flagged, and they gained Y views after Baitline flagged
+  them"):
+  - `afterFlagged`: the same lures on the scale "days since the census first flagged each one" (everyone enters at 0;
+    a lure that stops being a lure is censored there): `lures`, `medianDays` (when half had been removed; `null` until
+    it happens), `stillUp[]` (`days`, `share`, `atRisk`: the Kaplan–Meier share still up 7, 14, 21 and 28 days after the
+    flag, given only for the days at least `minAtRisk` lures were followed), `longestDays`.
+  - `viewsGainedAfterFlagged`: `value`, the views the tracked lures gained between the census that first flagged each
+    one and the last census that saw it up (`views − firstViews`, plus the tracker's `gainArchive`: about 30 days at
+    most per lure), summed; `null` until the census has followed lures for `minFollowUpDays` (7) days and at least 10
+    lures count. `lures` (how many count), `archived` (of them, in the archive), `rule`. Views, not people.
+- `removals.json` (written by `analysis/survival.ts` when there is a removal cohort; left as it was without one):
+  removal as a weak external label, counts only. `run`, `drawnOn` (the day), `lastCheck` (the day), `signalSet`,
+  `querySet`, `followDays`, `daysFollowed`, `primaryDay` (21), `sampling` and `outcome` (the rules in words),
+  `groups[]` (`group`: `lure`, `suspicious` or `clean`; `population`, `followed`, `removed`, `stillUp`, and `byDay[]`
+  for days 7, 14, 21 and 28: `removed` (the first census that found it gone was by then, within 3 hours), `up`,
+  `unknown`, `of`, `share`, `ci95` (exact Clopper–Pearson), or `null` until the follow-up gets there),
+  `sensitivity.lureWithoutMostViewed` (the lures without the 30 most viewed, which the report experiment draws from),
+  `status`, `scope` ("removal is a weak signal...") and `earlier[]` (the summaries of earlier cohorts, newest first, at
+  most 3). No video, no seed.
+- `reports.json` (written by `analysis/reports.ts`, by hand): the report experiment, counts only. `plannedOn`,
+  `fromRun`, `selection`, `assignment`, `how`, `outcome` (the rules in words), `batches[]` (`batch` A or B, `planned`,
+  `scheduledFor`, `reportedOn`, `reported`, `notReported`, `goneBeforeReport`, `within7Days` and `within14Days`
+  (`of`, `removed`, `up`, `unknown` among the reported lures, counted from the report day; `null` until a check on or
+  after that day), `stillUp` and `lastSeenDown` at the last look), `concurrentWindow` (the days after the first batch
+  was reported while the other was not: `from`, `to`, `days`, `reported` and `notYetReported` with `batch`, `of`,
+  `removed`, `up`, `unknown`; `null` until a check reaches its end), `checks`, `lastCheck`, `status`, `scope`. No video,
+  no link, no seed. See "The report experiment" below.
 - `evaluation.json`: round 1 of the blind evaluation (method in [EVALUATION.md](EVALUATION.md)); later rounds go to
   `evaluation-round-<n>.json` with the same fields.
 - `reputation.json`: blocklist lookups for round 1 (no link). A later round writes `reputation-round-<n>.json`, so round
@@ -415,8 +504,11 @@ less than 30 days old is kept as it is.
 - The per-video run files (titles, views, scores, template fingerprints of every video of a census).
 - Exact titles: only the redacted title of the lure of the week.
 - The video id of any census video, or a hash of it other than `liveLureHashes`, and so the tracker
-  (`data/runs-private/tracker.json`), which lists the lures it follows by id. The labelling outputs in `data/raw/` name
-  sampled ids, and stay there.
+  (`data/runs-private/tracker.json`), which lists the lures it follows by id, and the removal cohort
+  (`data/runs-private/removal-cohort.json`). The labelling outputs in `data/raw/` name sampled ids, and stay there.
+- Which lures the author reported to YouTube: the report experiment's plan (`data/raw/reports/plan.json`: ids,
+  batches, seed and checks) stays on the author's machine, its checklist with the links lives outside the repository,
+  and only counts per batch are published.
 - The raw exports and labelling rounds in `data/raw/`, and the API keys.
 
 ## Retention (YouTube API Services terms)
@@ -433,8 +525,18 @@ The terms do not allow keeping API data for more than 30 days without refreshing
 - **The tracker** (`data/runs-private/tracker.json`, private) is rewritten by every census, which refreshes every lure
   still followed and asks again about lures removed in the last 30 days. Views are API data: once a lure has not been
   seen public for 30 days (removed, cleaned and no longer found, or the census stopped) its `views` are dropped; its
-  id, dates and signals stay, since the survival analysis needs them. If the census stops for more than 30 days,
-  `analysis/history.ts` warns that the tracker is stale. It lives as long as the Action's cache: a lost cache ends it.
+  id, dates and signals stay, since the survival analysis needs them. `firstViews`, a snapshot nothing refreshes, is
+  dropped 30 days after the lure's first flag; only its contribution to a sum (`gainArchive`) stays. If the census
+  stops for more than 30 days, `analysis/history.ts` warns that the tracker is stale. It lives as long as the Action's
+  cache (or its backup): a lost cache ends it.
+- **The removal cohort** (`data/runs-private/removal-cohort.json`) is refreshed by every census for 28 days after its
+  draw, then left alone; `analysis/history.ts` deletes it 30 days after its last refresh. `removals.json` keeps its
+  counts.
+- **The backup artifact** (`runs-private-backup`) is kept 14 days and holds no run file older than 16 days at upload,
+  so nothing in it is more than 30 days old when it expires; each census deletes the older backups.
+- **The report experiment** (`data/raw/reports/plan.json`, private, and the checklist outside the repository) holds
+  video ids and what each check saw. Delete both within 30 days of the last check (planned for 13 Jan 2027);
+  `reports.json` keeps the counts.
 - **`latest.json`** is rewritten by every census.
 - **`week.json`, `survival.json`, `network.json`** are rebuilt from the files above after every census.
 - **`history.json`** holds only aggregates (counts and sums per run), no API data about any single video.
@@ -475,6 +577,40 @@ Run files are read from `data/runs-private/<run>.json`. Round 1's `key.json` nam
 `data/public/runs/2026-12-20T1147.json`; the same file is now `data/runs-private/2026-12-20T1147.json`. Its verdicts are
 already in `verdicts.json`, so round 1 does not need the run file to be re-evaluated. Rows of new runs carry a
 `channelKey` (salted per run) instead of a `channelId`; it groups the videos of one run by channel just as well.
+
+## The report experiment (data/raw/reports, git-ignored)
+
+The author reports lures to YouTube by hand, and the census counts what happens. To tell the effect of a report from
+the removals that happen anyway, the lures are reported in two batches a week apart, drawn at random: while batch A is
+reported and batch B is not yet, B is the comparison. Everyone ends up reported; only the date changes.
+
+```bash
+# once, on the machine with the private census data: the 30 most-viewed lures the census follows (open in the tracker,
+# by their views at the last census), ranked and paired (1st with 2nd, 3rd with 4th...), a seeded coin flip per pair
+node analysis/reports.ts plan
+# which of the 30 are still public: one videos.list call, part=status, 1 quota unit (before each batch, and 7 and 14
+# days after each; daily is better)
+node --env-file-if-exists=.env analysis/reports.ts check
+# after reporting a batch (a UTC day), with the numbers that were not reported, if any
+node analysis/reports.ts record A --date 2026-12-23 --skip A3
+node analysis/reports.ts status
+```
+
+`plan` writes `data/raw/reports/plan.json` (the ids, their batch and checklist number, their views rounded to two
+significant figures, the seed, and every check: when, and whether each video was public) and the printable checklist,
+which holds the links the author opens, outside the repository: `../entrega/privado/denuncias.md` next to the
+repository folder (`--checklist` sets another path; one inside the repository or the working folder is refused). It
+draws once: a second `plan` is refused, and `--force` is refused too once a batch is recorded. Every command but
+`status` rewrites the plan, `data/public/reports.json` (counts only), `claims.json` and the checklist, and prints
+counts and paths only. The plan of 20 Dec 2026 was drawn from run `2026-12-20T1529`: batch A to be reported on 23 Dec
+2026, batch B on 30 Dec 2026.
+
+A video counts as removed at the first check that finds it no longer public, whoever removed it. `within7Days` and
+`within14Days` count a batch's reported lures from its report day, and stay `null` until a check on or after that day
+exists; a video no check settled is `unknown`, never assumed up. `concurrentWindow` is the comparison: from the first
+report day to 7 days later (or the second batch's report day, if earlier), the reported batch against the lures of the
+other batch that were still up when it began. With 15 lures a batch, a difference is a signal, not proof that the
+reports caused the removals.
 
 ## Changes of 20 Dec 2026 (privacy and correctness review)
 
@@ -545,14 +681,28 @@ website and anyone reading these files:
 - **The test fixture** keeps no exact views, no time finer than the day, no vendor host and no pseudonym that can be
   matched by hashing real ids (see Retention, "Test fixtures").
 
+## Changes of 20 Dec 2026, night (measurement over time: reports, removals, the January sentence, a backup)
+
+- **Report experiment**: `analysis/reports.ts` and the new `data/public/reports.json` (counts per batch); the plan stays
+  in `data/raw/reports/` and the checklist outside the repository. `claims.json` gained `reportExperiment`.
+- **Removal cohort**: the census draws and follows `data/runs-private/removal-cohort.json` (private);
+  `analysis/survival.ts` writes the new `data/public/removals.json` from it. `claims.json` gained `removalLabel`. The
+  quota bound of a run grew by 8 units (2,862; 5,724 a day).
+- **Tracker**: entries gained `firstViews`, the file gained `gainArchive`; `analysis/history.ts` fills `firstViews` for
+  older entries from the run files and deletes the cohort 30 days after its last refresh.
+- **`survival.json`** gained `afterFlagged` and `viewsGainedAfterFlagged`; `claims.json` → `survival` gained
+  `afterFlagged`, `viewsGainedAfterFlagged` and `sentence`. No field was renamed or removed.
+- **The census Action** backs up the private files as an encrypted artifact (`runs-private-backup`, 14 days) and
+  restores it when the cache is missing or unreadable (see "The GitHub Action and its cache").
+
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 
 ### `claims.json`: the numbers Baitline may quote
 
-Written by `analysis/claims.ts`, and again at the end of `analysis/evaluate.ts`, `analysis/reputation.ts` and
-`analysis/findings.ts`, from `latest.json` and the run file it names, `network.json` (same run), `evaluation.json`,
-`reputation.json`, `survival.json` and `findings.json`. It has no timestamp of its own, so rebuilding it from the
-same files changes nothing. **The README and the website should quote a headline number only from this file, with its
+Written by `analysis/claims.ts`, and again at the end of `analysis/evaluate.ts`, `analysis/reputation.ts`,
+`analysis/findings.ts` and `analysis/reports.ts`, from `latest.json` and the run file it names, `network.json` (same
+run), `evaluation.json`, `reputation.json`, `survival.json`, `findings.json`, `removals.json` and `reports.json`. It
+has no timestamp of its own, so rebuilding it from the same files changes nothing. **The README and the website should quote a headline number only from this file, with its
 scope.**
 
 Without the private run file (a fresh clone, the Action before its first census, a lost cache) the run-level numbers
@@ -562,7 +712,7 @@ already published for the same run are kept (`keepRunLevel`: `medianViewsPerLure
 replaced by null, and `test/clean-clone.test.ts` checks that nothing published changes there.
 
 Top level: `about`, `rules` (how to word the numbers, including which comparisons are shown), `ships` (the live
-signal set and the extension's operating points, not evaluated), `sources`, then four sections. A claim is an object with `value`,
+signal set and the extension's operating points, not evaluated), `sources`, then six sections. A claim is an object with `value`,
 its denominator (`of`, or the counts behind it), `ci95` and `interval` (the method) where there is an interval,
 `bounds` where undecided labels could move it, and `scope`: the exact population and meaning. Shares are fractions
 rounded to 3 decimals (0.256 = 25.6 %). A section is null when its source file is missing; census claims that need the
@@ -572,12 +722,14 @@ run file are null once the run file is gone.
 |---|---|
 | `census` | `run`, `date`, `searches`, `windowDays`, `signalSet`, `querySet`, `rule`; `videosSeen`, `lures`, `viewsOnLures`, `medianViewsPerLure`, `top7ShareOfViews`, `luresHoldingHalfOfViews`, `topChannelShareOfViews` and `top2ChannelsShareOfViews` (shares, video counts, views rounded to two significant figures), `lureChannels`, `controlFlagged` (control videos Baitline flagged: unlabelled, so not a false-alarm rate), `sharedTemplates`, `coordination` and `largestSharedLink` (from `network.json` for the same run), `mostViewedTemplateShareOfViews` (exact share from the run file, no views), `spanishSearches` (flagged lures found by at least one Spanish search, and only by Spanish searches; the language of the descriptions is not recorded) |
 | `evaluation` | `labels` (annotators, `sameModelFamily`, `humanLabelled`, `humanAdjudicated`, agreement and kappa on the sample, per stratum and `agreementCensusWeighted`/`kappaCensusWeighted`, `sameDecidedLabel`, disputes, undecided videos, `aiAddressedText`), `provenance` (what was measured, how the threshold was set, what was tuned on round 1, what ships), `precision` (exact Clopper–Pearson, with counts and `channelsAsUnit`), `baseline` (flag every video), `prevalence` (with `estimatedLures` and `leanToDecided`), `recall` (central, `ci95`, `bounds`, `leanToDecided`), `controlFalseAlarms` (exact, with `channelsAsUnit`), `exploratoryOneSignal`, `blocklists` (`allLures`, `luresWithLookedUpLink`, `luresWithoutLookedUpLink`, `hitsByGranularity`, `genericHostLinks`, `domains`, `lookups`, `differences`: paired, with `clear`), `sensitivity` (`leanToDecided`, `withoutPremise`), `missedLures` (by number of signals, by single signal, by how the download is handed out) |
-| `survival` | `tracked`, `withPublishDate`, `removed`, `followUp` (`from`, `to`, `days`, `hours`), `curve`, `medianDaysUp`, `status` |
+| `survival` | `tracked`, `withPublishDate`, `removed`, `followUp` (`from`, `to`, `days`, `hours`), `curve`, `medianDaysUp`, `status`; `afterFlagged` (`medianDays`, `stillUp[]`, `lures`: days since the first flag), `viewsGainedAfterFlagged` (`value`, `lures`; `null` value until 7 days of follow-up), and `sentence`: the January sentence built only from the numbers that are ready ("The census followed N lures for D days: half of them were removed within X days of being flagged, and they gained Y views after Baitline flagged them"; with fewer than half removed, the share still up at the longest day that is ready), `null` until one of them is |
 | `talksToAi` | `sentence`, `videos`, `channels`, `views`, `topChannelVideos`, `distinctWordings`, `games`, `flaggedByV1Signals`, `otherSignalsNow`, `anyInstructionToAi`, `labelled`, `reading` |
+| `removalLabel` | from `removals.json`: `run`, `drawnOn`, `daysFollowed`, `primaryDay`, `groups` (`lure`, `suspicious`, `clean`: `followed`, `population`, `removedSoFar`, `atPrimaryDay` with `removed`, `of`, `share`, `ci95`, `unknown`), `lureWithoutMostViewed`, `status`, `scope`; `null` until the first cohort exists |
+| `reportExperiment` | from `reports.json`: `plannedOn`, `batches[]` (`batch`, `planned`, `reportedOn`, `reported`, `within7Days`, `within14Days`, `stillUp`), `concurrentWindow`, `lastCheck`, `status`, `scope` |
 
-`test/claims.test.ts` fails if the `evaluation` or `talksToAi` section is out of date with its source files. The
-`census` and `survival` sections follow `latest.json` and `survival.json` once `node analysis/claims.ts` runs after the
-census analysis.
+`test/claims.test.ts` fails if the `evaluation`, `talksToAi` or `reportExperiment` section is out of date with its
+source files. The `census`, `survival` and `removalLabel` sections follow `latest.json`, `survival.json` and
+`removals.json` once `node analysis/claims.ts` runs after the census analysis.
 
 ### What changed in `evaluation.json` (and `evaluation-round-<n>.json`)
 

@@ -82,6 +82,10 @@ export interface Tracked {
   published?: string;
   /** Views at lastAlive. Dropped once lastAlive is more than RETENTION_DAYS old (API data that can no longer be refreshed). */
   views?: number;
+  /** Views at firstSeen, when the census first flagged it: where "views gained after it was flagged" starts. A snapshot
+   *  that is never refreshed, so it is dropped once firstSeen is more than RETENTION_DAYS old, and the lure's gain up to
+   *  then is folded into the tracker's gainArchive (a sum, no video). */
+  firstViews?: number;
   /** Signals at first sight, under signalSet. */
   signals: SignalId[];
   /** Signal set that flagged it. */
@@ -89,6 +93,20 @@ export interface Tracked {
 }
 
 export type Tracker = Record<string, Tracked>;
+
+/** Views gained after being flagged by the lures whose firstViews were dropped (RETENTION_DAYS after their first flag):
+ *  a running sum kept at the top of the tracker file, never per video. `views` can be negative for a lure whose count
+ *  went down (YouTube removes invalid views). */
+export interface GainArchive {
+  lures: number;
+  views: number;
+}
+
+/** Two archives added up; a missing or malformed one counts as empty. */
+export function addGains(a: Partial<GainArchive> | null | undefined, b: Partial<GainArchive> | null | undefined): GainArchive {
+  const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
+  return { lures: n(a?.lures) + n(b?.lures), views: n(a?.views) + n(b?.views) };
+}
 
 /** A download link that 2 or more lure channels of one run hand out, as latest.json publishes it: no key (a hash of a
  *  vendor's own page could be guessed), the host only when it is generic, views rounded. */
@@ -341,6 +359,7 @@ export function normalizeTracked(t: any): Tracked {
   }
   if (t.published) out.published = t.published;
   if (typeof t.views === 'number') out.views = t.views;
+  if (typeof t.firstViews === 'number') out.firstViews = t.firstViews;
   out.signals = Array.isArray(t.signals) ? [...t.signals] : [];
   out.signalSet = typeof t.signalSet === 'string' ? t.signalSet : LEGACY_SIGNAL_SET;
   return out;
@@ -382,7 +401,16 @@ export function addLures(tracker: Tracker, rows: VideoRow[], stamp: string): Tra
   }
   for (const r of rows) {
     if (r.group !== 'census' || r.verdict !== 'lure' || next[r.id]) continue;
-    next[r.id] = normalizeTracked({ firstSeen: stamp, lastAlive: stamp, removedAt: null, published: r.published, views: r.views, signals: r.signals, signalSet: SIGNAL_SET });
+    next[r.id] = normalizeTracked({
+      firstSeen: stamp,
+      lastAlive: stamp,
+      removedAt: null,
+      published: r.published,
+      views: r.views,
+      firstViews: r.views,
+      signals: r.signals,
+      signalSet: SIGNAL_SET,
+    });
   }
   return next;
 }
@@ -448,7 +476,7 @@ export function applyRefresh(
   const stats: CheckStats = { asked: 0, alive: 0, removed: 0, cleaned: 0, reopened: 0, unchecked: 0, rechecked: 0 };
   let untrustedChunks = 0;
   for (const chunk of answers) {
-    const trusted = chunk.items !== null && !(chunk.items.length === 0 && chunk.ids.length >= MIN_CHUNK_FOR_GLITCH);
+    const trusted = trustedChunk(chunk);
     if (!chunk.recheck && !trusted) untrustedChunks++;
     const byId = new Map((chunk.items ?? []).map((v) => [v.id, v]));
     for (const id of chunk.ids) {
@@ -489,21 +517,54 @@ export function applyRefresh(
   return { tracker: next, stats, untrustedChunks };
 }
 
+/** Whether a chunk's answer can be read: a list, and not an empty one for MIN_CHUNK_FOR_GLITCH or more ids. */
+export const trustedChunk = (chunk: { ids: string[]; items: unknown[] | null }): boolean =>
+  chunk.items !== null && !(chunk.items.length === 0 && chunk.ids.length >= MIN_CHUNK_FOR_GLITCH);
+
+/** What the refresh answers say about each id they settle: 'up' (public) or 'gone' (missing or not public). Chunks that
+ *  look broken settle nothing, and neither does an item without a status. The removal cohort (census/cohort.ts) reads
+ *  this so that no video is asked about twice in one pass. */
+export function statusFromRefresh(answers: { ids: string[]; items: { id: string; status?: { privacyStatus?: string } }[] | null }[]): Map<string, 'up' | 'gone'> {
+  const out = new Map<string, 'up' | 'gone'>();
+  for (const chunk of answers) {
+    if (!trustedChunk(chunk)) continue;
+    const byId = new Map((chunk.items ?? []).map((v) => [v.id, v]));
+    for (const id of chunk.ids) {
+      const item = byId.get(id);
+      if (!item) out.set(id, 'gone');
+      else if (item.status?.privacyStatus === 'public') out.set(id, 'up');
+      else if (item.status?.privacyStatus !== undefined) out.set(id, 'gone');
+    }
+  }
+  return out;
+}
+
 /** Retention of the tracker: an entry whose lastAlive is more than `days` old can no longer be refreshed, so its views
- *  are dropped; id, dates and signals stay (the survival analysis needs them). Also brings every entry to the minimal
- *  form. Returns how many entries lost their views. */
-export function compactTracker(tracker: Tracker, now: number, days = RETENTION_DAYS): { tracker: Tracker; dropped: number } {
+ *  are dropped; id, dates and signals stay (the survival analysis needs them). An entry whose firstSeen is more than
+ *  `days` old loses firstViews, a snapshot nothing refreshes: its gain since the first flag (views − firstViews) moves
+ *  into `archived`, which the caller adds to the tracker's gainArchive. So a lure's gain counts for about its first
+ *  `days` days after it was flagged, and only as part of a sum. Also brings every entry to the minimal form. Returns
+ *  how many entries lost their views. */
+export function compactTracker(tracker: Tracker, now: number, days = RETENTION_DAYS): { tracker: Tracker; dropped: number; archived: GainArchive } {
   const next: Tracker = {};
   let dropped = 0;
+  const archived: GainArchive = { lures: 0, views: 0 };
   for (const [id, entry] of Object.entries(tracker)) {
     const t = normalizeTracked(entry);
+    if (t.firstViews !== undefined && now - Date.parse(t.firstSeen) > days * DAY) {
+      if (t.views !== undefined) {
+        archived.lures++;
+        archived.views += t.views - t.firstViews;
+      }
+      delete t.firstViews;
+    }
     if (t.views !== undefined && now - Date.parse(t.lastAlive) > days * DAY) {
       delete t.views;
       dropped++;
     }
     next[id] = t;
   }
-  return { tracker: next, dropped };
+  return { tracker: next, dropped, archived };
 }
 
 // --- summaries ----------------------------------------------------------------------------------------------------------
