@@ -22,6 +22,7 @@
   --muted: #C6C4BF;
   --accent: #FF5A1F;
   --accent-ink: #0F0F0F;
+  --amber: #F5B000;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -59,10 +60,11 @@ body {
 
 .tone-lure { border-left-color: var(--accent); background: linear-gradient(90deg, rgb(255 90 31 / 0.14), rgb(255 90 31 / 0) 70%); }
 .tone-lure .state-icon { color: var(--accent); }
-.tone-note { border-left-color: rgb(255 90 31 / 0.5); }
-.tone-note .state-icon { color: var(--accent); }
-.tone-note .state-items li::before { background: rgb(255 90 31 / 0.6); }
-.tone-clean .state-icon { color: var(--ink); }
+/* One warning sign: amber, like the caution note on the page. */
+.tone-caution { border-left-color: var(--amber); background: linear-gradient(90deg, rgb(245 176 0 / 0.12), rgb(245 176 0 / 0) 70%); }
+.tone-caution .state-icon { color: var(--amber); }
+.tone-caution .state-items li::before { background: var(--amber); }
+.tone-clean .state-icon { color: var(--muted); }
 .tone-idle .state-icon { color: var(--accent); }
 .tone-idle .state-icon svg { width: 20px; height: 20px; }
 
@@ -81,7 +83,9 @@ body {
 .button:focus-visible { outline-color: var(--ink); }
 
 .foot { display: grid; gap: 6px; padding: 12px 16px 14px; border-top: 1px solid var(--line); background: var(--surface); font-size: 12px; line-height: 1.4; }
-.privacy { margin: 0; color: var(--muted); }
+.privacy,
+.census { margin: 0; color: var(--muted); }
+.census { font: 11px/1.4 "Space Mono", ui-monospace, monospace; letter-spacing: 0.01em; }
 .source { justify-self: start; color: var(--ink); text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 .source::after { content: " \2197"; }
 .source:hover { color: var(--accent); }

@@ -1,6 +1,8 @@
 // Toolbar popup: what Baitline sees in the current tab. It asks the tab's content script (no permission needed for
 // that), so it works without reading the tab's address, and it makes no network requests.
 
+import { generatedAt } from '../dist/census.json';
+import { censusDate } from './census.ts';
 import { t } from './i18n.ts';
 import { popupModel, type Line, type PopupModel, type TabState } from './logic.ts';
 import { hookIcon } from './mark.ts';
@@ -19,7 +21,19 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
 
 const say = (l: Line) => t(l.key, l.subs);
 
-/** A small line icon for each tone: warning triangle, check, single dot, or the hook. */
+/** The language for dates: the browser's ("en-GB", "es-ES") when Baitline's texts are in it, else that of the texts. */
+function uiLanguage(): string {
+  const lang = t('lang');
+  try {
+    const ui = String(chrome.i18n.getUILanguage() ?? '');
+    return ui.toLowerCase().split('-')[0] === lang ? ui : lang;
+  } catch {
+    return lang;
+  }
+}
+
+/** A small line icon for each tone: warning triangle, exclamation in a circle, "i" in a circle (never a check mark:
+ *  a video without warning signs is not known to be safe), or the hook. */
 function toneIcon(tone: PopupModel['tone']): Element {
   const box = el('span', 'state-icon');
   box.setAttribute('aria-hidden', 'true');
@@ -32,8 +46,8 @@ function toneIcon(tone: PopupModel['tone']): Element {
   svg.setAttribute('focusable', 'false');
   const shapes: Record<string, string> = {
     lure: 'M12 3 2.5 20h19L12 3Z M12 10v4.5 M12 17.2v.3',
-    clean: 'M4.5 12.5 9.5 17.5 19.5 6.5',
-    note: 'M12 7v6 M12 16.7v.3 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
+    clean: 'M12 11v6 M12 7.7v.3 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
+    caution: 'M12 7v6 M12 16.7v.3 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
   };
   const path = document.createElementNS(SVG, 'path');
   path.setAttribute('d', shapes[tone]);
@@ -106,12 +120,14 @@ function render(root: HTMLElement, tabId: number | null, state: TabState | null)
   }
 
   const foot = el('footer', 'foot');
-  const privacy = el('p', 'privacy', t('popupPrivacy'));
+  foot.append(el('p', 'privacy', t('popupPrivacy')));
+  const date = censusDate(generatedAt, uiLanguage());
+  if (date) foot.append(el('p', 'census', t('popupCensus', [date])));
   const source = el('a', 'source', t('popupSource'));
   source.href = REPO;
   source.target = '_blank';
   source.rel = 'noopener noreferrer';
-  foot.append(privacy, source);
+  foot.append(source);
 
   root.replaceChildren(top, section, foot);
 }

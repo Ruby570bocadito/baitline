@@ -1,11 +1,13 @@
-// End-to-end check of the real extension in Chrome, without touching YouTube.
+// End-to-end check of the real extension in Chrome, without touching YouTube (for
+// the 0.2.x warning: held links with a choice, quotes, the caution note, the hashed census list, spoofed payloads).
 // Chrome loads extension/ unpacked (through the DevTools protocol), and every request the page makes is answered here:
 // https://www.youtube.com/watch → dev/watch.html, /extension/… and /dev/… → files of this repository; anything else is
 // blocked. So the content script, the page bridge, the two languages, the toolbar badge and the popup all run for real
-// on a page that only looks like YouTube, and no link of any lure is ever requested.
-//   npm run build:extension && node dev/e2e-extension.mjs            (English and Spanish)
-//   node dev/e2e-extension.mjs --lang=es --headed                     (one language, visible window)
-//   node dev/e2e-extension.mjs --ext=<folder>                         (an unzipped store package instead of extension/)
+// on a page that only looks like YouTube, and no link of any lure is ever requested (the fixture's links are made up,
+// and the page cancels every link it is asked to open).
+//   npm run build:extension && node dev/e2e-extension.mjs        (English and Spanish)
+//   node dev/e2e-extension.mjs --lang=es --headed                 (one language, visible window)
+//   node dev/e2e-extension.mjs --ext=<folder>                     (an unzipped store package instead of extension/)
 // Screenshots go to <temp>/baitline-e2e/. Set CHROME to the browser's path if it is not in the usual place.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const EXT = join(ROOT, 'extension');
 const OUT = join(tmpdir(), 'baitline-e2e');
+const REPO = 'https://github.com/Ruby570bocadito/baitline';
 const args = process.argv.slice(2);
 const LANGS = args.find((a) => a.startsWith('--lang='))?.slice(7).split(',') ?? ['en', 'es'];
 const HEADED = args.includes('--headed');
@@ -43,6 +46,14 @@ mkdirSync(OUT, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
+/** The census date of the bundled list (dist/census.json is only in an unpacked build; a store zip has it in popup.js). */
+const CENSUS_AT = (() => {
+  try {
+    return JSON.parse(readFileSync(join(EXT, 'dist', 'census.json'), 'utf8')).generatedAt;
+  } catch {
+    return '';
+  }
+})();
 
 // --- a minimal DevTools protocol client over --remote-debugging-pipe ---------------------------------------------------
 async function launch(lang) {
@@ -137,6 +148,13 @@ async function click(page, selector, button = 'left') {
   await sleep(250);
 }
 
+/** A real key press, sent to whatever has the focus. */
+async function press(page, key, code = key, keyCode = 27) {
+  await page.s('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: keyCode });
+  await page.s('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode });
+  await sleep(200);
+}
+
 async function shot(page, selector, file, pad = 16) {
   const clip = await page.evaluate(`(() => {
     const e = document.querySelector(${JSON.stringify(selector)});
@@ -150,9 +168,42 @@ async function shot(page, selector, file, pad = 16) {
   return join(OUT, file);
 }
 
+// What the page shows, read in the page.
+const BANNER = `(() => {
+  const b = document.getElementById('baitline-banner');
+  if (!b) return null;
+  const rows = [...b.querySelectorAll('.baitline-evidence')].map((li) => ({
+    quote: li.querySelector('.baitline-quote')?.textContent ?? null,
+    text: (li.querySelector('.baitline-reason') ?? li).textContent.replace(/^→/, ''),
+  }));
+  return {
+    caution: b.classList.contains('baitline-caution'), collapsed: b.classList.contains('baitline-collapsed'),
+    title: (b.querySelector('.baitline-title, .baitline-caution-title, .baitline-collapsed-text') || {}).textContent,
+    lead: b.querySelector('.baitline-lead')?.textContent ?? null, head: b.querySelector('.baitline-evidence-head')?.textContent ?? null,
+    rows, text: b.textContent, lang: b.lang, nextId: b.nextElementSibling && b.nextElementSibling.id,
+    width: Math.round(b.getBoundingClientRect().width), descWidth: Math.round(document.querySelector('#description').getBoundingClientRect().width),
+    animation: getComputedStyle(b).animationName, banners: document.querySelectorAll('.baitline-banner').length,
+    notes: document.querySelectorAll('.baitline-note').length, h1: document.querySelector('#title h1').textContent,
+  };
+})()`;
+const CHOICE = (link) => `(() => {
+  const c = document.querySelector('.baitline-choice');
+  if (!c) return null;
+  const a = document.querySelector(${JSON.stringify(link)});
+  const r = c.getBoundingClientRect();
+  const l = a.getBoundingClientRect();
+  const at = document.elementFromPoint(r.left + Math.min(r.width / 2, 60), r.top + r.height / 2);
+  return {
+    text: c.querySelector('.baitline-choice-text').textContent, back: c.querySelector('.baitline-choice-back').textContent,
+    open: c.querySelector('.baitline-choice-open').textContent, focus: document.activeElement === c.querySelector('.baitline-choice-back'),
+    visible: r.height > 0 && !!at && c.contains(at), near: r.top >= l.top && r.top - l.bottom < 120,
+    afterLink: a.nextElementSibling === c, held: a.classList.contains('baitline-held'), choices: document.querySelectorAll('.baitline-choice').length,
+  };
+})()`;
+
 // --- one run per language -----------------------------------------------------------------------------------------
 async function run(lang) {
-  const msgs = JSON.parse(readFileSync(join(EXT, '_locales', lang, 'messages.json'), 'utf8'));
+  const msgs = JSON.parse(readFileSync(join(LOAD, '_locales', lang, 'messages.json'), 'utf8'));
   const msg = (key, ...subs) => msgs[key].message.replace(/\$(\w+)\$/g, (_, p) => subs[Number(msgs[key].placeholders[p.toLowerCase()].content.slice(1)) - 1]);
   const results = [];
   const check = (ok, what, detail = '') => {
@@ -181,54 +232,76 @@ async function run(lang) {
 
     console.log(`\n${lang}: extension ${id} loaded from ${LOAD}`);
     await page.s('Page.navigate', { url: 'https://www.youtube.com/watch?v=fixture-lure&theme=light' });
+    const log = () => page.evaluate(`[...document.querySelectorAll('#fx-log li')].map((li) => li.textContent).join('\\n')`);
+    const opened = async (host) => (await log()).split('\n').filter((l) => l.includes(`link opened (not really): ${host}`)).length;
+    const hasChoice = () => page.evaluate(`!!document.querySelector('.baitline-choice')`);
 
-    // The warning above the description.
-    await waitFor(page, `!!document.getElementById('baitline-banner')`, 'the warning');
-    const banner = await page.evaluate(`(() => { const b = document.getElementById('baitline-banner'); return {
-      title: b.querySelector('.baitline-title').textContent, count: b.querySelector('.baitline-count').textContent,
-      items: [...b.querySelectorAll('.baitline-signals li')].map((li) => li.textContent), lang: b.lang,
-      nextId: b.nextElementSibling && b.nextElementSibling.id, width: Math.round(b.getBoundingClientRect().width),
-      descWidth: Math.round(document.querySelector('#description').getBoundingClientRect().width),
-      animation: getComputedStyle(b).animationName, banners: document.querySelectorAll('.baitline-banner').length }; })()`);
-    check(banner.title === msg('bannerTitle'), `warning shown in ${lang}`, banner.title);
-    check(banner.count === msg('bannerCount', '3', '8') && banner.items.length === 3, 'it lists 3 of 8 signs', `${banner.count} ${banner.items.length}`);
+    // 1. The warning: what can be lost, and the video's own lines with why they give it away. No score.
+    await waitFor(page, `!!document.querySelector('#baitline-banner .baitline-quote')`, 'the warning with its quotes');
+    const banner = await page.evaluate(BANNER);
+    check(banner.title === msg('bannerTitle'), `warning title in ${lang}`, banner.title);
+    check(banner.lead === `${msg('bannerLead')} ${msg('bannerSpread')}`, 'it names the accounts, items, passwords, cards and friends at stake', banner.lead);
+    const quotes = [
+      { quote: msg('quote', 'Password: …'), text: msg('reason_archive_password') },
+      { quote: msg('quote', 'mediafire.com/…'), text: msg('reason_file_host') },
+      { quote: msg('quote', 'Undetected'), text: msg('reason_undetected_claim') },
+    ];
+    check(banner.head === msg('bannerEvidence') && JSON.stringify(banner.rows) === JSON.stringify(quotes), 'it quotes 3 lines of this video, each with a reason', JSON.stringify(banner.rows));
+    check(!/\b\d+ (?:of|de) \d+\b/.test(banner.text) && !banner.text.includes('fixture'), 'no "3 of 8" score; the password and the full link are not repeated', banner.text);
     check(banner.lang === lang, 'lang attribute matches the language', banner.lang);
     check(banner.nextId === 'bottom-row' && banner.width === banner.descWidth, 'sits above the description row, same width', JSON.stringify(banner));
     check(banner.animation === 'none', 'no animation with reduced motion', banner.animation);
     check(banner.banners === 1, 'exactly one warning');
 
-    // The note above the pinned comment.
+    // 2. The note above the pinned comment.
     await waitFor(page, `!!document.querySelector('.baitline-note')`, 'the pinned-comment note');
-    const note = await page.evaluate(`(() => { const n = document.querySelector('.baitline-note'); return { pinned: n.parentElement.querySelector('#comment').hasAttribute('pinned'), first: n.parentElement.firstElementChild === n, title: n.querySelector('.baitline-note-title').textContent }; })()`);
+    const note = await page.evaluate(`(() => { const n = document.querySelector('.baitline-note'); return { pinned: n.parentElement.querySelector('#comment[pinned]') !== null, first: n.parentElement.firstElementChild === n, title: n.querySelector('.baitline-note-title').textContent }; })()`);
     check(note.pinned && note.first && note.title === msg('noteTitle'), 'note sits on the pinned comment', JSON.stringify(note));
+    await shot(page, '#above-the-fold', `${lang}-light-warning.png`);
 
-    // Held first click in the description (a real mouse click), then the second click goes through.
-    const log = () => page.evaluate(`[...document.querySelectorAll('#fx-log li')].map((li) => li.textContent).join('\\n')`);
+    // 3. A click on the download link in the collapsed (clamped) description is held, with a choice by the link.
+    await click(page, '#snippet a[href*="mediafire"]');
+    let choice = await page.evaluate(CHOICE('#snippet a[href*="mediafire"]'));
+    check(choice?.text === `${msg('choiceTitle')} ${msg('choiceFileHost', 'mediafire.com')}` && (await opened('www.mediafire.com')) === 0, 'click held: the choice names the real host and its kind', JSON.stringify(choice));
+    check(choice?.visible && choice.near && choice.held, 'the choice shows right under the link, even in the clamped description', JSON.stringify(choice));
+    check(choice?.focus && choice.back === msg('choiceBack') && choice.open === msg('choiceOpen'), 'big "Take me back" has the focus, small "Open anyway" next to it', JSON.stringify(choice));
+    await shot(page, '#above-the-fold', `${lang}-light-choice.png`);
+    await click(page, '.baitline-choice-back');
+    const back = await page.evaluate(`({ choice: !!document.querySelector('.baitline-choice'), focus: !!document.activeElement && document.activeElement.matches('#snippet a[href*="mediafire"]'), held: document.querySelectorAll('a.baitline-held').length })`);
+    check(!back.choice && back.focus && back.held === 0 && (await opened('www.mediafire.com')) === 0, '"Take me back" only closes it, and gives the focus back to the link', JSON.stringify(back));
+
+    // 4. "Open anyway" is the only way through, once; the next click is held again.
     await page.evaluate(`document.getElementById('expand').click()`);
     await click(page, '#expanded a[href*="mediafire"]');
-    const held = await page.evaluate(`document.querySelector('#baitline-banner .baitline-status').textContent`);
-    check(held === msg('heldFileHost', 'mediafire.com') && !(await log()).includes('mediafire'), 'first click on the download link is held', held);
+    choice = await page.evaluate(CHOICE('#expanded a[href*="mediafire"]'));
+    check(choice?.afterLink && choice.visible, 'in the expanded description the choice comes right after the link', JSON.stringify(choice));
+    await click(page, '.baitline-choice-open');
+    check((await opened('www.mediafire.com')) === 1 && !(await hasChoice()), '"Open anyway" opens the link');
     await click(page, '#expanded a[href*="mediafire"]');
-    check((await log()).includes('link opened (not really): www.mediafire.com'), 'second click goes through');
+    check((await opened('www.mediafire.com')) === 1 && (await hasChoice()), 'the next click is held again');
+    await press(page, 'Escape');
+    check(!(await hasChoice()) && (await opened('www.mediafire.com')) === 1, 'Esc closes the choice, like "Take me back"');
     await click(page, '#expanded a[href*="&t="]');
     check((await log()).includes('&t=30s'), 'timestamps are never held');
 
-    // Middle click on a link of the pinned comment.
+    // 5. A middle click on a link of the pinned comment.
     await click(page, 'ytd-comment-thread-renderer #content a[href*="discord"]', 'middle');
-    const noteHeld = await page.evaluate(`document.querySelector('.baitline-note .baitline-status').textContent`);
-    check(noteHeld === msg('heldChat', 'discord.gg') && !(await log()).includes('discord'), 'middle click on the pinned comment link is held', noteHeld);
-    await shot(page, '#above-the-fold', `${lang}-light-warning.png`);
+    const inComment = await page.evaluate(`(() => { const c = document.querySelector('.baitline-choice'); const t = c && c.closest('ytd-comment-thread-renderer'); return c && { text: c.querySelector('.baitline-choice-text').textContent, pinned: !!t && !!t.querySelector('#comment[pinned]') }; })()`);
+    check(inComment?.pinned && inComment.text === `${msg('choiceTitle')} ${msg('choiceChat', 'discord.gg')}` && !(await log()).includes('discord'), 'middle click on the pinned comment link is held too', JSON.stringify(inComment));
     await shot(page, 'ytd-comments', `${lang}-light-pinned-comment.png`);
+    await press(page, 'Escape');
 
-    // Keyboard: Esc folds the warning and keeps the focus on it.
+    // 6. Esc folds the warning; the links stay held after that, a quick second click included.
     await page.evaluate(`document.querySelector('#baitline-banner .baitline-button').focus()`);
-    await page.s('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-    await page.s('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-    await sleep(200);
-    const folded = await page.evaluate(`({ collapsed: document.getElementById('baitline-banner').classList.contains('baitline-collapsed'), focus: document.activeElement.textContent })`);
-    check(folded.collapsed && folded.focus === msg('bannerShow'), 'Esc folds the warning, focus stays on "show"', JSON.stringify(folded));
+    await press(page, 'Escape');
+    const folded = await page.evaluate(`({ collapsed: document.getElementById('baitline-banner').classList.contains('baitline-collapsed'), focus: document.activeElement.textContent, text: document.querySelector('.baitline-collapsed-text').textContent })`);
+    check(folded.collapsed && folded.focus === msg('bannerShow') && folded.text === msg('bannerCollapsed'), 'Esc folds the warning, focus stays on "show"', JSON.stringify(folded));
+    await click(page, '#expanded a[href*="mediafire"]');
+    await click(page, '#expanded a[href*="mediafire"]');
+    check((await opened('www.mediafire.com')) === 1 && (await hasChoice()), 'folded, the warning still holds every click, a quick second one too');
+    await press(page, 'Escape');
 
-    // The background worker: badge and tooltip for this tab.
+    // 7. The background worker: badge and tooltip for this tab.
     const worker = (await cdp.send('Target.getTargets')).targetInfos.find((t) => t.type === 'service_worker' && t.url.startsWith(`chrome-extension://${id}/`));
     const sw = await attach(cdp, worker.targetId);
     const findTab = `(async () => { for (const t of await chrome.tabs.query({})) { try { const state = await chrome.tabs.sendMessage(t.id, { type: 'baitline:get-state' }); if (state) return { tabId: t.id, state, badge: await chrome.action.getBadgeText({ tabId: t.id }), title: await chrome.action.getTitle({ tabId: t.id }) }; } catch {} } return null; })()`;
@@ -237,39 +310,100 @@ async function run(lang) {
     check(tab?.badge === '!' && tab.title === msg('actionTitleLure'), 'toolbar badge "!" and tooltip on a lure', JSON.stringify(tab));
 
     // The popup, pointed at the YouTube tab (a popup opened as a page would otherwise look at itself).
-    const popupTarget = await cdp.send('Target.createTarget', { url: 'about:blank' });
-    const popup = await attach(cdp, popupTarget.targetId);
-    await popup.s('Page.enable');
-    await popup.s('Emulation.setDeviceMetricsOverride', { width: 340, height: 600, deviceScaleFactor: 2, mobile: false }); // Chrome's largest popup
-    await popup.s('Page.addScriptToEvaluateOnNewDocument', { source: `chrome.tabs.query = async () => [{ id: ${tab.tabId} }];` });
-    await popup.s('Page.navigate', { url: `chrome-extension://${id}/popup.html` });
-    await waitFor(popup, `!!document.querySelector('.state-title')`, 'the popup');
-    const pop = await popup.evaluate(`(async () => ({ title: document.querySelector('.state-title').textContent, items: document.querySelectorAll('.state-items li').length, again: document.querySelector('.button')?.textContent ?? null, privacy: document.querySelector('.privacy').textContent, link: document.querySelector('.source').href, lang: document.documentElement.lang, font: await document.fonts.ready.then((set) => [...set].some((f) => f.family.replace(/"/g, '') === 'Archivo' && f.status === 'loaded')) }))()`);
-    check(pop.title === msg('popupLure') && pop.items === 3 && pop.again === msg('popupShowAgain'), 'popup shows the lure, its signs and "show again"', JSON.stringify(pop));
-    check(pop.privacy === msg('popupPrivacy') && pop.link === 'https://github.com/Ruby570bocadito/baitline' && pop.lang === lang, 'popup privacy line, source link and language');
-    check(pop.font, 'popup typeface loads from the extension');
-    const { data } = await popup.s('Page.captureScreenshot', { format: 'png' });
-    writeFileSync(join(OUT, `${lang}-popup-lure.png`), Buffer.from(data, 'base64'));
-    await click(popup, '.button');
-    await sleep(300);
-    const unfolded = await page.evaluate(`!document.getElementById('baitline-banner').classList.contains('baitline-collapsed')`);
-    check(unfolded, '"Show the warning again" unfolds the warning on the page');
-    await cdp.send('Target.closeTarget', { targetId: popupTarget.targetId }).catch(() => {});
+    const popup = async (name) => {
+      const target = await cdp.send('Target.createTarget', { url: 'about:blank' });
+      const p = await attach(cdp, target.targetId);
+      await p.s('Page.enable');
+      await p.s('Emulation.setDeviceMetricsOverride', { width: 340, height: 600, deviceScaleFactor: 2, mobile: false }); // Chrome's largest popup
+      await p.s('Page.addScriptToEvaluateOnNewDocument', { source: `chrome.tabs.query = async () => [{ id: ${tab.tabId} }];` });
+      await p.s('Page.navigate', { url: `chrome-extension://${id}/popup.html` });
+      await waitFor(p, `!!document.querySelector('.state-title') && !document.querySelector('.tone-idle')`, `the ${name} popup`);
+      const info = await p.evaluate(`(async () => ({ tone: document.querySelector('.state').className, title: document.querySelector('.state-title').textContent, body: document.querySelector('.state-body')?.textContent ?? null, items: [...document.querySelectorAll('.state-items li')].map((li) => li.textContent), again: document.querySelector('.button')?.textContent ?? null, privacy: document.querySelector('.privacy').textContent, census: document.querySelector('.census')?.textContent ?? null, link: document.querySelector('.source').href, lang: document.documentElement.lang, font: await document.fonts.ready.then((set) => [...set].some((f) => f.family.replace(/"/g, '') === 'Archivo' && f.status === 'loaded')) }))()`);
+      const { data } = await p.s('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(join(OUT, `${lang}-popup-${name}.png`), Buffer.from(data, 'base64'));
+      return { info, p, close: () => cdp.send('Target.closeTarget', { targetId: target.targetId }).catch(() => {}) };
+    };
+    const day = CENSUS_AT ? String(new Date(CENSUS_AT).getUTCDate()) : '';
+    const year = CENSUS_AT ? String(new Date(CENSUS_AT).getUTCFullYear()) : '';
+    const [before, after] = msgs.popupCensus.message.split('$DATE$');
+    const censusOk = (text) => !!text && text.startsWith(before) && text.endsWith(after) && text.includes(day) && text.includes(year);
 
-    // Single-page navigation: clean video, census video, home, and back.
+    // 8. The popup on the lure.
+    let pop = await popup('lure');
+    const labels = ['signal_archive_password', 'signal_file_host', 'signal_undetected_claim'].map((k) => msg(k));
+    check(pop.info.title === msg('popupLure') && pop.info.body === msg('popupLureBody') && pop.info.again === msg('popupShowAgain'), 'popup shows the lure and "show again"', JSON.stringify(pop.info));
+    check(JSON.stringify(pop.info.items) === JSON.stringify(labels), 'popup lists the signs, worded as warnings', JSON.stringify(pop.info.items));
+    check(pop.info.privacy === msg('popupPrivacy') && pop.info.link === REPO && pop.info.lang === lang, 'popup: "no extra permissions" line, source link and language', JSON.stringify(pop.info));
+    check(censusOk(pop.info.census), 'popup: date of the census list', pop.info.census);
+    check(pop.info.font, 'popup typeface loads from the extension');
+    await click(pop.p, '.button');
+    await sleep(300);
+    check(await page.evaluate(`!document.getElementById('baitline-banner').classList.contains('baitline-collapsed')`), '"Show the warning again" unfolds the warning on the page');
+    await pop.close();
+
+    // Single-page navigation through the other fixture videos.
     const go = async (key) => {
       await page.evaluate(`document.querySelector('#fx-videos [data-go="${key}"]').click()`);
       await sleep(1700);
-      return page.evaluate(`({ banners: document.querySelectorAll('.baitline-banner').length, notes: document.querySelectorAll('.baitline-note').length, count: document.querySelector('.baitline-count')?.textContent ?? null })`);
+      return page.evaluate(`({ banners: document.querySelectorAll('.baitline-banner').length, notes: document.querySelectorAll('.baitline-note').length, choices: document.querySelectorAll('.baitline-choice').length })`);
     };
+
+    // 9. A clean video: nothing on the page, and a popup that does not reassure.
     let s = await go('fixture-clean');
-    const cleanTab = await sw.evaluate(findTab);
-    check(s.banners === 0 && s.notes === 0 && cleanTab?.badge === '' && cleanTab.state.kind === 'clean', 'clean video: no warning, no note, no badge', JSON.stringify({ s, cleanTab }));
+    let state = await sw.evaluate(findTab);
+    check(s.banners === 0 && s.notes === 0 && state?.badge === '' && state.state.kind === 'clean', 'clean video: no warning, no note, no badge', JSON.stringify({ s, state }));
+    pop = await popup('clean');
+    check(pop.info.title === msg('popupClean') && pop.info.body === msg('popupCleanBody') && pop.info.tone.includes('tone-clean'), 'popup on a clean video: "no typical warning signs, that doesn’t make it safe"', JSON.stringify(pop.info));
+    await pop.close();
+
+    // 10. One warning sign: a smaller amber caution note, no pinned-comment note, no held clicks, no badge.
+    s = await go('fixture-one');
+    await waitFor(page, `!!document.querySelector('#baitline-banner.baitline-caution .baitline-quote')`, 'the caution note');
+    const caution = await page.evaluate(BANNER);
+    check(caution.caution && caution.title === msg('cautionTitle') && JSON.stringify(caution.rows) === JSON.stringify([{ quote: msg('quote', 'mediafire.com/…'), text: msg('reason_file_host') }]), 'one sign: a caution note that quotes it', JSON.stringify(caution));
+    check(caution.notes === 0 && caution.nextId === 'bottom-row', 'no pinned-comment note with a single sign', JSON.stringify(caution));
+    const amber = await page.evaluate(`getComputedStyle(document.getElementById('baitline-banner')).borderTopColor`);
+    check(amber === 'rgb(168, 100, 0)', 'the caution note is amber, not the warning orange', amber);
+    await click(page, '#snippet a[href*="mediafire"]');
+    check((await opened('www.mediafire.com')) === 2 && !(await hasChoice()), 'its links are not held');
+    state = await sw.evaluate(findTab);
+    check(state?.state.kind === 'caution' && state.badge === '' && state.title === msg('actionTitleCaution'), 'no badge; the tooltip names the one sign', JSON.stringify(state));
+    await shot(page, '#above-the-fold', `${lang}-light-caution.png`);
+    pop = await popup('caution');
+    check(pop.info.title === msg('popupCaution') && JSON.stringify(pop.info.items) === JSON.stringify([msg('signal_file_host')]) && pop.info.tone.includes('tone-caution'), 'popup: "one warning sign, be careful with downloads here"', JSON.stringify(pop.info));
+    await pop.close();
+
+    // 11. On the census list, with nothing to read: the list alone warns, in full, and holds nothing it cannot see.
     s = await go('tracked');
-    check(s.banners === 1 && s.count === msg('bannerTrackedOnly'), 'census video with clean text still gets the warning', JSON.stringify(s));
-    s = await go('');
-    check(s.banners === 0 && s.notes === 0, 'home page: nothing left behind', JSON.stringify(s));
+    await waitFor(page, `!!document.getElementById('baitline-banner')`, 'the warning on the census video');
+    const listed = await page.evaluate(BANNER);
+    state = await sw.evaluate(findTab);
+    check(listed.h1 === '' && listed.title === msg('bannerTitle') && listed.head === msg('bannerTrackedOnly') && listed.rows.length === 0, 'census video that cannot be read: full warning from the census list alone', JSON.stringify(listed));
+    check(state?.state.kind === 'lure' && state.state.tracked && state.badge === '!', 'state "lure, in the census" and the badge', JSON.stringify(state));
+    pop = await popup('census');
+    check(pop.info.title === msg('popupLure') && pop.info.body === msg('bannerTrackedOnly') && pop.info.items.length === 0 && censusOk(pop.info.census), 'popup: on the census list, with its date', JSON.stringify(pop.info));
+    await pop.close();
+
+    // 12. A page script posing as the bridge cannot lower the verdict: neither after the real payload nor before it.
     s = await go('fixture-lure');
+    await waitFor(page, `document.querySelectorAll('#baitline-banner .baitline-quote').length === 3`, 'the warning again');
+    await page.evaluate(`document.getElementById('fx-spoof').click()`);
+    await sleep(600);
+    let spoofed = await page.evaluate(BANNER);
+    check(spoofed?.rows.length === 3 && !spoofed.caution && (await log()).includes('fake clean payload'), 'a fake clean payload after the real one changes nothing', JSON.stringify(spoofed));
+    await page.evaluate(`document.getElementById('fx-spoof-first').click()`);
+    await go('');
+    await go('fixture-lure');
+    await waitFor(page, `document.querySelectorAll('#baitline-banner .baitline-quote').length === 3`, 'the warning with fake payloads first');
+    spoofed = await page.evaluate(BANNER);
+    const fakes = (await log()).split('\n').filter((l) => l.includes('fake clean payload') && l.includes('before the bridge')).length;
+    check(spoofed.rows.length === 3 && fakes >= 1, 'a fake clean payload sent before the real one changes nothing either', JSON.stringify({ fakes, rows: spoofed.rows.length }));
+    await page.evaluate(`document.getElementById('fx-spoof-first').click()`);
+
+    // 13. Home, back, and comment rows that YouTube re-uses.
+    s = await go('');
+    check(s.banners === 0 && s.notes === 0 && s.choices === 0, 'home page: nothing left behind', JSON.stringify(s));
+    await go('fixture-lure');
     await waitFor(page, `!!document.querySelector('.baitline-note')`, 'the note after navigating back');
     s = await page.evaluate(`({ banners: document.querySelectorAll('.baitline-banner').length, notes: document.querySelectorAll('.baitline-note').length })`);
     check(s.banners === 1 && s.notes === 1, 'back on the lure: one warning, one note', JSON.stringify(s));
@@ -278,11 +412,26 @@ async function run(lang) {
     const moved = await page.evaluate(`(() => { const rows = [...document.querySelectorAll('ytd-comment-thread-renderer:not([hidden])')]; return { note: rows.findIndex((r) => r.querySelector('.baitline-note')), pinned: rows.findIndex((r) => r.querySelector('#comment[pinned]')), notes: document.querySelectorAll('.baitline-note').length }; })()`);
     check(moved.note === moved.pinned && moved.note === 2 && moved.notes === 1, 'note follows the pinned comment when YouTube re-uses rows', JSON.stringify(moved));
 
+    // 14. No player data at all (YouTube changed it): after 3 s the title and description are read from the page.
+    await page.s('Page.navigate', { url: 'https://www.youtube.com/watch?v=fixture-lure&theme=light&player=off' });
+    await waitFor(page, `document.querySelectorAll('#baitline-banner .baitline-quote').length === 3`, 'the warning read from the page', 9000);
+    const fromPage = await page.evaluate(BANNER);
+    check(JSON.stringify(fromPage.rows) === JSON.stringify(quotes), 'without player data, the page text gives the same warning and quotes', JSON.stringify(fromPage.rows));
+    await click(page, '#snippet a[href*="mediafire"]');
+    check((await hasChoice()) && (await opened('www.mediafire.com')) === 0, 'and the same held click');
+    await press(page, 'Escape');
+
     // Dark theme pictures.
     await page.evaluate(`document.querySelector('#fx-theme [data-theme="dark"]').click()`);
     await sleep(200);
     await shot(page, '#above-the-fold', `${lang}-dark-warning.png`);
+    await click(page, '#snippet a[href*="mediafire"]');
+    await shot(page, '#above-the-fold', `${lang}-dark-choice.png`);
+    await press(page, 'Escape');
     await shot(page, 'ytd-comments', `${lang}-dark-pinned-comment.png`);
+    await go('fixture-one');
+    await waitFor(page, `!!document.querySelector('#baitline-banner.baitline-caution')`, 'the caution note, dark');
+    await shot(page, '#above-the-fold', `${lang}-dark-caution.png`);
 
     check(problems.length === 0, 'no errors or warnings in the console', problems.join(' | '));
   } finally {

@@ -1,22 +1,40 @@
 // Baitline content script for youtube.com (isolated world).
 // Gets the video's title and full description from bridge.ts (YouTube's player data), scores them on the device with
-// the census signals, warns above the description and above the pinned comment, and holds the first click on a link
-// that leaves YouTube from either place. It makes no network requests.
+// the census signals and looks the video up in the census list (by a hash of its id). On a lure it warns above the
+// description and above the pinned comment, and holds every click on a link that leaves YouTube from either place with
+// a choice next to the link; on a video with a single warning sign it shows a smaller caution note instead.
+// It makes no network requests.
 
-import trackedLures from '../dist/lures.json';
+import { hashes } from '../dist/census.json';
+import { censusKey } from './census.ts';
 import { t } from './i18n.ts';
-import { heldKey, heldMessage, parseVideo, tabState, videoFromPage, warningModel, type LureState, type TabState, type Video } from './logic.ts';
+import {
+  choiceMessage,
+  evidence,
+  keepReading,
+  parseVideo,
+  tabState,
+  videoFromPage,
+  type CautionState,
+  type Evidence,
+  type LureState,
+  type Reading,
+  type TabState,
+  type Video,
+} from './logic.ts';
 import { hookIcon } from './mark.ts';
 import { commentIdFromHref, isOutboundLink, watchVideoId } from './youtube.ts';
 
 declare const chrome: any;
 
-const TRACKED: ReadonlySet<string> = new Set(trackedLures as string[]);
+const CENSUS: ReadonlySet<string> = new Set(hashes as string[]);
 
 // Selectors, most recent layout first. Every lookup is optional: if YouTube changes its markup, Baitline goes quiet
 // instead of breaking the page.
 const DESCRIPTION = ['ytd-watch-metadata #description', 'ytd-video-secondary-info-renderer #description'];
-/** Places whose outside links get the held first click: the description inline, expanded, or in its side panel. */
+/** Where the warning goes when there is no description to sit above (it could not be drawn or read). */
+const DESCRIPTION_ROW = 'ytd-watch-metadata #bottom-row';
+/** Places whose outside links are held: the description inline, expanded, or in its side panel. */
 const DESCRIPTION_ZONE = [
   ...DESCRIPTION,
   'ytd-text-inline-expander',
@@ -30,20 +48,27 @@ const THREAD = 'ytd-comment-thread-renderer';
 const PINNED = ['#comment[pinned]', '#pinned-comment-badge > *', 'ytw-pinned-comment-badge-renderer', 'ytd-pinned-comment-badge-renderer']
   .map((mark) => `${THREAD} ${mark}`)
   .join(', ');
+const OURS = '.baitline-banner, .baitline-note, .baitline-choice';
 
 /** If the bridge has said nothing about the video after this long, read the title and description from the page. */
 const FALLBACK_AFTER_MS = 3000;
 
-let video: Video | null = null;
-let videoFromBridge = false;
-let waitingFor = '';
-let waitingSince = 0;
+/** The video id of the current visit to a watch page ('' elsewhere). Readings and held links belong to one visit. */
+let visit = '';
+let visitSince = 0;
+let reading: Reading | null = null;
+/** Videos found on the census list, and videos already looked up. */
+const tracked = new Set<string>();
+const lookedUp = new Set<string>();
 const dismissed = new Set<string>();
-let held = new Set<string>();
-let heldVideo = '';
 let state: TabState = { kind: 'not-video' };
+/** The box above the description: the warning, the warning folded into one line, or the caution note. */
 let banner: HTMLElement | null = null;
 let note: HTMLElement | null = null;
+/** The choice next to a held link, while it is open. */
+let choice: { box: HTMLElement; link: HTMLAnchorElement } | null = null;
+/** The link the student chose to open anyway: its click is let through once. */
+let passThrough: HTMLAnchorElement | null = null;
 let navigating = false;
 let stopped = false;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -87,8 +112,8 @@ function mark(size: 'large' | 'small'): HTMLElement {
   return box;
 }
 
-function button(label: string, onClick: () => void): HTMLButtonElement {
-  const b = el('button', 'baitline-button', label);
+function button(label: string, onClick: () => void, cls = 'baitline-button'): HTMLButtonElement {
+  const b = el('button', cls, label);
   b.type = 'button';
   b.addEventListener('click', onClick);
   return b;
@@ -104,29 +129,36 @@ function query(selector: string): Element | null {
 
 const motion = (): ScrollBehavior => (reduceMotion.matches ? 'auto' : 'smooth');
 
-function pulse(box: HTMLElement) {
-  if (reduceMotion.matches) return;
-  box.classList.remove('baitline-pulse');
-  void box.offsetWidth; // restart the animation
-  box.classList.add('baitline-pulse');
-}
+// --- the box above the description ---------------------------------------------------------------------------------
 
-// --- the warning above the description ----------------------------------------------------------------------------
-
-/** The element the warning goes before: the description's row in the 2023–2026 layout, else the description. */
+/** The element the box goes before: the description's row in the 2023–2026 layout, else the description. */
 function bannerSpot(): Element | null {
   const description = query(DESCRIPTION.join(', '));
-  if (!description?.parentElement) return null;
+  if (!description?.parentElement) return query(DESCRIPTION_ROW);
   const row = description.parentElement;
   return row.id === 'bottom-row' && row.parentElement ? row : description;
 }
 
-function buildBanner(s: LureState): HTMLElement {
+/** One line of evidence: the quoted words of this video and why they are a warning sign, or the signal's label. */
+function evidenceItem(row: Evidence): HTMLLIElement {
+  const li = el('li', row.quote ? 'baitline-evidence' : 'baitline-evidence baitline-evidence-label');
+  if (!row.quote) {
+    li.textContent = t(row.text);
+    return li;
+  }
+  const arrow = el('span', 'baitline-arrow', '→');
+  arrow.setAttribute('aria-hidden', 'true');
+  const reason = el('span', 'baitline-reason');
+  reason.append(arrow, t(row.text));
+  li.append(el('span', 'baitline-quote', t('quote', [row.quote])), reason);
+  return li;
+}
+
+function buildBanner(s: LureState, rows: Evidence[]): HTMLElement {
   const box = el('section', 'baitline-banner');
   box.id = 'baitline-banner';
   box.lang = t('lang');
   box.dataset.video = s.videoId;
-  box.addEventListener('animationend', () => box.classList.remove('baitline-pulse'));
 
   if (s.dismissed) {
     box.classList.add('baitline-collapsed');
@@ -145,19 +177,20 @@ function buildBanner(s: LureState): HTMLElement {
   title.id = 'baitline-banner-title';
   titles.append(el('span', 'baitline-eyebrow', 'Baitline'), title);
   head.append(mark('large'), titles);
-  alert.append(head, el('p', 'baitline-lead', t('bannerLead')));
+  const lead = el('p', 'baitline-lead', `${t('bannerLead')} `);
+  lead.append(el('strong', 'baitline-spread', t('bannerSpread')));
+  alert.append(head, lead);
   box.append(alert);
 
-  const w = warningModel(s);
-  box.append(el('p', 'baitline-count', t(w.count.key, w.count.subs)));
-  if (w.items.length > 0) {
+  if (rows.length > 0) {
+    box.append(el('p', 'baitline-evidence-head', t('bannerEvidence')));
     const list = el('ul', 'baitline-signals');
-    for (const key of w.items) list.append(el('li', '', t(key)));
+    for (const row of rows) list.append(evidenceItem(row));
+    if (s.tracked) list.append(el('li', 'baitline-evidence baitline-evidence-label', t('trackedItem')));
     box.append(list);
+  } else {
+    box.append(el('p', 'baitline-evidence-head', t('bannerTrackedOnly')));
   }
-  const status = el('p', 'baitline-status');
-  status.setAttribute('role', 'status');
-  box.append(status);
 
   const actions = el('div', 'baitline-actions');
   const hide = button(t('bannerDismiss'), () => setDismissed(s.videoId, true, true));
@@ -174,15 +207,34 @@ function buildBanner(s: LureState): HTMLElement {
   return box;
 }
 
-function renderBanner(s: LureState) {
+/** The smaller note for a video with one warning sign: no click is held, it only says what to be careful with. */
+function buildCaution(s: CautionState, rows: Evidence[]): HTMLElement {
+  const box = el('section', 'baitline-banner baitline-caution');
+  box.id = 'baitline-banner';
+  box.lang = t('lang');
+  box.dataset.video = s.videoId;
+  box.setAttribute('role', 'note');
+  box.setAttribute('aria-labelledby', 'baitline-caution-title');
+  const body = el('div', 'baitline-caution-body');
+  const title = el('strong', 'baitline-caution-title', t('cautionTitle'));
+  title.id = 'baitline-caution-title';
+  const list = el('ul', 'baitline-signals');
+  for (const row of rows) list.append(evidenceItem(row));
+  body.append(title, list);
+  box.append(mark('small'), body);
+  return box;
+}
+
+function renderBanner(s: LureState | CautionState, rows: Evidence[]) {
   for (const stray of document.querySelectorAll('.baitline-banner')) if (stray !== banner) stray.remove();
   const spot = bannerSpot();
   if (!spot) return; // YouTube has not drawn the description yet; the next change of the page tries again
-  const key = [s.videoId, s.signals.join(','), s.tracked, s.dismissed, t('lang')].join('|');
+  const lure = s.kind === 'lure' ? s : null;
+  const key = JSON.stringify([s.kind, s.videoId, lure?.tracked, lure?.dismissed, rows, t('lang')]);
   const inPlace = banner?.isConnected && banner.nextElementSibling === spot;
   if (inPlace && banner?.dataset.key === key) return;
 
-  const fresh = buildBanner(s);
+  const fresh = lure ? buildBanner(lure, rows) : buildCaution(s as CautionState, rows);
   fresh.dataset.key = key;
   const hadFocus = !!banner && banner.contains(document.activeElement);
   if (banner && inPlace) banner.replaceWith(fresh);
@@ -236,11 +288,8 @@ function buildNote(): HTMLElement {
   box.lang = t('lang');
   box.setAttribute('role', 'note');
   box.setAttribute('aria-label', t('noteTitle'));
-  box.addEventListener('animationend', () => box.classList.remove('baitline-pulse'));
   const body = el('div', 'baitline-note-body');
-  const status = el('p', 'baitline-status');
-  status.setAttribute('role', 'status');
-  body.append(el('strong', 'baitline-note-title', t('noteTitle')), el('span', 'baitline-note-text', t('noteText')), status);
+  body.append(el('strong', 'baitline-note-title', t('noteTitle')), el('span', 'baitline-note-text', t('noteText')));
   box.append(mark('small'), body);
   return box;
 }
@@ -270,7 +319,7 @@ function removeNote() {
   for (const stray of document.querySelectorAll('.baitline-note')) stray.remove();
 }
 
-// --- holding the first click on a link that leaves YouTube --------------------------------------------------------
+// --- holding a click on a link that leaves YouTube ------------------------------------------------------------------
 
 function linkOf(ev: Event): HTMLAnchorElement | null {
   for (const node of ev.composedPath()) {
@@ -280,79 +329,174 @@ function linkOf(ev: Event): HTMLAnchorElement | null {
   return null;
 }
 
-/** The Baitline box that explains a held click on this link, or null if the link is not in a guarded place. */
-function explainerFor(a: Element): HTMLElement | null {
-  if (a.closest('.baitline-banner, .baitline-note')) return null;
+/** Links whose clicks are held on a lure: in the description (any of its forms) or in the pinned comment's thread. */
+function guarded(a: Element): boolean {
+  if (a.closest(OURS)) return false;
   try {
-    if (a.closest(DESCRIPTION_ZONE)) return banner?.isConnected ? banner : null;
+    if (a.closest(DESCRIPTION_ZONE)) return true;
   } catch {
-    return null;
+    return false;
   }
   const thread = a.closest(THREAD);
-  return thread && note?.isConnected && note.parentElement === thread ? note : null;
+  return !!thread && thread === pinnedThread();
+}
+
+/** The nearest ancestor that cuts the box off (a clamped description or a "Read more" comment), if any. */
+function clippingAncestor(box: Element): Element | null {
+  const r = box.getBoundingClientRect();
+  for (let e = box.parentElement; e && e !== document.body; e = e.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(e);
+    if (![overflowX, overflowY].some((o) => o === 'hidden' || o === 'clip')) continue;
+    const p = e.getBoundingClientRect();
+    if (r.top < p.top - 1 || r.bottom > p.bottom + 1 || r.left < p.left - 1 || r.right > p.right + 1) return e;
+  }
+  return null;
+}
+
+function closeChoice(returnFocus: boolean) {
+  if (!choice) return;
+  const { box, link } = choice;
+  choice = null;
+  const hadFocus = box.contains(document.activeElement);
+  box.remove();
+  link.classList.remove('baitline-held');
+  if (returnFocus && hadFocus && link.isConnected) link.focus({ preventScroll: true });
+}
+
+/** Opens the link the way the student's own click would have, letting that one click through. */
+function openAnyway(link: HTMLAnchorElement, href: string) {
+  closeChoice(false);
+  if (link.isConnected) {
+    passThrough = link;
+    try {
+      link.click();
+    } finally {
+      passThrough = null;
+    }
+  } else {
+    window.open(new URL(href, location.href).href, '_blank', 'noopener'); // YouTube re-drew the description meanwhile
+  }
+}
+
+/** Right after the held link: a big "Take me back", a small "Open anyway", and where the link really goes. */
+function openChoice(link: HTMLAnchorElement, href: string) {
+  closeChoice(false);
+  const msg = choiceMessage(href);
+  const box = el('span', 'baitline-choice');
+  box.lang = t('lang');
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-labelledby', 'baitline-choice-text');
+  const text = el('span', 'baitline-choice-text');
+  text.id = 'baitline-choice-text';
+  text.append(el('strong', 'baitline-choice-title', t('choiceTitle')), ' ', t(msg.key, msg.subs));
+  const back = button(t('choiceBack'), () => closeChoice(true), 'baitline-choice-back');
+  const open = button(t('choiceOpen'), () => openAnyway(link, href), 'baitline-choice-open');
+  const actions = el('span', 'baitline-choice-actions');
+  actions.append(back, open);
+  const body = el('span', 'baitline-choice-body');
+  body.append(text, actions);
+  box.append(mark('small'), body);
+  box.addEventListener('keydown', (ev) => {
+    ev.stopPropagation(); // Space or K on our buttons must not also pause the video (YouTube's hotkeys)
+    if (ev.key !== 'Escape') return;
+    ev.preventDefault();
+    closeChoice(true);
+  });
+  // Clicks inside stay ours: on YouTube a click anywhere in the collapsed description would also unfold it.
+  for (const type of ['click', 'auxclick']) box.addEventListener(type, (ev) => ev.stopPropagation());
+
+  link.after(box);
+  for (let i = 0, clip = clippingAncestor(box); clip && i < 8; i++, clip = clippingAncestor(box)) clip.after(box);
+  link.classList.add('baitline-held');
+  choice = { box, link };
+  back.focus({ preventScroll: true });
+  box.scrollIntoView({ block: 'nearest', behavior: motion() });
 }
 
 function onActivate(ev: MouseEvent) {
   if (ev.type === 'auxclick' && ev.button !== 1) return; // middle click opens a tab; right click is the menu
-  if (state.kind !== 'lure' || state.dismissed) return;
-  const a = linkOf(ev);
-  const href = a?.getAttribute('href') ?? '';
-  if (!a || !isOutboundLink(href)) return;
-  const box = explainerFor(a);
-  if (!box) return;
-  const key = heldKey(href);
-  if (held.has(key)) return; // second click: the student has read why, and decides
+  const link = linkOf(ev);
+  if (!link || link === passThrough) return;
+  if (state.kind !== 'lure') return; // folded or not, the warning keeps holding
+  const href = link.getAttribute('href') ?? '';
+  if (!isOutboundLink(href) || !guarded(link)) return;
   ev.preventDefault();
   ev.stopImmediatePropagation();
-  held.add(key);
-  a.classList.add('baitline-held');
-  const msg = heldMessage(href);
-  const status = box.querySelector('.baitline-status');
-  if (status) status.textContent = t(msg.key, msg.subs);
-  pulse(box);
-  box.scrollIntoView({ block: 'nearest', behavior: motion() });
+  openChoice(link, href);
 }
 
 // --- the loop -----------------------------------------------------------------------------------------------------
+
+/** The text of an element without Baitline's own words (the choice by a held link can sit inside the description). */
+function textOf(root: Element | null): string | undefined {
+  if (!root) return undefined;
+  let text = '';
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+    if (!n.parentElement?.closest(OURS)) text += n.data;
+  }
+  return text;
+}
 
 /** Reads the title and description from the page, unless it still shows the previous video. */
 function readPage(id: string): Video | null {
   const shown = query('ytd-watch-flexy')?.getAttribute('video-id');
   if (shown && shown !== id) return null;
-  return videoFromPage(id, query(TITLE)?.textContent, query(DESCRIPTION.join(', '))?.textContent);
+  return videoFromPage(id, textOf(query(TITLE)), textOf(query(DESCRIPTION.join(', '))));
+}
+
+/** Looks the video up in the census list by the hash of its id (once per video). */
+function lookUp(id: string) {
+  if (lookedUp.has(id)) return;
+  lookedUp.add(id);
+  censusKey(id).then(
+    (key) => {
+      if (!CENSUS.has(key)) return;
+      tracked.add(id);
+      schedule(0);
+    },
+    () => {
+      /* no SubtleCrypto (not a secure page): the video's own text still decides */
+    },
+  );
+}
+
+function startVisit(id: string) {
+  visit = id;
+  visitSince = Date.now();
+  reading = null;
+  closeChoice(false);
+  if (!id) return;
+  lookUp(id);
+  setTimeout(() => schedule(0), FALLBACK_AFTER_MS + 50);
+  // A fresh payload from the bridge for this visit, whatever any other script on the page has sent before.
+  setTimeout(() => window.dispatchEvent(new Event('baitline:ask')), 0);
 }
 
 function check() {
   if (stopped) return;
   if (IN_EXTENSION && !runtime()) return stop(); // the extension was updated or removed under this page
 
-  const id = watchVideoId(location.href);
-  if (id && (!videoFromBridge || video?.id !== id)) {
-    if (waitingFor !== id) {
-      waitingFor = id;
-      waitingSince = Date.now();
-      setTimeout(() => schedule(0), FALLBACK_AFTER_MS + 50);
-    } else if (Date.now() - waitingSince >= FALLBACK_AFTER_MS) {
-      const page = readPage(id);
-      if (page) {
-        video = page;
-        videoFromBridge = false;
-      }
-    }
-  }
-  if (id !== heldVideo) {
-    held = new Set();
-    heldVideo = id ?? '';
+  const id = watchVideoId(location.href) ?? '';
+  if (id !== visit) startVisit(id);
+  if (id && reading?.from !== 'bridge' && Date.now() - visitSince >= FALLBACK_AFTER_MS) {
+    const page = readPage(id);
+    if (page) reading = keepReading(reading, { video: page, from: 'page' });
   }
 
-  state = tabState(location.href, video, { tracked: TRACKED, dismissed });
+  state = tabState(location.href, reading?.video ?? null, { tracked, dismissed });
   report();
-  if (state.kind === 'lure' && !navigating) {
-    renderBanner(state);
-    renderNote(state);
-  } else {
+  if (navigating || (state.kind !== 'lure' && state.kind !== 'caution')) {
     removeBanner();
     removeNote();
+    closeChoice(false);
+    return;
+  }
+  renderBanner(state, evidence(reading?.video ?? null, state.signals));
+  if (state.kind === 'lure') renderNote(state);
+  else {
+    removeNote();
+    closeChoice(false);
   }
 }
 
@@ -369,11 +513,13 @@ function schedule(delay = 200) {
   }, delay);
 }
 
+/** A payload from the bridge, or from any script on the page that sends one the same way: it can only add warnings. */
 function onVideo(ev: Event) {
   const v = parseVideo((ev as CustomEvent).detail);
-  if (!v) return;
-  video = v;
-  videoFromBridge = true;
+  const id = watchVideoId(location.href);
+  if (!v || !id || v.id !== id) return; // only the video on screen
+  if (id !== visit) startVisit(id);
+  reading = keepReading(reading, { video: v, from: 'bridge' });
   schedule(0);
 }
 
@@ -385,6 +531,7 @@ function onNavigateStart() {
   navTimer = window.setTimeout(onNavigateFinish, 5000); // in case the finish event never comes
   removeBanner();
   removeNote();
+  closeChoice(false);
 }
 
 function onNavigateFinish() {
@@ -417,6 +564,7 @@ function stop() {
   document.removeEventListener('yt-navigate-finish', onNavigateFinish);
   removeBanner();
   removeNote();
+  closeChoice(false);
 }
 
 window.addEventListener('baitline:video', onVideo);
@@ -431,5 +579,4 @@ try {
 } catch {
   /* no popup to answer */
 }
-window.dispatchEvent(new Event('baitline:ask')); // the bridge may have spoken before this script was listening
 schedule(0);

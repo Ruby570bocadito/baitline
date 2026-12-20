@@ -5,13 +5,18 @@
   <title>Fixture: YouTube watch page</title>
   <!--
     A stand-in for a YouTube watch page, with the same element names and nesting as the real one (checked in
-    December 2026): the description in a wrapping #bottom-row, comments that load late, the pinned comment marked with
-    ytd-comment-view-model[pinned] and a ytw-pinned-comment-badge-renderer, and comment rows that YouTube re-uses.
-    Every link is made up and none is ever followed: the page logs what would have opened instead.
+    December 2026): the description in a wrapping #bottom-row, clamped to three lines (links included) until "…more",
+    comments that load late, the pinned comment marked with ytd-comment-view-model[pinned] and a
+    ytw-pinned-comment-badge-renderer, and comment rows that YouTube re-uses.
+    Every link and video id is made up, and no link is ever followed: the page logs what would have opened instead.
+    "In the census" uses the made-up id bltTestLure, whose hash extension/build.mjs puts on the bundled list
+    (TEST_VIDEO_ID in extension/src/census.ts); no real census id appears here. "Fake clean payload" plays a page
+    script that poses as the bridge, after the real payload or ("Fake payload first") before it. With ?player=off the
+    player data is gone for every video, so Baitline has to read the title and description from the page.
 
     Two ways to run it:
       node dev/serve.mjs → http://localhost:4317/dev/watch.html   built scripts + dev/chrome-shim.js (add ?lang=es)
-      node dev/e2e-extension.mjs                                  the real extension in Chrome, this page as youtube.com
+      node dev/e2e-extension-next.mjs                             the real extension in Chrome, this page as youtube.com
   -->
   <style>
     :root { --bg: #fff; --ink: #0f0f0f; --muted: #606060; --box: rgb(0 0 0 / 0.05); --line: rgb(0 0 0 / 0.1); --link: #065fd4; --chip: rgb(0 0 0 / 0.05); }
@@ -58,6 +63,9 @@
     #description-inner { padding: 12px; }
     #info { font-weight: 500; }
     #expanded, #snippet { white-space: pre-wrap; }
+    /* collapsed, YouTube shows the first lines of the description, links and all, and cuts the rest */
+    #snippet-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    .unreadable { color: #bbb; text-align: center; font-size: 13px; }
     .more { border: 0; padding: 0; background: none; color: var(--ink); font-weight: 500; cursor: pointer; }
     a { color: var(--link); text-decoration: none; }
     ytd-comments { margin-top: 24px; }
@@ -80,12 +88,13 @@
   <b>Baitline fixture</b>
   <div class="fx-group" id="fx-videos">
     <button type="button" data-go="fixture-lure">Lure + pinned comment</button>
-    <button type="button" data-go="tracked">In the census</button>
+    <button type="button" data-go="tracked">In the census, unreadable</button>
     <button type="button" data-go="fixture-one">One sign</button>
     <button type="button" data-go="fixture-clean">Clean, creator pin</button>
     <button type="button" data-go="">Home</button>
   </div>
   <div class="fx-group"><button type="button" id="fx-resort">Re-sort comments</button></div>
+  <div class="fx-group"><button type="button" id="fx-spoof">Fake clean payload</button><button type="button" id="fx-spoof-first" aria-pressed="false">Fake payload first</button></div>
   <div class="fx-group" id="fx-theme"><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button></div>
   <div class="fx-group" id="fx-lang"><button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button></div>
   <span class="fx-mode" id="fx-mode"></span>
@@ -115,7 +124,7 @@
                       <div id="info"></div>
                       <ytd-text-inline-expander id="description-inline-expander">
                         <div id="expanded" hidden><yt-attributed-string><span id="expanded-text"></span></yt-attributed-string><button class="more" type="button" id="collapse">Show less</button></div>
-                        <div id="snippet"><span id="snippet-text"></span> <button class="more" type="button" id="expand">…more</button></div>
+                        <div id="snippet"><yt-attributed-string id="snippet-text"></yt-attributed-string><button class="more" type="button" id="expand">…more</button></div>
                       </ytd-text-inline-expander>
                     </div>
                   </div>
@@ -151,19 +160,14 @@
 <script>
   // ---------------------------------------------------------------------------------------------------------------
   // Fixture only: fake videos, YouTube's player data, its single-page navigation events and its comment loading.
-  const REAL = location.hostname === 'www.youtube.com'; // served by dev/e2e-extension.mjs to the real extension
+  const REAL = location.hostname === 'www.youtube.com'; // served to the real extension by the end-to-end check
   const params = new URLSearchParams(location.search);
   const lang = params.get('lang') || 'en';
   const $ = (s, root = document) => root.querySelector(s);
 
-  // One of the census lures, so "In the census" is warned about by the census list alone (its text here is clean).
-  let trackedId = 'bltTestLure';
-  try {
-    const x = new XMLHttpRequest();
-    x.open('GET', '/extension/dist/lures.json', false);
-    x.send();
-    if (x.status === 200) trackedId = JSON.parse(x.responseText)[0] || trackedId;
-  } catch {}
+  // A made-up id with the shape of a YouTube id. extension/build.mjs puts its hash on the census list it bundles
+  // (TEST_VIDEO_ID in extension/src/census.ts), so "In the census" can only be warned about through that list.
+  const trackedId = 'bltTestLure';
 
   // Description and comment text: strings, outside links (YouTube wraps them in /redirect), timestamps and hashtags.
   const out = (url) => ({ url });
@@ -181,20 +185,27 @@
         { author: '@viewer_three', text: ['W video, sub from me'] },
       ],
     },
+    // On the census list, and nothing to read: no player data, no title, no description (a video YouTube is still
+    // loading or will not show). Only the census list can warn about it.
     tracked: {
-      title: 'Roblox Script Showcase (fixture)',
-      channel: 'Fixture Scripts', info: '8,310 views  5 days ago',
-      description: ['New video every week! Subscribe for more.\n', tag('#roblox')],
+      unreadable: true,
+      title: '', channel: 'Fixture Uploads', info: '',
+      player: 'This video cannot be read (fixture: no player data, no title, no description)',
+      description: [],
       comments: [
         { author: '@viewer_four', text: ['nice'] },
         { author: '@viewer_five', text: ['first'] },
       ],
     },
+    // One warning sign (a file-sharing link): a caution note, no held clicks, no pinned-comment note.
     'fixture-one': {
       title: 'Roblox Executor 2026',
       channel: 'Fixture One', info: '3,021 views  1 day ago',
       description: ['Get it here: ', out('https://www.mediafire.com/file/fixture0001/notreal'), '\nLike and subscribe!'],
-      comments: [{ author: '@viewer_six', text: ['does it work on mobile?'] }],
+      comments: [
+        { author: '@FixtureOne', pinned: true, text: ['Mirror: ', out('https://www.mediafire.com/file/fixture0002/notreal')] },
+        { author: '@viewer_six', text: ['does it work on mobile?'] },
+      ],
     },
     'fixture-clean': {
       title: 'How to Get 7 FREE SKINS in Fortnite!',
@@ -210,12 +221,13 @@
   const keyOf = (id) => (id === trackedId ? 'tracked' : id);
   const currentId = () => new URL(location.href).searchParams.get('v') || '';
 
-  // The player data the page bridge reads (YouTube's #movie_player.getPlayerResponse()).
+  // The player data the page bridge reads (YouTube's #movie_player.getPlayerResponse()); none with ?player=off.
   const plain = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.url ?? p.ts ?? p.tag)).join('');
+  const playerOff = params.get('player') === 'off';
   $('#movie_player').getPlayerResponse = () => {
     const id = currentId();
     const v = VIDEOS[keyOf(id)];
-    return v ? { videoDetails: { videoId: id, title: v.title, shortDescription: plain(v.description) } } : {};
+    return v && !v.unreadable && !playerOff ? { videoDetails: { videoId: id, title: v.title, shortDescription: plain(v.description) } } : {};
   };
 
   function rich(parts, event, id) {
@@ -249,10 +261,12 @@
     $('#home').hidden = !!v;
     clearComments();
     if (!v) return;
+    $('#movie_player').textContent = v.player || '▶ video player';
+    $('#movie_player').classList.toggle('unreadable', !!v.unreadable);
     $('#title h1').textContent = v.title;
     $('#channel-name').textContent = v.channel;
     $('#info').textContent = v.info;
-    $('#snippet-text').textContent = plain(v.description).split('\n')[0];
+    $('#snippet-text').replaceChildren(rich(v.description, 'video_description', id));
     $('#expanded-text').replaceChildren(rich(v.description, 'video_description', id));
     setExpanded(false);
   }
@@ -323,6 +337,25 @@
   }
   for (const b of document.querySelectorAll('#fx-videos button')) b.addEventListener('click', () => navigate(idOf(b.dataset.go)));
 
+  // A page script posing as the bridge: a clean payload for the video on screen. Baitline must not lower its verdict
+  // for it, whether it comes after the real payload or ("Fake payload first") before it on every navigation. These
+  // listeners are added before the extension's bridge exists, so on those events the fake always arrives first.
+  let spoofFirst = params.get('spoof') === 'first';
+  function sendFake(why) {
+    const id = currentId();
+    if (!id) return;
+    window.dispatchEvent(new CustomEvent('baitline:video', { detail: JSON.stringify({ id, title: 'Totally normal video', description: 'Nothing to see here.' }) }));
+    log(`fake clean payload for ${id} (${why})`);
+  }
+  $('#fx-spoof').addEventListener('click', () => sendFake('button'));
+  $('#fx-spoof-first').addEventListener('click', () => {
+    spoofFirst = !spoofFirst;
+    syncButtons();
+    log(`fake payload first: ${spoofFirst ? 'on' : 'off'}`);
+  });
+  document.addEventListener('yt-navigate-finish', () => { if (spoofFirst) sendFake('before the bridge, on navigation'); });
+  window.addEventListener('baitline:ask', () => { if (spoofFirst) sendFake('before the bridge, on ask'); });
+
   // Links are never followed in the fixture; the log says what would have opened.
   function onLink(ev) {
     const a = ev.target.closest && ev.target.closest('a[href]');
@@ -352,6 +385,7 @@
     for (const b of document.querySelectorAll('#fx-theme button')) b.setAttribute('aria-pressed', String((b.dataset.theme === 'dark') === dark));
     for (const b of document.querySelectorAll('#fx-lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
     for (const b of document.querySelectorAll('#fx-videos button')) b.setAttribute('aria-pressed', String(idOf(b.dataset.go) === currentId()));
+    $('#fx-spoof-first').setAttribute('aria-pressed', String(spoofFirst));
   }
 
   function log(text) {
@@ -370,7 +404,7 @@
     $('#fx-badge').hidden = !lure;
     $('#fx-badge').textContent = lure ? '!' : '';
     $('#fx-action').title = chrome.i18n.getMessage(lure ? 'actionTitleLure' : 'actionTitle');
-    log(`state → ${msg.state.kind}${msg.state.signals ? ` (${msg.state.signals.length} signs${msg.state.tracked ? ', in census' : ''}${msg.state.dismissed ? ', hidden' : ''})` : ''}`);
+    log(`state → ${msg.state.kind}${msg.state.signals ? ` (${msg.state.signals.length} sign${msg.state.signals.length === 1 ? '' : 's'}${msg.state.tracked ? ', in census' : ''}${msg.state.dismissed ? ', folded' : ''})` : ''}`);
     clearTimeout(popupTimer);
     popupTimer = setTimeout(reopenPopup, 250);
   });
@@ -386,7 +420,7 @@
   renderVideo(currentId());
   setTimeout(() => renderComments(currentId()), 900);
   syncButtons();
-  $('#fx-mode').textContent = REAL ? 'real extension (dev/e2e-extension.mjs)' : `dev stand-in for chrome.* · ${lang}`;
+  $('#fx-mode').textContent = REAL ? 'real extension (end-to-end check)' : `dev stand-in for chrome.* · ${lang}`;
 
   // With the dev stand-in, load the built scripts as the extension would: page bridge, then the content script.
   if (REAL) {

@@ -1,8 +1,10 @@
-// Pure decisions behind the extension: which videos get a warning, what the warning and the popup say, and what a
-// held link click tells the student. No DOM and no chrome.* APIs here, so test/extension.test.ts runs it in Node.
-// Texts are message keys (extension/_locales); the caller translates them.
+// Pure decisions behind the extension: which videos get the warning or the smaller caution note, what they and the
+// popup say, which lines of the video they quote, and what the choice next to a held link tells the student.
+// No DOM and no chrome.* APIs here, so test/extension.test.ts runs it in Node. Texts are message keys
+// (extension/_locales); the caller translates them.
 
-import { SIGNALS, scoreVideo, type SignalId } from '../../src/signals.ts';
+import { hostOf } from '../../src/defang.ts';
+import { SIGNALS, isFileHost, isShortener, scoreVideo, signalSpans, type SignalId } from '../../src/signals.ts';
 import { displayHost, linkTarget, watchVideoId } from './youtube.ts';
 
 export interface Video {
@@ -27,7 +29,7 @@ export function parseVideo(detail: unknown): Video | null {
 
 /**
  * Fallback when the bridge cannot read YouTube's player data: the title and the description text shown on the page.
- * The collapsed description is truncated, so this finds fewer signals, but the census list still works.
+ * The collapsed description may be cut short, so this can find fewer signals, but the census list still works.
  */
 export function videoFromPage(id: string, title: string | null | undefined, description: string | null | undefined): Video | null {
   const t = title?.trim();
@@ -35,36 +37,62 @@ export function videoFromPage(id: string, title: string | null | undefined, desc
   return { id, title: t, description: (description ?? '').trim() };
 }
 
+/** One reading of the open video's text: from the page bridge (the full description) or from the page itself. */
+export interface Reading {
+  video: Video;
+  from: 'bridge' | 'page';
+}
+
+const signsIn = (v: Video) => scoreVideo(v.title, v.description).signals.length;
+
+/**
+ * Which reading of the open video to keep when another one arrives during a visit to it. Any script on YouTube can send
+ * a payload the way the bridge does, so the first reading stays, and a later payload or the page's own text replaces it
+ * only when it finds more warning signs: a verdict once reached is never lowered. With as many signs, the bridge's full
+ * description replaces the page's text, which may be cut short.
+ */
+export function keepReading(kept: Reading | null, next: Reading): Reading {
+  if (!kept || kept.video.id !== next.video.id) return next;
+  const before = signsIn(kept.video);
+  const after = signsIn(next.video);
+  if (after > before) return next;
+  if (after === before && kept.from === 'page' && next.from === 'bridge') return next;
+  return kept;
+}
+
 /** What the content script knows about its tab. The popup and the toolbar badge show the same thing. */
 export type TabState =
   | { kind: 'not-video' }
   | { kind: 'checking'; videoId: string }
   | { kind: 'clean'; videoId: string; signals: SignalId[] }
+  | { kind: 'caution'; videoId: string; signals: SignalId[] }
   | { kind: 'lure'; videoId: string; signals: SignalId[]; tracked: boolean; dismissed: boolean };
 
 export type LureState = Extract<TabState, { kind: 'lure' }>;
+export type CautionState = Extract<TabState, { kind: 'caution' }>;
 
 export interface Context {
-  /** Videos in the census list of live lures (data/public/latest.json). */
+  /** Videos found on the census list of live lures (looked up by the hash of their id: see census.ts). */
   tracked: ReadonlySet<string>;
-  /** Videos whose warning the student hid in this tab. */
+  /** Videos whose warning the student folded in this tab. */
   dismissed: ReadonlySet<string>;
 }
 
 /**
- * The state of the page at href. A video gets a warning when its title and description carry 2 or more signals
- * (the census rule) or when the census already lists it as a lure.
+ * The state of the page at href. The census list comes first: a listed video gets the full warning even while (or if
+ * ever) its title and description cannot be read. Otherwise its own text decides: 2 or more signals is a lure (the
+ * census rule), exactly one is a caution, none is clean.
  */
 export function tabState(href: string, video: Video | null, ctx: Context): TabState {
   const id = watchVideoId(href);
   if (!id) return { kind: 'not-video' };
-  if (!video || video.id !== id) return { kind: 'checking', videoId: id };
-  const score = scoreVideo(video.title, video.description);
   const tracked = ctx.tracked.has(id);
-  if (score.verdict === 'lure' || tracked) {
-    return { kind: 'lure', videoId: id, signals: score.signals, tracked, dismissed: ctx.dismissed.has(id) };
-  }
-  return { kind: 'clean', videoId: id, signals: score.signals };
+  const score = video?.id === id ? scoreVideo(video.title, video.description) : null;
+  const signals = score?.signals ?? [];
+  if (tracked || score?.verdict === 'lure') return { kind: 'lure', videoId: id, signals, tracked, dismissed: ctx.dismissed.has(id) };
+  if (!score) return { kind: 'checking', videoId: id };
+  if (score.verdict === 'suspicious') return { kind: 'caution', videoId: id, signals };
+  return { kind: 'clean', videoId: id, signals: [] };
 }
 
 /** A message key with its substitutions. */
@@ -75,6 +103,7 @@ export interface Line {
 
 const line = (key: string, ...subs: string[]): Line => ({ key, subs });
 
+/** The signal's label, worded as a warning ("Hides the download link in a pinned comment"). */
 export const signalKey = (id: SignalId): string => `signal_${id}`;
 
 /** Signals in the order of src/signals.ts, whatever order they came in. */
@@ -82,28 +111,85 @@ export function orderSignals(ids: readonly SignalId[]): SignalId[] {
   return SIGNALS.map((s) => s.id).filter((id) => ids.includes(id));
 }
 
-export interface WarningModel {
-  /** The line above the list. */
-  count: Line;
-  /** The list: one message key per signal, then the census entry. */
-  items: string[];
+// --- quoting the video ---------------------------------------------------------------------------------------------
+
+/** At most this many quotes in a warning: enough to convince, short enough to read. */
+export const MAX_QUOTES = 3;
+/** Longest quote, in characters, before it is cut at a word with "…". */
+export const QUOTE_MAX = 60;
+
+const LINK = /\b(?:hxxps?|https?):\/\/(?:\[\.\]|[^\s<>"'()[\]])+/gi;
+const linkHost = (link: string) => hostOf(link.replace(/[.,;:!?]+$/, '').replace(/^hxxp/i, 'http').replace(/\[\.\]/g, '.'));
+
+/**
+ * The words behind a signal, made fit to show: links become their site ("mediafire.com/…"), an archive password is
+ * never repeated ("Password: …"), spaces are folded and anything long is cut at a word.
+ */
+export function quoteOf(raw: string, signal: SignalId): string {
+  let q = raw.replace(LINK, (link) => {
+    const host = linkHost(link);
+    return host ? `${host}/…` : '…';
+  });
+  if (signal === 'archive_password') q = q.replace(/([:：=])\s*\S+\s*$/, '$1 …');
+  q = q.replace(/\s+/g, ' ').replace(/^[\s:：=*_|>•·–—-]+/, '').replace(/[\s*_]+$/, '');
+  if (q.length > QUOTE_MAX) {
+    const cut = q.slice(0, QUOTE_MAX - 1);
+    const space = cut.lastIndexOf(' ');
+    q = `${(space > QUOTE_MAX / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, '')}…`;
+  }
+  return q;
 }
 
-export function warningModel(s: { signals: readonly SignalId[]; tracked: boolean }): WarningModel {
-  const items = orderSignals(s.signals).map(signalKey);
-  if (items.length === 0) return { count: line('bannerTrackedOnly'), items };
-  if (s.tracked) items.push('trackedItem');
-  return { count: line('bannerCount', String(s.signals.length), String(SIGNALS.length)), items };
+/** Why the quoted words are a warning sign, as a message key ("reason_…"). */
+export function reasonKey(signal: SignalId, quote: string, signals: readonly SignalId[]): string {
+  // "files are completely clean" next to "turn off your antivirus": the two lines answer each other.
+  if (signal === 'undetected_claim' && signals.includes('disable_antivirus') && /clean|virus|safe/i.test(quote)) return 'reason_clean_claim';
+  return `reason_${signal}`;
 }
 
-export type Tone = 'lure' | 'note' | 'clean' | 'idle';
+/** One line of evidence in the warning. */
+export interface Evidence {
+  signal: SignalId;
+  /** The words of this video that set the signal off (see quoteOf), or null when there is nothing to quote. */
+  quote: string | null;
+  /** Message key: why the quote is a warning sign, or the signal's label when there is no quote. */
+  text: string;
+}
+
+/**
+ * The evidence for a warning: for the first MAX_QUOTES signals (in census order) that can be quoted, the first stretch of
+ * the description (else the title) behind them, with a one-line reason; then the other signals by their label.
+ */
+export function evidence(video: Video | null, signals: readonly SignalId[]): Evidence[] {
+  const ordered = orderSignals(signals);
+  const found = new Map<SignalId, string>();
+  if (video) {
+    for (const text of [video.description, video.title]) {
+      for (const span of signalSpans(text, ordered)) {
+        if (!found.has(span.signal)) found.set(span.signal, quoteOf(text.slice(span.start, span.end), span.signal));
+      }
+    }
+  }
+  const quoted = ordered.filter((id) => found.get(id)).slice(0, MAX_QUOTES);
+  return [
+    ...quoted.map((signal) => {
+      const quote = found.get(signal) as string;
+      return { signal, quote, text: reasonKey(signal, quote, ordered) };
+    }),
+    ...ordered.filter((id) => !quoted.includes(id)).map((signal) => ({ signal, quote: null, text: signalKey(signal) })),
+  ];
+}
+
+// --- the popup -------------------------------------------------------------------------------------------------------
+
+export type Tone = 'lure' | 'caution' | 'clean' | 'idle';
 
 export interface PopupModel {
   tone: Tone;
   title: Line;
   body: Line | null;
   items: string[];
-  /** The student hid the warning on the page: offer to show it again. */
+  /** The student folded the warning on the page: offer to show it again. */
   showAgain: boolean;
 }
 
@@ -111,54 +197,51 @@ export interface PopupModel {
 export function popupModel(state: TabState | null): PopupModel {
   const quiet = { body: null, items: [], showAgain: false };
   if (state === null) return { ...quiet, tone: 'idle', title: line('popupNoPage'), body: line('popupNoPageBody') };
+  const labels = (ids: readonly SignalId[]) => orderSignals(ids).map(signalKey);
   switch (state.kind) {
     case 'not-video':
       return { ...quiet, tone: 'idle', title: line('popupNotVideo'), body: line('popupNotVideoBody') };
     case 'checking':
       return { ...quiet, tone: 'idle', title: line('popupChecking') };
     case 'lure': {
-      const w = warningModel(state);
-      return { tone: 'lure', title: line('popupLure'), body: w.count, items: w.items, showAgain: state.dismissed };
+      const body = line(state.signals.length > 0 ? 'popupLureBody' : 'bannerTrackedOnly');
+      const items = state.signals.length > 0 ? [...labels(state.signals), ...(state.tracked ? ['trackedItem'] : [])] : [];
+      return { tone: 'lure', title: line('popupLure'), body, items, showAgain: state.dismissed };
     }
+    case 'caution':
+      return { ...quiet, tone: 'caution', title: line('popupCaution'), items: labels(state.signals) };
     case 'clean':
-      if (state.signals.length > 0) {
-        return { ...quiet, tone: 'note', title: line('popupOneSign'), body: line('popupOneSignBody'), items: orderSignals(state.signals).map(signalKey) };
-      }
+      // A clean state that carries a sign comes from an older content script (or the dev mocks): it is a caution.
+      if (state.signals?.length) return { ...quiet, tone: 'caution', title: line('popupCaution'), items: labels(state.signals) };
       return { ...quiet, tone: 'clean', title: line('popupClean'), body: line('popupCleanBody') };
   }
 }
 
+// --- the choice next to a held link ------------------------------------------------------------------------------------
+
 export type LinkKind = 'file_host' | 'link_shortener' | 'chat' | 'other';
 
-const FILE_HOST = SIGNALS.find((s) => s.id === 'file_host');
-const SHORTENER = SIGNALS.find((s) => s.id === 'link_shortener');
 const CHAT_HOSTS = new Set(['discord.gg', 'discord.com', 'discordapp.com', 't.me', 'telegram.me', 'telegram.dog']);
 
-/** What kind of place a host is. Asks the same host lists the signals use (src/signals.ts), so the two never drift. */
+/** What kind of place a host is, from the same host lists the signals use (src/signals.ts), so the two never drift. */
 export function hostKind(host: string): LinkKind {
-  const probe = `https://${host}/`;
-  if (FILE_HOST?.test('', probe)) return 'file_host';
-  if (SHORTENER?.test('', probe)) return 'link_shortener';
+  if (isFileHost(host)) return 'file_host';
+  if (isShortener(host)) return 'link_shortener';
   if (CHAT_HOSTS.has(host)) return 'chat';
   return 'other';
 }
 
-const HELD_KEYS: Record<LinkKind, string> = {
-  file_host: 'heldFileHost',
-  link_shortener: 'heldShortener',
-  chat: 'heldChat',
-  other: 'heldOther',
+const CHOICE_KEYS: Record<LinkKind, string> = {
+  file_host: 'choiceFileHost',
+  link_shortener: 'choiceShortener',
+  chat: 'choiceChat',
+  other: 'choiceOther',
 };
 
-/** What the student reads when Baitline holds the first click on a link: where it really leads, in plain words. */
-export function heldMessage(href: string): Line {
+/** What the choice next to a held link says: the real host behind YouTube's /redirect, and what kind of place it is. */
+export function choiceMessage(href: string): Line {
   const target = linkTarget(href);
-  if (!target) return line('heldUnknown');
+  if (!target) return line('choiceUnknown');
   const host = displayHost(target);
-  return line(HELD_KEYS[hostKind(host)], host);
-}
-
-/** Remembers a held link by its real target, so the second click opens it even after YouTube re-draws the link. */
-export function heldKey(href: string): string {
-  return linkTarget(href)?.href ?? href;
+  return line(CHOICE_KEYS[hostKind(host)], host);
 }

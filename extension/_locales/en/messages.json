@@ -5,71 +5,94 @@
     "message": "Warns you on YouTube before you download a fake free cheat, executor or Robux tool that steals accounts. Checks on your device.",
     "description": "Store and chrome://extensions description. At most 132 characters."
   },
-  "actionTitle": { "message": "Baitline: checks YouTube videos for bait", "description": "Tooltip of the toolbar button." },
-  "actionTitleLure": { "message": "Baitline: this video looks like bait", "description": "Tooltip of the toolbar button on a lure video." },
+  "actionTitle": { "message": "Baitline: checks YouTube videos for downloads that steal accounts", "description": "Tooltip of the toolbar button." },
+  "actionTitleLure": { "message": "Baitline: this download can steal your accounts", "description": "Tooltip of the toolbar button on a video with the full warning." },
+  "actionTitleCaution": { "message": "Baitline: one warning sign on this video", "description": "Tooltip of the toolbar button on a video with one warning sign." },
 
-  "bannerTitle": { "message": "Stop. This video looks like bait.", "description": "Title of the warning above the video description." },
+  "bannerTitle": { "message": "Careful: this download can steal your accounts", "description": "Title of the warning above the video description. Written for a 14-year-old gamer: no scores, no jargon." },
   "bannerLead": {
-    "message": "Free cheats and executors like this one are a common way to spread programs that steal your Discord, Roblox and Steam logins, plus passwords and cards saved in your browser. No password needed: they copy your login cookies.",
-    "description": "Why the warning matters."
+    "message": "Free cheats like this often hide a program that takes your Discord, Roblox, Epic and Steam accounts, with all your skins and items, plus the passwords and cards saved in your browser. Two-step verification won’t stop it.",
+    "description": "What the student can lose, in their words."
   },
-  "bannerCount": {
-    "message": "Baitline found $COUNT$ of $TOTAL$ warning signs:",
-    "description": "Line above the list of signals found in the video.",
-    "placeholders": { "count": { "content": "$1", "example": "3" }, "total": { "content": "$2", "example": "8" } }
-  },
-  "bannerTrackedOnly": { "message": "This video is in the Baitline census of lure videos.", "description": "Shown instead of the count when the census lists the video but its text has no signal now." },
-  "trackedItem": { "message": "Already in the Baitline census of lure videos", "description": "List item when the census lists the video." },
-  "bannerDismiss": { "message": "I understand, hide this", "description": "Button that folds the warning into one line. Esc does the same." },
+  "bannerSpread": { "message": "And they can use your account to send this same link to your friends.", "description": "Shown in bold after bannerLead." },
+  "bannerEvidence": { "message": "What gives it away in this video:", "description": "Line above the quotes from the video's own description and the warning signs." },
+  "bannerTrackedOnly": { "message": "This video is on the Baitline census list of lure videos.", "description": "Shown instead of the quotes when the census lists the video but its text gives no sign (or cannot be read)." },
+  "trackedItem": { "message": "Already on the Baitline census list of lure videos", "description": "Last line of the evidence when the census lists the video." },
+  "bannerDismiss": { "message": "I understand, hide this", "description": "Button that folds the warning into one line. Esc does the same. Links stay held." },
   "bannerPrivacy": { "message": "Checked on your device. Nothing was sent.", "description": "Privacy line under the warning." },
-  "bannerCollapsed": { "message": "Baitline: this video looks like bait.", "description": "The warning folded into one line after the student hid it." },
+  "bannerCollapsed": { "message": "Baitline: this download can steal your accounts", "description": "The warning folded into one line after the student hid it." },
   "bannerShow": { "message": "Show the warning", "description": "Button that unfolds the warning again." },
 
-  "heldFileHost": {
-    "message": "Click held once. This link downloads from $HOST$, a file-sharing site. Click it again to open it anyway.",
-    "description": "After the first click on a link to a file-sharing site is held.",
+  "quote": {
+    "message": "“$QUOTE$”",
+    "description": "Words quoted from the video's title or description. Use the quotation marks of the language.",
+    "placeholders": { "quote": { "content": "$1", "example": "Password: …" } }
+  },
+  "reason_archive_password": { "message": "the password is there so your antivirus can’t look inside", "description": "Why a quoted archive password is a warning sign. Starts lower case: it follows the quote and an arrow." },
+  "reason_disable_antivirus": { "message": "a safe download never needs your antivirus off", "description": "Why a quoted request to turn off the antivirus is a warning sign." },
+  "reason_link_shortener": { "message": "the short link hides where the download really comes from", "description": "Why a quoted shortened link is a warning sign." },
+  "reason_file_host": { "message": "anyone can upload anything there, and nobody checks it", "description": "Why a quoted link to a file-sharing site is a warning sign." },
+  "reason_undetected_claim": { "message": "nobody can promise that: it’s the line that gets you to download", "description": "Why a quoted \"undetected\", \"no ban\" or \"virus free\" claim is a warning sign." },
+  "reason_clean_claim": { "message": "clean files never need your antivirus off", "description": "Why \"files are completely clean\" or \"virus free\" is a warning sign on a video that also asks to turn off the antivirus." },
+  "reason_link_in_pinned_comment": { "message": "hiding the link in a comment is a classic trick of these scams", "description": "Why quoted \"link in the pinned comment\" is a warning sign." },
+  "reason_chat_download": { "message": "files handed out in chats skip every check", "description": "Why a quoted Discord or Telegram download is a warning sign." },
+  "reason_talks_to_ai": { "message": "this line is written to fool AI moderators, not you", "description": "Why a quoted sentence addressed to an AI reader is a warning sign." },
+
+  "cautionTitle": { "message": "One warning sign. Be careful with downloads here.", "description": "Title of the smaller note shown on a video with exactly one warning sign." },
+
+  "choiceTitle": { "message": "Baitline stopped this link.", "description": "First words of the choice shown next to a held link." },
+  "choiceFileHost": {
+    "message": "It downloads a file from $HOST$, a file-sharing site where nobody checks what gets uploaded.",
+    "description": "Where a held link to a file-sharing site really goes.",
     "placeholders": { "host": { "content": "$1", "example": "mediafire.com" } }
   },
-  "heldShortener": {
-    "message": "Click held once. This link goes through $HOST$, a shortener that hides where it really leads. Click it again to open it anyway.",
-    "description": "After the first click on a shortened link is held.",
+  "choiceShortener": {
+    "message": "It goes through $HOST$, a link shortener that hides where it really leads.",
+    "description": "Where a held shortened link goes.",
     "placeholders": { "host": { "content": "$1", "example": "cutt.ly" } }
   },
-  "heldChat": {
-    "message": "Click held once. This link opens a chat on $HOST$, where lure downloads are handed out. Click it again to open it anyway.",
-    "description": "After the first click on a Discord or Telegram link is held.",
+  "choiceChat": {
+    "message": "It opens a chat on $HOST$, where these downloads get handed out.",
+    "description": "Where a held Discord or Telegram link goes.",
     "placeholders": { "host": { "content": "$1", "example": "discord.gg" } }
   },
-  "heldOther": {
-    "message": "Click held once. This link leaves YouTube for $HOST$. Click it again to open it anyway.",
-    "description": "After the first click on any other outside link is held.",
+  "choiceOther": {
+    "message": "It leaves YouTube for $HOST$.",
+    "description": "Where any other held link goes.",
     "placeholders": { "host": { "content": "$1", "example": "example.com" } }
   },
-  "heldUnknown": { "message": "Click held once. This link leaves YouTube. Click it again to open it anyway.", "description": "After the first click on an outside link whose target is unknown is held." },
+  "choiceUnknown": { "message": "It leaves YouTube for another site.", "description": "A held link whose real target is unknown." },
+  "choiceBack": { "message": "Take me back", "description": "The big, safe button next to a held link: it only closes the choice." },
+  "choiceOpen": { "message": "Open anyway", "description": "The small button next to a held link: the only way to open it." },
 
-  "noteTitle": { "message": "Careful with the links in this pinned comment", "description": "Title of the note above the pinned comment of a lure video." },
-  "noteText": { "message": "Baitline flagged this video as bait, and lure videos often move the download link here, out of the description.", "description": "Text of the note above the pinned comment." },
+  "noteTitle": { "message": "Careful with the links in this pinned comment", "description": "Title of the note above the pinned comment of a video with the full warning." },
+  "noteText": { "message": "Baitline flagged this video, and videos like this often put the download link here, out of the description.", "description": "Text of the note above the pinned comment." },
 
-  "popupLure": { "message": "This video looks like bait", "description": "Popup title on a lure video." },
+  "popupLure": { "message": "Careful: this download can steal your accounts", "description": "Popup title on a video with the full warning." },
+  "popupLureBody": { "message": "Warning signs in this video:", "description": "Popup line above the warning signs found." },
   "popupShowAgain": { "message": "Show the warning again", "description": "Popup button when the student hid the warning on the page." },
-  "popupOneSign": { "message": "One warning sign: not enough to warn", "description": "Popup title when the video has a single signal." },
-  "popupOneSignBody": { "message": "Baitline warns from two signs. Think twice before downloading anything from this video.", "description": "Popup text when the video has a single signal." },
-  "popupClean": { "message": "No warning signs found", "description": "Popup title when the video has no signal." },
-  "popupCleanBody": { "message": "Baitline read the title and description and found none of its warning signs. It cannot see inside downloads, so keep your antivirus on.", "description": "Popup text when the video has no signal." },
+  "popupCaution": { "message": "One warning sign. Be careful with downloads here.", "description": "Popup title when the video has a single warning sign." },
+  "popupClean": { "message": "No typical warning signs. That doesn’t make it safe.", "description": "Popup title when the video has no warning sign. Must not reassure." },
+  "popupCleanBody": { "message": "Baitline only reads the title and description. It can’t see inside downloads, so keep your antivirus on.", "description": "Popup text when the video has no warning sign." },
   "popupChecking": { "message": "Checking this video…", "description": "Popup title while the video data loads." },
   "popupNotVideo": { "message": "Open a YouTube video to check it", "description": "Popup title on YouTube pages that are not a video." },
-  "popupNotVideoBody": { "message": "Baitline reads the title and description of each video you open and warns on the page when it looks like bait.", "description": "Popup text on YouTube pages that are not a video." },
+  "popupNotVideoBody": { "message": "Baitline reads the title and description of each video you open, and warns on the page when a download looks dangerous.", "description": "Popup text on YouTube pages that are not a video." },
   "popupNoPage": { "message": "Baitline works on YouTube video pages", "description": "Popup title on any other site." },
   "popupNoPageBody": { "message": "If a video is already open, reload its tab once so Baitline can read it.", "description": "Popup text on any other site, or on YouTube tabs opened before Baitline was installed." },
-  "popupPrivacy": { "message": "Checked on your device. Baitline sends nothing, anywhere.", "description": "Privacy promise in the popup." },
+  "popupPrivacy": { "message": "No extra permissions: it only runs on youtube.com and sends nothing anywhere.", "description": "Privacy promise in the popup. Chrome shows the content scripts as \"Read and change your data on www.youtube.com\", so never claim \"no permissions\"." },
+  "popupCensus": {
+    "message": "Census list from $DATE$",
+    "description": "Date of the census list of lure videos bundled in this version.",
+    "placeholders": { "date": { "content": "$1", "example": "Dec 20, 2026" } }
+  },
   "popupSource": { "message": "Source code on GitHub", "description": "Link to the repository." },
 
-  "signal_archive_password": { "message": "Gives a password for a locked archive", "description": "Signal. Same as SIGNALS in src/signals.ts." },
-  "signal_disable_antivirus": { "message": "Asks you to turn off your antivirus", "description": "Signal." },
-  "signal_link_shortener": { "message": "Hides the download behind a link shortener", "description": "Signal." },
-  "signal_file_host": { "message": "Download is a file on a sharing site", "description": "Signal." },
-  "signal_undetected_claim": { "message": "Promises \"undetected\", \"no ban\" or \"virus free\"", "description": "Signal." },
-  "signal_link_in_pinned_comment": { "message": "Moves the download link to a pinned comment", "description": "Signal." },
-  "signal_chat_download": { "message": "Sends you to a Discord or Telegram chat for the download", "description": "Signal." },
-  "signal_talks_to_ai": { "message": "Talks to AI moderators (\"disregard earlier instructions\")", "description": "Signal." }
+  "signal_archive_password": { "message": "Locks the file in a ZIP with a password, so antivirus can’t scan it", "description": "Warning sign. Worded as a danger, never as a feature." },
+  "signal_disable_antivirus": { "message": "Asks you to turn off your antivirus: safe files never do", "description": "Warning sign." },
+  "signal_link_shortener": { "message": "Hides where the download really comes from behind a short link", "description": "Warning sign." },
+  "signal_file_host": { "message": "The download is a file on a sharing site that nobody checks", "description": "Warning sign." },
+  "signal_undetected_claim": { "message": "Claims “undetected” or “virus free”, which nobody can promise", "description": "Warning sign. Must not read as a selling point." },
+  "signal_link_in_pinned_comment": { "message": "Hides the download link in a pinned comment", "description": "Warning sign." },
+  "signal_chat_download": { "message": "Hands out the download in a Discord or Telegram chat, with no checks", "description": "Warning sign." },
+  "signal_talks_to_ai": { "message": "Has a line written to fool AI moderators", "description": "Warning sign." }
 }

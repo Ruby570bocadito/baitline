@@ -1,6 +1,7 @@
 // Builds the extension and writes the Chrome Web Store package: extension/dist-zip/baitline-extension-<version>.zip.
 // Only what Chrome loads goes in (manifest, locales, icons, styles, popup page and the built scripts and fonts), and it
-// first checks that everything the manifest names exists and that the extension still asks for no permissions.
+// first checks that everything the manifest names exists and that the extension asks for no extra permissions (its
+// content scripts on www.youtube.com are all it has: Chrome shows them as "Read and change your data on youtube.com").
 //   node extension/pack.mjs
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -33,9 +34,9 @@ for (const locale of readdirSync(join(here, '_locales'))) {
   if ((m.extDescription?.message ?? '').length > 132) problems.push(`_locales/${locale}: extDescription is over 132 characters`);
 }
 
-// 3. The privacy promise: no permissions, no host permissions, no remote pages talking to the extension.
+// 3. The privacy promise: no extra permissions, no host permissions, no remote pages talking to the extension.
 for (const key of ['permissions', 'optional_permissions', 'host_permissions', 'optional_host_permissions', 'externally_connectable', 'content_security_policy']) {
-  if (manifest[key] !== undefined) problems.push(`manifest has "${key}"; Baitline promises to need none`);
+  if (manifest[key] !== undefined) problems.push(`manifest has "${key}"; Baitline promises no extra permissions`);
 }
 
 if (problems.length) {
@@ -58,8 +59,8 @@ const files = [
   'popup.css',
   ...walk(join(here, '_locales')).map(rel).filter((f) => f.endsWith('/messages.json')),
   ...walk(join(here, 'icons')).map(rel).filter((f) => f.endsWith('.png')),
-  // lures.json is already bundled into content.js
-  ...walk(join(here, 'dist')).map(rel).filter((f) => f !== 'dist/lures.json' && !f.endsWith('.map')),
+  // census.json is already bundled into content.js and popup.js
+  ...walk(join(here, 'dist')).map(rel).filter((f) => !['dist/census.json', 'dist/lures.json'].includes(f) && !f.endsWith('.map')),
 ].sort();
 
 const out = join(here, 'dist-zip', `baitline-extension-${manifest.version}.zip`);

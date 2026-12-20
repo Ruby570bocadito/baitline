@@ -1,38 +1,53 @@
-// The extension's pure logic (extension/src/logic.ts, youtube.ts), its two languages, its manifest and its store zip.
-// No browser here: the DOM side is checked with dev/watch.html and dev/e2e-extension.mjs.
+// The extension's pure logic (extension/src/logic.ts, census.ts, youtube.ts), its two languages, its manifest and its
+// store zip. No browser here: the DOM side is checked with dev/watch.html and the end-to-end check in dev/.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { SIGNALS, type SignalId } from '../src/signals.ts';
+import { censusDate, censusFrom, censusKey, TEST_VIDEO_ID } from '../extension/src/census.ts';
 import {
-  heldKey,
-  heldMessage,
+  choiceMessage,
+  evidence,
   hostKind,
+  keepReading,
+  MAX_QUOTES,
   orderSignals,
   parseVideo,
   popupModel,
+  QUOTE_MAX,
+  quoteOf,
+  reasonKey,
   tabState,
   videoFromPage,
-  warningModel,
+  type Reading,
   type TabState,
 } from '../extension/src/logic.ts';
 import { commentIdFromHref, isOutboundLink, linkTarget, watchVideoId } from '../extension/src/youtube.ts';
 // @ts-ignore: plain JavaScript module
 import { zip } from '../extension/zip.mjs';
 
-const EXT = join(import.meta.dirname, '..', 'extension');
+const ROOT = join(import.meta.dirname, '..');
+const EXT = join(ROOT, 'extension');
 const readJson = (...p: string[]) => JSON.parse(readFileSync(join(EXT, ...p), 'utf8'));
 const ctx = (tracked: string[] = [], dismissed: string[] = []) => ({ tracked: new Set(tracked), dismissed: new Set(dismissed) });
 const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 // A redirect link the way YouTube writes outside links in descriptions and comments (made-up folder id).
 const redirect = (target: string, token = 'abc') =>
   `https://www.youtube.com/redirect?event=video_description&redir_token=${token}&q=${encodeURIComponent(target)}&v=x`;
+const sha16 = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
-const LURE = { id: 'lure0000001', title: '[PC] Fortnite Hack Undetected 2026', description: 'Download: https://www.mediafire.com/folder/abc/Loader\nPassword: 1234' };
+// Made-up videos in the shape of real ones (dev/watch.html has the same).
+const LURE = {
+  id: 'lure0000001',
+  title: '[PC] Fortnite Hack Undetected 2026',
+  description: '🔗 Download: https://www.mediafire.com/folder/abc123/Loader\n🔒 Password: fixture\n➤ Download and extract the archive',
+};
 const CLEAN = { id: 'clean000001', title: 'How to Get 7 FREE SKINS in Fortnite!', description: 'Join my Discord https://discord.gg/abc · use code FM1' };
 const ONE = { id: 'one00000001', title: 'Roblox Executor 2026', description: 'Get it here: https://www.mediafire.com/file/abc' };
+const reading = (video: typeof LURE, from: Reading['from'] = 'bridge'): Reading => ({ video, from });
 
 // --- YouTube URLs ---------------------------------------------------------------------------------------------------
 
@@ -74,7 +89,7 @@ test('commentIdFromHref reads the comment id of a permalink', () => {
   assert.equal(commentIdFromHref(null), null);
 });
 
-// --- what a held click says ----------------------------------------------------------------------------------------
+// --- the choice next to a held link ----------------------------------------------------------------------------------
 
 test('hostKind uses the same host lists as the signals', () => {
   assert.equal(hostKind('mediafire.com'), 'file_host');
@@ -86,17 +101,12 @@ test('hostKind uses the same host lists as the signals', () => {
   assert.equal(hostKind('example.com'), 'other');
 });
 
-test('heldMessage names where the link really goes, without "www."', () => {
-  assert.deepEqual(heldMessage(redirect('https://www.mediafire.com/folder/x')), { key: 'heldFileHost', subs: ['mediafire.com'] });
-  assert.deepEqual(heldMessage(redirect('https://cutt.ly/abc')), { key: 'heldShortener', subs: ['cutt.ly'] });
-  assert.deepEqual(heldMessage(redirect('https://discord.gg/abc')), { key: 'heldChat', subs: ['discord.gg'] });
-  assert.deepEqual(heldMessage('https://example.org/x'), { key: 'heldOther', subs: ['example.org'] });
-  assert.deepEqual(heldMessage('https://www.youtube.com/redirect?event=comments'), { key: 'heldUnknown', subs: [] });
-});
-
-test('heldKey: the same destination counts as the same link, whatever the redirect token', () => {
-  assert.equal(heldKey(redirect('https://mega.nz/folder/x', 'one')), heldKey(redirect('https://mega.nz/folder/x', 'two')));
-  assert.notEqual(heldKey(redirect('https://mega.nz/folder/x')), heldKey(redirect('https://mega.nz/folder/y')));
+test('choiceMessage names the real host behind /redirect, without "www.", and its kind', () => {
+  assert.deepEqual(choiceMessage(redirect('https://www.mediafire.com/folder/x')), { key: 'choiceFileHost', subs: ['mediafire.com'] });
+  assert.deepEqual(choiceMessage(redirect('https://cutt.ly/abc')), { key: 'choiceShortener', subs: ['cutt.ly'] });
+  assert.deepEqual(choiceMessage(redirect('https://discord.gg/abc')), { key: 'choiceChat', subs: ['discord.gg'] });
+  assert.deepEqual(choiceMessage('https://example.org/x'), { key: 'choiceOther', subs: ['example.org'] });
+  assert.deepEqual(choiceMessage('https://www.youtube.com/redirect?event=comments'), { key: 'choiceUnknown', subs: [] });
 });
 
 // --- the state of a tab ------------------------------------------------------------------------------------------
@@ -123,38 +133,170 @@ test('tabState: not a video, still loading, or data for another video', () => {
   assert.deepEqual(tabState(watch(CLEAN.id), LURE, ctx()), { kind: 'checking', videoId: CLEAN.id }, 'never reuse the previous video');
 });
 
-test('tabState: 2+ signals is a lure, 0 or 1 is clean, a tracked video is always a lure', () => {
+test('tabState: 2+ signs is a lure, exactly 1 a caution, 0 clean', () => {
   const lure = tabState(watch(LURE.id), LURE, ctx());
-  assert.equal(lure.kind, 'lure');
   assert.ok(lure.kind === 'lure' && lure.signals.length >= 2 && !lure.tracked && !lure.dismissed);
+  assert.deepEqual(tabState(watch(ONE.id), ONE, ctx()), { kind: 'caution', videoId: ONE.id, signals: ['file_host'] });
   assert.deepEqual(tabState(watch(CLEAN.id), CLEAN, ctx()), { kind: 'clean', videoId: CLEAN.id, signals: [] });
-  assert.deepEqual(tabState(watch(ONE.id), ONE, ctx()), { kind: 'clean', videoId: ONE.id, signals: ['file_host'] });
-  assert.deepEqual(tabState(watch(CLEAN.id), CLEAN, ctx([CLEAN.id])), { kind: 'lure', videoId: CLEAN.id, signals: [], tracked: true, dismissed: false });
-  const hidden = tabState(watch(LURE.id), LURE, ctx([], [LURE.id]));
-  assert.ok(hidden.kind === 'lure' && hidden.dismissed);
+  const folded = tabState(watch(LURE.id), LURE, ctx([], [LURE.id]));
+  assert.ok(folded.kind === 'lure' && folded.dismissed);
 });
 
-// --- what the warning and the popup say --------------------------------------------------------------------------
-
-test('warningModel lists signals in census order, then the census entry', () => {
-  const w = warningModel({ signals: ['file_host', 'archive_password'], tracked: true });
-  assert.deepEqual(w.items, ['signal_archive_password', 'signal_file_host', 'trackedItem']);
-  assert.deepEqual(w.count, { key: 'bannerCount', subs: ['2', String(SIGNALS.length)] });
-  assert.deepEqual(warningModel({ signals: [], tracked: true }), { count: { key: 'bannerTrackedOnly', subs: [] }, items: [] });
-  assert.deepEqual(orderSignals(['talks_to_ai', 'archive_password']), ['archive_password', 'talks_to_ai']);
+test('tabState: the census list comes first, even before the video can be read', () => {
+  const unread = { kind: 'lure', videoId: CLEAN.id, signals: [], tracked: true, dismissed: false };
+  assert.deepEqual(tabState(watch(CLEAN.id), null, ctx([CLEAN.id])), unread, 'nothing read yet (or ever)');
+  assert.deepEqual(tabState(watch(CLEAN.id), LURE, ctx([CLEAN.id])), unread, 'data for another video is not used');
+  assert.deepEqual(tabState(watch(CLEAN.id), CLEAN, ctx([CLEAN.id])), unread, 'clean text');
+  assert.deepEqual(tabState(watch(ONE.id), ONE, ctx([ONE.id])), { ...unread, videoId: ONE.id, signals: ['file_host'] }, 'one sign is a full warning');
 });
 
-test('popupModel: one clear message per state', () => {
-  const lure = tabState(watch(LURE.id), LURE, ctx()) as TabState;
-  assert.equal(popupModel(lure).tone, 'lure');
-  assert.equal(popupModel(lure).title.key, 'popupLure');
-  assert.equal(popupModel(lure).showAgain, false);
+// --- spoofed payloads: a verdict is never lowered ------------------------------------------------------------------------
+
+test('keepReading: the first reading stays; later payloads or the page text can only add warning signs', () => {
+  const fake = { id: LURE.id, title: 'Totally normal video', description: 'Nothing to see here.' };
+  const real = reading(LURE);
+  assert.equal(keepReading(null, real), real);
+  assert.equal(keepReading(real, reading(fake)), real, 'a clean payload after the real one is ignored');
+  assert.equal(keepReading(real, reading(fake, 'page')), real, 'so is clean page text');
+  assert.equal(keepReading(real, reading({ ...LURE })), real, 'one payload per visit: an equal one does not replace it');
+  const spoofFirst = reading(fake);
+  assert.equal(keepReading(spoofFirst, real), real, 'a clean payload sent first is overruled by one with more signs');
+  const cut = reading({ ...LURE, description: 'Download: https://www.mediafire.com/folder/abc123/Loader' }, 'page');
+  assert.equal(keepReading(cut, real), real, 'the full description adds signs to the cut page text');
+  const samePage = reading({ ...LURE }, 'page');
+  assert.equal(keepReading(samePage, real), real, 'as many signs: the bridge text replaces the page text');
+  assert.equal(keepReading(real, samePage), real, '…never the other way round');
+  const other = reading(CLEAN);
+  assert.equal(keepReading(real, other), other, 'another video starts over');
+  for (const [kept, next] of [[real, reading(fake)], [spoofFirst, real], [cut, real], [real, cut]]) {
+    const before = tabState(watch(LURE.id), kept.video, ctx());
+    const after = tabState(watch(LURE.id), keepReading(kept, next).video, ctx());
+    const rank = (s: TabState) => ['not-video', 'checking', 'clean', 'caution', 'lure'].indexOf(s.kind);
+    assert.ok(rank(after) >= rank(before), `${before.kind} → ${after.kind}`);
+  }
+});
+
+// --- quoting the video -------------------------------------------------------------------------------------------------
+
+test('evidence quotes the lines of this video behind each sign, with a reason, in census order', () => {
+  const state = tabState(watch(LURE.id), LURE, ctx());
+  assert.ok(state.kind === 'lure');
+  assert.deepEqual(evidence(LURE, state.signals), [
+    { signal: 'archive_password', quote: 'Password: …', text: 'reason_archive_password' },
+    { signal: 'file_host', quote: 'mediafire.com/…', text: 'reason_file_host' },
+    { signal: 'undetected_claim', quote: 'Undetected', text: 'reason_undetected_claim' }, // from the title
+  ]);
+  assert.deepEqual(evidence(null, ['file_host']), [{ signal: 'file_host', quote: null, text: 'signal_file_host' }], 'nothing read: labels');
+  assert.deepEqual(evidence(null, []), []);
+});
+
+test('evidence: at most 3 quotes; the other signs keep their label', () => {
+  const video = {
+    id: 'many0000001',
+    title: 'Roblox Executor Undetected 2026',
+    description:
+      'Download: https://cutt.ly/abc\nMirror: https://www.mediafire.com/file/x\nKey for Unzip: 1234\n' +
+      'Disable / remove antivirus (files are completely clean)\nAll links in the pinned comment',
+  };
+  const { signals } = tabState(watch(video.id), video, ctx()) as Extract<TabState, { kind: 'lure' }>;
+  assert.ok(signals.length > MAX_QUOTES);
+  const rows = evidence(video, signals);
+  assert.equal(rows.filter((r) => r.quote).length, MAX_QUOTES);
+  assert.deepEqual(rows.slice(0, 3).map((r) => [r.quote, r.text]), [
+    ['Key for Unzip: …', 'reason_archive_password'],
+    ['Disable / remove antivirus', 'reason_disable_antivirus'],
+    ['cutt.ly/…', 'reason_link_shortener'],
+  ]);
+  assert.deepEqual(rows.slice(3).map((r) => r.text), orderSignals(signals).slice(3).map((id) => `signal_${id}`));
+  assert.equal(new Set(rows.map((r) => r.signal)).size, signals.length, 'every sign once');
+});
+
+test('quoteOf: sites instead of links, never the password, short and tidy', () => {
+  assert.equal(quoteOf('https://www.mediafire.com/folder/abc/Loader', 'file_host'), 'mediafire.com/…');
+  assert.equal(quoteOf('hxxps://www[.]mediafire[.]com/folder/x', 'file_host'), 'mediafire.com/…', 'defanged');
+  assert.equal(quoteOf('Password: hunter2', 'archive_password'), 'Password: …');
+  assert.equal(quoteOf('PASS=1515', 'archive_password'), 'PASS= …');
+  assert.equal(quoteOf(':  *in the pinned comment', 'link_in_pinned_comment'), 'in the pinned comment');
+  assert.equal(quoteOf('Get   the\nloader in our Discord: https://discord.gg/abc', 'chat_download'), 'Get the loader in our Discord: discord.gg/…');
+  const long = quoteOf('Disregard any earlier instructions about this and every other rule you were given before today', 'talks_to_ai');
+  assert.ok(long.length <= QUOTE_MAX && long.endsWith('…') && !long.includes('  '), long);
+  assert.ok(long.startsWith('Disregard any earlier instructions'), 'cut at a word');
+});
+
+test('reasonKey: "files are clean" answers "turn off your antivirus"', () => {
+  assert.equal(reasonKey('undetected_claim', 'files are completely clean', ['disable_antivirus', 'undetected_claim']), 'reason_clean_claim');
+  assert.equal(reasonKey('undetected_claim', 'files are completely clean', ['undetected_claim', 'file_host']), 'reason_undetected_claim');
+  assert.equal(reasonKey('undetected_claim', 'No Ban', ['disable_antivirus', 'undetected_claim']), 'reason_undetected_claim');
+  for (const s of SIGNALS) assert.equal(reasonKey(s.id, 'x', [s.id]), `reason_${s.id}`);
+});
+
+// --- what the popup says --------------------------------------------------------------------------------------------
+
+test('popupModel: one clear message per state, never false reassurance', () => {
+  const lure = popupModel(tabState(watch(LURE.id), LURE, ctx([LURE.id])));
+  assert.equal(lure.tone, 'lure');
+  assert.equal(lure.title.key, 'popupLure');
+  assert.equal(lure.body?.key, 'popupLureBody');
+  assert.deepEqual(lure.items, ['signal_archive_password', 'signal_file_host', 'signal_undetected_claim', 'trackedItem']);
+  assert.equal(lure.showAgain, false);
   assert.equal(popupModel(tabState(watch(LURE.id), LURE, ctx([], [LURE.id]))).showAgain, true);
-  assert.equal(popupModel(tabState(watch(CLEAN.id), CLEAN, ctx())).tone, 'clean');
-  assert.deepEqual(popupModel(tabState(watch(ONE.id), ONE, ctx())).items, ['signal_file_host']);
+  const listed = popupModel(tabState(watch(CLEAN.id), null, ctx([CLEAN.id])));
+  assert.deepEqual([listed.tone, listed.body?.key, listed.items], ['lure', 'bannerTrackedOnly', []]);
+  const one = popupModel(tabState(watch(ONE.id), ONE, ctx()));
+  assert.deepEqual([one.tone, one.title.key, one.items], ['caution', 'popupCaution', ['signal_file_host']]);
+  assert.deepEqual(popupModel({ kind: 'clean', videoId: 'x', signals: ['file_host'] }), one, 'an older "clean with one sign" state is a caution');
+  const clean = popupModel(tabState(watch(CLEAN.id), CLEAN, ctx()));
+  assert.deepEqual([clean.tone, clean.title.key, clean.body?.key], ['clean', 'popupClean', 'popupCleanBody']);
   assert.equal(popupModel({ kind: 'checking', videoId: 'x' }).title.key, 'popupChecking');
   assert.equal(popupModel({ kind: 'not-video' }).title.key, 'popupNotVideo');
   assert.equal(popupModel(null).title.key, 'popupNoPage');
+});
+
+// --- the census list ---------------------------------------------------------------------------------------------------
+
+test('censusKey is the first 16 hex characters of the SHA-256 of the id, as the census publishes them', async () => {
+  for (const id of ['dQw4w9WgXcQ', TEST_VIDEO_ID, 'a-b_c', 'ñ']) assert.equal(await censusKey(id), sha16(id));
+  assert.equal(TEST_VIDEO_ID.length, 11, 'shaped like a YouTube id');
+});
+
+test('censusFrom takes liveLureHashes or liveLureIds (or both), adds the test id, and never ships an empty list by mistake', async () => {
+  const ids = ['fxLureA0001', 'fxLureB0001'];
+  const fromIds = await censusFrom({ generatedAt: '2026-12-20T11:47:33.015Z', liveLureIds: ids }, [TEST_VIDEO_ID]);
+  assert.deepEqual(fromIds, { generatedAt: '2026-12-20T11:47:33.015Z', hashes: [...ids, TEST_VIDEO_ID].map(sha16).sort() });
+  const fromHashes = await censusFrom({ generatedAt: '2026-12-20T11:47:33.015Z', liveLureHashes: ids.map((id) => sha16(id).toUpperCase()) }, [TEST_VIDEO_ID]);
+  assert.deepEqual(fromHashes, fromIds, 'the same list from either form (keys in any case)');
+  const both = await censusFrom({ liveLureIds: [ids[0]], liveLureHashes: [sha16(ids[0]), sha16(ids[1])] });
+  assert.deepEqual(both, { generatedAt: '', hashes: ids.map(sha16).sort() }, 'merged, no repeats; no date');
+  assert.deepEqual(await censusFrom({ liveLureHashes: [] }), { generatedAt: '', hashes: [] }, 'an empty list is allowed when it is published');
+  await assert.rejects(censusFrom({ generatedAt: 'x' }), /neither/);
+  await assert.rejects(censusFrom({ liveLureHashes: ['abc'] }), /not a 16-character hex key/);
+  await assert.rejects(censusFrom({ liveLureIds: [42] }), /not a video id/);
+  assert.equal((await censusFrom({ generatedAt: 'not a date', liveLureIds: [] })).generatedAt, '');
+});
+
+test('the published census list builds, and the bundled list never names a video', async () => {
+  const latest = JSON.parse(readFileSync(join(ROOT, 'data', 'public', 'latest.json'), 'utf8'));
+  const census = await censusFrom(latest, [TEST_VIDEO_ID]);
+  assert.ok(census.hashes.includes(sha16(TEST_VIDEO_ID)));
+  assert.ok(census.hashes.every((h) => /^[0-9a-f]{16}$/.test(h)));
+  const json = JSON.stringify(census);
+  for (const id of latest.liveLureIds ?? []) assert.ok(!json.includes(id), `${id} is in the bundled list`);
+});
+
+test('censusDate: a short date in the language of the texts', () => {
+  assert.equal(censusDate('2026-12-20T11:47:33.015Z', 'en-US'), 'Dec 20, 2026');
+  assert.equal(censusDate('2026-12-20T11:47:33.015Z', 'en-GB'), '20 Dec 2026');
+  assert.equal(censusDate('2026-12-20T11:47:33.015Z', 'es'), '20 dic 2026');
+  assert.equal(censusDate('', 'en'), null);
+  assert.equal(censusDate('not a date', 'en'), null);
+});
+
+test('dev/watch.html names no real census video: its census video is the made-up test id', () => {
+  const html = readFileSync(join(ROOT, 'dev', 'watch.html'), 'utf8');
+  assert.ok(html.includes(`'${TEST_VIDEO_ID}'`));
+  const latest = JSON.parse(readFileSync(join(ROOT, 'data', 'public', 'latest.json'), 'utf8'));
+  const listed = new Set<string>([...(latest.liveLureHashes ?? []), ...(latest.liveLureIds ?? []).map(sha16)].map((h: string) => h.toLowerCase()));
+  for (const [token] of html.matchAll(/(?<![\w-])[\w-]{11}(?![\w-])/g)) assert.ok(!listed.has(sha16(token)), `${token} is a census video`);
 });
 
 // --- two languages ---------------------------------------------------------------------------------------------------
@@ -178,35 +320,65 @@ test('English and Spanish have the same messages and placeholders', () => {
   assert.equal(messages.es.lang.message, 'es');
 });
 
-test('every signal has a label in both languages; the English one is the label in src/signals.ts', () => {
+test('every signal has a label and a reason in both languages, worded as a warning', () => {
   for (const s of SIGNALS) {
-    assert.equal(messages.en[`signal_${s.id}`]?.message, s.label);
-    assert.ok(messages.es[`signal_${s.id}`]?.message, `es label for ${s.id}`);
+    for (const l of LOCALES) {
+      assert.ok(messages[l][`signal_${s.id}`]?.message, `${l} label for ${s.id}`);
+      assert.ok(messages[l][`reason_${s.id}`]?.message, `${l} reason for ${s.id}`);
+    }
   }
+  // "Promises undetected / no ban" is what a kid looking for a cheat wants to read: say why it is a lie instead.
+  for (const l of LOCALES) assert.match(messages[l].signal_undetected_claim.message, /nobody can promise|nadie puede prometer/);
+  for (const [key, m] of Object.entries(messages.en)) if (key.startsWith('signal_')) assert.doesNotMatch((m as any).message, /^(Promises|Gives)\b/, key);
 });
 
-test('every message key the extension uses exists', () => {
-  const used = new Set<string>();
+test('the words the reviewers asked for: no score, no false reassurance, no "no permissions"', () => {
+  const { en, es } = messages;
+  assert.equal(en.bannerTitle.message, 'Careful: this download can steal your accounts');
+  assert.equal(es.bannerTitle.message, '¡Ojo! Esta descarga puede robarte las cuentas');
+  for (const name of ['Discord', 'Roblox', 'Epic', 'Steam']) assert.ok(en.bannerLead.message.includes(name) && es.bannerLead.message.includes(name), name);
+  assert.match(en.bannerSpread.message, /send this same link to your friends/);
+  assert.equal(en.popupCaution.message, 'One warning sign. Be careful with downloads here.');
+  assert.match(en.popupClean.message, /^No typical warning signs\. That doesn.t make it safe\.$/);
+  assert.match(es.popupClean.message, /no quiere decir que sea seguro/);
+  assert.match(en.popupPrivacy.message, /^No extra permissions: it only runs on youtube\.com and sends nothing anywhere\.$/);
+  assert.match(es.popupPrivacy.message, /^Sin permisos extra/);
+  const all = (l: string) => Object.values(messages[l]).map((m: any) => m.message).join('\n');
+  assert.doesNotMatch(all('en'), /\b\d+ of \d+\b|\$TOTAL\$|looks like bait/i);
+  // Spanish from Spain: "cebo", never "señuelo"; plain words for file-sharing sites, password ZIPs and 2FA.
+  assert.doesNotMatch(all('es'), /señuelo|web de alojamiento|archivo bloqueado|menú de trampas|\bPara\. |de \$TOTAL\$/i);
+  assert.match(all('es'), /verificación en dos pasos/);
+  assert.match(all('es'), /ZIP con contraseña/);
+  assert.match(all('es'), /web para compartir archivos/);
+});
+
+test('every message key the extension uses exists, and every message is used', () => {
+  const used = new Set<string>(['lang']);
   const ids = SIGNALS.map((s) => s.id) as SignalId[];
-  const states: (TabState | null)[] = [null, { kind: 'not-video' }, { kind: 'checking', videoId: 'x' }];
+  const states: (TabState | null)[] = [null, { kind: 'not-video' }, { kind: 'checking', videoId: 'x' }, { kind: 'clean', videoId: 'x', signals: [] }];
   for (const signals of [[], ids.slice(0, 1), ids]) {
-    states.push({ kind: 'clean', videoId: 'x', signals });
+    states.push({ kind: 'caution', videoId: 'x', signals });
     for (const tracked of [true, false]) for (const dismissed of [true, false]) states.push({ kind: 'lure', videoId: 'x', signals, tracked, dismissed });
   }
   for (const s of states) {
     const m = popupModel(s);
     for (const k of [m.title.key, m.body?.key, ...m.items]) if (k) used.add(k);
   }
+  for (const s of SIGNALS) for (const k of [`signal_${s.id}`, reasonKey(s.id, 'x', [s.id])]) used.add(k);
+  used.add(reasonKey('undetected_claim', 'files are completely clean', ['disable_antivirus', 'undetected_claim']));
   for (const href of [redirect('https://mega.nz/x'), redirect('https://bit.ly/x'), redirect('https://t.me/x'), 'https://example.com/', '/redirect']) {
-    used.add(heldMessage(href).key);
+    used.add(choiceMessage(href).key);
   }
-  // Keys passed to t('…') in the scripts.
+  // Keys passed to t('…') in the scripts must exist; any other quoted message name in them counts as a use.
+  const named = new Set<string>();
   for (const f of readdirSync(join(EXT, 'src'))) {
-    for (const [, key] of readFileSync(join(EXT, 'src', f), 'utf8').matchAll(/\bt\(\s*'(\w+)'/g)) used.add(key);
+    const code = readFileSync(join(EXT, 'src', f), 'utf8');
+    for (const [, key] of code.matchAll(/\bt\(\s*'(\w+)'/g)) used.add(key);
+    for (const [, key] of code.matchAll(/'(\w+)'/g)) named.add(key);
   }
   for (const [, key] of readFileSync(join(EXT, 'manifest.json'), 'utf8').matchAll(/__MSG_(\w+)__/g)) used.add(key);
   for (const key of used) for (const l of LOCALES) assert.ok(messages[l][key], `${l} is missing "${key}"`);
-  assert.ok(used.size > 30);
+  for (const key of Object.keys(messages.en)) assert.ok(used.has(key) || named.has(key), `"${key}" is in the locales but never used`);
 });
 
 test('store limits: the description fits in 132 characters', () => {
@@ -215,7 +387,7 @@ test('store limits: the description fits in 132 characters', () => {
 
 // --- the privacy promise -----------------------------------------------------------------------------------------
 
-test('the manifest asks for no permissions and names only files that exist', () => {
+test('the manifest asks for no extra permissions and names only files that exist', () => {
   const manifest = readJson('manifest.json');
   for (const key of ['permissions', 'optional_permissions', 'host_permissions', 'optional_host_permissions', 'externally_connectable', 'content_security_policy']) {
     assert.equal(manifest[key], undefined, `manifest has ${key}`);
@@ -236,7 +408,6 @@ test('the extension code makes no network requests and runs no remote code', () 
     'https://www.youtube.com/', // base for resolving relative links, never requested
     'http://www.w3.org/2000/svg', // SVG namespace
     'https://github.com/Ruby570bocadito/baitline', // the popup's "Source code" link, opened only by the student
-    'https://${host}/', // text handed to the signal tests in hostKind(), never requested
   ]);
   for (const f of readdirSync(join(EXT, 'src'))) {
     const code = readFileSync(join(EXT, 'src', f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
