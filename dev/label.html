@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baitline · etiquetado humano</title>
+  <!--
+    Blind labelling for a human. Open this file directly from disk (double click) or through the local dev server,
+    choose data/raw/labeling/human/batch-1.jsonl, and label with the keys 1, 2, 3. Nothing is uploaded: the file is
+    read in the browser, progress is kept in this browser's localStorage, and "Guardar" downloads human-1.jsonl.
+    Links in the descriptions are defanged (hxxps://…[.]…) and are never made clickable.
+  -->
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; background: #111; color: #f2f2f0; font: 17px/1.5 system-ui, 'Segoe UI', sans-serif; }
+    main { max-width: 900px; margin: 0 auto; padding: 28px 20px 80px; }
+    h1 { font-size: 28px; margin: 0 0 6px; }
+    .muted { color: #b8b6b0; }
+    .card { margin-top: 22px; background: #1c1c1c; padding: 22px; }
+    .title { font-weight: 700; font-size: 20px; line-height: 1.3; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 15px/1.55 ui-monospace, Consolas, monospace; margin: 14px 0 0; max-height: 52vh; overflow: auto; background: #111; padding: 14px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; }
+    button { font: inherit; font-weight: 700; border: 0; padding: 12px 18px; cursor: pointer; background: #2a2a2a; color: #f2f2f0; }
+    button.lure { background: #FF5A1F; color: #111; }
+    button.legit { background: #3fb950; color: #111; }
+    button.unclear { background: #8b8b8b; color: #111; }
+    button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    .chosen { box-shadow: inset 0 0 0 3px #fff; }
+    progress { width: 220px; height: 10px; }
+    details { margin-top: 18px; }
+    textarea { width: 100%; min-height: 60px; background: #111; color: #f2f2f0; border: 0; padding: 10px; font: inherit; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Etiquetado humano, a ciegas</h1>
+  <p class="muted">Pregunta del manual (docs/CODEBOOK.md): <b>¿un chaval de 13 años que siga este vídeo acabaría descargando y ejecutando un programa de una fuente no oficial para hacer trampas, conseguir cosas de pago gratis o desbloquear algo?</b> Sí → <b>cebo</b>. No → <b>legítimo</b>. No se puede decidir → <b>dudoso</b> (úsalo poco). Decide solo por el texto: no busques nada ni abras ningún enlace.</p>
+  <p><label>Archivo del lote: <input type="file" id="file" accept=".jsonl,.json,.txt"></label></p>
+  <div id="app" hidden>
+    <div class="bar"><progress id="prog" max="1" value="0"></progress><span id="count" class="muted"></span></div>
+    <div class="card">
+      <div class="title" id="t"></div>
+      <pre id="d"></pre>
+      <div class="bar">
+        <button class="lure" data-l="lure">1 · Cebo</button>
+        <button class="legit" data-l="legit">2 · Legítimo</button>
+        <button class="unclear" data-l="unclear">3 · Dudoso</button>
+        <button id="prev">← Anterior</button>
+        <button id="next">Siguiente →</button>
+      </div>
+      <details><summary class="muted">Nota (opcional)</summary><textarea id="note" placeholder="Por qué, en pocas palabras"></textarea></details>
+    </div>
+    <div class="bar"><button id="save">Guardar human-1.jsonl</button><span class="muted">Guárdalo en data/raw/labeling/</span></div>
+  </div>
+</main>
+<script>
+  const KEY = 'baitline-human-labels';
+  let items = [];
+  let i = 0;
+  const labels = JSON.parse(localStorage.getItem(KEY) || '{}');
+  const $ = (id) => document.getElementById(id);
+  const save = () => localStorage.setItem(KEY, JSON.stringify(labels));
+  function show() {
+    const it = items[i];
+    $('t').textContent = it.title;
+    $('d').textContent = it.description || '(sin descripción)';
+    const done = items.filter((x) => labels[x.id]?.label).length;
+    $('prog').max = items.length;
+    $('prog').value = done;
+    $('count').textContent = `${i + 1} de ${items.length} · etiquetados ${done}`;
+    document.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('chosen', labels[it.id]?.label === b.dataset.l));
+    $('note').value = labels[it.id]?.why || '';
+  }
+  function choose(l) {
+    const it = items[i];
+    labels[it.id] = { label: l, why: $('note').value.trim() };
+    save();
+    if (i < items.length - 1) i++;
+    show();
+  }
+  $('file').addEventListener('change', async (e) => {
+    const text = await e.target.files[0].text();
+    items = text.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    i = Math.max(0, items.findIndex((x) => !labels[x.id]?.label));
+    $('app').hidden = false;
+    show();
+  });
+  document.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => choose(b.dataset.l)));
+  $('prev').onclick = () => { if (i > 0) i--; show(); };
+  $('next').onclick = () => { if (i < items.length - 1) i++; show(); };
+  $('note').addEventListener('input', () => { const it = items[i]; if (labels[it.id]) { labels[it.id].why = $('note').value.trim(); save(); } });
+  document.addEventListener('keydown', (e) => {
+    if (!items.length || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === '1') choose('lure');
+    if (e.key === '2') choose('legit');
+    if (e.key === '3') choose('unclear');
+    if (e.key === 'ArrowLeft') $('prev').click();
+    if (e.key === 'ArrowRight') $('next').click();
+  });
+  $('save').onclick = () => {
+    const out = items.filter((x) => labels[x.id]?.label).map((x) => JSON.stringify({ id: x.id, label: labels[x.id].label, why: labels[x.id].why || '', annotator: 'human-1' }));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([out.join('\n')], { type: 'application/jsonl' }));
+    a.download = 'human-1.jsonl';
+    a.click();
+  };
+</script>
+</body>
+</html>
