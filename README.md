@@ -131,9 +131,11 @@ it. Full tables: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 Chrome on a computer. Until it is on the Chrome Web Store:
 
-1. Get the code (`git clone`, or "Code → Download ZIP" on GitHub) and run `npm install` and `npm run build:extension`.
+1. Download `baitline-extension-0.3.0.zip` from the [latest release](https://github.com/Ruby570bocadito/baitline/releases/latest) and unzip it into a folder.
 2. Open `chrome://extensions` and turn on Developer mode.
-3. Click "Load unpacked" and choose the `extension` folder.
+3. Click "Load unpacked" and choose that folder.
+
+To build it yourself instead: `npm install`, `npm run build:extension`, then load the `extension` folder.
 
 It only runs on youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere.
 

@@ -497,7 +497,7 @@ export function Extension() {
               {C.extension.steps.map((p, i) => <li key={i}>{tr(p)}</li>)}
             </Reveal>
             <Reveal i={4}>
-              <a className="btn" href={REPO} target="_blank" rel="noreferrer">{tr(C.hero.get)}</a>
+              <a className="btn" href={`${REPO}/releases/latest`} target="_blank" rel="noreferrer">{tr(C.hero.get)}</a>
             </Reveal>
           </div>
         </div>

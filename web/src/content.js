@@ -247,9 +247,9 @@ export const C = {
     ],
     install: { en: 'Install it in three steps (Chrome on a computer)', es: 'Instálala en tres pasos (Chrome en el ordenador)' },
     steps: [
-      { en: 'Download the code from GitHub and run npm run pack:extension (or take the zip from the latest release).', es: 'Descarga el código de GitHub y ejecuta npm run pack:extension (o coge el zip de la última versión publicada).' },
+      { en: 'Download the zip from the latest release on GitHub and unzip it into a folder.', es: 'Descarga el zip de la última versión en GitHub y descomprímelo en una carpeta.' },
       { en: 'Open chrome://extensions and turn on Developer mode.', es: 'Abre chrome://extensions y activa el modo desarrollador.' },
-      { en: 'Drop the zip on the page, or click “Load unpacked” and choose the extension folder.', es: 'Arrastra el zip a la página, o pulsa «Cargar descomprimida» y elige la carpeta extension.' },
+      { en: 'Click “Load unpacked” and choose that folder.', es: 'Pulsa «Cargar descomprimida» y elige esa carpeta.' },
     ],
     mockLabel: {
       en: 'The Baitline warning as it appears on a YouTube video page',
