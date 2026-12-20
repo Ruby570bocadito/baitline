@@ -15,6 +15,11 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: chore(deps)
+    # Until the hackathon is judged (Jan 2027), no major upgrades of the build tools: they change the build under the
+    # submission (vite 8 and @vitejs/plugin-react 6 did not pass CI on 20 Dec 2026). Remove this after the judging.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       npm-minor-and-patch:
         patterns: ['*']

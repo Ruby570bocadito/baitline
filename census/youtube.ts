@@ -1,6 +1,9 @@
 // YouTube Data API v3 client for the census: public metadata only, API key, retries with backoff.
 //
-//   5xx, 429, rate limits, timeouts and network errors  → retried with exponential backoff and jitter
+//   5xx, timeouts and network errors                    → retried with exponential backoff and jitter
+//   429 and rate limits                                  → retried slowly (15 s, 30 s, then 60 s, or Retry-After); if
+//                                                          they persist, QuotaExceededError (stop the run: a rate
+//                                                          limit that lasts a minute means the project's quota is spent)
 //   403 quotaExceeded / dailyLimitExceeded               → QuotaExceededError at once (retrying only burns more quota)
 //   any other 4xx                                        → YouTubeApiError at once
 //
@@ -75,6 +78,8 @@ export interface ClientOptions {
   sleep?: (ms: number) => Promise<void>;
   /** Extra attempts after the first one. Default 4 (5 attempts in all). */
   retries?: number;
+  /** First backoff step for a rate limit (429); doubles on each retry, at most 60 s. Default 15 s. */
+  rateLimitBaseMs?: number;
   /** First backoff step; doubles on each retry. Default 1 s. */
   baseDelayMs?: number;
   maxDelayMs?: number;
@@ -143,9 +148,18 @@ export function createYouTubeClient(opts: ClientOptions): YouTubeClient {
       if (kind === 'quota') throw new QuotaExceededError(endpoint, reason ?? 'quotaExceeded');
       const what = `${endpoint}: ${status === null ? detail : `HTTP ${status}${reason ? ` ${reason}` : ''}`}`;
       if (kind === 'fatal') throw new YouTubeApiError(endpoint, status, reason, `${what}${status !== null ? ` — ${detail}` : ''}`);
-      if (attempt >= retries) throw new YouTubeApiError(endpoint, status, reason, `${what} (gave up after ${attempt + 1} attempts)`);
+      const rateLimited = status === 429 || (reason !== null && RATE_REASONS.has(reason));
+      if (attempt >= retries) {
+        // A rate limit that outlasts every retry is the quota running out: stop the whole run now, before more searches
+        // spend units for nothing (census/run.ts exits 2 and writes nothing).
+        if (rateLimited) throw new QuotaExceededError(endpoint, reason ?? 'rateLimitExceeded');
+        throw new YouTubeApiError(endpoint, status, reason, `${what} (gave up after ${attempt + 1} attempts)`);
+      }
 
-      const delay = Math.min(maxDelay, wait ?? base * 2 ** attempt) + Math.floor(random() * base);
+      const slow = opts.rateLimitBaseMs ?? 15_000;
+      const delay = rateLimited
+        ? Math.min(60_000, Math.max(wait ?? 0, slow * 2 ** attempt)) + Math.floor(random() * base)
+        : Math.min(maxDelay, wait ?? base * 2 ** attempt) + Math.floor(random() * base);
       stats.retries++;
       opts.log?.(`${what}; retry ${attempt + 1}/${retries} in ${(delay / 1000).toFixed(1)} s`);
       await sleep(delay);

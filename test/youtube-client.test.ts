@@ -16,13 +16,14 @@ const KEY = 'fixture-key-not-real-0001';
 const ok = (body: unknown = { items: [] }) => new Response(JSON.stringify(body), { status: 200 });
 
 /** A client whose fetch answers from a script of responses (or errors to throw), recording every call and wait. */
-function scripted(script: (Response | Error)[], options: { retries?: number } = {}) {
+function scripted(script: (Response | Error)[], options: { retries?: number; rateLimitBaseMs?: number } = {}) {
   const waits: number[] = [];
   const urls: string[] = [];
   const client = createYouTubeClient({
     key: KEY,
     retries: options.retries ?? 4,
     baseDelayMs: 100,
+    rateLimitBaseMs: options.rateLimitBaseMs ?? 100,
     random: () => 0,
     sleep: async (ms) => void waits.push(ms),
     fetch: (async (url: URL) => {
@@ -69,6 +70,13 @@ test('rate limits (429, rateLimitExceeded) are retried and Retry-After is honour
   const { client, waits } = scripted([limited, googleError(403, 'userRateLimitExceeded'), ok()]);
   await client.call('search', { q: 'x' });
   assert.deepEqual(waits, [3000, 200]);
+});
+
+test('rate limits wait 15 s, then 30 s and 60 s by default, and a rate limit that outlasts the retries stops the run as quota', async () => {
+  const limited = () => googleError(429, 'rateLimitExceeded');
+  const slow = scripted([limited(), limited(), limited(), limited(), limited()], { rateLimitBaseMs: 15_000 });
+  await assert.rejects(slow.client.call('search', { q: 'x' }), (e: any) => e instanceof QuotaExceededError && e.reason === 'rateLimitExceeded');
+  assert.deepEqual(slow.waits, [15_000, 30_000, 60_000, 60_000]);
 });
 
 test('a broken JSON body is retried', async () => {
