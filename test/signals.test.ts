@@ -1,0 +1,66 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scoreVideo } from '../src/signals.ts';
+import { defang, defangText, hasLiveLink, hostOf } from '../src/defang.ts';
+
+// Texts below copy the shape of real lure descriptions seen on 20 Dec 2026, with made-up folder IDs.
+
+test('a typical lure: file host + archive password', () => {
+  const s = scoreVideo(
+    '[PC] Fortnite Hack Undetected - Best Free Fortnite Cheat',
+    '🔗 Download: https://www.mediafire.com/folder/abc123/Loader\n🔒 Password: loader\n➤ Download and extract the archive',
+  );
+  assert.equal(s.verdict, 'lure');
+  assert.ok(s.signals.includes('file_host'));
+  assert.ok(s.signals.includes('archive_password'));
+  assert.ok(s.signals.includes('undetected_claim'));
+});
+
+test('a lure that hides the link in the pinned comment and asks to remove the antivirus', () => {
+  const s = scoreVideo(
+    'Valorant Hack ESP | Valorant Cheat Download - Free',
+    '✅ Get Roblox Executor: Link in The Pinned Comment\nIf you can’t download, you need to:\n1. Disable / remove antivirus (files are completely clean)',
+  );
+  assert.equal(s.verdict, 'lure');
+  assert.ok(s.signals.includes('disable_antivirus'));
+  assert.ok(s.signals.includes('link_in_pinned_comment'));
+});
+
+test('a shortener counts', () => {
+  const s = scoreVideo('GTA 5 Mod Menu free', 'Get Mod Menu: https://cutt.ly/xyz Archive passcode: 1234');
+  assert.deepEqual(s.signals.sort(), ['archive_password', 'link_shortener']);
+});
+
+test('an honest warning video is not a lure', () => {
+  const s = scoreVideo(
+    'Free Robux Generators — Do They Work? An Honest Check (2026)',
+    'No free-Robux generator works. Never enter your Roblox password anywhere except roblox.com. Every generator site is a scam.',
+  );
+  assert.equal(s.verdict, 'clean');
+});
+
+test('a big creator video with social links is not a lure', () => {
+  const s = scoreVideo(
+    'How to Get 7 FREE SKINS in Fortnite!',
+    'Join my Discord https://discord.gg/abc · Twitter https://twitter.com/me · Use code FM1 #ad https://www.fortnite.com/item-shop',
+  );
+  assert.equal(s.verdict, 'clean');
+});
+
+test('"link in pinned comment" alone is not a signal on a non-cheat video', () => {
+  const s = scoreVideo('My Minecraft house tour', 'Texture pack: link in the pinned comment!');
+  assert.equal(s.score, 0);
+});
+
+test('defang never leaves a live link', () => {
+  const text = 'Download: https://www.mediafire.com/folder/a/b and http://evil.example/x.zip';
+  const out = defangText(text);
+  assert.equal(hasLiveLink(out), false);
+  assert.match(out, /hxxps:\/\/www\[\.\]mediafire\[\.\]com/);
+  assert.equal(defang('https://a.b.c/'), 'hxxps://a[.]b[.]c/');
+});
+
+test('hostOf strips www and survives junk', () => {
+  assert.equal(hostOf('https://WWW.MediaFire.com/x'), 'mediafire.com');
+  assert.equal(hostOf('not a url'), null);
+});

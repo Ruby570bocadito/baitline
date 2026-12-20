@@ -1,0 +1,39 @@
+name: census
+
+# Twice a day: search YouTube for free-cheat videos, score them, and check which tracked lures are still up.
+# Reads public metadata only; never visits or downloads any link from a video description.
+on:
+  schedule:
+    - cron: "17 6,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: census
+  cancel-in-progress: false
+
+jobs:
+  census:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run census
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: npm run census
+      - name: Check published data
+        run: npm test
+      - name: Commit data
+        run: |
+          git config user.name "baitline-census[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/public
+          git diff --cached --quiet && exit 0
+          git commit -m "data: census $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
