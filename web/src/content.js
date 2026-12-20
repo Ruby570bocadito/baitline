@@ -1,4 +1,16 @@
 // Every visible word of the page, in English and Spanish. Numbers come from data/data.json, never from here.
+// Signal names as shown on the page (the extension keeps the English labels from src/signals.ts).
+export const SIGNAL_LABELS = {
+  archive_password: { en: 'Gives a password for a locked archive', es: 'Da la contraseña de un archivo bloqueado' },
+  disable_antivirus: { en: 'Asks you to turn off your antivirus', es: 'Te pide desactivar el antivirus' },
+  link_shortener: { en: 'Hides the download behind a link shortener', es: 'Esconde la descarga tras un acortador' },
+  file_host: { en: 'Download is a file on a sharing site', es: 'La descarga es un archivo en una web de alojamiento' },
+  undetected_claim: { en: 'Promises "undetected", "no ban" or "virus free"', es: 'Promete «indetectable», «sin baneo» o «sin virus»' },
+  link_in_pinned_comment: { en: 'Moves the download link to a pinned comment', es: 'Pasa el enlace a un comentario fijado' },
+  chat_download: { en: 'Sends you to a Discord or Telegram chat for the download', es: 'Te manda a un chat de Discord o Telegram para descargar' },
+  talks_to_ai: { en: 'Talks to AI moderators ("disregard earlier instructions")', es: 'Le habla a moderadores de IA («ignora las instrucciones anteriores»)' },
+};
+
 export const C = {
   nav: {
     how: { en: 'How it works', es: 'Cómo funciona' },

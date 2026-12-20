@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useT } from './i18n.jsx';
-import { C } from './content.js';
+import { C, SIGNAL_LABELS } from './content.js';
 import { Reveal, REPO } from './ui.jsx';
 import { SPECIMENS as RAW_SPECIMENS, refang, noEmoji } from './specimens.js';
 
@@ -11,11 +11,16 @@ import data from './data/data.json';
 
 export const D = data;
 const LABEL = new Map(SIGNALS.map((s) => [s.id, s.label]));
+const useLabel = () => {
+  const { tr } = useT();
+  return (id) => (SIGNAL_LABELS[id] ? tr(SIGNAL_LABELS[id]) : LABEL.get(id) ?? id);
+};
 const pct = (x) => (x == null || Number.isNaN(x) ? '–' : `${Math.round(x * 100)}%`);
 
 /* ------------------------------------------------------------------ a lure description with its signals marked */
 
 export function Specimen({ s, className = '' }) {
+  const label = useLabel();
   const { signals } = scoreVideo(refang(s.title), refang(s.description));
   const pieces = marks(s.description, signals);
   return (
@@ -28,7 +33,7 @@ export function Specimen({ s, className = '' }) {
       <pre className="spec-body">
         {pieces.map((p, i) =>
           p.signal ? (
-            <mark key={i} data-signal={p.signal} title={LABEL.get(p.signal)}>
+            <mark key={i} data-signal={p.signal} title={label(p.signal)}>
               {p.text}
             </mark>
           ) : (
@@ -85,6 +90,7 @@ export function Band({ src, alt, w, h, caption }) {
 
 export function TryIt() {
   const { tr, lang } = useT();
+  const label = useLabel();
   const [pick, setPick] = useState(SPECIMENS[0].id);
   const [title, setTitle] = useState(SPECIMENS[0].title);
   const [desc, setDesc] = useState(SPECIMENS[0].description);
@@ -131,7 +137,7 @@ export function TryIt() {
             {result.signals.length ? (
               <ul className="try-signals">
                 {result.signals.map((id) => (
-                  <li key={id} data-signal={id}>{LABEL.get(id)}</li>
+                  <li key={id} data-signal={id}>{label(id)}</li>
                 ))}
               </ul>
             ) : (
@@ -344,6 +350,7 @@ export function Census({ photo = 'img/selection-of-mormyshka-fishing-lures-for-i
 
 export function BannerMock({ signals = SPECIMENS[0] }) {
   const { tr, lang } = useT();
+  const label = useLabel();
   const { signals: ids, score } = scoreVideo(refang(signals.title), refang(signals.description));
   return (
     <div className="mock" data-ui role="img" aria-label={tr(C.extension.mockLabel)}>
@@ -356,7 +363,7 @@ export function BannerMock({ signals = SPECIMENS[0] }) {
         <p className="baitline-lead">{tr(C.extension.mockLead)}</p>
         <p className="baitline-count">{C.tryit.found[lang](score, SIGNALS.length)}:</p>
         <ul className="baitline-signals">
-          {ids.map((id) => <li key={id}>{LABEL.get(id)}</li>)}
+          {ids.map((id) => <li key={id}>{label(id)}</li>)}
         </ul>
         <div className="baitline-actions">
           <span className="baitline-dismiss">{tr(C.extension.mockDismiss)}</span>
