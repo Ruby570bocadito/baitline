@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Baitline</title>
+  <meta name="description" content="What the Baitline browser extension, its census and its website read, keep and send. The extension collects nothing and sends nothing.">
+  <meta name="theme-color" content="#0B0B0B">
+  <meta name="referrer" content="strict-origin">
+  <link rel="canonical" href="https://baitline.vercel.app/privacy.html">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/privacy.css">
+</head>
+<body>
+  <a class="skip" href="#en">Skip to the policy</a>
+
+  <header class="top">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Baitline</a>
+    <nav class="langs" aria-label="Language · Idioma">
+      <a href="#en" hreflang="en" lang="en">English</a>
+      <a href="#es" hreflang="es" lang="es">Español</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- English -->
+    <article id="en" lang="en" class="policy">
+      <div class="head">
+        <div>
+          <p class="eyebrow">Privacy policy</p>
+          <h1>The extension collects nothing and sends nothing.</h1>
+          <p class="meta">Last updated 20 December 2026. It covers the Baitline browser extension, the census behind it and this website.</p>
+        </div>
+        <pre class="ascii" aria-hidden="true">               .·:-::.
+             .:*%%%%%%=·
+            .:#%%#=+%%%=·
+            .-%%%+:-#%%+·
+             ·=%%%%%%%*:.
+              .·-#%%=:.
+               .:#%%=·
+               .:#%%=·
+               .:#%%=·
+     ·-=-·     .:#%%=·
+    .-%%%%=:.  .:#%%=·
+    .-%%%%%%+:..:#%%=·
+    .-%%%=#%%+·.:#%%=·
+     :*%%#-··..:+%%%-.
+     .:*%%%%%%%%%%#-.
+       .:+#%%%%%+-·
+          ..··..</pre>
+      </div>
+
+      <section class="short" aria-labelledby="en-short">
+        <h2 id="en-short">In short</h2>
+        <ul>
+          <li>The Baitline extension reads the YouTube video you open, on your device, and sends nothing anywhere. It has no account, no analytics and no tracking.</li>
+          <li>The census reads public data about YouTube videos, never about the people who watch them or use Baitline.</li>
+          <li>This website sets no cookies and runs no analytics.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="en-ext">
+        <h2 id="en-ext"><span class="num">01</span> The browser extension</h2>
+        <h3>What it reads</h3>
+        <p>Only on www.youtube.com, and only to decide whether to warn you:</p>
+        <ul>
+          <li>the address of the page, to know which video is open;</li>
+          <li>the video's title and description, from YouTube's own player data in the page or from the page itself;</li>
+          <li>the address of a link you click in the description or in the pinned comment, to hold the click and tell you where the link leads.</li>
+        </ul>
+        <p>It never opens, downloads or checks a file.</p>
+        <h3>Where</h3>
+        <p>Everything happens in your browser, on your device. To check the census list of lure videos packed inside the extension, the video's id is turned into a short hash (the first 16 characters of its SHA-256) and compared there.</p>
+        <h3>What it keeps</h3>
+        <p>Nothing after you close the tab. Whether you hid a warning is remembered only in that open tab. Baitline has no storage permission and writes no cookies, history or files.</p>
+        <h3>What it sends</h3>
+        <p>Nothing, to anyone. It makes no network requests, loads no remote code, shows no ads and has no analytics. Its census list changes only when you install a new version from the Chrome Web Store.</p>
+        <h3>Permissions</h3>
+        <p>It only runs on youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere. It asks for no other permission.</p>
+        <h3>Young users</h3>
+        <p>Baitline is made for students, young teenagers included. Because it collects nothing, it collects nothing about them.</p>
+      </section>
+
+      <section aria-labelledby="en-census">
+        <h2 id="en-census"><span class="num">02</span> The census</h2>
+        <p>Baitline's research is a census of YouTube videos that promise free cheats, executors and Robux, run twice a day through the YouTube Data API.</p>
+        <h3>What it reads</h3>
+        <p>Public data about the videos found by a fixed, published list of searches: video id, title, description, publication date and view count, and the age and number of videos of the channel. It reads no comments, and nothing about the people who watch the videos or use Baitline.</p>
+        <h3>What it never does</h3>
+        <p>It never opens, resolves or downloads a link from a description. For a sample of videos, the download link (or only its domain) is looked up in two public malware databases, URLhaus (abuse.ch) and VirusTotal.</p>
+        <h3>What it keeps, and for how long</h3>
+        <ul>
+          <li>One private file per census run with every video it saw: titles with their links disarmed, warning signs, views, dates, channel keys that cannot be reversed and hashed links. No description, no clickable link, no channel name or id. Deleted 30 days after the run.</li>
+          <li>A private list of the lures it follows, by video id, with dates and warning signs; no title and no channel. It is kept while the census runs, and the view counts of a video not seen public for 30 days are dropped.</li>
+          <li>The raw exports used to label a sample stay on the author's computer and are deleted 30 days after they were made, once they are no longer needed.</li>
+        </ul>
+        <h3>What it publishes</h3>
+        <p>Only totals and summaries: counts, disarmed host names and hashes of the ids of live lure videos. Never a channel, an exact title, a description or the id of a video of the census. The details are in the repository, in <a href="https://github.com/Ruby570bocadito/baitline/blob/main/docs/DATA.md">docs/DATA.md</a>.</p>
+      </section>
+
+      <section aria-labelledby="en-web">
+        <h2 id="en-web"><span class="num">03</span> This website</h2>
+        <p>baitline.vercel.app is a static site hosted by Vercel. It has no accounts, sets no cookies and loads no analytics, nor any script, font or image from another site. If you switch its language, your choice is kept in your browser's local storage (the key <code>baitline-lang</code>) and is never sent. Like any web host, Vercel processes your IP address to deliver the pages: see <a href="https://vercel.com/legal/privacy-policy">Vercel's privacy policy</a>.</p>
+      </section>
+
+      <section aria-labelledby="en-contact">
+        <h2 id="en-contact"><span class="num">04</span> Changes and contact</h2>
+        <p>If this policy changes, the date at the top changes too, and every change is in the repository's history.</p>
+        <p>Questions: open an issue in the <a href="https://github.com/Ruby570bocadito/baitline/issues">GitHub repository</a>. For something that should not be public (a security problem, or a live malicious link you found in Baitline), use "Report a vulnerability" in the repository's Security tab.</p>
+      </section>
+    </article>
+
+    <!-- Español -->
+    <article id="es" lang="es" class="policy">
+      <div class="head">
+        <div>
+          <p class="eyebrow">Política de privacidad</p>
+          <h1>La extensión no recoge nada y no envía nada.</h1>
+          <p class="meta">Última actualización: 20 de diciembre de 2026. Cubre la extensión de Baitline para el navegador, el censo que hay detrás y esta web.</p>
+        </div>
+      </div>
+
+      <section class="short" aria-labelledby="es-short">
+        <h2 id="es-short">En resumen</h2>
+        <ul>
+          <li>La extensión de Baitline lee el vídeo de YouTube que abres, en tu dispositivo, y no envía nada a ningún sitio. No tiene cuentas, ni analíticas, ni seguimiento.</li>
+          <li>El censo lee datos públicos de vídeos de YouTube, nunca de las personas que los ven o que usan Baitline.</li>
+          <li>Esta web no pone cookies ni usa analíticas.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="es-ext">
+        <h2 id="es-ext"><span class="num">01</span> La extensión del navegador</h2>
+        <h3>Qué lee</h3>
+        <p>Solo en www.youtube.com, y solo para decidir si te avisa:</p>
+        <ul>
+          <li>la dirección de la página, para saber qué vídeo está abierto;</li>
+          <li>el título y la descripción del vídeo, de los datos del propio reproductor de YouTube en la página o de la página misma;</li>
+          <li>la dirección de un enlace que pulses en la descripción o en el comentario fijado, para frenar el clic y decirte adónde lleva.</li>
+        </ul>
+        <p>Nunca abre, descarga ni analiza ningún archivo.</p>
+        <h3>Dónde</h3>
+        <p>Todo ocurre en tu navegador, en tu dispositivo. Para mirar la lista de vídeos cebo del censo que va dentro de la extensión, el identificador del vídeo se convierte en un resumen (hash) corto, los 16 primeros caracteres de su SHA-256, y se compara ahí mismo.</p>
+        <h3>Qué guarda</h3>
+        <p>Nada cuando cierras la pestaña. Si ocultas un aviso, eso solo se recuerda en esa pestaña abierta. Baitline no tiene permiso de almacenamiento y no escribe cookies, historial ni archivos.</p>
+        <h3>Qué envía</h3>
+        <p>Nada, a nadie. No hace peticiones de red, no carga código remoto, no enseña anuncios y no tiene analíticas. Su lista del censo solo cambia cuando instalas una versión nueva desde la Chrome Web Store.</p>
+        <h3>Permisos</h3>
+        <p>Solo funciona en youtube.com (Chrome te pide permiso para eso al instalarla) y no envía nada a ningún sitio. No pide ningún otro permiso.</p>
+        <h3>Usuarios jóvenes</h3>
+        <p>Baitline está hecha para estudiantes, también para adolescentes. Como no recoge nada, tampoco recoge nada sobre ellos.</p>
+      </section>
+
+      <section aria-labelledby="es-census">
+        <h2 id="es-census"><span class="num">02</span> El censo</h2>
+        <p>La investigación de Baitline es un censo de los vídeos de YouTube que prometen cheats, executors y Robux gratis, que se hace dos veces al día con la API de datos de YouTube.</p>
+        <h3>Qué lee</h3>
+        <p>Datos públicos de los vídeos que encuentra una lista fija y publicada de búsquedas: identificador, título, descripción, fecha de publicación y número de visualizaciones del vídeo, y la antigüedad y el número de vídeos del canal. No lee comentarios ni nada de las personas que ven los vídeos o usan Baitline.</p>
+        <h3>Lo que no hace nunca</h3>
+        <p>Nunca abre, resuelve ni descarga un enlace de una descripción. Para una muestra de vídeos, el enlace de descarga (o solo su dominio) se consulta en dos bases de datos públicas de malware, URLhaus (abuse.ch) y VirusTotal.</p>
+        <h3>Qué guarda, y cuánto tiempo</h3>
+        <ul>
+          <li>Un archivo privado por cada pasada del censo con todos los vídeos que vio: títulos con los enlaces desactivados, señales de alarma, visualizaciones, fechas, claves de canal que no se pueden revertir y enlaces resumidos en hashes. Sin descripción, sin enlaces que se puedan pulsar, sin nombre ni identificador de canal. Se borra a los 30 días de la pasada.</li>
+          <li>Una lista privada de los vídeos cebo a los que sigue, por identificador de vídeo, con fechas y señales; sin título y sin canal. Se guarda mientras el censo funcione, y las visualizaciones de un vídeo que lleva 30 días sin verse público se borran.</li>
+          <li>Las exportaciones en bruto con las que se etiqueta una muestra se quedan en el ordenador del autor y se borran a los 30 días de hacerse, cuando ya no hacen falta.</li>
+        </ul>
+        <h3>Qué publica</h3>
+        <p>Solo totales y resúmenes: recuentos, nombres de dominio desactivados y hashes de los identificadores de los vídeos cebo activos. Nunca un canal, un título exacto, una descripción ni el identificador de un vídeo del censo. Los detalles están en el repositorio, en <a href="https://github.com/Ruby570bocadito/baitline/blob/main/docs/DATA.md">docs/DATA.md</a> (en inglés).</p>
+      </section>
+
+      <section aria-labelledby="es-web">
+        <h2 id="es-web"><span class="num">03</span> Esta web</h2>
+        <p>baitline.vercel.app es una web estática alojada en Vercel. No tiene cuentas, no pone cookies y no carga analíticas, ni scripts, fuentes o imágenes de otras webs. Si cambias el idioma, tu elección se guarda en el almacenamiento local de tu navegador (la clave <code>baitline-lang</code>) y nunca se envía. Como cualquier alojamiento web, Vercel trata tu dirección IP para servir las páginas: consulta la <a href="https://vercel.com/legal/privacy-policy">política de privacidad de Vercel</a>.</p>
+      </section>
+
+      <section aria-labelledby="es-contact">
+        <h2 id="es-contact"><span class="num">04</span> Cambios y contacto</h2>
+        <p>Si esta política cambia, también cambia la fecha de arriba, y todos los cambios quedan en el historial del repositorio.</p>
+        <p>Dudas: abre una incidencia (issue) en el <a href="https://github.com/Ruby570bocadito/baitline/issues">repositorio de GitHub</a>. Para algo que no deba ser público (un fallo de seguridad, o un enlace malicioso activo que hayas encontrado en Baitline), usa «Report a vulnerability» en la pestaña Security del repositorio.</p>
+      </section>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <p><a href="/">baitline.vercel.app</a> · <a href="https://github.com/Ruby570bocadito/baitline">github.com/Ruby570bocadito/baitline</a> · MIT</p>
+  </footer>
+</body>
+</html>

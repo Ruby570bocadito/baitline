@@ -1,7 +1,7 @@
 // Builds the extension and writes the Chrome Web Store package: extension/dist-zip/baitline-extension-<version>.zip.
 // Only what Chrome loads goes in (manifest, locales, icons, styles, popup page and the built scripts and fonts), and it
-// first checks that everything the manifest names exists and that the extension asks for no extra permissions (its
-// content scripts on www.youtube.com are all it has: Chrome shows them as "Read and change your data on youtube.com").
+// first checks that everything the manifest names exists and that the extension asks for nothing but its content scripts
+// on www.youtube.com (Chrome asks to allow them on install: "Read and change your data on www.youtube.com").
 //   node extension/pack.mjs
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -34,9 +34,9 @@ for (const locale of readdirSync(join(here, '_locales'))) {
   if ((m.extDescription?.message ?? '').length > 132) problems.push(`_locales/${locale}: extDescription is over 132 characters`);
 }
 
-// 3. The privacy promise: no extra permissions, no host permissions, no remote pages talking to the extension.
+// 3. The privacy promise: nothing but the content scripts on www.youtube.com; no host permissions, no remote pages talking to it.
 for (const key of ['permissions', 'optional_permissions', 'host_permissions', 'optional_host_permissions', 'externally_connectable', 'content_security_policy']) {
-  if (manifest[key] !== undefined) problems.push(`manifest has "${key}"; Baitline promises no extra permissions`);
+  if (manifest[key] !== undefined) problems.push(`manifest has "${key}"; Baitline asks for nothing but running on www.youtube.com`);
 }
 
 if (problems.length) {

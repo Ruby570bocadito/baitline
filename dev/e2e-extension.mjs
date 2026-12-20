@@ -1,5 +1,6 @@
-// End-to-end check of the real extension in Chrome, without touching YouTube (for
-// the 0.2.x warning: held links with a choice, quotes, the caution note, the hashed census list, spoofed payloads).
+// End-to-end check of the real extension in Chrome, without touching YouTube: the warning and its quotes, held links with
+// a choice, the caution note, the hashed census list, spoofed payloads, clicks made before the verdict, a slow navigation
+// and the side-panel layout. dev/e2e-youtube.mjs checks the same on real YouTube, on the author's machine only.
 // Chrome loads extension/ unpacked (through the DevTools protocol), and every request the page makes is answered here:
 // https://www.youtube.com/watch → dev/watch.html, /extension/… and /dev/… → files of this repository; anything else is
 // blocked. So the content script, the page bridge, the two languages, the toolbar badge and the popup all run for real
@@ -333,7 +334,7 @@ async function run(lang) {
     const labels = ['signal_archive_password', 'signal_file_host', 'signal_undetected_claim'].map((k) => msg(k));
     check(pop.info.title === msg('popupLure') && pop.info.body === msg('popupLureBody') && pop.info.again === msg('popupShowAgain'), 'popup shows the lure and "show again"', JSON.stringify(pop.info));
     check(JSON.stringify(pop.info.items) === JSON.stringify(labels), 'popup lists the signs, worded as warnings', JSON.stringify(pop.info.items));
-    check(pop.info.privacy === msg('popupPrivacy') && pop.info.link === REPO && pop.info.lang === lang, 'popup: "no extra permissions" line, source link and language', JSON.stringify(pop.info));
+    check(pop.info.privacy === msg('popupPrivacy') && pop.info.link === REPO && pop.info.lang === lang, 'popup: privacy line (only youtube.com, sends nothing), source link and language', JSON.stringify(pop.info));
     check(censusOk(pop.info.census), 'popup: date of the census list', pop.info.census);
     check(pop.info.font, 'popup typeface loads from the extension');
     await click(pop.p, '.button');
@@ -412,8 +413,37 @@ async function run(lang) {
     const moved = await page.evaluate(`(() => { const rows = [...document.querySelectorAll('ytd-comment-thread-renderer:not([hidden])')]; return { note: rows.findIndex((r) => r.querySelector('.baitline-note')), pinned: rows.findIndex((r) => r.querySelector('#comment[pinned]')), notes: document.querySelectorAll('.baitline-note').length }; })()`);
     check(moved.note === moved.pinned && moved.note === 2 && moved.notes === 1, 'note follows the pinned comment when YouTube re-uses rows', JSON.stringify(moved));
 
-    // 14. No player data at all (YouTube changed it): after 3 s the title and description are read from the page.
+    // 14. A slow network (seen on youtube.com): the address moves to the next video at once, but the lure's page stays
+    //     on screen until the next one is drawn. Its links must stay held until then, and nothing of it may stay after.
+    await page.evaluate(`document.getElementById('fx-slow').click()`);
+    const openedBefore = await opened('www.mediafire.com');
+    await page.evaluate(`document.querySelector('#fx-videos [data-go="fixture-clean"]').click()`);
+    await waitFor(page, `new URL(location.href).searchParams.get('v') === 'fixture-clean'`, 'the address of the next video');
+    await sleep(700);
+    const drawnBefore = await page.evaluate(`document.querySelector('ytd-watch-flexy').getAttribute('video-id')`);
+    await click(page, '#snippet a[href*="mediafire"]');
+    const loading = await page.evaluate(CHOICE('#snippet a[href*="mediafire"]'));
+    await sleep(600); // the content script checks the page again meanwhile: the choice must stay
+    const stays = await hasChoice();
+    check(drawnBefore === 'fixture-lure' && loading?.visible && stays && (await opened('www.mediafire.com')) === openedBefore, 'while the next video loads, the lure still on screen keeps its links held', JSON.stringify({ drawnBefore, loading, stays }));
+    await waitFor(page, `document.querySelector('ytd-watch-flexy').getAttribute('video-id') === 'fixture-clean'`, 'the next page, drawn late', 8000);
+    await sleep(800);
+    s = await page.evaluate(`({ banners: document.querySelectorAll('.baitline-banner').length, notes: document.querySelectorAll('.baitline-note').length, choices: document.querySelectorAll('.baitline-choice').length, held: document.querySelectorAll('.baitline-held').length })`);
+    state = await sw.evaluate(findTab);
+    check(s.banners === 0 && s.notes === 0 && s.choices === 0 && s.held === 0 && state?.state.kind === 'clean' && state.badge === '', 'once the clean video is drawn, nothing of the lure is left', JSON.stringify({ s, state }));
+    await page.evaluate(`document.getElementById('fx-slow').click()`);
+
+    // 15. No player data at all (YouTube changed it): after 3 s the title and description are read from the page.
+    //     Until then there is no verdict, and a click on an outside link waits for it: here the verdict is "lure".
     await page.s('Page.navigate', { url: 'https://www.youtube.com/watch?v=fixture-lure&theme=light&player=off' });
+    await waitFor(page, `!!document.querySelector('#snippet a[href*="mediafire"]') && !!document.querySelector('ytd-watch-flexy[video-id="fixture-lure"]')`, 'the page without player data');
+    const early = await sw.evaluate(findTab);
+    await click(page, '#snippet a[href*="mediafire"]');
+    const waiting = await page.evaluate(`({ pending: !!document.querySelector('a.baitline-pending'), choice: !!document.querySelector('.baitline-choice') })`);
+    await waitFor(page, `!!document.querySelector('.baitline-choice')`, 'the choice once the verdict is known', 6000);
+    const decided = await page.evaluate(CHOICE('#snippet a[href*="mediafire"]'));
+    check(early?.state.kind === 'checking' && waiting.pending && !waiting.choice && decided?.visible && (await opened('www.mediafire.com')) === 0, 'a click before the verdict waits for it, then the "lure" verdict holds it with the choice', JSON.stringify({ early: early?.state.kind, waiting, decided }));
+    await press(page, 'Escape');
     await waitFor(page, `document.querySelectorAll('#baitline-banner .baitline-quote').length === 3`, 'the warning read from the page', 9000);
     const fromPage = await page.evaluate(BANNER);
     check(JSON.stringify(fromPage.rows) === JSON.stringify(quotes), 'without player data, the page text gives the same warning and quotes', JSON.stringify(fromPage.rows));
@@ -432,6 +462,30 @@ async function run(lang) {
     await go('fixture-one');
     await waitFor(page, `!!document.querySelector('#baitline-banner.baitline-caution')`, 'the caution note, dark');
     await shot(page, '#above-the-fold', `${lang}-dark-caution.png`);
+
+    // 16. Still without player data, a clean video: a click before the verdict waits, and goes through the moment the
+    //     verdict says "clean", with no choice shown.
+    const discordBefore = (await log()).split('\n').filter((l) => l.includes('link opened (not really): discord.gg')).length;
+    await page.evaluate(`document.querySelector('#fx-videos [data-go="fixture-clean"]').click()`);
+    await waitFor(page, `!!document.querySelector('ytd-watch-flexy[video-id="fixture-clean"]') && !!document.querySelector('#snippet a[href*="discord"]')`, 'the clean video without player data');
+    const t0 = Date.now();
+    await click(page, '#snippet a[href*="discord"]');
+    const held = (await log()).split('\n').filter((l) => l.includes('link opened (not really): discord.gg')).length - discordBefore;
+    await waitFor(page, `[...document.querySelectorAll('#fx-log li')].filter((li) => li.textContent.includes('link opened (not really): discord.gg')).length > ${discordBefore}`, 'the clean link, let through', 6000);
+    const waited = Date.now() - t0;
+    state = await sw.evaluate(findTab);
+    check(held === 0 && waited < 4000 && !(await hasChoice()) && state?.state.kind === 'clean', `on a clean video the waiting click goes through as soon as the verdict comes (${(waited / 1000).toFixed(1)} s, no choice)`, JSON.stringify({ held, waited, kind: state?.state.kind }));
+
+    // 17. A layout YouTube showed some visitors (Dec 2026): no description under the title, it is in a side panel. The
+    //     warning goes right under the channel row, and the download link in the panel is held.
+    await page.s('Page.navigate', { url: 'https://www.youtube.com/watch?v=fixture-lure&theme=light&layout=side' });
+    await waitFor(page, `document.querySelectorAll('#baitline-banner .baitline-quote').length === 3`, 'the warning without a description under the title');
+    const side = await page.evaluate(`(() => { const b = document.getElementById('baitline-banner'); const r = b.getBoundingClientRect(); return { inMeta: !!b.closest('ytd-watch-metadata'), after: b.previousElementSibling && b.previousElementSibling.id, shown: r.width > 200 && r.height > 40, banners: document.querySelectorAll('.baitline-banner').length, description: !!document.querySelector('ytd-watch-metadata #description') }; })()`);
+    check(!side.description && side.inMeta && side.after === 'top-row' && side.shown && side.banners === 1, 'no description under the title: the warning goes under the channel row', JSON.stringify(side));
+    await click(page, 'ytd-engagement-panel-section-list-renderer a[href*="mediafire"]');
+    const inPanel = await page.evaluate(CHOICE('ytd-engagement-panel-section-list-renderer a[href*="mediafire"]'));
+    check(inPanel?.visible && inPanel.held && (await opened('www.mediafire.com')) === 0, 'the download link in the description panel is held', JSON.stringify(inPanel));
+    await press(page, 'Escape');
 
     check(problems.length === 0, 'no errors or warnings in the console', problems.join(' | '));
   } finally {

@@ -2,10 +2,10 @@
   "lang": { "message": "en", "description": "Language code of this file, set as the lang attribute of Baitline's elements." },
   "extName": { "message": "Baitline", "description": "Extension name. Do not translate." },
   "extDescription": {
-    "message": "Warns you on YouTube before you download a fake free cheat, executor or Robux tool that steals accounts. Checks on your device.",
-    "description": "Store and chrome://extensions description. At most 132 characters."
+    "message": "Flags YouTube videos that push free cheat downloads, the bait often used to spread account-stealing programs. Runs on your device.",
+    "description": "Store and chrome://extensions description. At most 132 characters. Baitline never checks a file: say it flags videos that push free cheat downloads (the bait), never that it finds programs that steal accounts."
   },
-  "actionTitle": { "message": "Baitline: checks YouTube videos for downloads that steal accounts", "description": "Tooltip of the toolbar button." },
+  "actionTitle": { "message": "Baitline: flags YouTube videos that push free cheat downloads", "description": "Tooltip of the toolbar button." },
   "actionTitleLure": { "message": "Baitline: this download can steal your accounts", "description": "Tooltip of the toolbar button on a video with the full warning." },
   "actionTitleCaution": { "message": "Baitline: one warning sign on this video", "description": "Tooltip of the toolbar button on a video with one warning sign." },
 
@@ -18,7 +18,7 @@
   "bannerEvidence": { "message": "What gives it away in this video:", "description": "Line above the quotes from the video's own description and the warning signs." },
   "bannerTrackedOnly": { "message": "This video is on the Baitline census list of lure videos.", "description": "Shown instead of the quotes when the census lists the video but its text gives no sign (or cannot be read)." },
   "trackedItem": { "message": "Already on the Baitline census list of lure videos", "description": "Last line of the evidence when the census lists the video." },
-  "bannerDismiss": { "message": "I understand, hide this", "description": "Button that folds the warning into one line. Esc does the same. Links stay held." },
+  "bannerDismiss": { "message": "I understand, hide this (links stay held)", "description": "Button that folds the warning into one line. Esc does the same. Links stay held, and the button says so." },
   "bannerPrivacy": { "message": "Checked on your device. Nothing was sent.", "description": "Privacy line under the warning." },
   "bannerCollapsed": { "message": "Baitline: this download can steal your accounts", "description": "The warning folded into one line after the student hid it." },
   "bannerShow": { "message": "Show the warning", "description": "Button that unfolds the warning again." },
@@ -36,7 +36,7 @@
   "reason_clean_claim": { "message": "clean files never need your antivirus off", "description": "Why \"files are completely clean\" or \"virus free\" is a warning sign on a video that also asks to turn off the antivirus." },
   "reason_link_in_pinned_comment": { "message": "hiding the link in a comment is a classic trick of these scams", "description": "Why quoted \"link in the pinned comment\" is a warning sign." },
   "reason_chat_download": { "message": "files handed out in chats skip every check", "description": "Why a quoted Discord or Telegram download is a warning sign." },
-  "reason_talks_to_ai": { "message": "this line is written to fool AI moderators, not you", "description": "Why a quoted sentence addressed to an AI reader is a warning sign." },
+  "reason_talks_to_ai": { "message": "this sentence seems written for AI readers, such as automated moderators, not for you", "description": "Why a quoted sentence addressed to an AI reader is a warning sign. Do not claim it fools anyone: it seems written for AI readers." },
 
   "cautionTitle": { "message": "One warning sign. Be careful with downloads here.", "description": "Title of the smaller note shown on a video with exactly one warning sign." },
 
@@ -79,7 +79,7 @@
   "popupNotVideoBody": { "message": "Baitline reads the title and description of each video you open, and warns on the page when a download looks dangerous.", "description": "Popup text on YouTube pages that are not a video." },
   "popupNoPage": { "message": "Baitline works on YouTube video pages", "description": "Popup title on any other site." },
   "popupNoPageBody": { "message": "If a video is already open, reload its tab once so Baitline can read it.", "description": "Popup text on any other site, or on YouTube tabs opened before Baitline was installed." },
-  "popupPrivacy": { "message": "No extra permissions: it only runs on youtube.com and sends nothing anywhere.", "description": "Privacy promise in the popup. Chrome shows the content scripts as \"Read and change your data on www.youtube.com\", so never claim \"no permissions\"." },
+  "popupPrivacy": { "message": "It only runs on youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere.", "description": "Privacy line in the popup. Chrome asks the student to allow Baitline on youtube.com when it is installed (\"Read and change your data on www.youtube.com\"), so never claim \"no permissions\" or \"no extra permissions\"." },
   "popupCensus": {
     "message": "Census list from $DATE$",
     "description": "Date of the census list of lure videos bundled in this version.",
@@ -94,5 +94,5 @@
   "signal_undetected_claim": { "message": "Claims “undetected” or “virus free”, which nobody can promise", "description": "Warning sign. Must not read as a selling point." },
   "signal_link_in_pinned_comment": { "message": "Hides the download link in a pinned comment", "description": "Warning sign." },
   "signal_chat_download": { "message": "Hands out the download in a Discord or Telegram chat, with no checks", "description": "Warning sign." },
-  "signal_talks_to_ai": { "message": "Has a line written to fool AI moderators", "description": "Warning sign." }
+  "signal_talks_to_ai": { "message": "Has a line that seems written for AI readers, not for you", "description": "Warning sign." }
 }

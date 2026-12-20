@@ -4,7 +4,7 @@
 // (extension/_locales); the caller translates them.
 
 import { hostOf } from '../../src/defang.ts';
-import { SIGNALS, isFileHost, isShortener, scoreVideo, signalSpans, type SignalId } from '../../src/signals.ts';
+import { SIGNALS, isChatHost, isFileHost, isShortener, scoreVideo, signalSpans, type SignalId } from '../../src/signals.ts';
 import { displayHost, linkTarget, watchVideoId } from './youtube.ts';
 
 export interface Video {
@@ -221,13 +221,11 @@ export function popupModel(state: TabState | null): PopupModel {
 
 export type LinkKind = 'file_host' | 'link_shortener' | 'chat' | 'other';
 
-const CHAT_HOSTS = new Set(['discord.gg', 'discord.com', 'discordapp.com', 't.me', 'telegram.me', 'telegram.dog']);
-
 /** What kind of place a host is, from the same host lists the signals use (src/signals.ts), so the two never drift. */
 export function hostKind(host: string): LinkKind {
   if (isFileHost(host)) return 'file_host';
   if (isShortener(host)) return 'link_shortener';
-  if (CHAT_HOSTS.has(host)) return 'chat';
+  if (isChatHost(host)) return 'chat';
   return 'other';
 }
 

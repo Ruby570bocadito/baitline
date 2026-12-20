@@ -12,11 +12,15 @@
     "In the census" uses the made-up id bltTestLure, whose hash extension/build.mjs puts on the bundled list
     (TEST_VIDEO_ID in extension/src/census.ts); no real census id appears here. "Fake clean payload" plays a page
     script that poses as the bridge, after the real payload or ("Fake payload first") before it. With ?player=off the
-    player data is gone for every video, so Baitline has to read the title and description from the page.
+    player data is gone for every video, so Baitline has to read the title and description from the page. "Slow
+    network" plays what real YouTube does when the next video's data is slow (seen on youtube.com in December 2026): the
+    address changes as soon as the navigation starts, but the previous page, its player data included, stays on screen
+    until the next one is drawn, 4 seconds later. With ?layout=side the description is not under the title but in a side
+    panel, as in a layout YouTube showed some visitors in December 2026.
 
     Two ways to run it:
       node dev/serve.mjs → http://localhost:4317/dev/watch.html   built scripts + dev/chrome-shim.js (add ?lang=es)
-      node dev/e2e-extension-next.mjs                             the real extension in Chrome, this page as youtube.com
+      node dev/e2e-extension.mjs                                  the real extension in Chrome, this page as youtube.com
   -->
   <style>
     :root { --bg: #fff; --ink: #0f0f0f; --muted: #606060; --box: rgb(0 0 0 / 0.05); --line: rgb(0 0 0 / 0.1); --link: #065fd4; --chip: rgb(0 0 0 / 0.05); }
@@ -49,7 +53,10 @@
 
     /* the YouTube look, roughly */
     ytd-app, ytd-watch-flexy, ytd-watch-metadata, ytd-comments, ytd-item-section-renderer, ytd-comment-thread-renderer,
-    ytd-comment-view-model, ytd-text-inline-expander, ytd-expander, yt-attributed-string, ytw-pinned-comment-badge-renderer { display: block; }
+    ytd-comment-view-model, ytd-text-inline-expander, ytd-expander, yt-attributed-string, ytw-pinned-comment-badge-renderer,
+    ytd-engagement-panel-section-list-renderer, ytd-structured-description-content-renderer { display: block; }
+    .fx-panel { margin-top: 16px; padding: 12px; border-radius: 12px; background: var(--box); white-space: pre-wrap; }
+    .fx-panel-title { margin-bottom: 8px; font-weight: 700; }
     #movie_player { height: 180px; border-radius: 12px; background: #000; color: #777; display: grid; place-items: center; }
     #title h1 { margin: 12px 0 0; font-size: 20px; line-height: 28px; font-weight: 700; }
     #top-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
@@ -93,7 +100,7 @@
     <button type="button" data-go="fixture-clean">Clean, creator pin</button>
     <button type="button" data-go="">Home</button>
   </div>
-  <div class="fx-group"><button type="button" id="fx-resort">Re-sort comments</button></div>
+  <div class="fx-group"><button type="button" id="fx-resort">Re-sort comments</button><button type="button" id="fx-slow" aria-pressed="false">Slow network</button></div>
   <div class="fx-group"><button type="button" id="fx-spoof">Fake clean payload</button><button type="button" id="fx-spoof-first" aria-pressed="false">Fake payload first</button></div>
   <div class="fx-group" id="fx-theme"><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button></div>
   <div class="fx-group" id="fx-lang"><button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button></div>
@@ -221,11 +228,12 @@
   const keyOf = (id) => (id === trackedId ? 'tracked' : id);
   const currentId = () => new URL(location.href).searchParams.get('v') || '';
 
-  // The player data the page bridge reads (YouTube's #movie_player.getPlayerResponse()); none with ?player=off.
+  // The player data the page bridge reads (YouTube's #movie_player.getPlayerResponse()); none with ?player=off. Like
+  // YouTube's player, it holds the video whose page is drawn, which is not the one in the address while the next loads.
   const plain = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.url ?? p.ts ?? p.tag)).join('');
   const playerOff = params.get('player') === 'off';
   $('#movie_player').getPlayerResponse = () => {
-    const id = currentId();
+    const id = $('ytd-watch-flexy').getAttribute('video-id') || '';
     const v = VIDEOS[keyOf(id)];
     return v && !v.unreadable && !playerOff ? { videoDetails: { videoId: id, title: v.title, shortDescription: plain(v.description) } } : {};
   };
@@ -265,10 +273,9 @@
     $('#movie_player').classList.toggle('unreadable', !!v.unreadable);
     $('#title h1').textContent = v.title;
     $('#channel-name').textContent = v.channel;
-    $('#info').textContent = v.info;
-    $('#snippet-text').replaceChildren(rich(v.description, 'video_description', id));
-    $('#expanded-text').replaceChildren(rich(v.description, 'video_description', id));
-    setExpanded(false);
+    if ($('#info')) $('#info').textContent = v.info;
+    for (const where of ['#snippet-text', '#expanded-text', '#panel-text']) $(where)?.replaceChildren(rich(v.description, 'video_description', id));
+    if ($('#expanded')) setExpanded(false);
   }
   function setExpanded(open) {
     $('#expanded').hidden = !open;
@@ -322,20 +329,36 @@
   });
 
   // YouTube's single-page navigation: yt-navigate-start, a new address, the new page, yt-navigate-finish, comments later.
+  // On a slow network the address changes at once and the new page comes SLOW_MS later.
+  const SLOW_MS = 4000;
+  let slow = params.get('slow') === 'on';
   function navigate(id) {
     document.dispatchEvent(new Event('yt-navigate-start'));
-    setTimeout(() => {
+    const address = () => {
       const u = new URL(location.href);
       if (id) u.searchParams.set('v', id); else u.searchParams.delete('v');
       history.pushState(null, '', u);
+    };
+    const draw = () => {
       renderVideo(id);
       document.dispatchEvent(new Event('yt-navigate-finish'));
       setTimeout(() => renderComments(id), 700);
       syncButtons();
-    }, 150);
-    log(`navigate → ${id || 'home'}`);
+    };
+    if (slow) {
+      address();
+      setTimeout(draw, SLOW_MS);
+    } else {
+      setTimeout(() => { address(); draw(); }, 150);
+    }
+    log(`navigate → ${id || 'home'}${slow ? ` (slow network: drawn in ${SLOW_MS / 1000} s)` : ''}`);
   }
   for (const b of document.querySelectorAll('#fx-videos button')) b.addEventListener('click', () => navigate(idOf(b.dataset.go)));
+  $('#fx-slow').addEventListener('click', () => {
+    slow = !slow;
+    syncButtons();
+    log(`slow network: ${slow ? 'on' : 'off'}`);
+  });
 
   // A page script posing as the bridge: a clean payload for the video on screen. Baitline must not lower its verdict
   // for it, whether it comes after the real payload or ("Fake payload first") before it on every navigation. These
@@ -386,6 +409,7 @@
     for (const b of document.querySelectorAll('#fx-lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
     for (const b of document.querySelectorAll('#fx-videos button')) b.setAttribute('aria-pressed', String(idOf(b.dataset.go) === currentId()));
     $('#fx-spoof-first').setAttribute('aria-pressed', String(spoofFirst));
+    $('#fx-slow').setAttribute('aria-pressed', String(slow));
   }
 
   function log(text) {
@@ -409,6 +433,17 @@
     popupTimer = setTimeout(reopenPopup, 250);
   });
   $('#fx-reopen').addEventListener('click', reopenPopup);
+
+  // ?layout=side: no description under the title; it is in the side panel YouTube opens from a menu next to the video.
+  if (params.get('layout') === 'side') {
+    $('#bottom-row').remove();
+    const panel = document.createElement('ytd-engagement-panel-section-list-renderer');
+    panel.setAttribute('target-id', 'engagement-panel-structured-description');
+    panel.setAttribute('visibility', 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED');
+    panel.className = 'fx-panel';
+    panel.innerHTML = '<div class="fx-panel-title">Description</div><ytd-structured-description-content-renderer><yt-attributed-string id="panel-text"></yt-attributed-string></ytd-structured-description-content-renderer>';
+    $('ytd-watch-metadata').after(panel);
+  }
 
   // Start: the address decides the video and the theme.
   if (!params.has('v') && !params.has('home')) {

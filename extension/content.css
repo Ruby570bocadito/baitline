@@ -266,3 +266,6 @@ a.baitline-held { outline: 2px dashed #FF5A1F; outline-offset: 2px; border-radiu
   .baitline-mark { forced-color-adjust: none; }
   .baitline-choice-back { border: 1px solid ButtonText; }
 }
+
+/* A click made before the video's verdict was known waits for it (a fraction of a second, at most 4 s). */
+a.baitline-pending { cursor: progress; }

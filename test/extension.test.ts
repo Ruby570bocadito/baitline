@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import { SIGNALS, type SignalId } from '../src/signals.ts';
+import { CHAT_HOSTS, SIGNALS, type SignalId } from '../src/signals.ts';
 import { censusDate, censusFrom, censusKey, TEST_VIDEO_ID } from '../extension/src/census.ts';
 import {
   choiceMessage,
@@ -99,6 +99,8 @@ test('hostKind uses the same host lists as the signals', () => {
   assert.equal(hostKind('discord.gg'), 'chat');
   assert.equal(hostKind('t.me'), 'chat');
   assert.equal(hostKind('example.com'), 'other');
+  for (const host of CHAT_HOSTS) assert.equal(hostKind(host), 'chat', `${host}: the one list of chat hosts, from src/signals.ts`);
+  assert.equal(hostKind('download9999.mediafire.com'), 'file_host', 'a subdomain of a listed host');
 });
 
 test('choiceMessage names the real host behind /redirect, without "www.", and its kind', () => {
@@ -332,7 +334,7 @@ test('every signal has a label and a reason in both languages, worded as a warni
   for (const [key, m] of Object.entries(messages.en)) if (key.startsWith('signal_')) assert.doesNotMatch((m as any).message, /^(Promises|Gives)\b/, key);
 });
 
-test('the words the reviewers asked for: no score, no false reassurance, no "no permissions"', () => {
+test('the words the reviewers asked for: no score, no false reassurance, no "no permissions", no verdict on files', () => {
   const { en, es } = messages;
   assert.equal(en.bannerTitle.message, 'Careful: this download can steal your accounts');
   assert.equal(es.bannerTitle.message, '¡Ojo! Esta descarga puede robarte las cuentas');
@@ -341,9 +343,24 @@ test('the words the reviewers asked for: no score, no false reassurance, no "no 
   assert.equal(en.popupCaution.message, 'One warning sign. Be careful with downloads here.');
   assert.match(en.popupClean.message, /^No typical warning signs\. That doesn.t make it safe\.$/);
   assert.match(es.popupClean.message, /no quiere decir que sea seguro/);
-  assert.match(en.popupPrivacy.message, /^No extra permissions: it only runs on youtube\.com and sends nothing anywhere\.$/);
-  assert.match(es.popupPrivacy.message, /^Sin permisos extra/);
+  // Chrome's install dialog asks to allow youtube.com, so a school's IT would read "no extra permissions" as false.
+  assert.equal(en.popupPrivacy.message, 'It only runs on youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere.');
+  assert.equal(es.popupPrivacy.message, 'Solo funciona en youtube.com (Chrome te pide permiso para eso al instalarla) y no envía nada a ningún sitio.');
   const all = (l: string) => Object.values(messages[l]).map((m: any) => m.message).join('\n');
+  assert.doesNotMatch(all('en'), /no (extra )?permissions/i);
+  assert.doesNotMatch(all('es'), /sin permisos/i);
+  // No file is ever checked: Baitline flags videos that push free cheat downloads, the bait, not "tools that steal accounts".
+  assert.match(en.extDescription.message, /free cheat downloads, the bait/);
+  assert.match(es.extDescription.message, /cheats gratis para descargar, el cebo/);
+  for (const l of LOCALES) assert.doesNotMatch(messages[l].extDescription.message, /(tool|program|programa|generador)[^.]*\b(that steals|que roba)\b/i, l);
+  // A sentence addressed to AI readers: it seems written for them; nobody can say it fools them.
+  assert.match(en.reason_talks_to_ai.message, /seems written for AI readers/);
+  assert.match(es.reason_talks_to_ai.message, /parece escrita para lectores de IA/);
+  assert.doesNotMatch(all('en'), /fool AI/i);
+  assert.doesNotMatch(all('es'), /engañar a (los )?moderadores/i);
+  // Folding the warning does not release the links, and the button says so.
+  assert.match(en.bannerDismiss.message, /\(links stay held\)$/);
+  assert.match(es.bannerDismiss.message, /\(los enlaces siguen frenados\)$/);
   assert.doesNotMatch(all('en'), /\b\d+ of \d+\b|\$TOTAL\$|looks like bait/i);
   // Spanish from Spain: "cebo", never "señuelo"; plain words for file-sharing sites, password ZIPs and 2FA.
   assert.doesNotMatch(all('es'), /señuelo|web de alojamiento|archivo bloqueado|menú de trampas|\bPara\. |de \$TOTAL\$/i);
@@ -387,7 +404,7 @@ test('store limits: the description fits in 132 characters', () => {
 
 // --- the privacy promise -----------------------------------------------------------------------------------------
 
-test('the manifest asks for no extra permissions and names only files that exist', () => {
+test('the manifest asks for nothing but its content scripts on www.youtube.com, and names only files that exist', () => {
   const manifest = readJson('manifest.json');
   for (const key of ['permissions', 'optional_permissions', 'host_permissions', 'optional_host_permissions', 'externally_connectable', 'content_security_policy']) {
     assert.equal(manifest[key], undefined, `manifest has ${key}`);
@@ -442,4 +459,61 @@ test('zip() writes an archive that reads back byte for byte', () => {
     assert.deepEqual(method === 8 ? inflateRawSync(body) : body, f.data, f.name);
     p += 46 + nameLength;
   }
+});
+
+// --- the Chrome Web Store listing and the privacy policy ---------------------------------------------------------------
+
+const STORE = join(EXT, 'store');
+const PRIVACY_LINE = {
+  en: 'It only runs on youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere.',
+  es: 'Solo funciona en youtube.com (Chrome te pide permiso para eso al instalarla) y no envía nada a ningún sitio.',
+} as const;
+
+test('the store listings: the package texts, the privacy line, the policy URL, and no "no permissions"', () => {
+  for (const l of ['en', 'es'] as const) {
+    const listing = readFileSync(join(STORE, `listing-${l}.md`), 'utf8');
+    const blocks = [...listing.matchAll(/```\n([\s\S]*?)\n```/g)].map((m) => m[1]);
+    assert.equal(blocks[0], messages[l].extName.message, `${l}: name`);
+    assert.equal(blocks[1], messages[l].extDescription.message, `${l}: short description = extDescription`);
+    assert.ok(blocks[1].length <= 132);
+    assert.ok(listing.includes(PRIVACY_LINE[l]), `${l}: privacy line`);
+    assert.ok(listing.includes('https://baitline.vercel.app/privacy.html'), `${l}: privacy policy URL`);
+    assert.doesNotMatch(listing, /no extra permissions|sin permisos extra|permission-free/i, l);
+    for (const [, file] of listing.matchAll(/`(images\/[\w.-]+\.png)`/g)) assert.ok(statSync(join(STORE, file)).size > 0, `${l}: ${file}`);
+  }
+});
+
+test('the store pictures: 1280×800 screenshots and 440×280 tiles, 24-bit PNG without transparency', () => {
+  const png = (file: string) => {
+    const b = readFileSync(join(STORE, 'images', file));
+    assert.equal(b.toString('ascii', 1, 4), 'PNG', file);
+    return { width: b.readUInt32BE(16), height: b.readUInt32BE(20), depth: b[24], colorType: b[25] };
+  };
+  for (const l of ['en', 'es']) {
+    for (const shot of ['1-warning', '2-held-link', '3-popup']) assert.deepEqual(png(`${l}-${shot}.png`), { width: 1280, height: 800, depth: 8, colorType: 2 }, `${l}-${shot}`);
+    assert.deepEqual(png(`${l}-promo-440x280.png`), { width: 440, height: 280, depth: 8, colorType: 2 });
+  }
+});
+
+test('the privacy policy page keeps to the site CSP (no script, no inline style, no data: URL) and says what was agreed', () => {
+  const html = readFileSync(join(ROOT, 'web', 'public', 'privacy.html'), 'utf8');
+  assert.doesNotMatch(html, /<script|<style|\sstyle=|\son\w+=|javascript:|data:/i);
+  assert.match(html, /<link rel="stylesheet" href="\/privacy\.css">/);
+  assert.ok(statSync(join(ROOT, 'web', 'public', 'privacy.css')).size > 0);
+  assert.doesNotMatch(readFileSync(join(ROOT, 'web', 'public', 'privacy.css'), 'utf8'), /url\(|@import/, 'nothing loaded from the stylesheet');
+  assert.match(html, /<article id="en" lang="en"/);
+  assert.match(html, /<article id="es" lang="es"/);
+  for (const l of ['en', 'es'] as const) assert.ok(html.includes(PRIVACY_LINE[l]), `${l}: privacy line`);
+  assert.ok(html.includes('https://github.com/Ruby570bocadito/baitline/issues'), 'contact through the issues');
+  assert.match(html, /30 days/);
+  assert.match(html, /30 días/);
+  assert.doesNotMatch(html, /no extra permissions|sin permisos extra/i);
+  for (const [, href] of html.matchAll(/href="([^"]+)"/g)) assert.match(href, /^(\/|#|https:\/\/)/, href);
+});
+
+test('the content script starts with the page, the page bridge once YouTube has its player data', () => {
+  const manifest = readJson('manifest.json');
+  const [bridge, content] = manifest.content_scripts;
+  assert.deepEqual([bridge.js, bridge.world, bridge.run_at], [['dist/bridge.js'], 'MAIN', 'document_idle']);
+  assert.deepEqual([content.js, content.world, content.run_at], [['dist/content.js'], undefined, 'document_start']);
 });

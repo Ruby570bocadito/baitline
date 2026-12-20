@@ -1,9 +1,9 @@
 # Baitline for Chrome
 
-Warns students on YouTube before they download a "free cheat", executor or Robux tool that is really malware that steals
-accounts, right before the click. It scores the video's title and description on the device with the same eight signals
-as the census (`src/signals.ts`), and it also knows the census list of live lures (`data/public/latest.json`, bundled at
-build time as hashes: see below).
+Warns students on YouTube, right before the click, when a video pushes a "free cheat", executor or Robux download: the
+bait commonly used to spread programs that steal accounts. It never checks a file. It scores the video's title and
+description on the device with the census signals (`src/signals.ts`), and it also knows the census list of live lures
+(`data/public/latest.json`, bundled at build time as hashes: see below).
 
 On a video with **two or more warning signs, or on the census list** (even when its title and description cannot be
 read), it:
@@ -12,7 +12,7 @@ read), it:
   Roblox, Epic and Steam accounts and items, passwords and cards saved in the browser, and the friends who get the
   same link), and up to three **quotes of this video's own lines** with why each one gives it away
   ("“Password: …” → the password is there so your antivirus can’t look inside"). No score, no "3 of 8". Esc or
-  "I understand" folds it into one line;
+  "I understand, hide this (links stay held)" folds it into one line;
 - puts a note above the **pinned comment**, where lure videos often move the download link;
 - **holds every click** (and middle click) on a link that leaves YouTube from the description or the pinned comment,
   folded warning or not, and shows a choice right by the link: where it really goes ("It downloads a file from
@@ -26,13 +26,27 @@ never calls a video safe: with no sign it says "No typical warning signs. That d
 
 Everything visible is in English and Spanish from Spain (`_locales/`), following the browser's language.
 
-### Where the video's text comes from, and why a page script cannot hide a warning
+### Before the verdict, and while YouTube changes pages
+
+- The content script starts with the page (`document_start`), so its click listener comes before any of the page's own.
+  Until the open video's verdict is known (a fraction of a second, when the bridge answers), a click on a link that
+  leaves YouTube from the description or the pinned comment **waits for it**: it goes through the moment the verdict is
+  "clean" or "one sign", and gets the choice if the video is a lure, or if there is still no verdict after 4 seconds
+  (Chrome lets a page open a tab for about 5 seconds after a click). A waiting link only shows the busy pointer.
+- YouTube changes the address as soon as a navigation starts, but draws the next page only when its data arrives: on a
+  slow connection the previous video's page, links and all, stays on screen under the new address for seconds. So both
+  videos count: a click is held if either the video in the address or the one on screen (`drawnVideo()`, the video
+  that `ytd-watch-flexy` shows) is a lure, waits while either verdict is unknown, and goes through only otherwise. Seen
+  on youtube.com; `dev/watch.html` plays it with "Slow network".
+
+### Where the video's text comes from, and why another script's payload cannot lower a verdict
 
 `src/bridge.ts` reads YouTube's player data in the page's own world and hands the title and full description to the
 content script; after 3 seconds without it, the content script reads them from the page. Any script on the page could
 send a payload the same way, so for each visit to a video the first reading is kept, and a later payload (or the page's
 own text) only replaces it when it finds **more** warning signs: a verdict once reached is never lowered, and a fake
 clean payload sent before the real one is overruled by it. The census list is checked first and needs no text at all.
+This protects the verdict, not the page: a hostile script on youtube.com could still hide the warning with its own CSS.
 
 ### The census list ships as hashes
 
@@ -48,17 +62,42 @@ The extension makes **no network requests**, loads no remote code and collects n
 fails if the code mentions `fetch`, `XMLHttpRequest`, `WebSocket`, `eval` or an unexpected address, or if the manifest
 gains any permission.
 
-It asks for **no extra permissions**, but it is not permission-free: Chrome lists its content scripts as "Read and change
-your data on www.youtube.com". The popup says so: "No extra permissions: it only runs on youtube.com and sends nothing
-anywhere."
+Its only access is its content scripts on www.youtube.com, and Chrome asks to allow them when it is installed ("Read
+and change your data on www.youtube.com"). So it never claims "no permissions"; the popup says: "It only runs on
+youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere."
 
 | Asks for | Why |
 |---|---|
 | Content scripts on `https://www.youtube.com/*` (Chrome shows "Read and change your data on www.youtube.com") | Read the open video's title and description and show the warning on that page. |
 | Nothing else | The popup asks the tab's own content script for its state, which needs no permission (no `tabs`, no `activeTab`, no `storage`, no host permissions). |
 
-Store form, in short. **Single purpose:** warn about YouTube videos that look like malware lures before the student
-clicks their download links. **Data use:** none collected, none transmitted. **Remote code:** none.
+The privacy policy is `web/public/privacy.html` (https://baitline.vercel.app/privacy.html), in English and Spanish.
+
+## Publishing on the Chrome Web Store
+
+`store/` has the whole listing in English and Spanish (`listing-en.md`, `listing-es.md`: description, single purpose,
+permission justification, remote code and data-use answers), the screenshots and promo tiles (`store/images/`, made by
+`node dev/store-shots.mjs` from the offline fixture), and the checklist of what only the author can do in the developer
+dashboard (`store/README.md`: the US$5 registration, the upload, the privacy policy URL).
+
+## Limits
+
+- **Right-click menu and dragging.** "Open link in new tab", "Copy link address" and the rest of the browser's
+  right-click menu, and a link dragged to the tab strip or the address bar, do not pass through a click, so they are not
+  held. Baitline leaves the browser's own menu alone on purpose: blocking it would be hostile.
+- **Shorts.** Pages at `/shorts/<id>` get no warning. Since 31 August 2023 YouTube does not make links in Shorts
+  descriptions or comments clickable; in the real-YouTube check, none of 14 census lures with links in their description
+  was a Short (each `/shorts/` address turned into a watch page). A Short opened as a normal video (`/watch?v=`) gets
+  the warning as usual.
+- **Only the description and the pinned comment.** Links elsewhere (other comments, the channel's page, cards, end
+  screens) are not held.
+- **What it reads.** Only the title and description: it cannot see inside a download, and a lure that says nothing
+  suspicious and is not on the census list gets no warning.
+- **The census list** is as new as the installed version; it changes with the next version.
+- **Other layouts.** YouTube tries layouts on some visitors. With no description under the title (it then lives in a
+  side panel, seen once in December 2026), the warning goes under the channel row and the panel's links are held
+  (`?layout=side` in `dev/watch.html`). Every selector is optional: if YouTube changes its markup, Baitline goes quiet
+  instead of breaking the page.
 
 ## Files
 
@@ -72,6 +111,7 @@ clicks their download links. **Data use:** none collected, none transmitted. **R
 | `src/background.ts` | Sets the per-tab badge and tooltip. |
 | `icons/make-icons.mjs` | Draws `icons/icon{16,32,48,128}.png` from the hook of `web/public/favicon.svg`. |
 | `build.mjs`, `pack.mjs`, `zip.mjs` | Build into `dist/`; write `dist-zip/baitline-extension-<version>.zip` for the store. |
+| `store/` | The Chrome Web Store listing, pictures and checklist (not part of the package). |
 
 ## Build, try, test
 
@@ -82,11 +122,24 @@ node extension/icons/make-icons.mjs
 npm test                         # includes test/extension.test.ts
 node dev/serve.mjs               # http://localhost:4317/dev/watch.html (?lang=es), /dev/popups.html for every popup
 node dev/e2e-extension.mjs       # the real extension in Chrome on the fixture, offline, English and Spanish
+node dev/store-shots.mjs         # the store pictures in extension/store/images/, from the fixture, offline
+node dev/e2e-youtube.mjs         # the real extension on real YouTube, read-only (your machine only, never in CI)
 ```
 
 `dev/e2e-extension.mjs` loads the extension through the DevTools protocol and answers every request of the page
 from this repository, so the fixture runs as `https://www.youtube.com/watch` and nothing is fetched from YouTube or any
 lure (the fixture's links are made up, and the page cancels every link it is asked to open). It checks the warning and
 its quotes, the held clicks and the choice (also with the warning folded), the caution note, the census video that
-cannot be read, fake payloads sent before and after the real one, the badge and every popup state, in both languages.
-Pass `--ext=<folder>` to check an unzipped store package instead of `extension/`.
+cannot be read, fake payloads sent before and after the real one, the badge and every popup state, a slow navigation,
+clicks made before the verdict and the side-panel layout, in both languages. Pass `--ext=<folder>` to check an unzipped
+store package instead of `extension/`.
+
+`dev/e2e-youtube.mjs` checks the same things on **real YouTube**: a famous clean video and two live lures of the census,
+picked at run time from the git-ignored `data/runs-private/` (never written down, never printed in full), plus YouTube's
+own single-page navigation. It needs a network connection and the private census data, so it never runs in CI. It
+cannot open anything from a description: every request of every tab and worker is paused before it is sent and only
+YouTube's own hosts get through (never `youtube.com/redirect`, the way out of a description), other host names do not
+resolve, any other connection goes to a proxy that refuses it, and downloads are denied. "Open anyway" is checked by
+recording that the page tried to leave, and cancelling it there. The only clicks are YouTube's consent "Reject all", a
+description's "…more", the links being held, Baitline's buttons, a related video and the YouTube logo, each one after
+checking that nothing else (subscribe, like, comment, sign in) is under the pointer.

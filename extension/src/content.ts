@@ -34,6 +34,9 @@ const CENSUS: ReadonlySet<string> = new Set(hashes as string[]);
 const DESCRIPTION = ['ytd-watch-metadata #description', 'ytd-video-secondary-info-renderer #description'];
 /** Where the warning goes when there is no description to sit above (it could not be drawn or read). */
 const DESCRIPTION_ROW = 'ytd-watch-metadata #bottom-row';
+/** ...and when there is not even that row: in a layout YouTube tries on some visitors (Dec 2026) the description lives in
+ *  a side panel, so the warning goes right under the row with the channel. */
+const UNDER_OWNER = 'ytd-watch-metadata #top-row + *';
 /** Places whose outside links are held: the description inline, expanded, or in its side panel. */
 const DESCRIPTION_ZONE = [
   ...DESCRIPTION,
@@ -61,6 +64,8 @@ let reading: Reading | null = null;
 const tracked = new Set<string>();
 const lookedUp = new Set<string>();
 const dismissed = new Set<string>();
+/** The verdict on each video seen in this tab, so a page YouTube still shows after the address moved on keeps it. */
+const verdicts = new Map<string, 'lure' | 'caution' | 'clean'>();
 let state: TabState = { kind: 'not-video' };
 /** The box above the description: the warning, the warning folded into one line, or the caution note. */
 let banner: HTMLElement | null = null;
@@ -69,6 +74,12 @@ let note: HTMLElement | null = null;
 let choice: { box: HTMLElement; link: HTMLAnchorElement } | null = null;
 /** The link the student chose to open anyway: its click is let through once. */
 let passThrough: HTMLAnchorElement | null = null;
+/** A click on an outside link made before the page's verdict was known: decided as soon as it is (see settlePending). */
+let pending: { link: HTMLAnchorElement; href: string; at: number } | null = null;
+let pendingTimer = 0;
+/** How long such a click may wait. Chrome lets a page open a tab for about 5 s after a click, and the bridge normally
+ *  answers within a fraction of a second, so on an honest video nobody notices the wait. */
+const PENDING_MAX_MS = 4000;
 let navigating = false;
 let stopped = false;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -134,7 +145,7 @@ const motion = (): ScrollBehavior => (reduceMotion.matches ? 'auto' : 'smooth');
 /** The element the box goes before: the description's row in the 2023–2026 layout, else the description. */
 function bannerSpot(): Element | null {
   const description = query(DESCRIPTION.join(', '));
-  if (!description?.parentElement) return query(DESCRIPTION_ROW);
+  if (!description?.parentElement) return query(DESCRIPTION_ROW) ?? query(UNDER_OWNER);
   const row = description.parentElement;
   return row.id === 'bottom-row' && row.parentElement ? row : description;
 }
@@ -413,16 +424,71 @@ function openChoice(link: HTMLAnchorElement, href: string) {
   box.scrollIntoView({ block: 'nearest', behavior: motion() });
 }
 
+/**
+ * The video whose watch page is on screen, or '' when none is. YouTube changes the address as soon as a navigation
+ * starts, but draws the next page only when its data arrives: on a slow connection (or when that data never comes) the
+ * previous video's page, links and all, stays on screen for seconds under the new address.
+ */
+function drawnVideo(): string {
+  const flexy = query('ytd-watch-flexy');
+  if (!flexy || flexy.hasAttribute('hidden')) return '';
+  return flexy.getAttribute('video-id') ?? '';
+}
+
+/**
+ * What a click on a guarded outside link gets: held with the choice ('hold', on a lure, folded warning or not), held
+ * until the verdict is known ('wait'), or let through ('pass'). Under a new address YouTube can still show the previous
+ * video's page, so both count: the video in the address and the one on screen. A click goes through only when neither
+ * is a lure and both verdicts are known.
+ */
+function decision(): 'hold' | 'wait' | 'pass' {
+  const drawn = drawnVideo();
+  const shown = drawn && drawn !== visit ? (verdicts.get(drawn) ?? 'checking') : null;
+  if (state.kind === 'lure' || shown === 'lure') return 'hold';
+  if (state.kind === 'checking' || shown === 'checking') return 'wait';
+  return 'pass';
+}
+
 function onActivate(ev: MouseEvent) {
   if (ev.type === 'auxclick' && ev.button !== 1) return; // middle click opens a tab; right click is the menu
   const link = linkOf(ev);
   if (!link || link === passThrough) return;
-  if (state.kind !== 'lure') return; // folded or not, the warning keeps holding
+  const verdict = decision();
+  if (verdict === 'pass') return;
   const href = link.getAttribute('href') ?? '';
   if (!isOutboundLink(href) || !guarded(link)) return;
   ev.preventDefault();
   ev.stopImmediatePropagation();
-  openChoice(link, href);
+  if (verdict === 'hold') openChoice(link, href);
+  else waitForVerdict(link, href);
+}
+
+/** Holds a click until the page's verdict is known; check() decides it (settlePending). */
+function waitForVerdict(link: HTMLAnchorElement, href: string) {
+  clearPending();
+  closeChoice(false);
+  pending = { link, href, at: Date.now() };
+  link.classList.add('baitline-pending');
+  pendingTimer = window.setTimeout(() => schedule(0), PENDING_MAX_MS + 20);
+}
+
+function clearPending() {
+  if (!pending) return;
+  pending.link.classList.remove('baitline-pending');
+  clearTimeout(pendingTimer);
+  pending = null;
+}
+
+/** A click that waited: through at once on a video without the warning, the choice on a lure, and the choice too if
+ *  there is still no verdict after PENDING_MAX_MS. */
+function settlePending() {
+  if (!pending) return;
+  const verdict = decision();
+  if (verdict === 'wait' && Date.now() - pending.at < PENDING_MAX_MS) return;
+  const { link, href } = pending;
+  clearPending();
+  if (verdict === 'pass') openAnyway(link, href);
+  else openChoice(link, href);
 }
 
 // --- the loop -----------------------------------------------------------------------------------------------------
@@ -466,6 +532,7 @@ function startVisit(id: string) {
   visitSince = Date.now();
   reading = null;
   closeChoice(false);
+  clearPending();
   if (!id) return;
   lookUp(id);
   setTimeout(() => schedule(0), FALLBACK_AFTER_MS + 50);
@@ -485,19 +552,21 @@ function check() {
   }
 
   state = tabState(location.href, reading?.video ?? null, { tracked, dismissed });
+  if (state.kind === 'lure' || state.kind === 'caution' || state.kind === 'clean') verdicts.set(state.videoId, state.kind);
   report();
   if (navigating || (state.kind !== 'lure' && state.kind !== 'caution')) {
     removeBanner();
     removeNote();
-    closeChoice(false);
-    return;
+    if (decision() !== 'hold') closeChoice(false); // a click held on a lure's page still on screen keeps its choice
+  } else {
+    renderBanner(state, evidence(reading?.video ?? null, state.signals));
+    if (state.kind === 'lure') renderNote(state);
+    else {
+      removeNote();
+      if (decision() !== 'hold') closeChoice(false);
+    }
   }
-  renderBanner(state, evidence(reading?.video ?? null, state.signals));
-  if (state.kind === 'lure') renderNote(state);
-  else {
-    removeNote();
-    closeChoice(false);
-  }
+  settlePending(); // last, so a choice it opens shows where it stays, below a warning that has just been drawn
 }
 
 // Throttled, not debounced: YouTube changes the page all the time, and a check must still run while it does.
@@ -532,6 +601,7 @@ function onNavigateStart() {
   removeBanner();
   removeNote();
   closeChoice(false);
+  clearPending();
 }
 
 function onNavigateFinish() {
@@ -565,10 +635,12 @@ function stop() {
   removeBanner();
   removeNote();
   closeChoice(false);
+  clearPending();
 }
 
 window.addEventListener('baitline:video', onVideo);
-// Capture on window runs before YouTube's own link handlers, so a held click never opens anything.
+// Capture on window runs before YouTube's own link handlers, so a held click never opens anything. The script runs at
+// document_start, so these come before any listener of the page's own scripts, and hold from the page's first moment.
 window.addEventListener('click', onActivate, true);
 window.addEventListener('auxclick', onActivate, true);
 document.addEventListener('yt-navigate-start', onNavigateStart);
