@@ -14,8 +14,10 @@
     "build:extension": "node extension/build.mjs",
     "web:data": "node web/sync-data.mjs",
     "web:lab": "node web/sync-data.mjs && vite build --config web/vite.config.mjs",
-    "analysis": "node analysis/survival.ts && node analysis/network.ts && node analysis/evaluate.ts",
-    "web:build": "node web/sync-data.mjs && vite build --config web/vite.site.config.mjs"
+    "analysis": "node analysis/history.ts && node analysis/survival.ts && node analysis/network.ts && node analysis/week.ts",
+    "web:build": "node web/sync-data.mjs && vite build --config web/vite.site.config.mjs",
+    "evaluate": "node analysis/evaluate.ts",
+    "sample": "node analysis/sample.ts"
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

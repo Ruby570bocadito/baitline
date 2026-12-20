@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-20T12:25:39.562Z",
+ "generatedAt": "2026-12-20T13:24:23.136Z",
  "run": "data/public/runs/2026-12-20T1147.json",
  "annotators": {
   "A": "Claude Opus (blind, codebook)",
@@ -189,5 +189,16 @@
    "sampledWithSignal": 43,
    "precision": 1
   }
- ]
+ ],
+ "round": 1,
+ "design": {
+  "thresholds": [
+   2
+  ],
+  "exploratoryThresholds": [
+   1
+  ],
+  "blocklists": true,
+  "excludedEarlierIds": null
+ }
 }

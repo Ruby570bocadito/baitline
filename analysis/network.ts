@@ -2,16 +2,17 @@
 // Reads every run, keeps lure videos from the census group, and writes data/public/network.json with the graph
 // (channels and destinations as nodes) and its connected clusters.
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { writeFileAtomic } from '../census/files.ts';
 
 const PUB = join('data', 'public');
 // Channel ids are public, but the published graph does not need them: a short hash is enough to draw it.
 const short = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 10);
 
 const videos = new Map<string, any>();
-for (const f of readdirSync(join(PUB, 'runs')).sort()) {
+for (const f of readdirSync(join(PUB, 'runs')).filter((f) => /^[^.].*\.json$/.test(f)).sort()) {
   for (const v of JSON.parse(readFileSync(join(PUB, 'runs', f), 'utf8')).videos) {
     if (v.group !== 'control' && v.verdict === 'lure') videos.set(v.id, v); // latest run wins
   }
@@ -79,7 +80,7 @@ const out = {
   nodes,
   links,
 };
-writeFileSync(join(PUB, 'network.json'), JSON.stringify(out, null, 1));
+writeFileAtomic(join(PUB, 'network.json'), JSON.stringify(out, null, 1));
 console.log(
   `lure channels ${out.lureChannels} · in shared clusters ${out.channelsInSharedClusters} · shared destinations ${out.sharedDestinations}` +
     ` · largest cluster ${out.largestCluster ? `${out.largestCluster.channels} channels / ${out.largestCluster.destinations} links` : '-'}`,

@@ -1,0 +1,4 @@
+{"updatedAt":"2026-12-20T11:47:33.015Z","retentionDays":30,"note":"One line per census run. Run files are deleted 30 days after the run (YouTube API Services terms); their line stays here.","runs":[
+{"run":"2026-12-20T1135","date":"2026-12-20T11:35:10.651Z","queries":15,"videosSeen":640,"lures":141,"suspicious":162,"viewsOnLures":1066490,"lureChannels":86,"sharedDestinations":7,"control":null},
+{"run":"2026-12-20T1147","date":"2026-12-20T11:47:33.015Z","queries":15,"videosSeen":651,"lures":139,"suspicious":174,"viewsOnLures":1104419,"lureChannels":82,"sharedDestinations":6,"control":{"videos":247,"flaggedAsLure":2}}
+]}

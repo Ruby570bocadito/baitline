@@ -5,11 +5,14 @@
 //
 // Needs ABUSECH_AUTH_KEY and VT_API_KEY. VirusTotal's free tier allows 4 lookups a minute, so this is slow; results
 // are cached in data/raw/reputation-cache.json (raw links: git-ignored) and summarised per video in
-// data/public/reputation.json (no links).
+// data/public/reputation.json (no links). For a later labelling round (a key.json in data/raw/labeling/round-<n>/)
+// the summary goes to data/public/reputation-round-<n>.json instead, so round 1's file is never overwritten.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { hostOf } from '../src/defang.ts';
+import { roundOf } from './sample-lib.ts';
+import { reputationFile } from './evaluate-lib.ts';
 
 const [rawPath, keyPath] = process.argv.slice(2);
 const ABUSE = process.env.ABUSECH_AUTH_KEY;
@@ -47,7 +50,9 @@ async function virustotal(kind: 'url' | 'domain', value: string) {
   return { seen: true, malicious: s.malicious ?? 0, suspicious: s.suspicious ?? 0 };
 }
 
-const key = JSON.parse(readFileSync(keyPath, 'utf8')).key as Record<string, unknown>;
+const keyFile = JSON.parse(readFileSync(keyPath, 'utf8'));
+const key = keyFile.key as Record<string, unknown>;
+const OUT = join('data', 'public', reputationFile(keyFile.round ?? roundOf(dirname(keyPath))));
 const items = readFileSync(rawPath, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((x) => key[x.id]);
 
 // What to look up: the exact link for generic hosts, the host for everything else.
@@ -90,7 +95,7 @@ for (const it of items) {
 }
 const generic = [...targets.entries()].filter(([, t]) => t.kind === 'url').map(([k]) => cache[k]).filter(Boolean);
 writeFileSync(
-  join('data', 'public', 'reputation.json'),
+  OUT,
   JSON.stringify(
     {
       checkedAt: new Date().toISOString(),

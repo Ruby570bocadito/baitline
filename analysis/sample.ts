@@ -1,40 +1,42 @@
 // Draws the stratified sample that two annotators label without seeing Baitline's score.
 // Strata come from one census run: Baitline "lure", "suspicious", "clean", and the control group of legit tutorials.
-// Output (git-ignored, data/raw/labeling/): items-<n>.jsonl in a shuffled order with no score or stratum, and
-// key.json with the stratum of each id, used later to weight the evaluation.
+// Output (git-ignored): items-<n>.jsonl in a shuffled order with no score or stratum; key.json with the stratum of
+// each id, used later to weight the evaluation; verdicts.json with Baitline's verdict for each sampled id, so the
+// round can still be evaluated once the run file is deleted by the 30-day retention.
 //
-//   node analysis/sample.ts data/public/runs/<run>.json data/raw/<run>.jsonl
+//   node analysis/sample.ts <run.json> <raw.jsonl>                  round 1 (data/raw/labeling/; already drawn)
+//   node analysis/sample.ts <run.json> <raw.jsonl> --round 2        a new round in data/raw/labeling/round-2/
+//        [--exclude <round folder>]… [--seed <n>] [--force]
+//
+// A new round leaves out every video already used by an earlier round (and any --exclude folder), so its sample is
+// new to the annotators. It also records, before any label exists, the operating points it will report as results
+// (2 or more signals, and 1 or more signals, the exploratory point of round 1). An existing round is never
+// overwritten unless --force is given.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { writeFileAtomic } from '../census/files.ts';
+import { PER_STRATUM, ROUND_1_SEED, STRATA, drawSample, earlierRounds, idsInRound, itemFiles, roundDir, verdictSnapshot } from './sample-lib.ts';
 
-const [runPath, rawPath] = process.argv.slice(2);
-if (!runPath || !rawPath) throw new Error('usage: node analysis/sample.ts <run.json> <raw.jsonl>');
-
-const PER_STRATUM = { lure: 80, suspicious: 80, clean: 60, control: 60 } as const;
-type Stratum = keyof typeof PER_STRATUM;
-
-// Small deterministic PRNG (mulberry32) so the sample can be re-drawn exactly.
-function rng(seed: number) {
-  return () => {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+const args = process.argv.slice(2);
+const flag = (name: string) => args.includes(name);
+const values = (name: string) => args.flatMap((a, i) => (a === name && args[i + 1] ? [args[i + 1]] : []));
+const positional = args.filter((a, i) => !a.startsWith('--') && !['--round', '--exclude', '--seed'].includes(args[i - 1]));
+const [runPath, rawPath] = positional;
+if (!runPath || !rawPath) {
+  throw new Error('usage: node analysis/sample.ts <run.json> <raw.jsonl> [--round N] [--exclude <dir>]... [--seed N] [--force]');
 }
-const shuffle = <T>(a: T[], r: () => number) => {
-  const b = [...a];
-  for (let i = b.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [b[i], b[j]] = [b[j], b[i]];
-  }
-  return b;
-};
+
+const round = Number(values('--round')[0] ?? 1);
+if (!Number.isInteger(round) || round < 1) throw new Error('--round must be a whole number from 1');
+const seed = Number(values('--seed')[0] ?? ROUND_1_SEED + round - 1);
+const out = roundDir(round);
+if (existsSync(join(out, 'key.json')) && !flag('--force')) {
+  throw new Error(`${join(out, 'key.json')} exists: round ${round} is already drawn. Use --round ${round + 1} for a new round (or --force to redraw it).`);
+}
 
 const run = JSON.parse(readFileSync(runPath, 'utf8'));
-const raw = new Map(
+const raw = new Map<string, { title: string; description: string }>(
   readFileSync(rawPath, 'utf8')
     .split('\n')
     .filter(Boolean)
@@ -42,36 +44,33 @@ const raw = new Map(
     .map((r) => [r.id, r]),
 );
 
-const strata: Record<Stratum, string[]> = { lure: [], suspicious: [], clean: [], control: [] };
-for (const v of run.videos) {
-  if (!raw.has(v.id)) continue;
-  strata[v.group === 'control' ? 'control' : (v.verdict as Stratum)].push(v.id);
-}
+const excludeDirs = [...(round > 1 ? earlierRounds(round) : []), ...values('--exclude')];
+const exclude = new Set<string>();
+for (const d of excludeDirs) for (const id of idsInRound(d)) exclude.add(id);
 
-const r = rng(20261220);
-const key: Record<string, { stratum: Stratum; stratumSize: number; sampled: number }> = {};
-const picked: string[] = [];
-for (const s of Object.keys(PER_STRATUM) as Stratum[]) {
-  const ids = shuffle(strata[s], r).slice(0, PER_STRATUM[s]);
-  for (const id of ids) key[id] = { stratum: s, stratumSize: strata[s].length, sampled: ids.length };
-  picked.push(...ids);
-}
+const draw = drawSample({ rows: run.videos, available: new Set(raw.keys()), seed, exclude });
+const [items1, items2] = itemFiles(draw.order, raw);
+const key =
+  round === 1 && excludeDirs.length === 0
+    ? { run: runPath, perStratum: PER_STRATUM, key: draw.key } // the exact layout of round 1
+    : {
+        run: runPath,
+        round,
+        seed,
+        drawnAt: new Date().toISOString(),
+        perStratum: PER_STRATUM,
+        // Operating points fixed before labelling: they are reported as results, not as exploration.
+        thresholds: [2, 1],
+        excluded: { rounds: excludeDirs.map((d) => d.replaceAll('\\', '/')), ids: exclude.size, perStratum: draw.excluded },
+        key: draw.key,
+      };
 
-const order = shuffle(picked, r);
-const out = join('data', 'raw', 'labeling');
-mkdirSync(out, { recursive: true });
-const half = Math.ceil(order.length / 2);
-for (const [i, ids] of [order.slice(0, half), order.slice(half)].entries()) {
-  const lines = ids.map((id) => {
-    const x = raw.get(id)!;
-    return JSON.stringify({ id, title: x.title, description: x.description.slice(0, 2500) });
-  });
-  writeFileSync(join(out, `items-${i + 1}.jsonl`), lines.join('\n'));
-}
-writeFileSync(join(out, 'key.json'), JSON.stringify({ run: runPath, perStratum: PER_STRATUM, key }, null, 1));
+writeFileAtomic(join(out, 'items-1.jsonl'), items1);
+writeFileAtomic(join(out, 'items-2.jsonl'), items2);
+writeFileAtomic(join(out, 'key.json'), JSON.stringify(key, null, 1));
+writeFileAtomic(join(out, 'verdicts.json'), JSON.stringify(verdictSnapshot(run, runPath, draw.order)));
+
 console.log(
-  Object.entries(strata)
-    .map(([s, ids]) => `${s}: ${ids.length} → ${Math.min(ids.length, PER_STRATUM[s as Stratum])}`)
-    .join(' · '),
-  `· total ${order.length}`,
+  `round ${round} → ${out}` + (excludeDirs.length ? ` · left out ${exclude.size} ids already used in ${excludeDirs.join(', ')}` : ''),
 );
+console.log(STRATA.map((s) => `${s}: ${draw.eligible[s]} → ${Math.min(draw.eligible[s], PER_STRATUM[s])}`).join(' · '), `· total ${draw.order.length}`);

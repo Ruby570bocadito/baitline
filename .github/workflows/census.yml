@@ -1,7 +1,12 @@
 name: census
 
-# Twice a day: search YouTube for free-cheat videos, score them, and check which tracked lures are still up.
-# Reads public metadata only; never visits or downloads any link from a video description.
+# Twice a day: search YouTube for free-cheat videos, score them and check which tracked lures are still up, then
+# update the analysis (history with the 30-day retention of run files, survival, network, lure of the week) and commit
+# data/public only. Reads public metadata only; never visits or downloads any link from a video description.
+#
+# Without the YOUTUBE_API_KEY secret (a fork, or a key not set yet) the census is skipped with a warning and the rest
+# still runs, so old run files are still deleted on time. If the census fails (quota exhausted: census/run.ts exits 2;
+# other errors: 1) it writes nothing, the job is marked failed, and the analysis still runs on the data already there.
 on:
   schedule:
     - cron: "17 6,18 * * *"
@@ -10,6 +15,7 @@ on:
 permissions:
   contents: write
 
+# Two runs never overlap: a new one waits for the one in progress.
 concurrency:
   group: census
   cancel-in-progress: false
@@ -17,23 +23,62 @@ concurrency:
 jobs:
   census:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+
       - name: Run census
+        id: census
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-        run: npm run census
+        run: |
+          if [ -z "$YOUTUBE_API_KEY" ]; then
+            echo "::warning title=Census skipped::The YOUTUBE_API_KEY secret is not set, so no new census ran. The analysis and the 30-day retention still run on the data already in the repository."
+            echo "ran=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ran=true" >> "$GITHUB_OUTPUT"
+          node census/run.ts
+
+      # History and retention first, so the network and the lure of the week never use a run file past 30 days.
+      - name: Analysis (history and retention, survival, network, lure of the week)
+        id: analysis
+        if: ${{ !cancelled() }}
+        run: |
+          node analysis/history.ts
+          node analysis/survival.ts
+          node analysis/network.ts
+          node analysis/week.ts
+
+      # The census and the analysis only use Node's standard library, so a failed install cannot stop them; the
+      # dependencies (cached by setup-node) are for the test suite. No install scripts run.
+      - name: Install
+        if: ${{ !cancelled() }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Check published data
+        id: check
+        if: ${{ !cancelled() && steps.analysis.outcome == 'success' }}
         run: npm test
-      - name: Commit data
+
+      - name: Commit data/public
+        if: ${{ !cancelled() && steps.analysis.outcome == 'success' && steps.check.outcome == 'success' }}
+        env:
+          CENSUS_RAN: ${{ steps.census.outputs.ran == 'true' && steps.census.outcome == 'success' }}
         run: |
           git config user.name "baitline-census[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/public
-          git diff --cached --quiet && exit 0
-          git commit -m "data: census $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push
+          git add -A data/public
+          if git diff --cached --quiet; then
+            echo "No changes in data/public."
+            exit 0
+          fi
+          if [ "$CENSUS_RAN" = "true" ]; then what="census"; else what="analysis and retention (no census)"; fi
+          git commit -m "data: $what $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase --quiet origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
