@@ -8,57 +8,58 @@
   "Blocklists and Baitline are complementary: compare them on the same lures (evaluation.blocklists), not as a ratio of their recall on all lures."
  ],
  "sources": {
-  "census": "latest.json and the run file 2026-12-20T1147.json",
+  "census": "latest.json and the run file 2026-12-20T1529.json",
   "evaluation": "evaluation.json (round 1)",
   "reputation": "reputation.json",
   "survival": "survival.json",
   "findings": "findings.json"
  },
  "census": {
-  "run": "2026-12-20T1147",
-  "date": "2026-12-20T11:47:33.015Z",
-  "searches": 15,
+  "run": "2026-12-20T1529",
+  "date": "2026-12-20T15:29:04.649Z",
+  "searches": 20,
   "windowDays": 60,
-  "signalSet": null,
-  "rule": "a video is flagged as a lure at 2 or more signals of the signal set the run used (v1: this run predates the signalSet field)",
+  "signalSet": "v2.2",
+  "querySet": "q2",
+  "rule": "a video is flagged as a lure at 2 or more signals of the signal set the run used",
   "videosSeen": {
-   "value": 651,
-   "scope": "distinct videos returned by the 15 census searches for free cheats, executors and Robux, published in the 60 days before the run; videos found only by the control searches are not counted"
+   "value": 766,
+   "scope": "distinct videos returned by the 20 census searches for free cheats, executors and Robux, published in the 60 days before the run; videos found only by the control searches are not counted"
   },
   "lures": {
-   "value": 139,
-   "of": 651,
-   "share": 0.214,
+   "value": 189,
+   "of": 766,
+   "share": 0.247,
    "scope": "videos Baitline flagged as lures (its verdict, not a label). The blind evaluation of this kind of flag: see evaluation.precision; most lures are not flagged (evaluation.recall)"
   },
   "viewsOnLures": {
-   "value": 1104419,
-   "of": 139,
+   "value": 1929269,
+   "of": 189,
    "scope": "sum of the view counts of the flagged lures at the time of the run: views, not people, and never infections"
   },
   "medianViewsPerLure": {
-   "value": 937,
-   "of": 139,
+   "value": 1284,
+   "of": 189,
    "scope": "median view count of the flagged lures: a typical lure is small"
   },
   "top7ShareOfViews": {
-   "value": 0.509,
-   "views": 562412,
-   "of": 1104419,
+   "value": 0.369,
+   "views": 712455,
+   "of": 1929269,
    "scope": "share of the views on flagged lures held by the 7 most-viewed lures: the views total is driven by a few videos"
   },
   "luresHoldingHalfOfViews": {
-   "value": 7,
-   "of": 139,
+   "value": 11,
+   "of": 189,
    "scope": "fewest flagged lures that together hold half of the views on lures"
   },
   "lureChannels": {
-   "value": 82,
+   "value": 108,
    "scope": "distinct channels with at least one flagged lure in this run (many are hijacked accounts of real creators: never named)"
   },
   "controlFlagged": {
-   "value": 2,
-   "of": 247,
+   "value": 0,
+   "of": 335,
    "scope": "videos found only by the control searches (legitimate tutorials) that Baitline flagged; most were never labelled, so this is not a false-alarm rate (see evaluation.controlFalseAlarms)"
   }
  },
@@ -317,18 +318,18 @@
   }
  },
  "survival": {
-  "tracked": 168,
-  "withPublishDate": 152,
+  "tracked": 213,
+  "withPublishDate": 213,
   "removed": 0,
   "followUp": {
    "from": "2026-12-20T10:57:18.328Z",
-   "to": "2026-12-20T11:47:33.015Z",
-   "days": 0,
-   "hours": 0.8
+   "to": "2026-12-20T15:29:04.649Z",
+   "days": 0.2,
+   "hours": 4.5
   },
   "curve": false,
   "medianDaysUp": null,
-  "status": "too early: 0 removals in 0.8 hours of follow-up, so no survival number can be quoted yet",
+  "status": "too early: 0 removals in 4.5 hours of follow-up, so no survival number can be quoted yet",
   "scope": "lures tracked by the census since they were first seen; a lure counts as removed when a later census no longer finds it public"
  },
  "talksToAi": {

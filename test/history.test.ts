@@ -12,6 +12,7 @@ import {
   fillPublished,
   formatHistory,
   mergeHistory,
+  querySetChanges,
   runTime,
   signalSetChanges,
   updateHistory,
@@ -24,12 +25,13 @@ const FIXTURE = join(import.meta.dirname, 'fixtures', 'run-2026-12-20T1147.pseud
 const DAY = 864e5;
 const NOW = Date.parse('2027-01-25T12:00:00Z');
 
-test('the aggregate of the 20 Dec 2026 run matches its published summary, and that run was scored with set v1', () => {
+test('the aggregate of the 20 Dec 2026 run matches its published summary, and that run was scored with set v1 and searched with q1.1', () => {
   const a = aggregateRun('2026-12-20T1147', JSON.parse(readFileSync(FIXTURE, 'utf8')));
   assert.deepEqual(a, {
     run: '2026-12-20T1147',
     date: '2026-12-20T11:47:33.015Z',
     signalSet: 'v1',
+    querySet: 'q1.1',
     queries: 15,
     videosSeen: 651,
     lures: 139,
@@ -71,10 +73,11 @@ test('a run counts channels by their run key, and records the signal set it was 
   assert.equal(a.sharedDestinations, 1);
 });
 
-const line = (run: string, lures = 1, signalSet = 'v1'): RunAggregate => ({
+const line = (run: string, lures = 1, signalSet = 'v1', querySet = 'q1.1'): RunAggregate => ({
   run,
   date: `${run.slice(0, 10)}T${run.slice(11, 13)}:${run.slice(13, 15)}:00.000Z`,
   signalSet,
+  querySet,
   queries: 1,
   videosSeen: 10,
   lures,
@@ -88,9 +91,59 @@ const line = (run: string, lures = 1, signalSet = 'v1'): RunAggregate => ({
 test('merging keeps lines of deleted runs and recomputes the others, in run order; old lines without a set are v1', () => {
   const old = { ...line('2026-11-01T0617', 5) } as Partial<RunAggregate>;
   delete old.signalSet;
+  delete old.querySet;
   const merged = mergeHistory([old, line('2026-12-01T0617', 1)], [line('2026-12-01T0617', 2), line('2026-11-20T0617')]);
   assert.deepEqual(merged.map((a) => [a.run, a.lures, a.signalSet]), [['2026-11-01T0617', 5, 'v1'], ['2026-11-20T0617', 1, 'v1'], ['2026-12-01T0617', 2, 'v1']]);
   assert.deepEqual(Object.keys(merged[0]), Object.keys(line('x')), 'fields in a fixed order');
+  // Only its run file could tell which searches a line came from: without it, the query set is unknown, not guessed.
+  assert.equal(merged[0].querySet, 'unknown');
+  assert.equal(merged[1].querySet, 'q1.1');
+});
+
+test('every run records its query set; runs from before the field get it from their own lists', () => {
+  const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8'));
+  // Run 2026-12-20T1135 had the 15 English searches and no control group; run 2026-12-20T1147 added it.
+  assert.equal(aggregateRun('2026-12-20T1135', { generatedAt: 'g', queries: fixture.queries, videos: [] }).querySet, 'q1');
+  assert.equal(aggregateRun('2026-12-20T1147', { generatedAt: 'g', queries: fixture.queries, controlQueries: fixture.controlQueries, videos: [] }).querySet, 'q1.1');
+  // A run that recorded its query set keeps it; a run without its lists is unknown.
+  assert.equal(aggregateRun('r', { generatedAt: 'g', querySet: 'q2', queries: ['other'], videos: [] }).querySet, 'q2');
+  assert.equal(aggregateRun('r', { generatedAt: 'g', videos: [] }).querySet, 'unknown');
+});
+
+test('a change of searches is marked where it happens, like a change of rules, and is written into history.json', () => {
+  const runs = [line('2026-12-20T1135', 141, 'v1', 'q1'), line('2026-12-20T1147', 139, 'v1', 'q1.1'), line('2026-12-20T1600', 180, 'v2.2', 'q2'), line('2026-12-21T0617', 181, 'v2.2', 'q2')];
+  assert.deepEqual(querySetChanges(runs), [
+    { run: '2026-12-20T1147', date: runs[1].date, from: 'q1', to: 'q1.1' },
+    { run: '2026-12-20T1600', date: runs[2].date, from: 'q1.1', to: 'q2' },
+  ]);
+  assert.deepEqual(signalSetChanges(runs), [{ run: '2026-12-20T1600', date: runs[2].date, from: 'v1', to: 'v2.2' }]);
+  const parsed = JSON.parse(formatHistory({ updatedAt: 'u', retentionDays: 30, note: 'n', signalSetChanges: signalSetChanges(runs), querySetChanges: querySetChanges(runs), runs }));
+  assert.deepEqual(Object.keys(parsed), ['updatedAt', 'retentionDays', 'note', 'signalSetChanges', 'querySetChanges', 'runs']);
+  assert.equal(parsed.querySetChanges.length, 2);
+  assert.deepEqual(parsed.runs.map((r: RunAggregate) => r.querySet), ['q1', 'q1.1', 'q2', 'q2']);
+});
+
+test('updateHistory writes the query set of every line and the list of its changes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'baitline-history-'));
+  try {
+    const pub = join(dir, 'public');
+    const priv = join(dir, 'runs-private');
+    mkdirSync(pub);
+    mkdirSync(priv);
+    const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8'));
+    const videos = [{ group: 'census', verdict: 'lure', views: 1, channelKey: 'c', destinations: [] }];
+    const at = (d: number) => new Date(NOW - d * DAY).toISOString();
+    writeFileSync(join(priv, '2027-01-20T0617.json'), JSON.stringify({ generatedAt: at(5), queries: fixture.queries, controlQueries: fixture.controlQueries, videos }));
+    writeFileSync(join(priv, '2027-01-24T0617.json'), JSON.stringify({ generatedAt: at(1), queries: ['x'], controlQueries: [], querySet: 'q2', signalSet: 'v2.2', videos }));
+    const r = updateHistory({ dir: pub, runsDir: priv, now: NOW });
+    assert.deepEqual(r.history.querySetChanges, [{ run: '2027-01-24T0617', date: at(1), from: 'q1.1', to: 'q2' }]);
+    const written = JSON.parse(readFileSync(join(pub, 'history.json'), 'utf8'));
+    assert.deepEqual(written.querySetChanges, r.history.querySetChanges);
+    assert.match(written.note, /querySet/);
+    for (const l of written.runs) assert.equal(typeof l.querySet, 'string');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('a change of signal set is marked where it happens, so it is never drawn as a trend', () => {

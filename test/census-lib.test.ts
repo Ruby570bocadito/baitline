@@ -35,8 +35,11 @@ import {
   type VideoRow,
   type YtVideo,
 } from '../census/lib.ts';
+import { QUERY_SET } from '../census/query-set.ts';
 
 const FIXTURE = join(import.meta.dirname, 'fixtures', 'run-2026-12-20T1147.pseudo.json');
+const QUERIES: string[] = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'census', 'queries.json'), 'utf8'));
+const CONTROL_QUERIES: string[] = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'census', 'control-queries.json'), 'utf8'));
 const NOW = Date.parse('2026-12-20T12:00:00Z');
 const DAY = 864e5;
 
@@ -353,14 +356,21 @@ test('shared destinations: two channels on one link count, one channel on its ow
   assert.deepEqual(sharedDestinations(rows), [{ key: 'k1', host: 'mediafire[.]com', channels: 2, videos: 2, views: 30 }]);
 });
 
-test('run names and run files carry the signal set', () => {
+test('run names and run files carry the signal set and the query set', () => {
   assert.equal(runName('2026-12-20T15:30:12.345Z'), '2026-12-20T1530');
   const f = runFile({ stamp: 's', queries: ['q'], controlQueries: ['c'], rows: [row('v1')] });
-  assert.deepEqual(Object.keys(f), ['generatedAt', 'queries', 'controlQueries', 'windowDays', 'signalSet', 'signalIds', 'videos']);
+  assert.deepEqual(Object.keys(f), ['generatedAt', 'queries', 'controlQueries', 'querySet', 'windowDays', 'signalSet', 'signalIds', 'videos']);
   assert.equal(f.signalSet, SIGNAL_SET);
-  assert.equal(f.signalSet, 'v2.1');
+  assert.equal(f.signalSet, 'v2.2');
   assert.ok(f.signalIds.includes('archive_password'));
   assert.deepEqual(f.signalIds, SIGNAL_IDS);
+  // Lists that no query set names are recorded by their fingerprint, never under a name they do not have.
+  assert.match(f.querySet, /^x-[0-9a-f]{8}$/);
+  const real = runFile({ stamp: 's', queries: QUERIES, controlQueries: CONTROL_QUERIES, rows: [] });
+  assert.equal(real.querySet, QUERY_SET);
+  const s = summarize({ rows: [], tracker: {}, stamp: 's', run: 'r', queries: QUERIES.length, querySet: real.querySet });
+  assert.equal(s.querySet, QUERY_SET);
+  assert.equal(summarize({ rows: [], tracker: {}, stamp: 's', run: 'r', queries: 0 }).querySet, null);
 });
 
 test('the raw export line is defanged and keeps only non-social links (it stays in git-ignored data/raw)', () => {
@@ -394,7 +404,7 @@ test('the summary of the 20 Dec 2026 run is reproduced from its rows', () => {
 test('latest.json lists the live lures as hashes of their ids, never the ids, and keeps the fields the web page reads', () => {
   const tracker: Tracker = { up1: entry(), up2: entry(), gone: entry({ removedAt: 'r' }), clean: entry({ cleanedAt: 'c', cleanedSet: 'v2.1' }) };
   const s = summarize({ rows: [row('v1')], tracker, stamp: 's', run: 'r', queries: 1 });
-  for (const k of ['generatedAt', 'signalSet', 'windowDays', 'queries', 'videosSeen', 'lures', 'suspicious', 'lureChannelsOldQuiet', 'lureChannels',
+  for (const k of ['generatedAt', 'signalSet', 'querySet', 'windowDays', 'queries', 'videosSeen', 'lures', 'suspicious', 'lureChannelsOldQuiet', 'lureChannels',
     'control', 'viewsOnLures', 'trackingSince', 'tracked', 'trackedRemoved', 'trackedCleaned', 'trackedReopened', 'liveLureHashes', 'sharedDestinations']) {
     assert.ok(k in s, `latest.json lost ${k}`);
   }

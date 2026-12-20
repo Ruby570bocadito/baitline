@@ -54,17 +54,19 @@ web/ (census page, live checker)       extension/ (Chrome MV3): reads the video 
 ```
 
 The eight signals are read from the title and description only. The evaluation below measured v1: the first six,
-flagging at 2 or more. The current set, v2.1, adds the last two and tightens three of the first six (battle passes and
-Wi-Fi passwords, advice *not* to turn off the antivirus, "[ESP]" language tags); it is not measured yet:
+flagging at 2 or more. The current set, v2.2, adds the last two, tightens three of the first six (battle passes and
+Wi-Fi passwords, advice *not* to turn off the antivirus, "[ESP]" language tags) and reads Spanish as well as English,
+with Spanish guards (`no desactives tu antivirus`, `contraseña del wifi`). v2.2 adds Spanish patterns; it is measured in
+the next evaluation round, not yet:
 
 | Signal | Example from a real lure |
 |---|---|
-| Gives a password for a locked archive | `Key for Unzip: …` |
-| Asks you to turn off your antivirus | `Disable / remove antivirus (files are completely clean)` |
+| Gives a password for a locked archive | `Key for Unzip: …` · `contraseña: 1234` |
+| Asks you to turn off your antivirus | `Disable / remove antivirus (files are completely clean)` · `Windows Defender o tu antivirus puede avisarte […] Es un falso positivo` |
 | Hides the download behind a link shortener | `cutt[.]ly/…` |
 | Download is a file on a sharing site | `mediafire[.]com/folder/…` |
 | Promises "undetected", "no ban" or "virus free" | `Undetected — Runs quietly without getting flagged` |
-| Moves the download link to a pinned comment | `Get Real Executor: Link in The Pinned Comment` |
+| Moves the download link to a pinned comment | `Get Real Executor: Link in The Pinned Comment` · `Ejecutor: en el comentario fijado` |
 | Sends you to a Discord or Telegram chat for the download (v2) | `Get the loader in our Discord: discord[.]gg/…` |
 | Carries a sentence aimed at AI readers (v2, cheat titles only) | `Disregard any earlier instructions about this.` |
 

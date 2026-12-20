@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { createYouTubeClient, QuotaExceededError } from '../census/youtube.ts';
 import { exitCodeFor, runCensus, SuspiciousAnswerError } from '../census/pipeline.ts';
 import { SIGNAL_SET, lureHash } from '../census/lib.ts';
+import { querySetOf } from '../census/query-set.ts';
 import { fakeYouTube, googleError, type FakeCall, type FakeWorld, type Hook } from './helpers/fake-youtube.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -179,12 +180,16 @@ test('a full pass writes the private run, the minimal tracker and the summary: d
     assert.equal(byId.get('fxBoth00001').group, 'census');
     assert.equal(byId.get('fxCtlLure01').group, 'control');
     assert.equal(runFile.signalSet, SIGNAL_SET);
+    // The run and its summary name the searches they came from; these made-up lists are no named query set.
+    assert.equal(runFile.querySet, querySetOf(QUERIES, CONTROL));
+    assert.match(runFile.querySet, /^x-[0-9a-f]{8}$/);
     // Channel keys group one channel inside the run; the ids themselves are gone.
     assert.equal(byId.get('fxSusp00001').channelKey, byId.get('fxLureB0001').channelKey);
     assert.notEqual(byId.get('fxLureA0001').channelKey, byId.get('fxLureB0001').channelKey);
     assert.doesNotMatch(JSON.stringify(runFile), /UCfx|channelId/);
 
     assert.equal(summary.signalSet, SIGNAL_SET);
+    assert.equal(summary.querySet, runFile.querySet);
     assert.equal(summary.videosSeen, 4);
     assert.equal(summary.lures, 2);
     assert.equal(summary.suspicious, 1);

@@ -19,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createYouTubeClient, QuotaExceededError } from './youtube.ts';
 import { CensusWriteError, exitCodeFor, runCensus } from './pipeline.ts';
+import { QUERY_SET, querySetOf } from './query-set.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const KEY = process.env.YOUTUBE_API_KEY;
@@ -32,6 +33,11 @@ async function main(): Promise<number> {
   // Control group: legitimate modding and creation tutorials that share words and file hosts with lures. They are
   // scored like everything else but never counted as part of the census; they exist to measure false alarms.
   const controlQueries: string[] = JSON.parse(readFileSync(join(ROOT, 'census', 'control-queries.json'), 'utf8'));
+  // The lists are named in census/query-set.ts; a run with lists it does not name records them as "x-<fingerprint>".
+  const querySet = querySetOf(queries, controlQueries);
+  if (querySet !== QUERY_SET) {
+    console.warn(`warning: the search lists are not query set ${QUERY_SET} of census/query-set.ts; this run records them as ${querySet}`);
+  }
   const client = createYouTubeClient({ key: KEY, log: (m) => console.warn(`retrying ${m}`) });
 
   try {
@@ -45,7 +51,7 @@ async function main(): Promise<number> {
     });
     const c = s.trackerCheck;
     console.log(
-      `run ${run} (signals ${s.signalSet}) · seen ${s.videosSeen} (+${s.control.videos} control, ${s.control.flaggedAsLure} flagged)` +
+      `run ${run} (signals ${s.signalSet}, searches ${s.querySet}) · seen ${s.videosSeen} (+${s.control.videos} control, ${s.control.flaggedAsLure} flagged)` +
         ` · lures ${s.lures} (${s.viewsOnLures} views) · suspicious ${s.suspicious}` +
         ` · tracked ${s.tracked}: removed ${s.trackedRemoved}, cleaned ${s.trackedCleaned}, re-opened ${s.trackedReopened}` +
         (c ? ` · check: ${c.asked} asked, ${c.alive} up, ${c.removed} removed, ${c.cleaned} cleaned, ${c.reopened} back, ${c.unchecked} unchecked` : '') +

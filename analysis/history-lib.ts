@@ -3,8 +3,9 @@
 // YouTube API Services terms: API data must not be kept more than 30 days without being refreshed. A run file is a
 // snapshot that is never refreshed, so it is deleted once it is 30 days old. Before that, its numbers are folded into
 // history.json as one aggregate line (counts and sums, no video, channel or title), which is what lets the census
-// show a trend over months. Each line records the signal set that scored the run: counts are only comparable within
-// one set, and history.json lists where the set changed, so a change of rules is never drawn as a trend.
+// show a trend over months. Each line records the signal set that scored the run and the query set of its searches
+// (census/query-set.ts): counts are only comparable within one signal set and one query set, and history.json lists
+// where either changed, so a change of rules or of searches is never drawn as a trend.
 // The tracker (data/runs-private/tracker.json, private) is rewritten by every census; here it gets the publication dates
 // it still lacks and loses the views of lures that could not be refreshed for 30 days. latest.json loses the plain list
 // of live lure ids of older versions.
@@ -13,6 +14,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
 import { LEGACY_SIGNAL_SET, RETENTION_DAYS, channelOf, compactTracker, normalizeTracker, upgradeLatest } from '../census/lib.ts';
+import { querySetOfRun } from '../census/query-set.ts';
 import { readRun, runNames, trackerPathIn } from '../census/runs.ts';
 
 export { RETENTION_DAYS };
@@ -25,6 +27,10 @@ export interface RunAggregate {
   date: string;
   /** Signal set that scored the run (src/signals.ts); counts of different sets are not comparable. */
   signalSet: string;
+  /** Query set of the run's searches (census/query-set.ts); counts of different query sets are not comparable either.
+   *  "unknown" only for a line without one whose run file is gone (there is none: the lines of the two runs before
+   *  2026-12-20T1529 were named from their run files). */
+  querySet: string;
   queries: number;
   videosSeen: number;
   lures: number;
@@ -45,12 +51,16 @@ export interface SignalSetChange {
   to: string;
 }
 
+/** A point where the query set changed: `run` is the first run searched with `to`. */
+export type QuerySetChange = SignalSetChange;
+
 export interface History {
   /** Date of the newest run in the history (not the clock), so a day without a census changes nothing. */
   updatedAt: string;
   retentionDays: number;
   note: string;
   signalSetChanges: SignalSetChange[];
+  querySetChanges: QuerySetChange[];
   runs: RunAggregate[];
 }
 
@@ -69,6 +79,7 @@ interface RunContent {
   generatedAt: string;
   queries?: string[];
   controlQueries?: string[];
+  querySet?: unknown;
   signalSet?: unknown;
   videos: RunRow[];
 }
@@ -80,12 +91,14 @@ export function signalSetOf(file: { signalSet?: unknown }): string {
   return Array.isArray(file.signalSet) ? 'unknown' : LEGACY_SIGNAL_SET;
 }
 
-/** A history line with its fields in a fixed order (lines written before signal sets were recorded get v1). */
+/** A history line with its fields in a fixed order (lines written before signal sets were recorded get v1; a line
+ *  without a query set gets "unknown", since only its run file could tell). */
 function line(a: Partial<RunAggregate> & { run: string }): RunAggregate {
   return {
     run: a.run,
     date: a.date ?? '',
     signalSet: a.signalSet ?? LEGACY_SIGNAL_SET,
+    querySet: typeof a.querySet === 'string' ? a.querySet : 'unknown',
     queries: a.queries ?? 0,
     videosSeen: a.videosSeen ?? 0,
     lures: a.lures ?? 0,
@@ -112,6 +125,7 @@ export function aggregateRun(run: string, file: RunContent): RunAggregate {
     run,
     date: file.generatedAt,
     signalSet: signalSetOf(file),
+    querySet: querySetOfRun(file),
     queries: file.queries?.length ?? 0,
     videosSeen: census.length,
     lures: lures.length,
@@ -130,14 +144,20 @@ export function mergeHistory(existing: Partial<RunAggregate>[], fresh: RunAggreg
   return [...byRun.values()].sort((a, b) => a.run.localeCompare(b.run));
 }
 
-/** Where the signal set changes from one line to the next, oldest first. */
-export function signalSetChanges(runs: RunAggregate[]): SignalSetChange[] {
+/** Where a field changes from one line to the next, oldest first. */
+function changesOf(runs: RunAggregate[], key: 'signalSet' | 'querySet'): SignalSetChange[] {
   const out: SignalSetChange[] = [];
   for (let i = 1; i < runs.length; i++) {
-    if (runs[i].signalSet !== runs[i - 1].signalSet) out.push({ run: runs[i].run, date: runs[i].date, from: runs[i - 1].signalSet, to: runs[i].signalSet });
+    if (runs[i][key] !== runs[i - 1][key]) out.push({ run: runs[i].run, date: runs[i].date, from: runs[i - 1][key], to: runs[i][key] });
   }
   return out;
 }
+
+/** Where the signal set changes from one line to the next, oldest first. */
+export const signalSetChanges = (runs: RunAggregate[]): SignalSetChange[] => changesOf(runs, 'signalSet');
+
+/** Where the query set (the searches) changes from one line to the next, oldest first. */
+export const querySetChanges = (runs: RunAggregate[]): QuerySetChange[] => changesOf(runs, 'querySet');
 
 /** When a run happened: its generatedAt, or else the time in its name (2026-12-20T1147 → 11:47 UTC). */
 export function runTime(run: string, generatedAt?: string): number {
@@ -156,7 +176,13 @@ export function expiredRuns(runs: { run: string; date?: string }[], history: Run
 
 /** Valid JSON with one run per line, so a new census shows up in a diff as one added line. */
 export function formatHistory(h: History): string {
-  const head = JSON.stringify({ updatedAt: h.updatedAt, retentionDays: h.retentionDays, note: h.note, signalSetChanges: h.signalSetChanges });
+  const head = JSON.stringify({
+    updatedAt: h.updatedAt,
+    retentionDays: h.retentionDays,
+    note: h.note,
+    signalSetChanges: h.signalSetChanges,
+    querySetChanges: h.querySetChanges ?? [],
+  });
   const lines = h.runs.map((a) => JSON.stringify(a));
   return `${head.slice(0, -1)},"runs":[\n${lines.join(',\n')}\n]}\n`;
 }
@@ -209,8 +235,10 @@ export function updateHistory(opts: { dir: string; runsDir: string; now?: number
     retentionDays: days,
     note:
       `One line per census run. Run files are deleted ${days} days after the run (YouTube API Services terms); their line stays here. ` +
-      'Counts are comparable only between runs scored with the same signalSet; signalSetChanges lists where the rules changed.',
+      'Counts are comparable only between runs scored with the same signalSet and searched with the same querySet; ' +
+      'signalSetChanges lists where the rules changed and querySetChanges where the searches changed (census/query-set.ts).',
     signalSetChanges: signalSetChanges(runs),
+    querySetChanges: querySetChanges(runs),
     runs,
   };
   writeFileAtomic(historyPath, formatHistory(history));

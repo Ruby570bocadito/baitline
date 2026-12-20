@@ -34,6 +34,7 @@ import {
   type YtVideo,
 } from './lib.ts';
 import { writeFilesAtomic, type PendingFile } from './files.ts';
+import { querySetOf } from './query-set.ts';
 import { readTracker, trackerPathIn, trackingSince } from './runs.ts';
 import { QuotaExceededError } from './youtube.ts';
 
@@ -149,9 +150,10 @@ export async function runCensus(o: CensusOptions): Promise<CensusResult> {
   }
   tracker = compactTracker(refreshed.tracker, now.getTime()).tracker;
 
-  // 5. Summary, then every file in one atomic step.
+  // 5. Summary, then every file in one atomic step. Both name the query set of this pass's searches.
   const run = runName(stamp);
-  const summary = summarize({ rows, tracker, stamp, run, queries: o.queries.length, check: refreshed.stats, trackingSince: startedAt });
+  const querySet = querySetOf(o.queries, o.controlQueries);
+  const summary = summarize({ rows, tracker, stamp, run, queries: o.queries.length, querySet, check: refreshed.stats, trackingSince: startedAt });
   const files: PendingFile[] = [
     { path: join(o.runsDir, `${run}.json`), data: JSON.stringify(runFile({ stamp, queries: o.queries, controlQueries: o.controlQueries, rows })) },
     { path: trackerPath, data: JSON.stringify({ startedAt, updatedAt: stamp, videos: tracker }, null, 1) },

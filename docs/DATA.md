@@ -26,9 +26,13 @@ what every field means, and what is never published. Everything here is produced
   lures are still up), is a list of where the live lures are: it stays in the git-ignored `data/runs-private/`, and
   `data/public/` gets only its aggregates (`latest.json`, `survival.json`).
 - **Every number says which rules produced it.** Run files, tracker entries, history lines and `latest.json` record the
-  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`). Data from before 20 Dec 2026 (runs
+  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`). Data from before 20 Dec 2026 (runs
   `2026-12-20T1135` and `2026-12-20T1147`, the tracker entries of that day, and `latest.json` of `2026-12-20T1147`)
   carried no set; all of it was scored with the six v1 signals, so the scripts record it as `v1`.
+- **Every number says which searches produced it.** Run files, history lines, `latest.json` and `claims.json` record
+  the query set (`QUERY_SET` in `census/query-set.ts`: `q1`, `q1.1`, `q2`; see "Searches and quota"). A change of
+  searches changes what the counts mean exactly like a change of rules. The two runs of 20 Dec 2026 morning carried no
+  query set; the scripts name it from the lists of searches their run files hold (`q1` and `q1.1`).
 - **Fields are added, not renamed.** On 20 Dec 2026 some were removed or replaced for privacy; they are listed in
   "Changes of 20 Dec 2026" below. `web/sync-data.mjs` and `extension/build.mjs` read these files.
 - **Atomic writes**: each file is written to a temporary file and renamed into place, so nobody reads half a file.
@@ -42,7 +46,8 @@ dotted host-like token with any ending; the only exceptions are the repository's
 `tracker.json`, the video id of any video in the run files or the tracker of `data/runs-private/` (checked whenever that
 folder is on the machine), a `videos` map keyed by video ids, a plain list of live lure ids, a lure of the week with an
 exact title or a video id, or a history line without a signal set. It also checks that the private tracker, when
-present, holds no channel or title and no views it could no longer refresh.
+present, holds no channel or title and no views it could no longer refresh. `test/query-set.test.ts` fails if a
+history line has no query set or a change of query set is missing from `querySetChanges`.
 
 ## Where the data lives
 
@@ -110,6 +115,47 @@ warning and still runs the analysis and the retention.
 - Until a census runs again, `survival.json`, and `network.json` and `week.json` while less than 30 days old, are kept
   as they are (then the last two are emptied), and `claims.json` is rebuilt from what is there.
 
+## Searches and quota
+
+`census/queries.json` holds the census searches and `census/control-queries.json` the control searches (legitimate
+tutorials that share words and file hosts with lures; their videos are scored but never counted in the census).
+`census/query-set.ts` names every pair of lists the census has used, with the reason and the first run:
+
+| Query set | First run | Census searches | Control searches | Why |
+|---|---|---|---|---|
+| `q1` | `2026-12-20T1135` | 15 English | none | the first census |
+| `q1.1` | `2026-12-20T1147` | the same 15 | 5 English | the control group began |
+| `q2` | `2026-12-20T1529` | the 15 + 5 Spanish | the 5 + 2 Spanish | Spanish premise check of 20 Dec 2026 |
+
+The Spanish census searches of `q2` are `executor roblox gratis`, `hack fortnite gratis descargar`,
+`mod menu gta 5 gratis pc`, `cheat valorant gratis` and `hack minecraft descargar gratis`; the Spanish control searches
+are `como instalar mods en minecraft` and `tutorial roblox studio español`. Of the 8 Spanish searches tried that day,
+these five found lures the English searches had not found; `descargar executor roblox`, `script blox fruits gratis` and
+`robux gratis generador` found none (the last one returns honest warnings and official offers). On the first `q2` run,
+120 of the 766 census videos and 30 of the 189 lures were found only by a Spanish search; 27 of those 30 lures are
+written in English (the same templates, reached by a Spanish search).
+
+**To change a list**, edit the JSON file and add a new set at the end of `QUERY_SETS` in `census/query-set.ts`: a new
+number before the dot when the census searches change, after the dot when only the control searches change.
+`test/query-set.test.ts` fails while the lists and the newest set disagree, and when two runs a day would cost more
+than 6,000 units. A run made with lists that no set names records `x-<fingerprint>`, never a borrowed name.
+
+**Quota.** The YouTube Data API gives 10,000 units a day, reset at midnight Pacific time. `search.list` costs 100 units
+and returns one page of up to 50 videos; `videos.list` and `channels.list` cost 1 unit per call of up to 50 ids.
+
+| Per census run (`q2`) | Upper bound | First `q2` run (`2026-12-20T1529`) |
+|---|---|---|
+| Searches: 20 census + 7 control = 27 × 100 | 2,700 | 2,700 |
+| Video details: at most 50 new ids per search, 50 ids per call | 27 | 23 (1,101 videos) |
+| Channel details: at most one call per video call | 27 | 15 |
+| Tracker refresh: 50 tracked lures per call, plus re-checks of removed ones | 100 allowed (5,000 lures) | 1 (22 lures asked) |
+| **One run** | **2,854** | **2,739** (66 requests) |
+| **A day: two runs (06:17 and 18:17 UTC)** | **5,708** | about 5,480 |
+
+A day of scheduled census stays under 6,000 units, which leaves at least 4,292 for a manual run (`workflow_dispatch`,
+about 2,750) and checks. Each extra search costs 204 units a day (two runs of 100 + 2): the list can grow by one search at
+most before the bound passes 6,000. Before `q2` (20 searches) a day cost at most 4,280 units.
+
 ## Files and fields
 
 ### `data/runs-private/<stamp>.json` — every video of one census pass (not published)
@@ -120,8 +166,9 @@ Kept 30 days (see Retention). `<stamp>` is the UTC time of the run, e.g. `2026-1
 |---|---|
 | `generatedAt` | time of the run (ISO 8601) |
 | `queries`, `controlQueries` | the census searches and the control searches (legitimate tutorials) |
+| `querySet` | name of those two lists (`q2`; see "Searches and quota"); lists that no set names are recorded as `x-<fingerprint>` |
 | `windowDays` | only videos published in this many days before the run are searched (60) |
-| `signalSet` | version of the signal rules that scored the run (`v2.1`) |
+| `signalSet` | version of the signal rules that scored the run (`v2.2`) |
 | `signalIds` | ids of the signals active in that version |
 | `videos[]` | one row per video, below |
 
@@ -182,7 +229,7 @@ How every census updates it:
 
 ### `latest.json` — the summary of the last census
 
-`generatedAt`, `run` (name of the run file), `signalSet`, `windowDays`, `queries` (number of census searches),
+`generatedAt`, `run` (name of the run file), `signalSet`, `querySet`, `windowDays`, `queries` (number of census searches),
 `videosSeen`, `lures`, `suspicious`, `lureChannels`, `lureChannelsOldQuiet`, `control` (`videos`, `flaggedAsLure`),
 `talksToAi` (`videos`, `channels` with the "talks to AI" signal), `viewsOnLures`, `trackingSince` (when the tracker
 behind the next counts began; see "If the cache is lost"), `tracked`, `trackedRemoved`,
@@ -200,15 +247,20 @@ The file of run `2026-12-20T1147` was brought to this form without a new census:
 
 ### `history.json` — one line per census, kept for good
 
-`updatedAt` (date of the newest run in it), `retentionDays`, `note`, `signalSetChanges[]`, and `runs[]`, one line per
-run, oldest first: `run`, `date`, `signalSet`, `queries`, `videosSeen`, `lures`, `suspicious`, `viewsOnLures`,
-`lureChannels`, `sharedDestinations` (links shared by 2 or more lure channels), `control` (`videos`, `flaggedAsLure`;
-`null` before the control group existed). Only counts and sums: no video, channel or title. A line is recomputed while
-its run file exists and kept as it is after the run file is deleted.
+`updatedAt` (date of the newest run in it), `retentionDays`, `note`, `signalSetChanges[]`, `querySetChanges[]`, and
+`runs[]`, one line per run, oldest first: `run`, `date`, `signalSet`, `querySet`, `queries`, `videosSeen`, `lures`,
+`suspicious`, `viewsOnLures`, `lureChannels`, `sharedDestinations` (links shared by 2 or more lure channels),
+`control` (`videos`, `flaggedAsLure`; `null` before the control group existed). Only counts and sums: no video,
+channel or title. A line is recomputed while its run file exists and kept as it is after the run file is deleted; a
+kept line without a query set would say `unknown` (none does: the lines of the two morning runs of 20 Dec 2026 got
+theirs from their run files).
 
-Counts are comparable only between runs with the same `signalSet`. `signalSetChanges` lists each change (`run`: the
-first run scored with the new set, `date`, `from`, `to`): a chart must break its lines there and say so, never draw
-the jump as a trend.
+Counts are comparable only between runs with the same `signalSet` and the same `querySet`. `signalSetChanges` and
+`querySetChanges` list each change (`run`: the first run scored with the new set or searched with the new list, `date`,
+`from`, `to`): a chart must break its lines there and say so, never draw the jump as a trend. A query set that changes
+only after the dot (`q1` → `q1.1`) changed only the control searches: census counts stay comparable across it, control
+counts do not. On 20 Dec 2026: `q1` → `q1.1` at `2026-12-20T1147` (the control group began), and `v1` → `v2.2` and
+`q1.1` → `q2` together at `2026-12-20T1529` (Spanish signals and Spanish searches).
 
 ### `week.json` — lure of the week
 
@@ -356,6 +408,17 @@ For the website, the extension and anyone reading these files:
 - **Destination keys** keep the query parameters and fragments that name a file (Google Drive ids and the like) and
   drop the scheme and `www.`; keys of runs before and after the change are never compared.
 
+## Changes of 20 Dec 2026, afternoon (Spanish signals and searches)
+
+- **Signal set `v2.2`** (`src/signals.ts`): every signal also reads Spanish, with Spanish guards, and the cheat-title
+  gate knows Spanish words and English plurals; ids, labels and the threshold (2 or more signals) are unchanged. What it
+  reads is in [CODEBOOK.md](CODEBOOK.md) ("Spanish videos") and in the comments of `src/signals.ts`. On the English run
+  of `2026-12-20T1147` it changes one verdict of 898 (a "Hacks" title whose AI sentence now counts); on the first `q2`
+  run it changes four of 1,101 (one video from suspicious to lure, three from clean to suspicious, against what `v2.1`
+  says of the same text). Not measured by an evaluation round yet.
+- **Query set** (`census/query-set.ts`, see "Searches and quota"): run files, `latest.json` and `claims.json` (section
+  `census`) gained `querySet`; `history.json` gained `querySet` on every line and `querySetChanges`.
+
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 
 ### `claims.json`: the numbers Baitline may quote
@@ -373,7 +436,7 @@ run file are null once the run file is gone.
 
 | Section | Claims |
 |---|---|
-| `census` | `run`, `date`, `searches`, `windowDays`, `signalSet`, `rule`; `videosSeen`, `lures`, `viewsOnLures`, `medianViewsPerLure`, `top7ShareOfViews`, `luresHoldingHalfOfViews`, `lureChannels`, `controlFlagged` (control videos Baitline flagged: unlabelled, so not a false-alarm rate) |
+| `census` | `run`, `date`, `searches`, `windowDays`, `signalSet`, `querySet`, `rule`; `videosSeen`, `lures`, `viewsOnLures`, `medianViewsPerLure`, `top7ShareOfViews`, `luresHoldingHalfOfViews`, `lureChannels`, `controlFlagged` (control videos Baitline flagged: unlabelled, so not a false-alarm rate) |
 | `evaluation` | `labels` (annotators, `sameModelFamily`, `humanLabelled`, `humanAdjudicated`, agreement, kappa overall and per stratum, disputes, undecided videos), `precision` (exact Clopper–Pearson, with counts), `baseline` (flag every video), `prevalence` (and `estimatedLures`), `recall` (central, `ci95`, `bounds`), `controlFalseAlarms` (exact), `exploratoryOneSignal`, `blocklists` (`allLures`, `luresWithLookedUpLink`, `luresWithoutLookedUpLink`, `hitsByGranularity`, `genericHostLinks`, `domains`, `lookups`) |
 | `survival` | `tracked`, `withPublishDate`, `removed`, `followUp` (`from`, `to`, `days`, `hours`), `curve`, `medianDaysUp`, `status` |
 | `talksToAi` | `sentence`, `videos`, `channels`, `views`, `topChannelVideos`, `distinctWordings`, `games`, `flaggedByV1Signals`, `otherSignalsNow`, `anyInstructionToAi`, `labelled`, `reading` |

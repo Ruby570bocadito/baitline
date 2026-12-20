@@ -11,13 +11,15 @@
 import { createHash, createHmac } from 'node:crypto';
 import { SIGNALS, SIGNAL_SET, scoreVideo, type SignalId, type Verdict } from '../src/signals.ts';
 import { defang, defangText, extractUrls, hostOf } from '../src/defang.ts';
+import { querySetOf } from './query-set.ts';
 
 export const WINDOW_DAYS = 60;
 export const DAY = 864e5;
 /** YouTube API Services terms: API data that is not refreshed is not kept longer than this. */
 export const RETENTION_DAYS = 30;
-/** Version of the signal rules in src/signals.ts ("v2.1"): written into every run file, tracker entry and history line,
- *  so a change of rules is never read as a change in the world. */
+/** Version of the signal rules in src/signals.ts ("v2.2"): written into every run file, tracker entry and history line,
+ *  so a change of rules is never read as a change in the world. The searches have their own version, the query set
+ *  (census/query-set.ts), written into every run file, latest.json and history line for the same reason. */
 export { SIGNAL_SET };
 /** Runs and tracker entries from before the set was recorded (20 Dec 2026) were all scored with set v1. */
 export const LEGACY_SIGNAL_SET = 'v1';
@@ -489,6 +491,8 @@ export function summarize(input: {
   stamp: string;
   run: string;
   queries: number;
+  /** The query set of this pass's searches (census/query-set.ts); null when unknown. */
+  querySet?: string | null;
   check?: CheckStats | null;
   /** When the tracker behind the tracked counts began (a lost cache starts a new one). */
   trackingSince?: string | null;
@@ -503,6 +507,7 @@ export function summarize(input: {
     generatedAt: stamp,
     run: input.run,
     signalSet: SIGNAL_SET,
+    querySet: input.querySet ?? null,
     windowDays: WINDOW_DAYS,
     queries: input.queries,
     videosSeen: census.length,
@@ -547,12 +552,14 @@ export function upgradeLatest(latest: Record<string, any>): boolean {
 /** File name of a run: 2026-12-20T15:30:12.345Z → 2026-12-20T1530. */
 export const runName = (stamp: string): string => stamp.replace(/[:]/g, '').slice(0, 15);
 
-/** <runs-private>/<name>.json: every video seen in this pass. Compact JSON (it is the largest file). */
+/** <runs-private>/<name>.json: every video seen in this pass. Compact JSON (it is the largest file). The query set names
+ *  the two lists (census/query-set.ts): a change of searches, like a change of signal set, changes what counts mean. */
 export function runFile(input: { stamp: string; queries: string[]; controlQueries: string[]; rows: VideoRow[] }) {
   return {
     generatedAt: input.stamp,
     queries: input.queries,
     controlQueries: input.controlQueries,
+    querySet: querySetOf(input.queries, input.controlQueries),
     windowDays: WINDOW_DAYS,
     signalSet: SIGNAL_SET,
     signalIds: SIGNAL_IDS,

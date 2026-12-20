@@ -1,22 +1,22 @@
 {
- "generatedAt": "2026-12-20T11:47:33.015Z",
+ "generatedAt": "2026-12-20T15:29:04.649Z",
  "scale": "days since publication",
  "trackingSince": "2026-12-20T10:57:18.328Z",
- "tracked": 152,
- "missingPublishDate": 16,
+ "tracked": 213,
+ "missingPublishDate": 0,
  "removed": 0,
- "stillUp": 152,
- "cleaned": 0,
+ "stillUp": 213,
+ "cleaned": 2,
  "medianDaysUp": null,
  "steps": [],
- "observedDays": 0,
- "observedHours": 0.8,
+ "observedDays": 0.2,
+ "observedHours": 4.5,
  "followUp": {
   "from": "2026-12-20T10:57:18.328Z",
-  "to": "2026-12-20T11:47:33.015Z"
+  "to": "2026-12-20T15:29:04.649Z"
  },
  "minAtRisk": 10,
  "removedOffCurve": 0,
  "curveFrom": null,
- "longestObservedDays": 0
+ "longestObservedDays": 0.2
 }

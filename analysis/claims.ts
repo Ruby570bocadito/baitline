@@ -10,6 +10,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
+import { querySetOfRun } from '../census/query-set.ts';
 
 /** File name of a run (as census/lib.ts names it): 2026-12-20T11:47:33.015Z → 2026-12-20T1147. */
 const runName = (stamp: string): string => stamp.replace(/[:]/g, '').slice(0, 15);
@@ -38,6 +39,8 @@ function censusClaims(latest: any, run: any, runId: string) {
     searches: latest.queries,
     windowDays: latest.windowDays ?? 60,
     signalSet: run?.signalSet ?? null,
+    // The searches behind these numbers (census/query-set.ts): numbers of different query sets are not comparable.
+    querySet: typeof latest.querySet === 'string' ? latest.querySet : run ? querySetOfRun(run) : null,
     rule: `a video is flagged as a lure at 2 or more signals of the signal set the run used${run?.signalSet ? '' : ' (v1: this run predates the signalSet field)'}`,
     videosSeen: {
       value: latest.videosSeen,
