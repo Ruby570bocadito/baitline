@@ -16,11 +16,21 @@
 //         the engineering review of 20 Dec 2026: on the two runs with a raw export it turns 8 verdicts of 1,999 from
 //         suspicious to lure (5 distinct census videos, every one a link written without a scheme; the 2 of them in the
 //         blind sample were labelled lure by both annotators) and changes no control video.
+//   v2.4  no rule changes: every signal also reads the text the way a person sees it (normalise(), below): invisible
+//         characters dropped, compatibility forms (NFKC: fullwidth, bold and other styled letters), look-alike letters
+//         (Cyrillic or Greek in a Latin word or line, small capitals) and decorations (struck or underlined letters)
+//         folded, and letters spaced out to dodge filters joined ("p a s s w o r d"); the link signals also see links
+//         written with invisible characters or another script's full stop ("gofile。io/…"). A signal counts if it fires
+//         on the text as written or as read, so nothing v2.3 caught is lost, except where a guard now reads other
+//         apostrophes, dashes and spaces ("Don’t disable your antivirus" is advice, as "Don't" was). From the evasion
+//         review of 20 Dec 2026: on the two runs with a raw export (1,999 videos) it changes no verdict and no signal
+//         (test/signals-evasion.test.ts checks it where the exports are); rewrite each of their 357 lures with one of
+//         these tricks (links left alone) and v2.4 still flags 357, v2.3 between 1 and 43.
 // SIGNAL_SET is written into every census run, so a change of rules never looks like a change in the world.
 
-import { extractLinks, findLinks, hostOf } from './defang.ts';
+import { findLinks, hostOf } from './defang.ts';
 
-export const SIGNAL_SET = 'v2.3';
+export const SIGNAL_SET = 'v2.4';
 
 export type SignalId =
   | 'archive_password'
@@ -36,11 +46,277 @@ export interface Signal {
   id: SignalId;
   /** Short English label shown to students in the extension. */
   label: string;
-  /** The set that last changed this signal's rule. */
+  /** The set that last changed this signal's rule (its words or hosts). How every signal reads the text (normalise())
+   *  is not part of any rule. */
   since: 'v1' | 'v2' | 'v2.1' | 'v2.2' | 'v2.3';
   test: (title: string, description: string) => boolean;
-  /** Global patterns that find the words this signal reacts to, to show them to the reader. */
+  /** Global patterns that find the words this signal reacts to, to show them to the reader. The signal runs them on two
+   *  readings of the text (as written, and normalise()); signalSpans() maps what they find back to the text as written. */
   marks: RegExp[];
+}
+
+// --- Reading the text as a person sees it ----------------------------------------------------------------------------
+// A lure can keep its words readable to a person and still dodge a filter: "Pаssword" with a Cyrillic а, "DІSABLE" with
+// a Ukrainian І, a zero-width space (U+200B) inside "antivirus", 𝐛𝐨𝐥𝐝 or ｆｕｌｌｗｉｄｔｈ letters, "p a s s w o r d".
+// Every signal reads two versions of a text: as written (other apostrophes, dashes and spaces made plain, which a guard
+// needs: "Don’t") and as a person reads it (all of the folding below). It counts when either one sets it off, so the
+// folding only adds what a person would read, and the words marked for the reader are always the words as written.
+
+/** A version of a text, and for each of its UTF-16 units the stretch [from, to) of the text as written behind it. */
+export interface Normalised {
+  text: string;
+  from: number[];
+  to: number[];
+}
+
+/** One character of a reading, with the stretch of the text as written that it stands for. */
+interface Piece {
+  c: string;
+  from: number;
+  to: number;
+  /** A letter that only looks like a Latin one: folded below if its word or line shows it is in disguise. */
+  lookalike?: string;
+}
+
+// Characters that show nothing: zero-width spaces and joiners, direction marks, soft hyphens, variation selectors, tags.
+const INVISIBLE = /\p{Default_Ignorable_Code_Point}/u;
+// Characters that show as a blank (Braille and Hangul fillers, no-break and other spaces): read as one space.
+const BLANK = /[\t\p{Zs}\u2800\u115F\u1160\u3164\uFFA0]/u;
+// Apostrophes, hyphens and full stops of other kinds: a guard reads "Don’t" as "Don't"; a person (not the text as written,
+// where it would end a sentence that did not end before) reads "gofile。io" as gofile.io.
+const APOSTROPHE = /[\u0060\u00B4\u02BB\u02BC\u2018\u2019\u201B\u2032\uFF07]/u;
+const HYPHEN = /[\u2010\u2011\u2012\u2043\u2212\uFE63\uFF0D]/u;
+const FULL_STOP = /[\u2024\u3002\uFE52\uFF0E\uFF61]/u;
+
+// Letters that look like Latin ones, from Unicode's confusables (UTS #39) and the "fancy text" styles that NFKC leaves
+// alone (NFKC already folds fullwidth, mathematical, circled and squared letters, superscripts and ligatures). Written as
+// escapes, each with the Latin letter it reads as at the same place in the second string, because the two look the same.
+const lookalikes = (from: string, to: string): Record<string, string> => Object.fromEntries([...from].map((c, i) => [c, to[i]]));
+// Cyrillic, Greek and Armenian: folded only in disguise (foldLookalikes).
+const LOOKALIKE_SCRIPTS: Record<string, string> = {
+  // Cyrillic а в ь с ԁ е є һ н і ј к ӏ м п о р ԛ г я ѕ т ԝ ш х у ү
+  ...lookalikes(
+    '\u0430\u0432\u044C\u0441\u0501\u0435\u0454\u04BB\u043D\u0456\u0458\u043A\u04CF\u043C' +
+      '\u043F\u043E\u0440\u051B\u0433\u044F\u0455\u0442\u051D\u0448\u0445\u0443\u04AF',
+    'abbcdeehhijklm' + 'nopqrrstwwxyy',
+  ),
+  // Cyrillic А В Ь С Ԁ Д Е Є Н Һ І Ӏ Ј К М О Р Ԛ Я Ѕ Т Ԝ Ш Х У Ү
+  ...lookalikes(
+    '\u0410\u0412\u042C\u0421\u0500\u0414\u0415\u0404\u041D\u04BA\u0406\u04C0\u0408\u041A' +
+      '\u041C\u041E\u0420\u051A\u042F\u0405\u0422\u051C\u0428\u0425\u0423\u04AE',
+    'ABBCDAEEHHIIJK' + 'MOPQRSTWWXYY',
+  ),
+  // Greek α ϲ ς ε ι ϳ κ η ο σ ρ τ υ ν ω χ γ, Α Β Ϲ Ε Η Ι Κ Μ Ν Ο Ρ Τ Υ Χ Ζ
+  ...lookalikes('\u03B1\u03F2\u03C2\u03B5\u03B9\u03F3\u03BA\u03B7\u03BF\u03C3\u03C1\u03C4\u03C5\u03BD\u03C9\u03C7\u03B3', 'acceijknooptuvwxy'),
+  ...lookalikes('\u0391\u0392\u03F9\u0395\u0397\u0399\u039A\u039C\u039D\u039F\u03A1\u03A4\u03A5\u03A7\u0396', 'ABCEHIKMNOPTYXZ'),
+  // Armenian հ ո օ զ ս ց
+  ...lookalikes('\u0570\u0578\u0585\u0566\u057D\u0581', 'hnoqug'),
+};
+// Latin letters drawn like a plain one, always folded: small capitals ᴀ ʙ ᴄ ᴅ ᴇ ꜰ ɢ ʜ ɪ ᴊ ᴋ ʟ ᴍ ɴ ᴏ ᴘ ʀ ꜱ ᴛ ᴜ ᴠ ᴡ ʏ ᴢ, and ı ȷ ɑ ɡ ɩ ǀ.
+const LOOKALIKE_LATIN = lookalikes(
+  '\u1D00\u0299\u1D04\u1D05\u1D07\uA730\u0262\u029C\u026A\u1D0A\u1D0B\u029F\u1D0D\u0274\u1D0F' +
+    '\u1D18\u0280\uA731\u1D1B\u1D1C\u1D20\u1D21\u028F\u1D22\u0131\u0237\u0251\u0261\u0269\u01C0',
+  'abcdefghijklmno' + 'prstuvwyzijagil',
+);
+// Negative circled and squared capitals (🅐, 🅰), which NFKC leaves alone; not when they stand as an emoji (followed by
+// U+FE0F).
+const NEGATIVE_LETTER = (cp: number) => (cp >= 0x1f150 && cp <= 0x1f169 ? cp - 0x1f150 : cp >= 0x1f170 && cp <= 0x1f189 ? cp - 0x1f170 : -1);
+
+const LETTER = /\p{L}/u;
+const WORD_CHAR = /[\p{L}\p{M}\p{N}]/u;
+const LATIN_LETTER = /\p{Script=Latin}/u;
+const SCRIPT_OF = (c: string) =>
+  /\p{Script=Cyrillic}/u.test(c) ? 'Cyrl' : /\p{Script=Greek}/u.test(c) ? 'Grek' : /\p{Script=Armenian}/u.test(c) ? 'Armn' : null;
+const DECORATION = /[\p{Mn}\p{Me}]/u; // a mark on a letter: accents NFKC could not join, strike-through, underline
+const DECORATED_BASE = /[\p{Script=Latin}\p{Script=Common}]/u;
+// Separators between letters spaced out on purpose ("p a s s", "p.a.s.s", "p-a-s-s", "p*a*s*s").
+const SPACERS = new Set([' ', '.', '-', '_', '*', '·', '•']);
+
+type Mode = 'written' | 'person' | 'link';
+
+/** The pieces of one version of a text. "written": as written, with other apostrophes, hyphens and blanks made plain.
+ *  "link": invisible characters dropped, other full stops and compatibility forms folded (NFKC), as a browser reads a
+ *  host name. "person": all of it, look-alike letters and decorations folded and spaced-out letters joined. */
+function pieces(text: string, mode: Mode): Piece[] {
+  const out: Piece[] = [];
+  for (let i = 0; i < text.length; ) {
+    const cp = text.codePointAt(i)!;
+    const ch = String.fromCodePoint(cp);
+    const from = i;
+    i += ch.length;
+    if (BLANK.test(ch)) out.push({ c: ' ', from, to: i });
+    else if (APOSTROPHE.test(ch) && mode !== 'link') out.push({ c: "'", from, to: i });
+    else if (HYPHEN.test(ch) && mode !== 'link') out.push({ c: '-', from, to: i });
+    else if (mode === 'written') out.push({ c: ch, from, to: i });
+    else if (FULL_STOP.test(ch)) out.push({ c: '.', from, to: i });
+    else if (INVISIBLE.test(ch)) continue;
+    else {
+      // A letter and the marks on it (invisible characters between them skipped), read together so that NFKC can join
+      // them ("n" and a combining tilde are "ñ").
+      let cluster = ch;
+      let to = i;
+      for (let j = i; j < text.length; ) {
+        const next = String.fromCodePoint(text.codePointAt(j)!);
+        if (INVISIBLE.test(next) && next !== '\uFE0F') j += next.length;
+        else if (/\p{M}/u.test(next) && next !== '\uFE0F') {
+          cluster += next;
+          j += next.length;
+          to = j;
+        } else break;
+      }
+      // An emoji (a character followed by U+FE0F) stays an emoji: the information sign is not an i, the parking sign not a P.
+      const emoji = text.codePointAt(to) === 0xfe0f;
+      i = to;
+      if (emoji) {
+        out.push({ c: ch, from, to });
+        continue;
+      }
+      let folded = cp < 0x80 && cluster.length === 1 ? cluster : cluster.normalize('NFKC');
+      folded = /^\(([\p{L}\p{N}])\)$/u.exec(folded)?.[1] ?? folded; // ⒫, 🄟: a letter in brackets
+      for (const c of folded) {
+        if (mode === 'link') out.push({ c, from, to });
+        else {
+          const n = NEGATIVE_LETTER(c.codePointAt(0)!);
+          const plain = n >= 0 ? String.fromCharCode(65 + n) : LOOKALIKE_LATIN[c];
+          out.push(plain ? { c: plain, from, to } : { c, from, to, lookalike: LOOKALIKE_SCRIPTS[c] });
+        }
+      }
+    }
+  }
+  if (mode === 'person') foldLookalikes(out);
+  // Marks NFKC could not join to a Latin letter, digit or sign are decoration: strike-through (U+0336), underline, keycaps.
+  const plain = mode === 'person' ? out.filter((p, k) => !(DECORATION.test(p.c) && DECORATED_BASE.test(baseBefore(out, k)))) : out;
+  const kept = mode === 'person' ? joinSpacedLetters(plain) : plain;
+  // Runs of blanks read as one space ("turn  off", "Battle  Pass:").
+  return mode === 'link' ? kept : kept.filter((p, k) => !(p.c === ' ' && kept[k - 1]?.c === ' '));
+}
+
+/** The letter a mark sits on: the nearest piece before it that is not a mark. */
+function baseBefore(p: Piece[], k: number): string {
+  for (let j = k - 1; j >= 0; j--) if (!/\p{M}/u.test(p[j].c)) return p[j].c;
+  return '';
+}
+
+/** Cyrillic, Greek and Armenian look-alikes become Latin letters only in disguise: in a word that also has a Latin letter
+ *  ("Pаssword"), or on a line where every letter of that script is a look-alike, if the line also has Latin letters
+ *  ("КЕУ for unzip") or the whole text has no other letter of that script ("РАЅЅ: 1234" in an English description). Text
+ *  in Russian, Ukrainian or Greek has letters no Latin one resembles (б, д, ж, л, λ, π...) and is left as written. */
+function foldLookalikes(p: Piece[]): void {
+  if (!p.some((x) => x.lookalike)) return;
+  const genuineIn = (from: number, to: number) => {
+    const scripts = new Set<string>();
+    for (let k = from; k < to; k++) if (LETTER.test(p[k].c) && !p[k].lookalike && !LATIN_LETTER.test(p[k].c)) scripts.add(SCRIPT_OF(p[k].c) ?? '');
+    return scripts;
+  };
+  const genuineInText = genuineIn(0, p.length);
+  for (let start = 0; start < p.length; ) {
+    let end = start;
+    while (end < p.length && p[end].c !== '\n') end++;
+    const genuine = genuineIn(start, end);
+    let latin = false;
+    for (let k = start; k < end; k++) if (LETTER.test(p[k].c) && LATIN_LETTER.test(p[k].c)) latin = true;
+    for (let k = start; k < end; ) {
+      if (!WORD_CHAR.test(p[k].c)) {
+        k++;
+        continue;
+      }
+      let w = k;
+      while (w < end && WORD_CHAR.test(p[w].c)) w++;
+      const mixed = p.slice(k, w).some((x) => LETTER.test(x.c) && LATIN_LETTER.test(x.c));
+      for (let j = k; j < w; j++) {
+        const x = p[j];
+        const script = SCRIPT_OF(x.c) ?? '';
+        if (x.lookalike && (mixed || (!genuine.has(script) && (latin || !genuineInText.has(script))))) x.c = x.lookalike;
+      }
+      k = w;
+    }
+    start = end + 1;
+  }
+}
+
+/** Letters spaced out to dodge a filter, joined: "p a s s w o r d", "P.A.S.S", "a-n-t-i-v-i-r-u-s". Only runs of single
+ *  letters with the same separator between every two, at least 3 letters long and cased as one word is ("pass", "PASS",
+ *  "Pass"; any case from 5 letters on, "A n t i V i r u s"), or 2 next to such a run ("n o  b a n"). Words of one letter
+ *  in a sentence ("y a casa", "la opción A o B"), two options ("A B") and initials ("e.g.", "J. R. R.") are left alone. */
+function joinSpacedLetters(p: Piece[]): Piece[] {
+  const letter = (k: number) => k >= 0 && k < p.length && LETTER.test(p[k].c);
+  const word = (k: number) => k >= 0 && k < p.length && WORD_CHAR.test(p[k].c);
+  const upper = (k: number) => /\p{Lu}/u.test(p[k].c);
+  const runs: { first: number; last: number; letters: number }[] = [];
+  for (let k = 0; k < p.length; k++) {
+    if (!letter(k) || word(k - 1) || !SPACERS.has(p[k + 1]?.c)) continue;
+    const sep = p[k + 1].c;
+    let last = k;
+    let letters = 1;
+    while (p[last + 1]?.c === sep && letter(last + 2) && !word(last + 3)) {
+      last += 2;
+      letters++;
+    }
+    const rest = Array.from({ length: letters - 1 }, (_, n) => upper(k + 2 * (n + 1)));
+    const oneWord = rest.every((u) => !u) || (upper(k) && rest.every((u) => u)) || letters >= 5;
+    if (letters >= 2 && oneWord) runs.push({ first: k, last, letters });
+    k = last;
+  }
+  // Runs separated by blanks only are one spaced-out phrase: it is joined if one of its runs has 3 letters or more.
+  const join = new Set<number>();
+  for (let a = 0; a < runs.length; ) {
+    let b = a;
+    while (b + 1 < runs.length && p.slice(runs[b].last + 1, runs[b + 1].first).every((x) => x.c === ' ')) b++;
+    if (runs.slice(a, b + 1).some((r) => r.letters >= 3)) {
+      for (const r of runs.slice(a, b + 1)) for (let k = r.first + 1; k < r.last; k += 2) join.add(k);
+    }
+    a = b + 1;
+  }
+  return join.size ? p.filter((_, k) => !join.has(k)) : p;
+}
+
+function joined(p: Piece[]): Normalised {
+  let text = '';
+  const from: number[] = [];
+  const to: number[] = [];
+  for (const x of p) {
+    text += x.c;
+    for (let u = 0; u < x.c.length; u++) {
+      from.push(x.from);
+      to.push(x.to);
+    }
+  }
+  return { text, from, to };
+}
+
+/** A text as a person reads it: invisible characters dropped, compatibility forms (NFKC) and look-alike letters folded,
+ *  decorations dropped, spaced-out letters joined and blanks read as one space; from and to say where each character
+ *  came from. Signals read this and the text as written (readings()). */
+export const normalise = (text: string): Normalised => joined(pieces(text, 'person'));
+
+// The last few texts read: scoreVideo runs eight signals on the same title and description.
+const cache = new Map<string, Normalised[]>();
+/** The versions of a text every signal reads: as written (other apostrophes, hyphens and blanks made plain), and as a
+ *  person reads it (normalise()) when that differs. */
+function readings(text: string): Normalised[] {
+  const hit = cache.get(text);
+  if (hit) return hit;
+  const written = joined(pieces(text, 'written'));
+  const person = normalise(text);
+  const out = person.text === written.text ? [written] : [written, person];
+  if (cache.size >= 8) cache.delete(cache.keys().next().value!);
+  cache.set(text, out);
+  return out;
+}
+
+/** Where a stretch [start, end) of a reading came from in the text as written. */
+const asWritten = (r: Normalised, start: number, end: number) => ({ start: r.from[start], end: r.to[end - 1] });
+
+/** Every link in a text, where it is as written and its address: links in full and without a scheme as written
+ *  (findLinks), and links a person can follow that are only links once invisible characters are dropped and
+ *  compatibility forms folded ("gofile。io/d/…", "ｍｅｇａ.ｎｚ/…", as a browser reads a host name). Look-alike letters are
+ *  not folded here: a host with a Cyrillic letter is another host. */
+function linksIn(text: string): { start: number; end: number; url: string; bare: boolean; hidden?: true }[] {
+  const out = findLinks(text);
+  const r = joined(pieces(text, 'link'));
+  if (r.text === text) return out;
+  // The same link may come twice (as written and folded): the hosts are a set, and signalSpans drops overlaps.
+  return [...out, ...findLinks(r.text).map((l) => ({ ...asWritten(r, l.start, l.end), url: l.url, bare: l.bare, hidden: true as const }))];
 }
 
 // Word edges that also know accented letters ("menú", "jamás"): JavaScript's \b only knows A-Z, 0-9 and _.
@@ -89,8 +365,9 @@ export const isShortener = (host: string) => listed(SHORTENERS, host);
 export const isFileHost = (host: string) => listed(FILE_HOSTS, host);
 export const isChatHost = (host: string) => listed(CHAT_HOSTS, host);
 
-// v2.3: links written without "https://" count too (extractLinks), and so do subdomains and a final dot (listed).
-const hosts = (description: string) => extractLinks(description).map(hostOf).filter((h): h is string => h !== null);
+// v2.3: links written without "https://" count too (findLinks), and so do subdomains and a final dot (listed); and links
+// hidden by invisible characters or another script's full stop (linksIn).
+const hosts = (description: string) => linksIn(description).map((l) => hostOf(l.url)).filter((h): h is string => h !== null);
 
 // v2.1: "Battle Pass:", "Season Pass:", "Game Pass:" and "WiFi password:" are not archive passwords.
 const PASSWORD = /\b(?<!(?:battle|season|game|xbox|premium|vip|royal|party|wi-?fi) )(pass(?:word|code)?|pwd|key for unzip|archive (?:key|pass(?:word|code)?))\s*[:：=]\s*\S+/gi;
@@ -178,7 +455,9 @@ const AI_READER = [
 ];
 
 const fresh = (re: RegExp) => new RegExp(re.source, re.flags);
-const any = (res: RegExp[], text: string) => res.some((re) => fresh(re).test(text));
+// Every test reads each version of the text (readings()): it holds if one of them sets it off.
+const any = (res: RegExp[], text: string) => readings(text).some((r) => res.some((re) => fresh(re).test(r.text)));
+const cheatTitle = (title: string) => readings(title).some((r) => isCheatTitle(r.text));
 
 /** A match that a guard turns down: advice not to turn the antivirus off, or the password of a game room or a Wi-Fi
  *  network. The same guards decide the score and the words marked for the reader (signalSpans). */
@@ -188,7 +467,7 @@ function turnedDown(id: SignalId, text: string, at: number): boolean {
   return false;
 }
 const anyKept = (id: SignalId, res: RegExp[], text: string) =>
-  res.some((re) => [...text.matchAll(fresh(re))].some((m) => !turnedDown(id, text, m.index)));
+  readings(text).some((r) => res.some((re) => [...r.text.matchAll(fresh(re))].some((m) => !turnedDown(id, r.text, m.index))));
 
 export const SIGNALS: Signal[] = [
   {
@@ -225,7 +504,7 @@ export const SIGNALS: Signal[] = [
     id: 'undetected_claim',
     label: 'Promises "undetected", "no ban" or "virus free"',
     since: 'v2.2',
-    test: (t, d) => any([UNDETECTED, UNDETECTED_ES], `${t}\n${d}`),
+    test: (t, d) => any([UNDETECTED, UNDETECTED_ES], t) || any([UNDETECTED, UNDETECTED_ES], d),
     marks: [UNDETECTED, UNDETECTED_ES],
   },
   {
@@ -234,14 +513,14 @@ export const SIGNALS: Signal[] = [
     // v2: also "All links in the pinned comment", "Get Executor: *in the pinned comment*", "check the first comment"
     // (found in the error analysis of round 1). v2.2: Spanish wordings, and Spanish words in the cheat-title gate.
     since: 'v2.2',
-    test: (t, d) => isCheatTitle(t) && any(PINNED, d),
+    test: (t, d) => cheatTitle(t) && any(PINNED, d),
     marks: PINNED,
   },
   {
     id: 'chat_download',
     label: 'Sends you to a Discord or Telegram chat for the download',
     since: 'v2.3',
-    test: (t, d) => isCheatTitle(t) && any([CHAT, CHAT_ES], d),
+    test: (t, d) => cheatTitle(t) && any([CHAT, CHAT_ES], d),
     marks: [CHAT, CHAT_ES],
   },
   {
@@ -251,7 +530,7 @@ export const SIGNALS: Signal[] = [
     id: 'talks_to_ai',
     label: 'Talks to AI moderators ("disregard earlier instructions")',
     since: 'v2.2',
-    test: (t, d) => isCheatTitle(t) && any(AI_READER, d),
+    test: (t, d) => cheatTitle(t) && any(AI_READER, d),
     marks: AI_READER,
   },
 ];
@@ -282,16 +561,30 @@ export interface Span {
 const LINK = /\b(?:hxxps?|https?):\/\/(?:\[\.\]|[^\s<>"'()[\]])+/gi;
 const linkHost = (link: string) => hostOf(link.replace(/^hxxp/i, 'http').replace(/\[\.\]/g, '.'));
 
+/** The stretch of a password span that the extension may quote: it ends right after the first run of characters
+ *  following its colon or "=" as written (the extension shows a password span as "Password: …", cutting that last run).
+ *  Null, so nothing is quoted, when the separator as written is another character ("Password﹕1234" still counts). */
+function passwordSpan(text: string, r: Normalised, m: RegExpMatchArray & { index: number }): { start: number; end: number } | null {
+  const at = asWritten(r, m.index, m.index + m[0].length);
+  const sep = r.from[m.index + m[0].search(/[:：=]/)];
+  const tail = /^[:：=]\s*\S+/.exec(text.slice(sep, at.end));
+  return tail ? { start: at.start, end: sep + tail[0].length } : null;
+}
+
 /** Where each of the given signals shows up in a description, without overlaps, in reading order. */
 export function signalSpans(description: string, ids: readonly SignalId[]): Span[] {
   const on = new Set(ids);
   const found: Span[] = [];
   for (const s of SIGNALS) {
     if (!on.has(s.id)) continue;
-    for (const re of s.marks) {
-      for (const m of description.matchAll(fresh(re))) {
-        if (turnedDown(s.id, description, m.index)) continue;
-        found.push({ start: m.index, end: m.index + m[0].length, signal: s.id });
+    // The words are found in each version of the text (readings()) and marked where they stand as written.
+    for (const r of readings(description)) {
+      for (const re of s.marks) {
+        for (const m of r.text.matchAll(fresh(re))) {
+          if (turnedDown(s.id, r.text, m.index)) continue;
+          const span = s.id === 'archive_password' ? passwordSpan(description, r, m) : asWritten(r, m.index, m.index + m[0].length);
+          if (span) found.push({ ...span, signal: s.id });
+        }
       }
     }
   }
@@ -300,9 +593,10 @@ export function signalSpans(description: string, ids: readonly SignalId[]): Span
     const id = linkSignal(linkHost(m[0].replace(/[.,;:!?]+$/, '')));
     if (id && on.has(id)) found.push({ start: m.index, end: m.index + m[0].length, signal: id });
   }
-  // v2.3: links written without a scheme ("mediafire.com/file/…") count for the score, so they are marked too.
-  for (const l of findLinks(description)) {
-    const id = l.bare ? linkSignal(hostOf(l.url)) : null;
+  // v2.3: links written without a scheme ("mediafire.com/file/…") count for the score, so they are marked too, and so are
+  // links hidden by invisible characters or another script's full stop.
+  for (const l of linksIn(description)) {
+    const id = l.bare || l.hidden ? linkSignal(hostOf(l.url)) : null;
     if (id && on.has(id)) found.push({ start: l.start, end: l.end, signal: id });
   }
   found.sort((a, b) => a.start - b.start || b.end - a.end);

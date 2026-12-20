@@ -60,6 +60,19 @@ Spanish videos that share these words and are **legit**:
 `[ESP]`, `(ESP)` or `| ESP` at the end of a title means "in Spanish", not the ESP wallhack. Portuguese videos are rare in
 these searches; read them the same way (`senha` is a password, `desative o antivírus`, `comentário fixado`).
 
+## Disguised words
+
+Some descriptions write their words so that a filter misses them while a person still reads them: a letter of another
+alphabet that looks Latin (`Pаssword` with a Cyrillic а, `DІSABLE` with a Ukrainian І), an invisible character inside a
+word, 𝐛𝐨𝐥𝐝, ｆｕｌｌｗｉｄｔｈ or ꜱᴍᴀʟʟ ᴄᴀᴘɪᴛᴀʟ letters, letters struck through or underlined, or letters spaced out
+(`p a s s w o r d`, `n o  b a n`). Read them as the words they spell and answer the same question. Styled letters alone
+do not make a video a lure: many gaming channels use them.
+
+Baitline reads a text the same way (`normalise()` in `src/signals.ts`): before its signals look at a title or a
+description, it drops invisible characters, reads look-alike and styled letters as plain ones and joins letters spaced
+out on purpose, and it reads the text as written too. A text written in Russian, Ukrainian, Greek or any other alphabet
+is left as it is: only a letter in disguise among Latin ones is folded.
+
 ## Output
 
 One line per video: `{"id": "...", "label": "lure|legit|unclear", "why": "max 12 words"}`.
