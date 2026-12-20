@@ -170,6 +170,7 @@ export const C = {
     tracked: { en: 'lures followed over time', es: 'señuelos seguidos en el tiempo' },
     removed: { en: 'already taken down', es: 'ya retirados' },
     survivalTitle: { en: 'How long a lure stays up', es: 'Cuánto dura un señuelo' },
+    historyTitle: { en: 'Lures found in each census run', es: 'Señuelos encontrados en cada pasada' },
     survivalEmpty: {
       en: (n, d) => `Tracking ${n} lures for ${d === 1 ? 'one day' : `${d} days`} so far. The curve fills in as YouTube removes them.`,
       es: (n, d) => `Seguimos ${n} señuelos desde hace ${d === 1 ? 'un día' : `${d} días`}. La curva se llena a medida que YouTube los retira.`,
@@ -220,6 +221,20 @@ export const C = {
       es: 'Tutores y coordinadores TIC reciben el señuelo más visto de la semana en una página: qué prometía, cómo engancha y qué contar en clase en un minuto.',
     },
     cardTitle: { en: 'Lure of the week', es: 'Señuelo de la semana' },
+    promiseText: {
+      en: (promise, game, views) => `A free ${promise} for ${game}. ${views} views when we found it.`,
+      es: (promise, game, views) => `Un ${promise} gratis para ${game}. ${views} visitas cuando lo encontramos.`,
+    },
+    promiseWords: {
+      executor: { en: 'script executor', es: 'executor de scripts' },
+      'script hub': { en: 'script hub', es: 'hub de scripts' },
+      aimbot: { en: 'aimbot', es: 'aimbot' },
+      'mod menu': { en: 'mod menu', es: 'menú de mods' },
+      'robux generator': { en: 'Robux generator', es: 'generador de Robux' },
+      'hack client': { en: 'hacked client', es: 'cliente hackeado' },
+      cheat: { en: 'cheat', es: 'cheat' },
+    },
+    hookLead: { en: 'Warning signs in the video:', es: 'Señales de alarma en el vídeo:' },
     promised: { en: 'What it promised', es: 'Qué prometía' },
     hook: { en: 'How it hooks', es: 'Cómo engancha' },
     say: { en: 'Say this in class', es: 'Dilo en clase' },

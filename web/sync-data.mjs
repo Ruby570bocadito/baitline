@@ -14,6 +14,8 @@ const network = read('network.json');
 const evaluation = read('evaluation.json');
 const reputation = read('reputation.json');
 const findings = read('findings.json');
+const week = read('week.json');
+const history = read('history.json');
 
 const rep = reputation ? Object.values(reputation.perVideo) : [];
 const data = {
@@ -55,6 +57,8 @@ const data = {
     adjudicated: evaluation.annotators.adjudicated,
   },
   findings: findings && findings.talksToAi,
+  week: week && week.lure && { ...week.lure, weekFrom: week.weekFrom, weekTo: week.weekTo, fallback: week.fallback },
+  history: history && history.runs.map(({ run, date, videosSeen, lures, viewsOnLures }) => ({ run, date, videosSeen, lures, viewsOnLures })),
   reputation: reputation && {
     checkedAt: reputation.checkedAt,
     videosWithLinks: rep.filter((v) => v.links).length,

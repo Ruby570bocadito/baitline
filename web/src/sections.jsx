@@ -369,6 +369,23 @@ function SurvivalChart({ steps }) {
   );
 }
 
+function HistoryChart({ runs }) {
+  const { tr, lang, num } = useT();
+  const max = Math.max(...runs.map((r) => r.lures));
+  return (
+    <div className="history">
+      <h3>{tr(C.census.historyTitle)}</h3>
+      <ol className="history-bars">
+        {runs.slice(-28).map((r) => (
+          <li key={r.run} style={{ '--h': `${Math.max(4, (r.lures / max) * 100)}%` }} title={`${new Date(r.date).toLocaleString(lang === 'es' ? 'es-ES' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' })} UTC · ${num(r.lures)}`}>
+            <span className="history-n">{num(r.lures)}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export function Census({ photo = 'img/selection-of-mormyshka-fishing-lures-for-ice.jpg' }) {
   const { tr, lang, num } = useT();
   const c = D.census;
@@ -411,6 +428,7 @@ export function Census({ photo = 'img/selection-of-mormyshka-fishing-lures-for-i
                 <p>{C.census.survivalEmpty[lang](num(s?.tracked ?? c.tracked), Math.max(1, Math.round(s?.observedDays ?? 0)))}</p>
               )}
             </div>
+            {D.history?.length > 1 && <HistoryChart runs={D.history} />}
             <p className="census-when">{tr(C.census.updated)}: {when} UTC</p>
           </Reveal>
           <Reveal i={1} as="figure" className="census-photo">
@@ -485,8 +503,11 @@ export function Extension() {
 /* ------------------------------------------------------------------ schools */
 
 export function Schools() {
-  const { tr } = useT();
-  const s = SPECIMENS[0];
+  const { tr, lang, num } = useT();
+  const label = useLabel();
+  const w = D.week;
+  const fallback = SPECIMENS[0];
+  const promise = w && (C.schools.promiseWords[w.promise] ? tr(C.schools.promiseWords[w.promise]) : w.promise);
   return (
     <section className="sec schools" id="schools" aria-labelledby="sch-h">
       <div className="wrap">
@@ -503,12 +524,25 @@ export function Schools() {
           </div>
           <Reveal i={1} as="article" className="lure-card" data-ui>
             <h3>{tr(C.schools.cardTitle)}</h3>
-            <p className="lc-title">{s.title}</p>
+            <p className="lc-title">{w ? w.title : fallback.title}</p>
             <dl>
               <dt>{tr(C.schools.promised)}</dt>
-              <dd>{tr({ en: 'A free Fortnite aimbot and wallhack.', es: 'Un aimbot y un wallhack gratis para Fortnite.' })}</dd>
+              <dd>
+                {w
+                  ? C.schools.promiseText[lang](promise, w.game ?? 'games', num(w.views))
+                  : tr({ en: 'A free Fortnite aimbot and wallhack.', es: 'Un aimbot y un wallhack gratis para Fortnite.' })}
+              </dd>
               <dt>{tr(C.schools.hook)}</dt>
-              <dd>{tr({ en: 'A locked ZIP on MediaFire, the password in the description, and “disable / remove antivirus (files are completely clean)”.', es: 'Un ZIP con contraseña en MediaFire, la contraseña en la descripción y «desactiva o quita el antivirus (los archivos están limpios)».' })}</dd>
+              <dd>
+                {w ? (
+                  <>
+                    {tr(C.schools.hookLead)}
+                    <ul className="lc-signals">{w.signals.map((id) => <li key={id}>{label(id)}</li>)}</ul>
+                  </>
+                ) : (
+                  tr({ en: 'A locked ZIP on MediaFire, the password in the description, and “disable / remove antivirus (files are completely clean)”.', es: 'Un ZIP con contraseña en MediaFire, la contraseña en la descripción y «desactiva o quita el antivirus (los archivos están limpios)».' })
+                )}
+              </dd>
               <dt>{tr(C.schools.say)}</dt>
               <dd>{tr(C.schools.sayText)}</dd>
             </dl>
