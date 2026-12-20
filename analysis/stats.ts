@@ -123,6 +123,115 @@ export function clopperPearson(x: number, n: number, level = 0.95): [number, num
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Exact intervals for clustered shares, and Fisher's exact test.
+
+/** log Γ(x) for x > 0 (Lanczos, g = 7): about 15 significant digits. */
+function logGamma(x: number): number {
+  const c = [
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905,
+    -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
+  ];
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - logGamma(1 - x);
+  x -= 1;
+  let a = c[0];
+  const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += c[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+/** Continued fraction of the incomplete beta function (modified Lentz). */
+function betaFraction(x: number, a: number, b: number): number {
+  const tiny = 1e-300;
+  let c = 1;
+  let d = 1 - ((a + b) * x) / (a + 1);
+  if (Math.abs(d) < tiny) d = tiny;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= 500; m++) {
+    const m2 = 2 * m;
+    for (const aa of [(m * (b - m) * x) / ((a - 1 + m2) * (a + m2)), (-(a + m) * (a + b + m) * x) / ((a + m2) * (a + 1 + m2))]) {
+      d = 1 + aa * d;
+      if (Math.abs(d) < tiny) d = tiny;
+      c = 1 + aa / c;
+      if (Math.abs(c) < tiny) c = tiny;
+      d = 1 / d;
+      h *= d * c;
+    }
+    if (Math.abs(d * c - 1) < 1e-15) break;
+  }
+  return h;
+}
+
+/** The regularised incomplete beta function I_x(a, b), for a, b > 0: the CDF of a Beta(a, b) variable at x. */
+export function betaCdf(x: number, a: number, b: number): number {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const front = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log1p(-x));
+  return x < (a + 1) / (a + b + 2) ? (front * betaFraction(x, a, b)) / a : 1 - (front * betaFraction(1 - x, b, a)) / b;
+}
+
+/** The Clopper–Pearson interval in its beta form, which also takes a non-integer x out of a non-integer n (an effective
+ *  sample size): lower = Beta(α/2; x, n − x + 1), upper = Beta(1 − α/2; x + 1, n − x). For integers it is
+ *  clopperPearson. */
+export function exactInterval(x: number, n: number, level = 0.95): [number, number] {
+  if (!(n > 0) || !(x >= 0) || x > n) return [NaN, NaN];
+  const tail = (1 - level) / 2;
+  const quantile = (q: number, a: number, b: number) => bisect((p) => betaCdf(p, a, b) - q);
+  const lower = x === 0 ? 0 : quantile(tail, x, n - x + 1);
+  const upper = x === n ? 1 : quantile(1 - tail, x + 1, n - x);
+  return [lower, upper];
+}
+
+/** A share when the items come in clusters (the videos of one channel are not independent), with an exact interval that
+ *  carries the clustering: Clopper–Pearson at the effective sample size n* = p(1 − p) / v, where v is the variance of the
+ *  share between clusters (the ratio estimator, k/(k − 1) Σ (y_c − p m_c)² / n²), kept between the number of clusters k
+ *  (all of a cluster's items alike) and the number of items n (as if independent). With no event or every item an event
+ *  v is 0 and says nothing about the clustering, so n* = k, the cautious end (Korn and Graubard 1998). Items without a
+ *  cluster are clusters of their own; with no clusters at all it is clopperPearson. */
+export function clusteredShare(items: { cluster?: string | null; event: boolean }[], level = 0.95) {
+  const n = items.length;
+  if (n === 0) return { events: 0, of: 0, clusters: 0, effectiveN: 0, share: NaN, ci: [NaN, NaN] as [number, number] };
+  const byCluster = new Map<string, { m: number; y: number }>();
+  items.forEach((it, i) => {
+    const key = it.cluster ?? `#${i}`;
+    const c = byCluster.get(key) ?? { m: 0, y: 0 };
+    c.m++;
+    if (it.event) c.y++;
+    byCluster.set(key, c);
+  });
+  const k = byCluster.size;
+  const events = items.filter((it) => it.event).length;
+  const p = events / n;
+  let effectiveN = k;
+  if (events > 0 && events < n && k > 1) {
+    let sum = 0;
+    for (const c of byCluster.values()) sum += (c.y - p * c.m) ** 2;
+    const v = ((k / (k - 1)) * sum) / (n * n);
+    effectiveN = v > 0 ? Math.min(n, Math.max(k, (p * (1 - p)) / v)) : n;
+  }
+  return { events, of: n, clusters: k, effectiveN, share: p, ci: exactInterval(p * effectiveN, effectiveN, level) };
+}
+
+/** Two-sided p-value of Fisher's exact test for x1 events out of n1 against x2 out of n2: the probability, with both
+ *  margins fixed, of a table at most as likely as the one observed. */
+export function fisherExact(x1: number, n1: number, x2: number, n2: number): number {
+  if (![x1, n1, x2, n2].every((v) => Number.isInteger(v) && v >= 0) || x1 > n1 || x2 > n2) return NaN;
+  const n = n1 + n2;
+  const events = x1 + x2;
+  if (n === 0) return 1;
+  const lf = logFactorials(n);
+  const logChoose = (a: number, b: number) => lf[a] - lf[b] - lf[a - b];
+  const prob = (x: number) => Math.exp(logChoose(n1, x) + logChoose(n2, events - x) - logChoose(n, events));
+  const observed = prob(x1);
+  let p = 0;
+  for (let x = Math.max(0, events - n2); x <= Math.min(n1, events); x++) {
+    const px = prob(x);
+    if (px <= observed * (1 + 1e-7)) p += px;
+  }
+  return Math.min(1, p);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Weighted metrics of a stratified sample.
 
 export interface Weighted {

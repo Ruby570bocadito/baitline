@@ -6,19 +6,26 @@
 // week. If there is none: the most viewed lure of the last census published in those 14 days; if there is none either,
 // the most viewed lure of the last census, whatever its age. `basis` and `fallbackReason` say which rule picked it.
 //
-// What is published about it: the game, the promise words, the signals, views rounded to two significant figures, the
-// publication day, generic download hosts (any other site as "other site"), and a redacted title that keeps the shape of
-// the bait but none of its searchable words. Never the exact title (typed into YouTube it leads a student straight to
-// the video), the id or a hash of it, the time to the second, exact views, a vendor's domain, a description or a link.
-// Together these still narrow a search ("GTA mod menu", one day, about 16,000 views): the card is hard to trace, not
-// impossible to trace.
+// What is published about it: a category line in place of the title, built only from fixed word lists (the game and
+// the promise found in the title, "free" when the title says it, the year: "Roblox executor · free · 2026"), its
+// signals, its views as an order of magnitude ("tens of thousands"), when it was published no finer than the week,
+// generic download hosts (any other site as "other site"), and whether other channels hand out the same link. Never a
+// word of the title in its order, the id or a hash of it, a day of publication, exact or rounded views, a vendor's
+// domain, a description or a link.
+//
+// Traceability: the card must not narrow a search to a handful of videos. Among every census video on disk, at least
+// TRACE_MIN must share the card's game, promise, "free", views band and publication period; the period is the week if
+// that is so, else the month, else the year (and then without the views band if still too few). The redacted title of
+// the first version (8 of 12 words in order, the day, about 52,000 views) left one video on the first screen of a
+// date-filtered search; this card leaves at least TRACE_MIN that the census itself saw. Hard to trace, still not
+// impossible: say "hard to trace", never "it cannot lead to the video".
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SIGNALS } from '../src/signals.ts';
 import { writeFileAtomic } from '../census/files.ts';
-import { RETENTION_DAYS, VIEWS_ROUNDING, channelOf, publicHost, roundViews } from '../census/lib.ts';
-import { readRun, readTracker, runNames } from '../census/runs.ts';
+import { RETENTION_DAYS, channelOf, publicHost } from '../census/lib.ts';
+import { readRun, readTracker, runNames, trackingSince } from '../census/runs.ts';
 import { runTime } from './history-lib.ts';
 
 export const WEEK_DAYS = 7;
@@ -158,6 +165,117 @@ export function redactTitle(title: string): string {
     .trim();
 }
 
+// --- the card: a category line, a views band, a publication period ---------------------------------------------------
+
+/** "Free" in a title, in English, Spanish or Portuguese. */
+const FREE = /(?<![\p{L}\p{N}])(?:free|gratis|gr[aá]tis|gratuit[oa]s?)(?![\p{L}\p{N}])/iu;
+export const SEPARATOR = ' · ';
+
+/** The head of a category line: "<game> <promise>", "<game> cheat", the promise alone, or "Cheat video". */
+function categoryHead(game: string | null, promise: string | null): string {
+  if (game && promise) return `${game} ${promise}`;
+  if (game) return `${game} cheat`;
+  if (promise) return promise.charAt(0).toUpperCase() + promise.slice(1);
+  return 'Cheat video';
+}
+
+/** Every head a category line can have (the fixed lists of GAMES and PROMISES): what the tests compare against. */
+export const CATEGORY_HEADS: ReadonlySet<string> = new Set(
+  [null, ...GAMES.map((g) => g.name)].flatMap((g) => [null, ...PROMISES.map((p) => p.name)].map((p) => categoryHead(g, p))),
+);
+
+/** What week.json gives in place of a title: the first game and the first promise found in the title, "free" when the
+ *  title says it, and the year of publication, from fixed lists only: "Roblox executor · free · 2026". It names a kind of
+ *  video, never one video. */
+export function categoryLine(title: string, published: string | null): string {
+  const head = categoryHead(gamesIn(title)[0] ?? null, promisesIn(title)[0] ?? null);
+  const year = published && Number.isFinite(Date.parse(published)) ? String(new Date(published).getUTCFullYear()) : null;
+  return [head, FREE.test(title) && !/\bfree\b/i.test(head) ? 'free' : null, year].filter(Boolean).join(SEPARATOR);
+}
+
+/** True for a line categoryLine can write (and nothing else): the tests check week.json with it. */
+export function isCategoryLine(line: string): boolean {
+  const [head, ...rest] = line.split(SEPARATOR);
+  if (!CATEGORY_HEADS.has(head)) return false;
+  if (rest.length > 2) return false;
+  const year = rest.at(-1);
+  const hasYear = year !== undefined && /^(?:19|20)\d{2}$/.test(year);
+  const middle = hasYear ? rest.slice(0, -1) : rest;
+  return middle.length <= 1 && middle.every((w) => w === 'free');
+}
+
+/** Views as an order of magnitude: the only form week.json gives them. */
+export const VIEW_BANDS = [
+  { band: 'under a thousand', below: 1e3 },
+  { band: 'thousands', below: 1e4 },
+  { band: 'tens of thousands', below: 1e5 },
+  { band: 'hundreds of thousands', below: 1e6 },
+  { band: 'millions', below: Infinity },
+] as const;
+export type ViewsBand = (typeof VIEW_BANDS)[number]['band'];
+export const viewsBand = (views: number): ViewsBand => VIEW_BANDS.find((b) => views < b.below)!.band;
+
+export type PeriodUnit = 'week' | 'month' | 'year';
+export interface Period {
+  unit: PeriodUnit;
+  /** First and last day of the period (UTC), YYYY-MM-DD; a week runs Monday to Sunday. */
+  from: string;
+  to: string;
+}
+const DAY_ISO = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/** The week (Monday to Sunday), month or year of a date, in UTC; null for no date. */
+export function periodOf(date: string | null | undefined, unit: PeriodUnit): Period | null {
+  const t = Date.parse(date ?? '');
+  if (!Number.isFinite(t)) return null;
+  const d = new Date(t);
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth();
+  if (unit === 'year') return { unit, from: DAY_ISO(Date.UTC(y, 0, 1)), to: DAY_ISO(Date.UTC(y, 11, 31)) };
+  if (unit === 'month') return { unit, from: DAY_ISO(Date.UTC(y, m, 1)), to: DAY_ISO(Date.UTC(y, m + 1, 0)) };
+  const monday = Date.UTC(y, m, d.getUTCDate()) - ((d.getUTCDay() + 6) % 7) * DAY;
+  return { unit, from: DAY_ISO(monday), to: DAY_ISO(monday + 6 * DAY) };
+}
+
+/** At least this many census videos must share everything the card says about when and how big. */
+export const TRACE_MIN = 10;
+/** The cards tried in turn, finest first: the first one shared by TRACE_MIN census videos is published. */
+const TRACE_STEPS: { unit: PeriodUnit; band: boolean }[] = [
+  { unit: 'week', band: true },
+  { unit: 'month', band: true },
+  { unit: 'year', band: true },
+  { unit: 'year', band: false },
+];
+
+/** What a card says about one video, for the traceability count. */
+interface CardKey {
+  head: string;
+  free: boolean;
+  band: ViewsBand;
+  published: string | null;
+}
+const cardKey = (title: string, views: number, published: string | null): CardKey => ({
+  head: categoryHead(gamesIn(title)[0] ?? null, promisesIn(title)[0] ?? null),
+  free: FREE.test(title),
+  band: viewsBand(views),
+  published,
+});
+
+/** The finest card (period and views band) that at least `min` of `others` share with `me` (`me` among them), and how
+ *  many share it; the coarsest when none does. */
+export function traceableCard(me: CardKey, others: CardKey[], min = TRACE_MIN): { unit: PeriodUnit; band: boolean; matching: number; met: boolean } {
+  let last = { ...TRACE_STEPS.at(-1)!, matching: 0, met: false };
+  for (const step of TRACE_STEPS) {
+    const mine = periodOf(me.published, step.unit)?.from ?? null;
+    const matching = others.filter(
+      (o) => o.head === me.head && o.free === me.free && (!step.band || o.band === me.band) && (periodOf(o.published, step.unit)?.from ?? null) === mine,
+    ).length;
+    last = { ...step, matching, met: matching >= min };
+    if (last.met) return last;
+  }
+  return last;
+}
+
 // --- the pick -------------------------------------------------------------------------------------------------------
 
 interface TrackedLike {
@@ -189,12 +307,15 @@ export interface RunInput {
 }
 
 export interface WeekLure {
-  /** The title with its searchable words replaced by "…" (redactTitle). Never the exact title. */
+  /** Not a title: the category line (categoryLine), "Roblox executor · free · 2026", from fixed word lists only. The
+   *  field keeps its old name because the site reads it; null when no run gave the video a title. */
   redactedTitle: string | null;
-  /** Views, rounded to two significant figures (an exact count is a fingerprint of the video). */
-  views: number;
-  /** Publication day (UTC), YYYY-MM-DD: the time to the second is unique to one video. */
-  published: string | null;
+  /** Views at the last census as an order of magnitude ("tens of thousands"); null when even a year and no views band
+   *  are needed to keep the card traceable to TRACE_MIN census videos. */
+  viewsBand: ViewsBand | null;
+  /** When it was published: the week (Monday to Sunday), the month or the year, the finest that TRACE_MIN census
+   *  videos share with the rest of the card (traceability); never the day. */
+  publishedIn: Period | null;
   /** Day (UTC) any census run first saw the video, whatever its verdict then. */
   firstSeen: string | null;
   /** Still online and still a lure at the last census. */
@@ -202,10 +323,9 @@ export interface WeekLure {
   signals: string[];
   /** Plain-English label of each signal, as the extension shows them. */
   signalLabels: string[];
+  /** The first game and the first promise found in the title (the head of the category line). */
   game: string | null;
-  games: string[];
   promise: string | null;
-  promises: string[];
   downloadLink: {
     /** The description had a download link (a file host, a shortener or a site; social profiles do not count). */
     present: boolean;
@@ -217,7 +337,7 @@ export interface WeekLure {
   };
 }
 
-export type Basis = 'new' | 'recent' | 'top';
+export type Basis = 'new' | 'firstWeek' | 'recent' | 'top';
 
 export interface Week {
   generatedAt: string;
@@ -225,10 +345,14 @@ export interface Week {
   recentDays: number;
   weekFrom: string;
   weekTo: string;
+  /** When the tracker began; firstWeek is true when that is inside the week, so every lure is "first seen this week". */
+  trackingSince: string | null;
+  firstWeek: boolean;
   rule: string;
   titleRule: string;
-  /** new: first seen this week and published recently; recent: published recently, seen before this week (fallback);
-   *  top: the most viewed lure of the last census, whatever its age (fallback). null when there is no lure at all. */
+  /** new: first seen this week and published recently; firstWeek: the same rule in the census's first week, when every
+   *  lure is first seen this week (so it means "published recently"); recent: published recently, seen before this week
+   *  (fallback); top: the most viewed lure of the last census, whatever its age (fallback). null when there is no lure. */
   basis: Basis | null;
   /** True when the pick did not come from the first rule. */
   fallback: boolean;
@@ -239,18 +363,23 @@ export interface Week {
   /** Lures first seen this week, whatever their publication date. */
   firstSeenThisWeek: number;
   lure: WeekLure | null;
+  /** How many census videos share the card's head, "free", views band and publication period (the lure among them),
+   *  against the TRACE_MIN required; null without a lure. */
+  traceability: { rule: string; minimum: number; matchingCensusVideos: number; met: boolean } | null;
   /** What is rounded or cut, so nobody reads the lure's numbers as exact. */
-  rounding: { 'lure.views': string; 'lure.published': string; 'lure.firstSeen': string };
+  rounding: { 'lure.redactedTitle': string; 'lure.viewsBand': string; 'lure.publishedIn': string; 'lure.firstSeen': string };
 }
 
 const LABEL = new Map<string, string>(SIGNALS.map((s) => [s.id, s.label]));
 
 export interface WeekInput {
-  tracker: { updatedAt?: string; videos: Record<string, TrackedLike> };
+  tracker: { startedAt?: string; updatedAt?: string; videos: Record<string, TrackedLike> };
   runs: RunInput[];
   now?: number;
   days?: number;
   recentDays?: number;
+  /** Census videos that must share the card (TRACE_MIN; tests lower it). */
+  traceMin?: number;
 }
 
 /** The pick and everything needed to describe it. `now` defaults to the last census (tracker.updatedAt). */
@@ -294,9 +423,12 @@ function prepare(input: WeekInput) {
   });
   const candidates = thisWeek.filter(recent).sort(byViews);
   const lastLures = (lastRun?.videos ?? []).filter((v) => v.group !== 'control' && v.verdict === 'lure').map((v) => v.id);
+  // In the census's first week every lure is "first seen this week": the first rule then only means "published recently".
+  const since = trackingSince(input.tracker);
+  const firstWeek = since !== null && Date.parse(since) > from;
 
   let pick: string | undefined = candidates[0];
-  let basis: Basis | null = pick ? 'new' : null;
+  let basis: Basis | null = pick ? (firstWeek ? 'firstWeek' : 'new') : null;
   let fallbackReason: string | null = null;
   if (!pick) {
     const recentLast = lastLures.filter(recent).sort(byViews);
@@ -317,7 +449,7 @@ function prepare(input: WeekInput) {
     }
   }
 
-  return { days, recentDays, ref, from, latest, titles, tracked, firstSeen, publishedOf, viewsOf, pick, basis, fallbackReason, candidates, thisWeek };
+  return { days, recentDays, ref, from, since, firstWeek, latest, titles, tracked, firstSeen, publishedOf, viewsOf, pick, basis, fallbackReason, candidates, thisWeek };
 }
 
 /** Which video is the lure of the week (its id is never published: tests and local tools use this). */
@@ -334,8 +466,13 @@ const dayOf = (date: string | number | null | undefined): string | null => {
 
 /** Picks and describes the lure of the week, as week.json publishes it. */
 export function buildWeek(input: WeekInput): Week {
-  const { days, recentDays, ref, from, latest, titles, tracked, firstSeen, publishedOf, viewsOf, pick, basis, fallbackReason, candidates, thisWeek } =
+  const { days, recentDays, ref, from, since, firstWeek, latest, titles, tracked, firstSeen, publishedOf, viewsOf, pick, basis, fallbackReason, candidates, thisWeek } =
     prepare(input);
+  // What the card would say about every census video on disk: the traceability count compares the lure's card with them.
+  const keyOf = (id: string) => cardKey(titles.get(id) ?? '', viewsOf(id), publishedOf(id));
+  const censusCards = [...latest.entries()].filter(([, { row }]) => row.group !== 'control').map(([id]) => keyOf(id));
+  const traceMin = input.traceMin ?? TRACE_MIN;
+  const trace = pick ? traceableCard(keyOf(pick), censusCards, traceMin) : null;
   const describe = (id: string): WeekLure => {
     const { row, run } = latest.get(id)!;
     const t = tracked[id];
@@ -353,17 +490,15 @@ export function buildWeek(input: WeekInput): Week {
       if ((v.destinations ?? []).some((d) => keys.has(d.key))) others.add(channelOf(v));
     }
     return {
-      redactedTitle: title ? redactTitle(title) : null,
-      views: roundViews(viewsOf(id)),
-      published: dayOf(publishedOf(id)),
+      redactedTitle: title ? categoryLine(title, publishedOf(id)) : null,
+      viewsBand: trace!.band ? viewsBand(viewsOf(id)) : null,
+      publishedIn: periodOf(publishedOf(id), trace!.unit),
       firstSeen: dayOf(firstSeen(id)),
       stillUp: t ? !t.removedAt && !t.cleanedAt : true,
       signals,
       signalLabels: signals.map((s) => LABEL.get(s) ?? s),
       game: games[0] ?? null,
-      games,
       promise: promises[0] ?? null,
-      promises,
       downloadLink: {
         present: links.length > 0,
         hosts: [...new Set(links.map((d) => publicHost(d.host)))],
@@ -379,26 +514,52 @@ export function buildWeek(input: WeekInput): Week {
     recentDays,
     weekFrom: new Date(from).toISOString(),
     weekTo: new Date(ref).toISOString(),
+    trackingSince: since,
+    firstWeek,
     rule:
       `The census lure with the most views among those first seen by the census (in any run) in the ${days} days before ` +
       `the last census and published in the ${recentDays} days before it. If there is none: the most viewed lure of the ` +
-      `last census published in those ${recentDays} days; if there is none either: the most viewed lure of the last census.`,
+      `last census published in those ${recentDays} days; if there is none either: the most viewed lure of the last census. ` +
+      `In the census's first week (firstWeek) every lure is first seen this week, so the first rule means "published in the ` +
+      `last ${recentDays} days" (basis firstWeek).`,
     titleRule:
-      `Only a year and the first ${TITLE_WORDS} generic lure words (game, promise, hype) are kept, each once; every other ` +
-      `word, number, link or host is replaced by "${ELLIPSIS}". The exact title is never published.`,
+      'The title is never published, nor any of its words in its order: redactedTitle is a category line built only from ' +
+      'fixed lists, the first game and the first promise found in the title, "free" when the title says free or gratis, ' +
+      'and the year of publication ("Roblox executor · free · 2026").',
     basis,
     fallback: basis === 'recent' || basis === 'top',
     fallbackReason,
     candidates: candidates.length,
     firstSeenThisWeek: thisWeek.length,
     lure: pick ? describe(pick) : null,
-    rounding: { 'lure.views': VIEWS_ROUNDING, 'lure.published': 'day (UTC)', 'lure.firstSeen': 'day (UTC)' },
+    traceability: trace
+      ? {
+          rule:
+            `at least ${traceMin} of the census videos on disk (the lure among them) share the card's head, "free", views ` +
+            'band and publication period: the period is the week if they do, else the month, else the year, and then the ' +
+            'views band is dropped. The census sees only the top search results, so this is a lower bound of what a search ' +
+            'would have to sift through: hard to trace, not impossible',
+          minimum: traceMin,
+          matchingCensusVideos: trace.matching,
+          met: trace.met,
+        }
+      : null,
+    rounding: {
+      'lure.redactedTitle': 'a category line from fixed word lists, never words of the title',
+      'lure.viewsBand': 'order of magnitude, from the last census',
+      'lure.publishedIn': 'week, month or year (traceability), never the day',
+      'lure.firstSeen': 'day (UTC)',
+    },
   };
 }
 
-/** A week.json in the current form: rounded, and its lure, if any, carries no exact title, no video id and no hash of one. */
+/** A week.json in the current form: a category line, a views band and a period; no exact or redacted title, no video id
+ *  or hash of one, no views or day of publication. */
 const currentForm = (w: any) =>
-  w && typeof w === 'object' && w.rounding && (!w.lure || (!('title' in w.lure) && !('id' in w.lure) && !('idHash' in w.lure)));
+  w &&
+  typeof w === 'object' &&
+  w.rounding?.['lure.viewsBand'] &&
+  (!w.lure || ['title', 'id', 'idHash', 'views', 'published', 'games', 'promises'].every((k) => !(k in w.lure)));
 
 /** Reads the tracker and the run files in <runsDir> (data/runs-private), writes <dir>/week.json. With no run file on
  *  disk (a fresh checkout, an evicted cache), a week.json less than 30 days old is kept as it is rather than emptied. */

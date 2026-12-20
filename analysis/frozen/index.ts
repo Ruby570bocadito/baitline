@@ -5,11 +5,12 @@ import * as v1 from './v1/signals.ts';
 import * as v22 from './v2.2/signals.ts';
 import * as v23 from './v2.3/signals.ts';
 import * as v24 from './v2.4/signals.ts';
+import * as v25 from './v2.5/signals.ts';
 
-export const FROZEN = { v1, 'v2.2': v22, 'v2.3': v23, 'v2.4': v24 } as const;
+export const FROZEN = { v1, 'v2.2': v22, 'v2.3': v23, 'v2.4': v24, 'v2.5': v25 } as const;
 export type FrozenSet = keyof typeof FROZEN;
 
 export const isFrozen = (set: string): set is FrozenSet => set in FROZEN;
 
 /** Labels of every frozen signal, the newest set's wording first. */
-export const FROZEN_LABELS: Record<string, string> = Object.fromEntries([...v1.SIGNALS, ...v22.SIGNALS, ...v23.SIGNALS, ...v24.SIGNALS].map((s) => [s.id, s.label]));
+export const FROZEN_LABELS: Record<string, string> = Object.fromEntries([...v1.SIGNALS, ...v22.SIGNALS, ...v23.SIGNALS, ...v24.SIGNALS, ...v25.SIGNALS].map((s) => [s.id, s.label]));

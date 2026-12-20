@@ -1,1 +1,14 @@
+# Every text file is stored and checked out with LF line endings, on Windows too (core.autocrlf=true would otherwise
+# check out CRLF, and tests that read files line by line, such as the store listing in test/extension.test.ts, break).
+* text=auto eol=lf
+# Binary files, never converted (Git would detect most of them anyway).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff2 binary
+*.zip binary
+# The frozen signal sets are kept byte for byte as they were hashed (analysis/frozen): never converted. After the rule
+# above, so it wins.
 analysis/frozen/** -text

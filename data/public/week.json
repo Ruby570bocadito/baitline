@@ -4,17 +4,23 @@
  "recentDays": 14,
  "weekFrom": "2026-12-13T15:29:04.649Z",
  "weekTo": "2026-12-20T15:29:04.649Z",
- "rule": "The census lure with the most views among those first seen by the census (in any run) in the 7 days before the last census and published in the 14 days before it. If there is none: the most viewed lure of the last census published in those 14 days; if there is none either: the most viewed lure of the last census.",
- "titleRule": "Only a year and the first 5 generic lure words (game, promise, hype) are kept, each once; every other word, number, link or host is replaced by \"…\". The exact title is never published.",
- "basis": "new",
+ "trackingSince": "2026-12-20T10:57:18.328Z",
+ "firstWeek": true,
+ "rule": "The census lure with the most views among those first seen by the census (in any run) in the 7 days before the last census and published in the 14 days before it. If there is none: the most viewed lure of the last census published in those 14 days; if there is none either: the most viewed lure of the last census. In the census's first week (firstWeek) every lure is first seen this week, so the first rule means \"published in the last 14 days\" (basis firstWeek).",
+ "titleRule": "The title is never published, nor any of its words in its order: redactedTitle is a category line built only from fixed lists, the first game and the first promise found in the title, \"free\" when the title says free or gratis, and the year of publication (\"Roblox executor · free · 2026\").",
+ "basis": "firstWeek",
  "fallback": false,
  "fallbackReason": null,
  "candidates": 50,
  "firstSeenThisWeek": 199,
  "lure": {
-  "redactedTitle": "Roblox Executor — The BEST FREE … (2026)",
-  "views": 52000,
-  "published": "2026-12-09",
+  "redactedTitle": "Roblox executor · free · 2026",
+  "viewsBand": "tens of thousands",
+  "publishedIn": {
+   "unit": "month",
+   "from": "2026-12-01",
+   "to": "2026-12-31"
+  },
   "firstSeen": "2026-12-20",
   "stillUp": true,
   "signals": [
@@ -26,13 +32,7 @@
    "Moves the download link to a pinned comment"
   ],
   "game": "Roblox",
-  "games": [
-   "Roblox"
-  ],
   "promise": "executor",
-  "promises": [
-   "executor"
-  ],
   "downloadLink": {
    "present": false,
    "hosts": [],
@@ -40,9 +40,16 @@
    "otherChannels": 0
   }
  },
+ "traceability": {
+  "rule": "at least 10 of the census videos on disk (the lure among them) share the card's head, \"free\", views band and publication period: the period is the week if they do, else the month, else the year, and then the views band is dropped. The census sees only the top search results, so this is a lower bound of what a search would have to sift through: hard to trace, not impossible",
+  "minimum": 10,
+  "matchingCensusVideos": 11,
+  "met": true
+ },
  "rounding": {
-  "lure.views": "two significant figures",
-  "lure.published": "day (UTC)",
+  "lure.redactedTitle": "a category line from fixed word lists, never words of the title",
+  "lure.viewsBand": "order of magnitude, from the last census",
+  "lure.publishedIn": "week, month or year (traceability), never the day",
   "lure.firstSeen": "day (UTC)"
  }
 }

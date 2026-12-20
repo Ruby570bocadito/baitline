@@ -11,10 +11,11 @@
   "Quote the annotators' agreement weighted back to the census (evaluation.labels.agreementCensusWeighted, kappaCensusWeighted) next to the sample figure, and say they are two AI models of one family.",
   "Never publish round 1 re-scored with a signal set written after it (v2 and later): those sets were tuned partly on round 1's errors. Say which signal set a number belongs to: round 1 measured v1 at 2 or more signals; what ships (ships) has not been evaluated.",
   "Removal is a weak signal: YouTube removes videos for many reasons and leaves many lures up. Quote removalLabel as agreement with YouTube, never as precision or accuracy, and say a video \"was no longer public\", not that YouTube judged it.",
-  "Report experiment: quote counts with their batch and dates (reportExperiment); 15 lures per batch shows a signal, not proof that the reports caused the removals. Never name or link a reported video."
+  "Report experiment: quote counts with their batch and dates (reportExperiment), as channels (one lure per channel); about 15 channels per batch shows a signal, not proof that the reports caused the removals, and a difference counts as shown only when its pre-registered test says so (concurrentWindow.test.shown). Never name or link a reported video.",
+  "Single channels: quote the top channel's share of views only as a rounded share (\"about 38%\"); never its views or its number of videos."
  ],
  "ships": {
-  "signalSet": "v2.4",
+  "signalSet": "v2.5",
   "warningAt": 2,
   "cautionAt": 1,
   "evaluated": false,
@@ -70,23 +71,15 @@
    "scope": "fewest flagged lures that together hold half of the views on lures"
   },
   "topChannelShareOfViews": {
-   "value": 0.378,
-   "views": 730000,
-   "videos": [
-    14
-   ],
+   "value": 0.38,
    "of": 1929269,
-   "scope": "share of the views on flagged lures held by the one channel with the most (never named); views rounded to two significant figures, as a channel's exact views would identify it; videos: how many of that channel's videos are flagged lures"
+   "scope": "share of the views on flagged lures held by the one channel with the most (never named), to two decimals; no views and no video count of a single channel are published, as they would help identify it (docs/DATA.md)"
   },
   "top2ChannelsShareOfViews": {
-   "value": 0.733,
-   "views": 1400000,
-   "videos": [
-    14,
-    15
-   ],
+   "value": 0.73,
+   "videos": 29,
    "of": 1929269,
-   "scope": "share of the views on flagged lures held by the two channels with the most; views rounded to two significant figures; videos: each channel's flagged lures"
+   "scope": "share of the views on flagged lures held by the two channels with the most, to two decimals; videos: their flagged lures together (never per channel)"
   },
   "sharedTemplates": {
    "value": 14,
@@ -130,7 +123,12 @@
    "channels": 6,
    "videos": 33,
    "of": 1929269,
-   "scope": "share of the views on flagged lures held by the most-viewed description template shared by 2 or more channels, computed exactly from the private run file (census/templates.ts); only the share is published, not its views"
+   "topTwoChannels": {
+    "share": 0.87,
+    "videos": 21,
+    "scope": "the share of this template's views held by its two channels with the most views (to two decimals), and how many of its videos they hold together (never per channel); the other channels hold the rest. Quote the number of channels together with this share (\"N channels; 2 of them hold X% of its views\"), never as if the channels shared it equally"
+   },
+   "scope": "share of the views on flagged lures held by the most-viewed description template shared by 2 or more channels, computed exactly from the private run file (census/templates.ts); only shares are published, not its views"
   },
   "spanishSearches": {
    "querySet": "q2",
@@ -619,7 +617,10 @@
  },
  "removalLabel": null,
  "reportExperiment": {
+  "design": 2,
   "plannedOn": "2026-12-20",
+  "unit": "channel: one lure per channel, each channel in one batch only, so closing a reported channel cannot remove a lure of the other batch (closing a network of channels still could: withoutLinked)",
+  "commitment": "2c3492ae58bde803d1b5608a2ad435f2964c09c3d7a82483a36741740ad65bcd",
   "batches": [
    {
     "batch": "A",
@@ -643,6 +644,6 @@
   "concurrentWindow": null,
   "lastCheck": null,
   "status": "planned on 2026-12-20: batch A to be reported on 2026-12-23 and batch B on 2026-12-30; nothing reported yet",
-  "scope": "counts only. 15 lures per batch is a small experiment: a difference between the batches is a signal, not proof that the reports caused the removals, and a removal may be YouTube acting on anyone's report, on its own review, or the uploader deleting the video. a video counts as removed at the first check that found it no longer public (a lookup of its status in the YouTube Data API: deleted by YouTube or by its uploader, made private or unlisted, or its channel removed), whoever removed it; days are UTC. within7Days and within14Days count the reported lures of a batch from its report day, null until a check on or after that day; unknown = no check settled it"
+  "scope": "counts only. With 15 and 15 channels the experiment is small: a difference between the batches is a signal, not proof that the reports caused the removals; a removal may be YouTube acting on anyone's report, on its own review, or the uploader deleting the video; and YouTube may act on a network of channels across the batches (withoutLinked). a video counts as removed at the first check that found it no longer public (a lookup of its status in the YouTube Data API: deleted by YouTube or by its uploader, made private or unlisted, or its channel removed), whoever removed it; days are UTC. within7Days and within14Days count the reported lures of a batch from the day after its report day, null until a check on or after the horizon; unknown = no check settled it. with 15 and 15 channels the test calls a difference only from about 5 of 15 against 0 of 15, 7 of 15 against 1 of 15, 9 of 15 against 2 of 15, 10 of 15 against 3 of 15 removed; a smaller effect will read as not shown, which is not evidence that reports do nothing"
  }
 }

@@ -225,8 +225,8 @@ test('published claims.json is up to date with the evaluation, blocklist and fin
   const fresh = JSON.parse(JSON.stringify(buildClaims(PUB)));
   assert.deepEqual(published.evaluation, fresh.evaluation, 'run node analysis/claims.ts');
   assert.deepEqual(published.talksToAi, fresh.talksToAi, 'run node analysis/claims.ts');
-  // reports.json changes by hand too (analysis/reports.ts, which also rebuilds claims.json).
-  assert.deepEqual(published.reportExperiment ?? null, fresh.reportExperiment ?? null, 'run node analysis/claims.ts');
+  // reportExperiment is not compared: analysis/reports.ts writes reports.json only, and the census Action rebuilds
+  // claims.json from it at its next run, so the two may differ for a few hours.
   assert.doesNotMatch(JSON.stringify(published), /twice as many|tie-breaker/i);
 });
 
@@ -243,6 +243,11 @@ test('run-level census numbers are kept for the same run when its file is gone, 
   const computed = { ...fresh, luresHoldingHalfOfViews: { value: 9 } };
   assert.equal(keepRunLevel(computed, old).luresHoldingHalfOfViews.value, 9, 'a fresh value always wins');
   assert.ok(RUN_LEVEL.includes('mostViewedTemplateShareOfViews'));
+  // A single channel's figures kept from an older file lose their views and video counts.
+  const older = { ...old, topChannelShareOfViews: { value: 0.378, views: 730000, videos: [14], of: 1929269 }, top2ChannelsShareOfViews: { value: 0.733, views: 1400000, videos: [14, 15], of: 1929269 } };
+  const scrubbed = keepRunLevel({ ...fresh, topChannelShareOfViews: null, top2ChannelsShareOfViews: null }, older) as any;
+  assert.deepEqual(scrubbed.topChannelShareOfViews, { value: 0.38, of: 1929269 });
+  assert.deepEqual(scrubbed.top2ChannelsShareOfViews, { value: 0.73, videos: 29, of: 1929269 });
 });
 
 test('claims.ts on a clone without the private run file keeps every published census number', () => {
@@ -260,7 +265,7 @@ test('claims.ts on a clone without the private run file keeps every published ce
   }
 });
 
-test('views of single channels are rounded to two significant figures; Spanish searches come from the query sets', () => {
+test('twoFigures rounds to two significant figures (no single channel\'s views are published any more); Spanish searches come from the query sets', () => {
   assert.equal(twoFigures(728465), 730000);
   assert.equal(twoFigures(1414047), 1400000);
   assert.equal(twoFigures(0), 0);
@@ -291,13 +296,18 @@ test('claims: channel and template concentration and the Spanish searches, from 
     );
     writeFileSync(join(pub, 'network.json'), JSON.stringify({ run: '2026-12-01T0000', largestCluster: { channels: 2, destinations: 1, views: 3500 }, templates: { sharedTemplates: 1, channelsInSharedTemplates: 2, luresWithTemplate: 6 }, coordination: { channels: 2, groups: 1, largest: { channels: 2, videos: 4, views: 3500 } } }));
     const c = buildClaims(pub).census!;
-    assert.deepEqual([c.topChannelShareOfViews!.value, c.topChannelShareOfViews!.views, c.topChannelShareOfViews!.videos], [0.75, 3000, [3]]);
-    assert.deepEqual([c.top2ChannelsShareOfViews!.value, c.top2ChannelsShareOfViews!.videos], [0.875, [3, 1]]);
+    // One channel: a share to two decimals, never its views or its number of videos. Two: their videos together.
+    assert.deepEqual(Object.keys(c.topChannelShareOfViews!).sort(), ['of', 'scope', 'value']);
+    assert.equal(c.topChannelShareOfViews!.value, 0.75);
+    assert.deepEqual([c.top2ChannelsShareOfViews!.value, c.top2ChannelsShareOfViews!.videos], [0.88, 4]);
+    assert.ok(!('views' in c.top2ChannelsShareOfViews!));
     assert.deepEqual([c.spanishSearches!.flaggedFoundBySpanish.value, c.spanishSearches!.flaggedOnlyBySpanish.value], [3, 2]);
     assert.equal(c.spanishSearches!.languageOfDescription, null);
     // The campaign template is shared by channels a and b: 3,500 of 4,000 views.
     assert.deepEqual([c.mostViewedTemplateShareOfViews!.value, c.mostViewedTemplateShareOfViews!.channels, c.mostViewedTemplateShareOfViews!.videos], [0.875, 2, 4]);
     assert.ok(!('views' in c.mostViewedTemplateShareOfViews!), 'a share, never the views');
+    // Its two biggest channels: here the only two, so all of it.
+    assert.deepEqual([c.mostViewedTemplateShareOfViews!.topTwoChannels.share, c.mostViewedTemplateShareOfViews!.topTwoChannels.videos], [1, 4]);
     assert.equal(c.sharedTemplates!.value, 1);
     assert.equal(c.coordination!.groups, 1);
     assert.equal(c.largestSharedLink!.channels, 2);

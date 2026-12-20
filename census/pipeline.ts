@@ -41,7 +41,7 @@ import {
 import { applyCohortRefresh, canDrawCohort, cohortAsk, cohortChunks, cohortFollowed, drawCohort, type Cohort, type CohortChunk, type CohortStats } from './cohort.ts';
 import { writeFilesAtomic, type PendingFile } from './files.ts';
 import { querySetOf } from './query-set.ts';
-import { cohortPathIn, readCohort, readTracker, trackerPathIn, trackingSince } from './runs.ts';
+import { cohortPathIn, readCohort, readReportedKeys, readTracker, trackerPathIn, trackingSince } from './runs.ts';
 import { QuotaExceededError } from './youtube.ts';
 
 export interface ApiClient {
@@ -174,8 +174,10 @@ export async function runCensus(o: CensusOptions): Promise<CensusResult> {
   const gainArchive = addGains(file?.gainArchive, compacted.archived);
 
   // 4b. The removal cohort. The first pass that finds none (and has enough lures and unflagged videos) draws it from its
-  //     own rows: all of them are public now. Later passes, for 28 days, settle what they can for free (this pass's
-  //     search, the tracker's refresh just above) and ask the rest, 50 ids per call, part=status only.
+  //     own rows: all of them are public now. The lures of the author's report experiment (their census keys are in
+  //     reports.json, next to latest.json) and the videos of their channels are marked at the draw. Later passes, for
+  //     28 days, settle what they can for free (this pass's search, the tracker's refresh just above) and ask the
+  //     rest, 50 ids per call, part=status only.
   const run = runName(stamp);
   const querySet = querySetOf(o.queries, o.controlQueries);
   const seen = new Set(found.keys());
@@ -184,7 +186,7 @@ export async function runCensus(o: CensusOptions): Promise<CensusResult> {
   let cohortChanged = false;
   if (!cohort) {
     if (canDrawCohort(rows)) {
-      cohort = drawCohort(rows, { stamp, run, querySet, seed: o.cohortSeed ?? randomBytes(4).readUInt32BE(0) });
+      cohort = drawCohort(rows, { stamp, run, querySet, seed: o.cohortSeed ?? randomBytes(4).readUInt32BE(0), reportedKeys: readReportedKeys(o.outDir) });
       cohortChanged = true;
       cohortResult = { drawn: true, followed: true, size: Object.keys(cohort.videos).length, check: null };
     }

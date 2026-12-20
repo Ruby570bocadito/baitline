@@ -1,11 +1,80 @@
 {
- "about": "The report experiment: the author reports lures to YouTube by hand in two batches drawn at random, a week apart, and counts how many YouTube removes. Written by analysis/reports.ts from a plan that stays on the author's machine; counts only, never a video, a title, a channel or a link.",
+ "about": "The report experiment: the author reports lures to YouTube by hand in two batches drawn at random, a week apart, and counts how many stop being public. One lure per channel: the channel is the unit. Written by analysis/reports.ts from a plan that stays on the author's machine: counts, the census keys of the lures and the SHA-256 of the plan, never a video, a title, a channel or a link.",
+ "design": 2,
  "plannedOn": "2026-12-20",
  "fromRun": "2026-12-20T1529",
- "selection": "the 30 most-viewed lures the census was still following (flagged, public and still a lure) at run 2026-12-20T1529",
- "assignment": "ranked by views and paired (1st with 2nd, 3rd with 4th...); a seeded coin flip sent one of each pair to batch A and the other to batch B, so the batches are alike in views. The seed and the list stay on the author's machine",
- "how": "each lure reported once by hand on YouTube (Report → Spam or misleading → Scams or fraud); batch A first, batch B a week later, so that until then batch B is the comparison",
- "outcome": "a video counts as removed at the first check that found it no longer public (a lookup of its status in the YouTube Data API: deleted by YouTube or by its uploader, made private or unlisted, or its channel removed), whoever removed it; days are UTC. within7Days and within14Days count the reported lures of a batch from its report day, null until a check on or after that day; unknown = no check settled it",
+ "unit": "channel: one lure per channel, each channel in one batch only, so closing a reported channel cannot remove a lure of the other batch (closing a network of channels still could: withoutLinked)",
+ "pool": {
+  "lures": 189,
+  "channels": 108,
+  "leftOut": 22
+ },
+ "selection": "one lure per channel, the most viewed of each, for the 30 channels whose lure had the most views, among the 189 lures of 108 channels that the census was still following (flagged, public and still a lure) and that run 2026-12-20T1529 saw; 22 followed lures that run did not see were left out, as their channel is unknown",
+ "assignment": "the channels ranked by the views of their lure and paired (1st with 2nd, 3rd with 4th...); a seeded coin flip sent one channel of each pair to batch A and the other to batch B, so the batches are alike in views. The seed, a random nonce and the list stay on the author's machine; the SHA-256 of the document that fixes them is published here (preregistration.commitment) before the first report. A first draw of 20 Dec 2026 by lure (30 lures of 6 channels) was withdrawn before any report or commitment",
+ "preregistration": {
+  "commitment": "2c3492ae58bde803d1b5608a2ad435f2964c09c3d7a82483a36741740ad65bcd",
+  "committedOn": "2026-12-20",
+  "hashOf": "the UTF-8 text of the compact JSON object {about, run, seed, nonce, units} (keys in that order, no spaces), where units lists [census key, batch] for each channel's lure in rank order and nonce is 16 random bytes in hex. After the last check the document can be published (census keys and batches, never a video id): anyone can then recompute the hash, and redo the coin flips from the seed (verifyReveal in analysis/reports-lib.ts)",
+  "primary": "the concurrent window: from the day the first batch is reported to 7 days later (or to the other batch's report day, if earlier), how many lures of each batch a check found no longer public; a removal found on the report day itself counts in neither batch",
+  "analysis": "intention to treat, by channel: each channel counts in the batch it was drawn into, reported or not, unless a check found its lure gone on or before the first report day (the same rule for both batches). perProtocol: the reported batch without the channels that were not actually reported. withoutLinked: the not-yet-reported batch without the channels that share a download link or a description template (in the plan's run) with a channel of the reported batch, in case YouTube acts on a whole network",
+  "test": "Fisher's exact test, two-sided, on channels (one lure each): no longer public or still public at the end of the window, reported batch against not-yet-reported batch; alpha 0.05; lures no check settled are left out of the test and counted as unknown",
+  "smallestShown": [
+   {
+    "notYetReported": 0,
+    "reported": 5
+   },
+   {
+    "notYetReported": 1,
+    "reported": 7
+   },
+   {
+    "notYetReported": 2,
+    "reported": 9
+   },
+   {
+    "notYetReported": 3,
+    "reported": 10
+   }
+  ],
+  "power": "with 15 and 15 channels the test calls a difference only from about 5 of 15 against 0 of 15, 7 of 15 against 1 of 15, 9 of 15 against 2 of 15, 10 of 15 against 3 of 15 removed; a smaller effect will read as not shown, which is not evidence that reports do nothing"
+ },
+ "censusKeys": {
+  "keys": [
+   "02b1617a3dbe3313",
+   "1f81d5ca8a79de68",
+   "23d5f31f003dc37a",
+   "373e1231ef4362ca",
+   "4bc037ee79e1aa99",
+   "5ba685a1bcd8eb9c",
+   "5cd3288d64ec236f",
+   "6144f822971252d9",
+   "65a36be609d933da",
+   "6dfd2ad31f7331c8",
+   "7023fdc3a00d6f10",
+   "7671903b7f51c6d5",
+   "7cca0defd68ebac9",
+   "934a3dc1dbf8d7c2",
+   "946f2edd5d94e982",
+   "9aff3818ff0c272b",
+   "9cde4e933002fc96",
+   "9edd2313cada1ef2",
+   "a3f9f08e70f56f29",
+   "a9f62fc21020bad4",
+   "ac9de0bfcc6010ba",
+   "b725069015c35794",
+   "be843eb2182a59d3",
+   "c7a4d785a178953f",
+   "c7dd7fa2a9f68167",
+   "ca086c7375fb3794",
+   "d5369c482dd89a93",
+   "f282ca9de92713a2",
+   "f2b9d04390f32fbd",
+   "fd6ccf03f50b1a15"
+  ],
+  "scope": "the census key of every lure in the experiment (the first 16 hex characters of the SHA-256 of the video id, as latest.json's liveLureHashes), sorted, without its batch: the removal cohort leaves these videos out of its comparison (removals.json), so the author's reports cannot inflate it"
+ },
+ "how": "each lure reported once by hand on YouTube (Report → Spam or misleading → Scams or fraud): the video, never the channel, and no other video of its channel; batch A first, batch B a week later, so that until then batch B is the comparison",
+ "outcome": "a video counts as removed at the first check that found it no longer public (a lookup of its status in the YouTube Data API: deleted by YouTube or by its uploader, made private or unlisted, or its channel removed), whoever removed it; days are UTC. within7Days and within14Days count the reported lures of a batch from the day after its report day, null until a check on or after the horizon; unknown = no check settled it",
  "batches": [
   {
    "batch": "A",
@@ -38,5 +107,5 @@
  "checks": 0,
  "lastCheck": null,
  "status": "planned on 2026-12-20: batch A to be reported on 2026-12-23 and batch B on 2026-12-30; nothing reported yet",
- "scope": "counts only. 15 lures per batch is a small experiment: a difference between the batches is a signal, not proof that the reports caused the removals, and a removal may be YouTube acting on anyone's report, on its own review, or the uploader deleting the video"
+ "scope": "counts only. With 15 and 15 channels the experiment is small: a difference between the batches is a signal, not proof that the reports caused the removals; a removal may be YouTube acting on anyone's report, on its own review, or the uploader deleting the video; and YouTube may act on a network of channels across the batches (withoutLinked)"
 }

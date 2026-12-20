@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { OTHER_SITE, RETENTION_DAYS, VIEWS_ROUNDING, findBareHosts, isGenericHost, roundViews } from '../census/lib.ts';
 import { readRun, readTracker, runNames } from '../census/runs.ts';
-import { redactTitle } from '../analysis/week-lib.ts';
+import { VIEW_BANDS, isCategoryLine, periodOf } from '../analysis/week-lib.ts';
 
 const DIR = join(import.meta.dirname, '..', 'data', 'public');
 const DAY = 864e5;
@@ -140,16 +140,22 @@ test('the private tracker, when present, keeps the minimum: no channel or title,
   }
 });
 
-test('the lure of the week has no exact title, no id or hash of it, no exact views or time: a redacted title, a day, rounded views', () => {
+test('the lure of the week is hard to trace: a category line, a views band and a week or coarser, never the title, the day or views', () => {
   const week = readJson('week.json');
   if (!week?.lure) return;
   const l = week.lure;
-  assert.ok(!('title' in l), 'week.json publishes the exact title');
-  assert.ok(!('id' in l) && !('idHash' in l), 'week.json publishes the video id or a hash of it');
-  if (l.redactedTitle !== null) assert.equal(redactTitle(l.redactedTitle), l.redactedTitle, 'the title is not redacted');
-  assert.equal(l.views, roundViews(l.views), 'views are not rounded');
-  for (const d of [l.published, l.firstSeen]) if (d !== null) assert.match(d, /^\d{4}-\d{2}-\d{2}$/, 'a date finer than the day');
-  assert.equal(week.rounding?.['lure.views'], VIEWS_ROUNDING);
+  for (const k of ['title', 'id', 'idHash', 'views', 'published', 'games', 'promises']) assert.ok(!(k in l), `week.json publishes lure.${k}`);
+  if (l.redactedTitle !== null) assert.ok(isCategoryLine(l.redactedTitle), 'the title line is not a category line from the fixed lists');
+  if (l.viewsBand !== null) assert.ok(VIEW_BANDS.some((b) => b.band === l.viewsBand), `${l.viewsBand} is not a views band`);
+  if (l.publishedIn !== null) {
+    assert.ok(['week', 'month', 'year'].includes(l.publishedIn.unit), 'a period finer than the week');
+    assert.deepEqual(periodOf(`${l.publishedIn.from}T12:00:00Z`, l.publishedIn.unit), l.publishedIn, 'the period does not start and end where it should');
+  }
+  if (l.firstSeen !== null) assert.match(l.firstSeen, /^\d{4}-\d{2}-\d{2}$/, 'a date finer than the day');
+  // The card names a kind of video that at least the minimum number of census videos share.
+  assert.ok(week.traceability, 'week.json says nothing about how traceable the card is');
+  assert.ok(week.traceability.met && week.traceability.matchingCensusVideos >= week.traceability.minimum, 'the card narrows the search to too few videos');
+  assert.ok(week.rounding?.['lure.viewsBand'] && week.rounding?.['lure.publishedIn']);
   for (const h of l.downloadLink?.hosts ?? []) assert.ok(!h.replaceAll('[.]', '').includes('.'), `${h} is not defanged`);
 });
 
@@ -226,18 +232,25 @@ test('removals.json (removal as a weak label) publishes counts and shares by gro
   if (!r) return;
   for (const k of PER_VIDEO_KEYS) assert.ok(!allKeys(r).has(k), `removals.json has a "${k}" field`);
   assert.match(r.scope, /weak signal/);
-  for (const g of [...r.groups, r.sensitivity.lureWithoutMostViewed]) {
+  for (const g of [...r.groups, r.sensitivity.lureWithoutReportedChannels]) {
     for (const k of ['followed', 'removed', 'stillUp']) assert.ok(Number.isInteger(g[k]), `${k} is a count`);
     for (const d of g.byDay.filter(Boolean)) assert.equal(d.removed + d.up + d.unknown, d.of);
   }
   assert.match(r.drawnOn, /^\d{4}-\d{2}-\d{2}$/, 'the draw is cut to the day');
 });
 
-test('reports.json (the report experiment) publishes counts per batch, never a video, a link or the seed', () => {
+test('reports.json (the report experiment) publishes counts per batch, census keys and a commitment, never a video, a link or the seed', () => {
   const r = readJson('reports.json');
   if (!r) return;
-  for (const k of PER_VIDEO_KEYS) assert.ok(!allKeys(r).has(k), `reports.json has a "${k}" field`);
+  for (const k of [...PER_VIDEO_KEYS, 'nonce', 'document', 'network']) assert.ok(!allKeys(r).has(k), `reports.json has a "${k}" field`);
   assert.doesNotMatch(JSON.stringify(r), /watch\?v=|youtu\.be/i);
+  // The plan is pre-registered by its hash, and the lures are named only by census keys, sorted (no batch, no rank).
+  assert.match(r.preregistration.commitment, /^[0-9a-f]{64}$/);
+  const keys: string[] = r.censusKeys.keys;
+  for (const k of keys) assert.match(k, /^[0-9a-f]{16}$/);
+  assert.deepEqual(keys, [...keys].sort(), 'census keys in rank or batch order would give the draw away');
+  assert.equal(new Set(keys).size, keys.length);
+  assert.equal(keys.length, r.batches.reduce((a: number, b: { planned: number }) => a + b.planned, 0));
   for (const b of r.batches) {
     assert.ok(Number.isInteger(b.planned) && Number.isInteger(b.reported) && Number.isInteger(b.stillUp));
     for (const w of [b.within7Days, b.within14Days].filter(Boolean)) assert.equal(w.removed + w.up + w.unknown, w.of);

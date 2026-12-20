@@ -1,6 +1,7 @@
 // The removal cohort (census/cohort.ts): a fixed sample of one run's census videos, flagged or not, that the census
-// follows for 28 days, and removals.json (analysis/removals-lib.ts), which publishes only counts and shares by group.
-// Everything here runs on made-up ids against a fake YouTube.
+// follows for 28 days, and removals.json (analysis/removals-lib.ts), which publishes only counts and shares by group,
+// without the lures of the author's report experiment and with intervals clustered by channel. Everything here runs on
+// made-up ids and channel keys against a fake YouTube.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -10,7 +11,6 @@ import { join } from 'node:path';
 import {
   COHORT_FOLLOW_DAYS,
   COHORT_MAX_IDS,
-  COHORT_MOST_VIEWED,
   COHORT_REFRESH_UNITS,
   COHORT_SIZES,
   applyCohortRefresh,
@@ -20,10 +20,11 @@ import {
   drawCohort,
   type Cohort,
 } from '../census/cohort.ts';
-import { statusFromRefresh } from '../census/lib.ts';
+import { lureHash, statusFromRefresh } from '../census/lib.ts';
 import { runCensus } from '../census/pipeline.ts';
 import { createYouTubeClient } from '../census/youtube.ts';
 import { REMOVAL_DAYS, atHorizon, buildRemovals, withEarlier } from '../analysis/removals-lib.ts';
+import { clopperPearson } from '../analysis/stats.ts';
 import { buildClaims } from '../analysis/claims.ts';
 import { fakeYouTube, type FakeCall, type FakeWorld } from './helpers/fake-youtube.ts';
 
@@ -52,10 +53,9 @@ test('the cohort follows every lure and a fixed random sample of the videos Bait
   // The same run and seed give the same sample; the row order does not matter; another seed gives another sample.
   assert.deepEqual(Object.keys(drawCohort([...r].reverse(), { stamp: at(0), run: 'r', querySet: 'q2', seed: 7 }).videos).sort(), Object.keys(c.videos).sort());
   assert.notDeepEqual(Object.keys(drawCohort(r, { stamp: at(0), run: 'r', querySet: 'q2', seed: 8 }).videos).sort(), Object.keys(c.videos).sort());
-  // The 30 most-viewed lures are marked (the report experiment draws from those).
-  const marked = Object.entries(c.videos).filter(([, v]) => v.mostViewed).map(([k]) => k);
-  assert.equal(marked.length, COHORT_MOST_VIEWED);
-  assert.ok(marked.every((k) => k >= id('fxL', 10)), 'the most viewed ones');
+  // Without a list of reported lures nothing is marked, and the rows here carry no channel key.
+  assert.ok(Object.values(c.videos).every((v) => !v.reported && !v.sameChannelAsReported && !('channel' in v)));
+  assert.equal(c.reportExperiment, null);
   // Bounds: at most COHORT_MAX_IDS ids, 8 calls of 50.
   assert.equal(COHORT_MAX_IDS, 400);
   assert.equal(COHORT_REFRESH_UNITS, 8);
@@ -122,14 +122,15 @@ test('removals.json counts each group at 7, 14, 21 and 28 days, with exact inter
   const clean = r.groups.find((g) => g.group === 'clean')!;
   assert.equal(r.daysFollowed, 14);
   assert.deepEqual([lure.followed, lure.removed, lure.stillUp, lure.population], [20, 6, 14, 20]);
-  assert.deepEqual(lure.byDay[0], { day: 7, removed: 4, up: 16, unknown: 0, of: 20, share: 0.2, ci95: lure.byDay[0]!.ci95 });
+  assert.deepEqual(lure.byDay[0], { day: 7, removed: 4, up: 16, unknown: 0, of: 20, share: 0.2, ci95: lure.byDay[0]!.ci95, channels: 20, effectiveN: 20 });
   assert.deepEqual([lure.byDay[1]!.removed, lure.byDay[1]!.up], [6, 14]);
   assert.equal(lure.byDay[2], null, 'day 21 is not reached yet');
   assert.equal(lure.byDay[3], null);
   assert.deepEqual([clean.byDay[0]!.removed, clean.byDay[0]!.unknown, clean.byDay[0]!.up], [0, 1, 9]);
   const [lo, hi] = lure.byDay[0]!.ci95!;
-  assert.ok(lo > 0.05 && lo < 0.1 && hi > 0.4 && hi < 0.45, `exact interval for 4 of 20: ${lo}–${hi}`);
-  assert.equal(r.sensitivity.lureWithoutMostViewed.excluded, 20, 'all 20 lures are among the 30 most viewed');
+  assert.ok(lo > 0.05 && lo < 0.1 && hi > 0.4 && hi < 0.45, `exact interval for 4 of 20, each video its own channel: ${lo}–${hi}`);
+  assert.deepEqual([r.reported.excluded, r.sensitivity.lureWithoutReportedChannels.excluded], [0, 0], 'no report experiment: nothing left out');
+  assert.match(r.outcome, /each video is its own cluster/);
   assert.match(r.status, /too early: 14 days/);
   assert.match(r.scope, /weak signal/);
   assert.deepEqual(lure.byDay.map((d, i) => d?.day ?? REMOVAL_DAYS[i]), REMOVAL_DAYS);
@@ -169,7 +170,8 @@ test('claims.json quotes the removal label at day 21 with its scope, or nothing 
     const claim = buildClaims(dir).removalLabel!;
     assert.deepEqual(claim.groups.lure.atPrimaryDay!.removed, 5);
     assert.deepEqual([claim.groups.lure.atPrimaryDay!.of, claim.groups.clean.atPrimaryDay!.removed], [20, 0]);
-    assert.equal(claim.lureWithoutMostViewed!.excluded, 20);
+    assert.equal(claim.lureWithoutReportedChannels!.excluded, 0);
+    assert.equal(claim.reportedExcluded, 0);
     assert.match(claim.scope, /weak signal/);
     assert.equal(buildClaims(dir).sources.removals, 'removals.json');
   } finally {
@@ -305,6 +307,74 @@ test('without a cohort, survival.ts leaves removals.json as it is (a fresh clone
     rmSync(join(dir, 'data', 'public', 'removals.json'));
     assert.equal(spawnSync(process.execPath, [join(ROOT, 'analysis', 'survival.ts')], { cwd: dir, encoding: 'utf8' }).status, 0);
     assert.ok(!existsSync(join(dir, 'data', 'public', 'removals.json')), 'no cohort, no file');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// --- the report experiment and the channels ------------------------------------------------------------------------
+
+/** 20 lures of 5 channels (fxL0–3 on channel k0, fxL4–7 on k1...), 10 suspicious and 10 clean videos on channels of
+ *  their own. */
+const channelRows = () =>
+  rows(20, 10, 10).map((r) => ({ ...r, channelKey: r.id.startsWith('fxL') ? `k${Math.floor(Number(r.id.slice(3)) / 4)}` : `own-${r.id}` }));
+
+test('the draw marks the lures of the report experiment by census key, and the other videos of their channels', () => {
+  const reportedKeys = new Set([lureHash(id('fxL', 0)), lureHash(id('fxL', 9)), lureHash('fxNotInRun0'), 'ffffffffffffffff']);
+  const c = drawCohort(channelRows(), { stamp: at(0), run: 'r', querySet: 'q2', seed: 5, reportedKeys });
+  const v = (k: string) => c.videos[k];
+  assert.equal(v(id('fxL', 0)).reported, true);
+  assert.equal(v(id('fxL', 9)).reported, true);
+  assert.deepEqual([1, 2, 3].map((i) => v(id('fxL', i)).sameChannelAsReported), [true, true, true], 'the rest of channel k0');
+  assert.deepEqual([8, 10, 11].map((i) => v(id('fxL', i)).sameChannelAsReported), [true, true, true], 'the rest of channel k2');
+  assert.ok(!v(id('fxL', 4)).reported && !v(id('fxL', 4)).sameChannelAsReported, 'channel k1 has no reported lure');
+  assert.equal(v(id('fxL', 4)).channel, 'k1', 'the drawing run\'s channel key is kept, for the clustered intervals');
+  assert.deepEqual(c.reportExperiment, { keys: 4, inRun: 2, channels: 2 });
+  // The sample itself does not depend on the list.
+  assert.deepEqual(Object.keys(c.videos).sort(), Object.keys(drawCohort(channelRows(), { stamp: at(0), run: 'r', querySet: 'q2', seed: 5 }).videos).sort());
+});
+
+test('removals.json leaves out exactly the reported lures, the channels of reported lures in its sensitivity line, and clusters by channel', () => {
+  const c = drawCohort(channelRows(), { stamp: at(0), run: '2026-12-21T0617', querySet: 'q2', seed: 5, reportedKeys: new Set([lureHash(id('fxL', 0))]) });
+  // Channel k0 (fxL0–3) is closed on day 3: the reported lure and the three others with it. k4 (fxL16–19) loses all
+  // four on day 5. Nothing else goes.
+  for (const v of Object.values(c.videos)) v.lastAlive = at(8);
+  for (const i of [0, 1, 2, 3]) Object.assign(c.videos[id('fxL', i)], { removedAt: at(3), lastAlive: at(2.5) });
+  for (const i of [16, 17, 18, 19]) Object.assign(c.videos[id('fxL', i)], { removedAt: at(5), lastAlive: at(4.5) });
+  c.updatedAt = at(8);
+  const r = buildRemovals(c);
+  const lure = r.groups.find((g) => g.group === 'lure')!;
+  assert.equal(r.reported.excluded, 1, 'the reported lure is never counted');
+  assert.deepEqual([lure.followed, lure.channels, lure.removed], [19, 5, 7]);
+  const d7 = lure.byDay[0]!;
+  assert.deepEqual([d7.removed, d7.of, d7.channels], [7, 19, 5]);
+  // Removals come in whole channels, so the interval is far wider than for 7 independent videos of 19.
+  const naive = clopperPearson(7, 19);
+  assert.ok(d7.ci95![1] - d7.ci95![0] > naive[1] - naive[0] + 0.1, `${d7.ci95} against ${naive}`);
+  assert.ok(d7.effectiveN! >= 5 && d7.effectiveN! < 19);
+  // The sensitivity line also leaves out the three other lures of the reported lure's channel.
+  const s = r.sensitivity.lureWithoutReportedChannels;
+  assert.deepEqual([s.excluded, s.followed, s.removed], [3, 16, 4]);
+  assert.equal(r.reported.sameChannelLures, 3);
+  // A list published after the draw is applied too: lureHash of fxL16 makes it reported, and k4 the same channel.
+  const later = buildRemovals(drawCohort(channelRows(), { stamp: at(0), run: 'r', querySet: 'q2', seed: 5 }), { reportedKeys: new Set([lureHash(id('fxL', 16))]) });
+  assert.deepEqual([later.reported.excluded, later.sensitivity.lureWithoutReportedChannels.excluded], [1, 3]);
+  const text = JSON.stringify(r);
+  assert.doesNotMatch(text, /fxL|"k\d"|own-/, 'no video id and no channel key');
+});
+
+test('the census draws the cohort with the census keys that reports.json publishes next to latest.json', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'baitline-cohort-reported-'));
+  try {
+    mkdirSync(join(dir, 'public'), { recursive: true });
+    writeFileSync(join(dir, 'public', 'reports.json'), JSON.stringify({ censusKeys: { keys: [lureHash(id('fxLu', 2)), 'not-a-key'] } }));
+    await pass(dir, cohortWorld(), new Date(T0));
+    const c = JSON.parse(readFileSync(join(dir, 'runs-private', 'removal-cohort.json'), 'utf8'));
+    assert.equal(c.videos[id('fxLu', 2)].reported, true);
+    // Every lure of the fixture is on one channel: all the others share it.
+    assert.equal(Object.entries<any>(c.videos).filter(([k, v]) => k.startsWith('fxLu') && v.sameChannelAsReported).length, 11);
+    assert.ok(Object.values<any>(c.videos).every((v) => /^[0-9a-f]{16}$/.test(v.channel)), 'a salted key, never a channel id');
+    assert.deepEqual(c.reportExperiment, { keys: 1, inRun: 1, channels: 1 });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

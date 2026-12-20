@@ -10,8 +10,15 @@
 //
 // Cost: one videos.list call (1 quota unit) per 50 ids, with part=status only. Ids that this pass's search found, or
 // that the tracker's refresh already settled, are not asked again. At most COHORT_MAX_IDS ids: 8 units a census.
+//
+// The author's report experiment (analysis/reports-lib.ts) reports lures to YouTube by hand, which makes YouTube remove
+// them for a reason other than Baitline's flag. reports.json publishes the census keys of those lures (the same hash as
+// latest.json's liveLureHashes); the draw marks the cohort videos with one of those keys (`reported`) and, inside the
+// drawing run, the videos of the same channel (`sameChannelAsReported`: a report can close a whole channel), and keeps
+// each video's channel as that run's salted key (`channel`, never an id) so the intervals can treat a channel's videos as
+// one cluster. analysis/removals-lib.ts leaves the reported videos out of the comparison.
 
-import { DAY, SIGNAL_SET, chunks, trustedChunk, type VideoRow } from './lib.ts';
+import { DAY, SIGNAL_SET, chunks, lureHash, trustedChunk, type VideoRow } from './lib.ts';
 
 /** A deterministic stream of numbers in [0, 1) from a 32-bit seed (mulberry32, as analysis/stats.ts rng). */
 function rng(seed: number): () => number {
@@ -37,9 +44,6 @@ export const COHORT_REFRESH_UNITS = Math.ceil(COHORT_MAX_IDS / 50);
 export const COHORT_FOLLOW_DAYS = 28;
 /** A run with fewer lures, or fewer videos it did not flag, draws no cohort (the next one will). */
 export const COHORT_MIN_PER_SIDE = 10;
-/** The most-viewed lures of the cohort are marked: the author's report experiment (analysis/reports.ts) reports the 30
- *  most-viewed lures the census follows, which would make YouTube remove them for a reason other than Baitline's flag. */
-export const COHORT_MOST_VIEWED = 30;
 
 export interface CohortEntry {
   group: CohortGroup;
@@ -49,8 +53,13 @@ export interface CohortEntry {
   removedAt: string | null;
   /** Last census that found a removed video public again. */
   reopenedAt?: string;
-  /** One of the COHORT_MOST_VIEWED most-viewed lures when the cohort was drawn. */
-  mostViewed?: true;
+  /** Its channel, as the drawing run's salted key (HMAC under a salt that was never stored; never a channel id):
+   *  comparable inside this cohort only. Absent when the row had none. */
+  channel?: string;
+  /** A lure of the author's report experiment (its census key is in reports.json's censusKeys at the draw). */
+  reported?: true;
+  /** Not reported itself, but of the same channel (in the drawing run) as a reported lure. */
+  sameChannelAsReported?: true;
 }
 
 export interface Cohort {
@@ -66,6 +75,9 @@ export interface Cohort {
   /** How many of each were drawn. */
   sampled: Record<CohortGroup, number>;
   seed: number;
+  /** The report experiment at the draw: how many census keys reports.json listed, how many of them are census videos
+   *  of the drawing run, and of how many channels; null when there was no list. */
+  reportExperiment?: { keys: number; inRun: number; channels: number } | null;
   /** Last census that refreshed it. */
   updatedAt: string;
   videos: Record<string, CohortEntry>;
@@ -111,10 +123,12 @@ export function canDrawCohort(rows: { group?: string; verdict: string }[]): bool
 
 /** Draws the cohort from one pass's census rows (control videos never): every lure up to COHORT_SIZES.lure, and a random
  *  COHORT_SIZES of the suspicious and the clean videos. Rows are taken in id order before sampling, so the draw depends
- *  only on the run and the seed. Every video starts public (the search just returned it). */
+ *  only on the run and the seed. Every video starts public (the search just returned it). `reportedKeys` are the census
+ *  keys of the report experiment (reports.json): those videos are marked `reported`, and the videos of their channels
+ *  in this run `sameChannelAsReported`. */
 export function drawCohort(
-  rows: Pick<VideoRow, 'id' | 'group' | 'verdict' | 'views'>[],
-  ctx: { stamp: string; run: string; querySet: string | null; seed: number; sizes?: Record<CohortGroup, number> },
+  rows: (Pick<VideoRow, 'id' | 'group' | 'verdict' | 'views'> & { channelKey?: string })[],
+  ctx: { stamp: string; run: string; querySet: string | null; seed: number; sizes?: Record<CohortGroup, number>; reportedKeys?: Set<string> | null },
 ): Cohort {
   const sizes = ctx.sizes ?? COHORT_SIZES;
   const random = rng(ctx.seed);
@@ -122,20 +136,22 @@ export function drawCohort(
   const population = { lure: 0, suspicious: 0, clean: 0 } as Record<CohortGroup, number>;
   const sampled = { lure: 0, suspicious: 0, clean: 0 } as Record<CohortGroup, number>;
   const videos: Record<string, CohortEntry> = {};
+  const keys = ctx.reportedKeys ?? null;
+  const reportedRows = keys ? census.filter((r) => keys.has(lureHash(r.id))) : [];
+  const reportedIds = new Set(reportedRows.map((r) => r.id));
+  const reportedChannels = new Set(reportedRows.map((r) => r.channelKey).filter((k): k is string => typeof k === 'string' && k !== ''));
   for (const g of COHORT_GROUPS) {
     const of = census.filter((r) => groupOf(r) === g);
     population[g] = of.length;
     const drawn = sample(of, sizes[g], random);
     sampled[g] = drawn.length;
-    const top = new Set(
-      g === 'lure'
-        ? [...drawn]
-            .sort((a, b) => b.views - a.views || a.id.localeCompare(b.id))
-            .slice(0, COHORT_MOST_VIEWED)
-            .map((r) => r.id)
-        : [],
-    );
-    for (const r of drawn) videos[r.id] = { group: g, lastAlive: ctx.stamp, removedAt: null, ...(top.has(r.id) ? { mostViewed: true as const } : {}) };
+    for (const r of drawn) {
+      const entry: CohortEntry = { group: g, lastAlive: ctx.stamp, removedAt: null };
+      if (typeof r.channelKey === 'string' && r.channelKey) entry.channel = r.channelKey;
+      if (reportedIds.has(r.id)) entry.reported = true;
+      else if (entry.channel && reportedChannels.has(entry.channel)) entry.sameChannelAsReported = true;
+      videos[r.id] = entry;
+    }
   }
   return {
     drawnAt: ctx.stamp,
@@ -146,6 +162,7 @@ export function drawCohort(
     population,
     sampled,
     seed: ctx.seed,
+    reportExperiment: keys ? { keys: keys.size, inRun: reportedRows.length, channels: reportedChannels.size } : null,
     updatedAt: ctx.stamp,
     videos,
   };

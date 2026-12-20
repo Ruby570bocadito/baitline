@@ -1,13 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  betaCdf,
   clopperPearson,
   clusterBootstrap,
   clusterBootstrapReplicates,
+  clusteredShare,
   cohenKappa,
   confusion,
   decidedWeights,
   estimate,
+  exactInterval,
+  fisherExact,
   kaplanMeier,
   metricsOf,
   pairedDifference,
@@ -228,4 +232,54 @@ test('a domain is measured with the whole stratum\'s weights', () => {
   near(e.precision, 0.5);
   assert.equal(decidedWeights(items)[0].weight, 10, 'the video outside the domain still counts for the weights');
   near(metricsOf(items).recall, 0.5);
+});
+
+test('the beta form of the exact interval matches Clopper–Pearson on whole counts, and takes effective sample sizes', () => {
+  near(betaCdf(0.5, 2, 3), 0.6875, 1e-12);
+  for (const [x, n] of [[0, 10], [4, 20], [10, 20], [20, 20], [1, 1], [3, 7]]) {
+    const [a, b] = clopperPearson(x, n);
+    const [c, d] = exactInterval(x, n);
+    near(a, c, 1e-9);
+    near(b, d, 1e-9);
+  }
+  const [lo, hi] = exactInterval(2.5, 12.5);
+  assert.ok(lo > clopperPearson(2, 12)[0] && hi < clopperPearson(3, 12)[1], 'between its whole neighbours');
+});
+
+test('a clustered share: independent videos give Clopper–Pearson, one channel\'s videos count as one', () => {
+  const independent = Array.from({ length: 20 }, (_, i) => ({ event: i < 4 }));
+  const a = clusteredShare(independent);
+  assert.deepEqual([a.events, a.of, a.clusters, a.effectiveN], [4, 20, 20, 20]);
+  near(a.ci[0], clopperPearson(4, 20)[0], 1e-9);
+  near(a.ci[1], clopperPearson(4, 20)[1], 1e-9);
+  // Two channels of ten videos, one all removed and one all up: two observations, not twenty.
+  const two = [...Array.from({ length: 10 }, () => ({ cluster: 'a', event: true })), ...Array.from({ length: 10 }, () => ({ cluster: 'b', event: false }))];
+  const b = clusteredShare(two);
+  assert.deepEqual([b.share, b.clusters, b.effectiveN], [0.5, 2, 2]);
+  near(b.ci[0], clopperPearson(1, 2)[0], 1e-9);
+  // No removal at all says nothing about the clustering: the cautious end, the number of channels.
+  const none = clusteredShare([{ cluster: 'a', event: false }, { cluster: 'a', event: false }, { cluster: 'b', event: false }, { cluster: 'c', event: false }]);
+  assert.equal(none.effectiveN, 3);
+  near(none.ci[1], 1 - Math.pow(0.025, 1 / 3), 1e-9);
+  // Mild clustering lands between the two ends.
+  const mild = [
+    ...Array.from({ length: 6 }, (_, i) => ({ cluster: `c${i}`, event: i < 2 })),
+    { cluster: 'big', event: true },
+    { cluster: 'big', event: true },
+    { cluster: 'big', event: false },
+    { cluster: 'big', event: false },
+  ];
+  const m = clusteredShare(mild);
+  assert.ok(m.effectiveN >= m.clusters && m.effectiveN <= m.of, `${m.effectiveN} between ${m.clusters} and ${m.of}`);
+  assert.deepEqual(clusteredShare([]).of, 0);
+});
+
+test('Fisher\'s exact test, two-sided, against known tables', () => {
+  near(fisherExact(3, 4, 1, 4), 0.4857142857, 1e-9); // the lady tasting tea
+  near(fisherExact(5, 15, 0, 15), 0.0421455939, 1e-9);
+  near(fisherExact(4, 15, 0, 15), 0.0996168582, 1e-9);
+  near(fisherExact(8, 15, 2, 15), 0.0501749125, 1e-9);
+  near(fisherExact(2, 14, 1, 14), 1, 1e-12);
+  near(fisherExact(0, 5, 5, 5), fisherExact(5, 5, 0, 5), 1e-12);
+  assert.ok(Number.isNaN(fisherExact(3, 2, 0, 5)));
 });

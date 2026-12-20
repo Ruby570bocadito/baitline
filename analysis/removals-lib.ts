@@ -6,9 +6,16 @@
 // Why "weak": YouTube removes videos for many reasons (spam, copyright, the uploader deleting or hiding them) and leaves
 // many lures up. A higher removal share among flagged videos is agreement with YouTube, from outside Baitline and outside
 // any AI model; it is not a measure of precision or recall.
+//
+// The author's report experiment (analysis/reports-lib.ts) reports lures by hand, so YouTube may remove them for that
+// reason. The comparison leaves out exactly those videos: the ones whose census key (the hash reports.json lists) is in
+// the experiment, marked at the draw or recognised here. The lures of the same channels are left out in a sensitivity
+// line, as a report can close a whole channel. A channel's videos are not independent either, so every interval treats
+// them as one cluster (stats.ts clusteredShare).
 
-import { COHORT_GROUPS, COHORT_MOST_VIEWED, COHORT_SIZES, type Cohort, type CohortEntry, type CohortGroup } from '../census/cohort.ts';
-import { clopperPearson } from './stats.ts';
+import { COHORT_GROUPS, COHORT_SIZES, type Cohort, type CohortEntry, type CohortGroup } from '../census/cohort.ts';
+import { lureHash } from '../census/lib.ts';
+import { clusteredShare } from './stats.ts';
 
 /** Days after the draw at which the shares are given. */
 export const REMOVAL_DAYS = [7, 14, 21, 28];
@@ -33,29 +40,51 @@ export interface Horizon {
   unknown: number;
   of: number;
   share: number | null;
+  /** Exact interval with the channel as the cluster (clusteredShare): it widens when one channel's videos go together. */
   ci95: [number, number] | null;
+  /** Distinct channels among the `of` videos (a video without a channel key counts as its own). */
+  channels: number;
+  /** The effective sample size the interval used: between `channels` and `of`. */
+  effectiveN: number | null;
 }
 
+/** What the counts read of a cohort video: its dates and its channel. */
+type Followed = Pick<CohortEntry, 'lastAlive' | 'removedAt'> & { channel?: string };
+
 /** Counts at `day` days after `start` (see Horizon). A video found public again after a removal counts as up. */
-export function atHorizon(entries: Pick<CohortEntry, 'lastAlive' | 'removedAt'>[], start: number, day: number): Horizon {
+export function atHorizon(entries: Followed[], start: number, day: number): Horizon {
   const h = start + day * DAY;
   let removed = 0;
   let up = 0;
   let unknown = 0;
+  const events: { cluster: string | null; event: boolean }[] = [];
   for (const e of entries) {
     const gone = e.removedAt ? Date.parse(e.removedAt) : null;
-    if (gone !== null && gone <= h + SLACK) removed++;
+    const isRemoved = gone !== null && gone <= h + SLACK;
+    if (isRemoved) removed++;
     else if (gone !== null || Date.parse(e.lastAlive) >= h - SLACK) up++;
     else unknown++;
+    events.push({ cluster: e.channel ?? null, event: isRemoved });
   }
   const of = entries.length;
-  const ci = of ? clopperPearson(removed, of) : null;
-  return { day, removed, up, unknown, of, share: of ? r3(removed / of) : null, ci95: ci ? [r3(ci[0]), r3(ci[1])] : null };
+  const c = clusteredShare(events);
+  return {
+    day,
+    removed,
+    up,
+    unknown,
+    of,
+    share: of ? r3(removed / of) : null,
+    ci95: of ? [r3(c.ci[0]), r3(c.ci[1])] : null,
+    channels: c.clusters,
+    effectiveN: of ? r1(c.effectiveN) : null,
+  };
 }
 
-function groupCounts(entries: CohortEntry[], start: number, reached: (d: number) => boolean) {
+function groupCounts(entries: Followed[], start: number, reached: (d: number) => boolean) {
   return {
     followed: entries.length,
+    channels: new Set(entries.map((e, i) => e.channel ?? `#${i}`)).size,
     removed: entries.filter((e) => e.removedAt).length,
     stillUp: entries.filter((e) => !e.removedAt).length,
     byDay: REMOVAL_DAYS.map((d) => (reached(d) ? atHorizon(entries, start, d) : null)),
@@ -64,12 +93,22 @@ function groupCounts(entries: CohortEntry[], start: number, reached: (d: number)
 
 const GROUP_WORDS: Record<CohortGroup, string> = { lure: 'flagged lures (2 or more signals)', suspicious: 'suspicious (1 signal)', clean: 'clean (no signal)' };
 
-/** removals.json from the private cohort. */
-export function buildRemovals(cohort: Cohort) {
+/** The cohort's entries with the report experiment marked: `reported` when the draw marked it or its census key is in
+ *  `reportedKeys` now; `sameChannel` when the draw marked it, or it shares its channel with a reported entry. */
+export function markReported(cohort: Pick<Cohort, 'videos'>, reportedKeys: Set<string> | null) {
+  const marked = Object.entries(cohort.videos).map(([id, e]) => ({ ...e, reported: Boolean(e.reported) || Boolean(reportedKeys?.has(lureHash(id))) }));
+  const channels = new Set(marked.filter((e) => e.reported && e.channel).map((e) => e.channel!));
+  return marked.map((e) => ({ ...e, sameChannel: !e.reported && (Boolean(e.sameChannelAsReported) || (e.channel !== undefined && channels.has(e.channel))) }));
+}
+
+/** removals.json from the private cohort. `reportedKeys`: the census keys of the report experiment (reports.json). */
+export function buildRemovals(cohort: Cohort, opts: { reportedKeys?: Set<string> | null } = {}) {
   const start = Date.parse(cohort.drawnAt);
   const last = Date.parse(cohort.updatedAt);
   const reached = (d: number) => last >= start + d * DAY - SLACK;
-  const entries = Object.values(cohort.videos);
+  const all = markReported(cohort, opts.reportedKeys ?? null);
+  // The comparison never includes a reported video.
+  const entries = all.filter((e) => !e.reported);
   const groups = COHORT_GROUPS.map((g) => ({
     group: g,
     population: cohort.population?.[g] ?? null,
@@ -79,15 +118,16 @@ export function buildRemovals(cohort: Cohort) {
       reached,
     ),
   }));
-  const topExcluded = entries.filter((e) => e.group === 'lure' && e.mostViewed).length;
+  const sameChannelLures = entries.filter((e) => e.group === 'lure' && e.sameChannel);
   const primary = (g: CohortGroup) => groups.find((x) => x.group === g)!.byDay[REMOVAL_DAYS.indexOf(PRIMARY_DAY)];
   const daysFollowed = r1(Math.max(0, Math.min(last, start + (cohort.followDays ?? 28) * DAY) - start) / DAY);
   const status = reached(PRIMARY_DAY)
     ? `${PRIMARY_DAY} days after the draw, these were no longer public: ${COHORT_GROUPS.map((g) => `${primary(g)!.removed} of ${primary(g)!.of} ${GROUP_WORDS[g]}`).join('; ')}`
     : `too early: ${daysFollowed} days of follow-up of the ${PRIMARY_DAY} the comparison needs`;
+  const clustered = all.some((e) => e.channel !== undefined);
   return {
     about:
-      'Removal as a weak external label: how many videos of one census run YouTube removed in the weeks after it, by Baitline\'s verdict at that run. Written by analysis/survival.ts from the private removal cohort (census/cohort.ts); counts only, never a video.',
+      'Removal as a weak external label: how many videos of one census run YouTube removed in the weeks after it, by Baitline\'s verdict at that run, without the lures the author reported by hand. Written by analysis/survival.ts from the private removal cohort (census/cohort.ts); counts only, never a video.',
     run: cohort.run,
     drawnOn: cohort.drawnAt.slice(0, 10),
     lastCheck: cohort.updatedAt.slice(0, 10),
@@ -97,18 +137,26 @@ export function buildRemovals(cohort: Cohort) {
     daysFollowed,
     primaryDay: PRIMARY_DAY,
     sampling: `every census lure of the run (a random ${COHORT_SIZES.lure} if there were more), a random ${COHORT_SIZES.suspicious} of its suspicious census videos (1 signal) and a random ${COHORT_SIZES.clean} of its clean ones (no signal); the group is Baitline's verdict at that run (signal set ${cohort.signalSet}) and never changes; videos found only by the control searches are not in it`,
-    outcome: `a video counts as removed at the first census that found it no longer public (deleted by YouTube or by its uploader, made private or unlisted, or its channel removed), whoever removed it; one found public again counts as up. byDay counts each group ${REMOVAL_DAYS.join(', ')} days after the draw (a census within ${HORIZON_SLACK_HOURS} hours counts as that day), null until the follow-up gets there; ci95 is exact (Clopper–Pearson)`,
+    outcome: `a video counts as removed at the first census that found it no longer public (deleted by YouTube or by its uploader, made private or unlisted, or its channel removed), whoever removed it; one found public again counts as up. byDay counts each group ${REMOVAL_DAYS.join(', ')} days after the draw (a census within ${HORIZON_SLACK_HOURS} hours counts as that day), null until the follow-up gets there. ci95 is exact with the channel as the cluster: Clopper–Pearson at an effective sample size (effectiveN) between the number of channels and of videos, from the variance of the share between channels (Korn and Graubard); with no removal, or all removed, it is the number of channels${clustered ? '' : '. This cohort was drawn without channel keys, so each video is its own cluster'}`,
+    reported: {
+      excluded: all.length - entries.length,
+      keysAtDraw: cohort.reportExperiment?.keys ?? null,
+      sameChannelLures: sameChannelLures.length,
+      scope:
+        "videos of the cohort that are lures of the author's report experiment (their census key is in reports.json's censusKeys): left out of every group, so reports by hand cannot inflate the comparison. sameChannelLures: flagged lures of the same channel as a reported one, inside the drawing run, left out of the sensitivity line only",
+    },
     groups,
     sensitivity: {
-      lureWithoutMostViewed: {
-        excluded: topExcluded,
+      lureWithoutReportedChannels: {
+        excluded: sameChannelLures.length,
         ...groupCounts(
-          entries.filter((e) => e.group === 'lure' && !e.mostViewed),
+          entries.filter((e) => e.group === 'lure' && !e.sameChannel),
           start,
           reached,
         ),
       },
-      scope: `the flagged lures without the ${COHORT_MOST_VIEWED} most viewed at the draw: the author reported the most-viewed lures to YouTube by hand (reports.json), which can make YouTube remove them for a reason other than Baitline's flag, and popular videos draw more reports from anyone`,
+      scope:
+        'the flagged lures without those that share a channel with a lure of the report experiment (inside the drawing run): YouTube often acts on a scam by closing the whole channel, so a report can remove videos nobody reported',
     },
     status,
     scope:

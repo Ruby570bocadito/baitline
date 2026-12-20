@@ -8,8 +8,9 @@
 //                   Its ids say where the live lures are, so it is never published; data/public has only aggregates.
 //   removal-cohort.json
 //                   a fixed sample of one run's census videos (flagged lures, and videos Baitline did not flag), by video
-//                   id and group, followed for 28 days to count how many YouTube removes (census/cohort.ts). Private
-//                   for the same reason as the tracker; analysis/survival.ts publishes counts only (removals.json).
+//                   id and group, with that run's salted channel key and the marks of the report experiment, followed
+//                   for 28 days to count how many YouTube removes (census/cohort.ts). Private for the same reason as the
+//                   tracker; analysis/survival.ts publishes counts only (removals.json).
 //
 // If the cache is lost, the next census starts a new tracker (startedAt): the survival analysis starts again from it,
 // and a new removal cohort is drawn.
@@ -64,6 +65,23 @@ export function readCohort(dir: string): any | null {
   if (!existsSync(path)) return null;
   const c = JSON.parse(readFileSync(path, 'utf8'));
   return c && typeof c === 'object' && c.videos && typeof c.videos === 'object' ? c : null;
+}
+
+/** The census keys of the report experiment's lures (data/public/reports.json → censusKeys.keys: the first 16 hex
+ *  characters of the SHA-256 of each video id, published so the removal cohort can leave the reported videos out), or
+ *  null when `publicDir` has no reports.json or it lists none. */
+export function readReportedKeys(publicDir: string): Set<string> | null {
+  const path = join(publicDir, 'reports.json');
+  if (!existsSync(path)) return null;
+  let keys: unknown;
+  try {
+    keys = JSON.parse(readFileSync(path, 'utf8'))?.censusKeys?.keys;
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(keys)) return null;
+  const valid = keys.filter((k): k is string => typeof k === 'string' && /^[0-9a-f]{16}$/.test(k));
+  return valid.length ? new Set(valid) : null;
 }
 
 /** The tracker in `dir`, or null when there is none (first run, or the cache was lost). */

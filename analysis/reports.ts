@@ -1,20 +1,25 @@
-// The report experiment (plan C1; the logic is in analysis/reports-lib.ts). Run from the repository root:
+// The report experiment (plan C1; the design and the logic are in analysis/reports-lib.ts). Run from the repository root:
 //
 //   node analysis/reports.ts plan [--run <run>] [--seed <n>] [--checklist <file outside the repository>] [--force]
-//       Once: picks the 30 most-viewed lures the census follows (the private tracker and the newest run file, or
-//       --run), splits them into batches A and B (pairs of similar views, a seeded coin flip each), and writes the plan
-//       to data/raw/reports/plan.json (git-ignored) and the printable checklist, with the links, OUTSIDE the
-//       repository (by default ../entrega/privado/denuncias.md next to the repository folder).
+//       Once: one lure per channel (the most viewed of each) for the 30 channels whose lure has the most views, among
+//       the lures the private tracker follows and the newest run file (or --run) saw; the channels are split into
+//       batches A and B (pairs of similar views, a seeded coin flip each). Writes the plan to data/raw/reports/plan.json
+//       (git-ignored), its SHA-256 commitment and the census keys to data/public/reports.json, and the printable
+//       checklist, with the links, OUTSIDE the repository (by default ../entrega/privado/denuncias.md next to the
+//       repository folder). --force draws again only while nothing is recorded; a plan whose commitment may already be
+//       published also needs --withdraw-commitment.
 //   node --env-file-if-exists=.env analysis/reports.ts check
-//       Asks YouTube which of the 30 are still public: one videos.list call (1 quota unit), part=status. Run it before
-//       reporting a batch, and 7 and 14 days after each (daily is better).
+//       Asks YouTube which of the lures are still public: one videos.list call (1 quota unit), part=status. Run it
+//       before reporting a batch, and 7 and 14 days after each (daily is better).
 //   node analysis/reports.ts record A|B --date YYYY-MM-DD [--skip A3,A7] [--force]
 //       Marks a batch as reported on that day (UTC), except the numbers in --skip.
 //   node analysis/reports.ts status
 //       Prints the counts.
 //
-// Every command but status rewrites data/public/reports.json (counts per batch, never an id, a title, a channel or a
-// link), rebuilds data/public/claims.json, and rewrites the checklist. Nothing is printed but counts and paths.
+// Every command but status rewrites data/public/reports.json (counts, census keys and the commitment; never an id, a
+// title, a channel or a link) and the checklist. It does not touch claims.json: the census Action rebuilds that from
+// reports.json (analysis/claims.ts), so the author's commits and the bot's never edit the same file. Nothing is printed
+// but counts, the commitment and paths.
 
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -22,8 +27,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
 import { RUNS_DIR, readRun, readTracker, runNames } from '../census/runs.ts';
 import { createYouTubeClient } from '../census/youtube.ts';
-import { writeClaims } from './claims.ts';
-import { BATCHES, applyCheck, checklistMarkdown, makePlan, recordBatch, reportSummary, type Batch, type ReportPlan } from './reports-lib.ts';
+import { BATCHES, DESIGN, applyCheck, checklistMarkdown, makePlan, recordBatch, reportSummary, type Batch, type ReportPlan } from './reports-lib.ts';
 
 const REPO = join(import.meta.dirname, '..');
 const PLAN = join('data', 'raw', 'reports', 'plan.json');
@@ -56,15 +60,21 @@ function readPlan(): ReportPlan | null {
   return existsSync(PLAN) ? JSON.parse(readFileSync(PLAN, 'utf8')) : null;
 }
 
-/** The plan (private), the public counts, claims.json and the checklist (outside the repository). */
+/** A seed given on the command line: a whole number from 0 to 2^32 − 1, or an error (never a silent 0). */
+function seedFrom(text: string | undefined): number {
+  if (text === undefined) return randomBytes(4).readUInt32BE(0);
+  if (!/^\d+$/.test(text) || Number(text) > 0xffffffff) throw new Error(`--seed must be a whole number from 0 to 4294967295, not ${text}`);
+  return Number(text);
+}
+
+/** The plan (private), the public counts and the checklist (outside the repository). Not claims.json. */
 function save(plan: ReportPlan, now: string) {
   const path = checklistPath(plan);
   plan.checklist = path;
   mkdirSync(dirname(PLAN), { recursive: true });
   writeFileAtomic(PLAN, JSON.stringify(plan, null, 1));
   const summary = reportSummary(plan);
-  writeFileAtomic(join(PUB, 'reports.json'), JSON.stringify(summary, null, 1));
-  writeClaims(PUB);
+  writeFileAtomic(join(PUB, 'reports.json'), `${JSON.stringify(summary, null, 1)}\n`);
   if (path) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, checklistMarkdown(plan, { generatedAt: now }));
@@ -76,7 +86,7 @@ function print(summary: ReturnType<typeof reportSummary>) {
   for (const b of summary.batches) {
     const h = (x: { removed: number; up: number; unknown: number; of: number } | null, d: number) => (x ? ` · ${d} days: ${x.removed} removed, ${x.up} up, ${x.unknown} unknown of ${x.of}` : '');
     console.log(
-      `batch ${b.batch}: ${b.planned} planned for ${b.scheduledFor} · ${b.reportedOn ? `reported on ${b.reportedOn}: ${b.reported} (${b.notReported} not, ${b.goneBeforeReport} gone before)` : 'not reported yet'}` +
+      `batch ${b.batch}: ${b.planned} channels planned for ${b.scheduledFor} · ${b.reportedOn ? `reported on ${b.reportedOn}: ${b.reported} (${b.notReported} not, ${b.goneBeforeReport} gone before)` : 'not reported yet'}` +
         h(b.within7Days, 7) +
         h(b.within14Days, 14) +
         ` · at the last look: ${b.stillUp} up, ${b.lastSeenDown} gone`,
@@ -89,9 +99,16 @@ async function main(): Promise<number> {
   const now = new Date().toISOString();
   if (command === 'plan') {
     const existing = readPlan();
-    if (existing && (!flag('--force') || BATCHES.some((b) => existing.batches[b].reportedOn))) {
-      console.error(`${PLAN} exists: the batches are drawn once.${existing && BATCHES.some((b) => existing.batches[b].reportedOn) ? ' A batch is already recorded, so it cannot be drawn again.' : ' Use --force to draw again before anything is recorded.'}`);
-      return 1;
+    if (existing) {
+      const recorded = BATCHES.some((b) => existing.batches?.[b]?.reportedOn);
+      if (recorded || !flag('--force')) {
+        console.error(`${PLAN} exists: the batches are drawn once.${recorded ? ' A batch is already recorded, so it cannot be drawn again.' : ' Use --force to draw again before anything is recorded.'}`);
+        return 1;
+      }
+      if (existing.commitment && !flag('--withdraw-commitment')) {
+        console.error(`${PLAN} has a commitment (${existing.commitment.sha256.slice(0, 12)}…) that may already be published: drawing again breaks the pre-registration. If it was never published, add --withdraw-commitment.`);
+        return 1;
+      }
     }
     const tracker = readTracker(RUNS_DIR);
     if (!tracker) {
@@ -99,16 +116,26 @@ async function main(): Promise<number> {
       return 1;
     }
     const run = opt('--run') ?? runNames(RUNS_DIR).at(-1) ?? null;
-    const runViews = new Map<string, number>();
-    if (run) for (const v of readRun(RUNS_DIR, run).videos ?? []) if (typeof v?.id === 'string' && typeof v.views === 'number') runViews.set(v.id, v.views);
-    const seed = opt('--seed') !== undefined ? Number(opt('--seed')) >>> 0 : randomBytes(4).readUInt32BE(0);
-    const plan = makePlan({ tracker, run, runViews, seed, now, checklist: checklistPath(null) });
+    if (!run) {
+      console.error(`no run file in ${RUNS_DIR}: the plan needs the channel keys of a run`);
+      return 1;
+    }
+    const rows = (readRun(RUNS_DIR, run).videos ?? []).filter((v: any) => typeof v?.id === 'string');
+    if (!rows.some((v: any) => typeof v.channelKey === 'string')) {
+      console.error(`run ${run} has no channel keys (run files from before 20 Dec 2026): plan from a newer run (--run)`);
+      return 1;
+    }
+    const plan = makePlan({ tracker, run, rows, seed: seedFrom(opt('--seed')), nonce: randomBytes(16).toString('hex'), now, checklist: checklistPath(null) });
     if (plan.items.length < 2) {
-      console.error(`only ${plan.items.length} open lure(s) with views in the tracker: nothing to plan`);
+      console.error(`only ${plan.items.length} channel(s) with an open lure in run ${run}: nothing to plan`);
       return 1;
     }
     const summary = save(plan, now);
-    console.log(`plan: ${plan.items.length} lures from run ${run ?? 'unknown'} · batch A ${plan.items.filter((i) => i.batch === 'A').length}, batch B ${plan.items.filter((i) => i.batch === 'B').length}`);
+    const per = (b: Batch) => plan.items.filter((i) => i.batch === b).length;
+    console.log(
+      `plan (design ${DESIGN}): ${plan.items.length} channels, one lure each, from run ${run} (${plan.pool.lures} open lures of ${plan.pool.channels} channels; ${plan.pool.leftOut} followed lures left out) · batch A ${per('A')}, batch B ${per('B')}`,
+    );
+    console.log(`commitment (SHA-256, published in ${join(PUB, 'reports.json')}): ${plan.commitment.sha256}`);
     console.log(`private plan: ${resolve(PLAN)}`);
     console.log(`checklist (outside the repository): ${plan.checklist}`);
     print(summary);
@@ -157,7 +184,7 @@ async function main(): Promise<number> {
     print(save(next, now));
     return 0;
   }
-  console.log('usage: node analysis/reports.ts plan [--run <run>] [--seed <n>] [--checklist <file>] [--force] | check | record A|B --date YYYY-MM-DD [--skip A3,A7] [--force] | status');
+  console.log('usage: node analysis/reports.ts plan [--run <run>] [--seed <n>] [--checklist <file>] [--force [--withdraw-commitment]] | check | record A|B --date YYYY-MM-DD [--skip A3,A7] [--force] | status');
   return command ? 1 : 0;
 }
 

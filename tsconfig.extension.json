@@ -1,6 +1,7 @@
 {
   // Type check of the browser extension's scripts (extension/src), which esbuild bundles for Chrome: npm run typecheck.
-  // Run it after npm run build:extension: content.ts and popup.ts import the built extension/dist/census.json.
+  // content.ts and popup.ts import the built extension/dist/census.json; on a fresh clone, before any build, its type
+  // comes from types/census-json.d.ts, so the check needs no build first.
   "compilerOptions": {
     "target": "es2022",
     "module": "esnext",
@@ -14,5 +15,5 @@
     "lib": ["esnext", "dom", "dom.iterable"],
     "types": []
   },
-  "include": ["extension/src"]
+  "include": ["extension/src", "types/census-json.d.ts"]
 }

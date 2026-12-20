@@ -18,7 +18,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
 import { addGains } from '../census/lib.ts';
-import { RUNS_DIR, readCohort, readRun, readTracker, runNames, trackingSince } from '../census/runs.ts';
+import { RUNS_DIR, readCohort, readReportedKeys, readRun, readTracker, runNames, trackingSince } from '../census/runs.ts';
 import { buildRemovals, withEarlier } from './removals-lib.ts';
 import { kaplanMeier, type Subject } from './stats.ts';
 
@@ -161,12 +161,13 @@ function main() {
   const OUT = join(PUB, 'survival.json');
 
   // The removal cohort first: it does not depend on the tracker. Without one (no census drew it yet, a lost cache, or
-  // the retention deleted it), removals.json stays as it is.
+  // the retention deleted it), removals.json stays as it is. The report experiment's lures (their census keys, in
+  // reports.json) are left out of its comparison.
   const cohort = readCohort(RUNS_DIR);
   if (cohort) {
     const path = join(PUB, 'removals.json');
     const old = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
-    const removals = withEarlier(buildRemovals(cohort), old);
+    const removals = withEarlier(buildRemovals(cohort, { reportedKeys: readReportedKeys(PUB) }), old);
     writeFileAtomic(path, JSON.stringify(removals, null, 1));
     console.log(`removals: cohort of ${removals.run}, ${removals.daysFollowed} days of follow-up · ${removals.groups.map((g) => `${g.group} ${g.removed}/${g.followed} removed`).join(' · ')}`);
   }

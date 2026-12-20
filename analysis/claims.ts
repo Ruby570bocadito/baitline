@@ -7,6 +7,10 @@
 // reputation.json, survival.json, findings.json, removals.json, reports.json); nothing is typed by hand. A section
 // whose source file is missing is null. The file carries no timestamp of its own, so rebuilding it from the same sources
 // changes nothing.
+//
+// One writer on the server: the census Action runs this script after every census, and analysis/evaluate.ts at the end
+// of an evaluation. analysis/reports.ts (run by hand) writes reports.json only, so the author's commits and the bot's
+// never edit claims.json at the same time; reportExperiment follows reports.json at the next census.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -52,12 +56,30 @@ export const RUN_LEVEL = [
 export function keepRunLevel<T extends Record<string, any>>(fresh: T, old: Record<string, any> | null | undefined): T {
   if (!old || old.run !== fresh.run) return fresh;
   const out: Record<string, any> = { ...fresh };
-  for (const k of RUN_LEVEL) if ((out[k] === null || out[k] === undefined) && old[k] != null) out[k] = old[k];
+  for (const k of RUN_LEVEL) if ((out[k] === null || out[k] === undefined) && old[k] != null) out[k] = currentChannelForm(k, old[k]);
   return out as T;
 }
 
-/** Views rounded to two significant figures (728,465 → 730,000): exact view counts of one channel are a fingerprint. */
+/** A channel figure kept from an older claims.json in today's form: no views and no video count of a single channel
+ *  (docs/DATA.md), shares to two decimals, the two top channels' videos as one sum. Other values pass unchanged. */
+function currentChannelForm(key: string, value: any): any {
+  if (!value || typeof value !== 'object') return value;
+  if (key === 'topChannelShareOfViews') {
+    const { views: _v, videos: _n, ...rest } = value;
+    return { ...rest, value: round2(rest.value) };
+  }
+  if (key === 'top2ChannelsShareOfViews') {
+    const { views: _v, ...rest } = value;
+    return { ...rest, value: round2(rest.value), videos: Array.isArray(rest.videos) ? rest.videos.reduce((a: number, b: number) => a + b, 0) : rest.videos };
+  }
+  return value;
+}
+
+/** Views rounded to two significant figures (728,465 → 730,000). No single channel's views are published any more, rounded
+ *  or not (docs/DATA.md); kept for the tests and for sums of several channels. */
 export const twoFigures = (n: number): number => (n > 0 ? Number(n.toPrecision(2)) : n);
+/** A share of one or two channels, to two decimals: with the total views public, a finer share would give their views. */
+const round2 = (x: unknown) => (typeof x === 'number' && !Number.isNaN(x) ? Math.round(x * 100) / 100 : null);
 
 /** Census numbers of one run, from its summary (latest.json), network.json when it describes the same run, and, while
  *  it exists, the run file. */
@@ -73,10 +95,10 @@ function censusClaims(latest: any, run: any, runId: string, network: any) {
   // Views on lures by channel (the run's salted channel key, never an id or a name).
   const byChannel = lures ? [...Map.groupBy(lures, (v: any) => v.channelKey ?? v.channelId ?? v.id).values()].map((vs) => ({ views: vs.reduce((a: number, v: any) => a + v.views, 0), videos: vs.length })) : null;
   byChannel?.sort((a, b) => b.views - a.views);
+  // A share of the top one or two channels, to two decimals; never views, and never the video count of one channel.
   const topChannels = (n: number) => {
     const top = byChannel!.slice(0, n);
-    const v = top.reduce((a, c) => a + c.views, 0);
-    return { value: r3(v / totalViews), views: twoFigures(v), videos: top.map((c) => c.videos), of: totalViews };
+    return { value: round2(top.reduce((a, c) => a + c.views, 0) / totalViews), videos: top.reduce((a, c) => a + c.videos, 0), of: totalViews };
   };
   // Lures found by the Spanish searches of the run's query set (each run row lists the searches that found it).
   const querySet = typeof latest.querySet === 'string' ? latest.querySet : run ? querySetOfRun(run) : null;
@@ -85,14 +107,29 @@ function censusClaims(latest: any, run: any, runId: string, network: any) {
   const onlySpanish = bySpanish ? bySpanish.filter((v: any) => (v.queries ?? []).every((q: string) => spanish.has(q))) : null;
   // Description templates: the clusters network.json counts (census/templates.ts, the same rule), here for the share of
   // views the most-viewed one holds, exactly, from the run file. Only templates used by 2 or more channels count.
+  // For the most-viewed one, also how much of it its two biggest channels hold: "6 channels" can be 2 large ones and 4
+  // that copied the text.
   const viewsOf = new Map<string, any>((lures ?? []).map((v: any) => [v.id, v]));
   const templateClusters = lures
     ? templateGroups(lures.filter((v: any) => v.template).map((v: any) => ({ key: v.id, template: v.template })))
-        .map((ids) => ({
-          channels: new Set(ids.map((id) => viewsOf.get(id).channelKey ?? viewsOf.get(id).channelId ?? id)).size,
-          videos: ids.length,
-          views: ids.reduce((a, id) => a + viewsOf.get(id).views, 0),
-        }))
+        .map((ids) => {
+          const byCh = new Map<string, { views: number; videos: number }>();
+          for (const id of ids) {
+            const v = viewsOf.get(id);
+            const ch = v.channelKey ?? v.channelId ?? id;
+            const c = byCh.get(ch) ?? { views: 0, videos: 0 };
+            c.views += v.views;
+            c.videos++;
+            byCh.set(ch, c);
+          }
+          const topTwo = [...byCh.values()].sort((a, b) => b.views - a.views).slice(0, 2);
+          return {
+            channels: byCh.size,
+            videos: ids.length,
+            views: ids.reduce((a, id) => a + viewsOf.get(id).views, 0),
+            topTwo: { views: topTwo.reduce((a, c) => a + c.views, 0), videos: topTwo.reduce((a, c) => a + c.videos, 0) },
+          };
+        })
         .filter((t) => t.channels >= 2)
     : null;
   const mostViewedTemplate = templateClusters?.length ? templateClusters.reduce((a, b) => (b.views > a.views ? b : a)) : null;
@@ -127,14 +164,14 @@ function censusClaims(latest: any, run: any, runId: string, network: any) {
       : null,
     luresHoldingHalfOfViews: views ? { value: half, of: lureCount, scope: 'fewest flagged lures that together hold half of the views on lures' } : null,
     topChannelShareOfViews: byChannel?.length
-      ? {
-          ...topChannels(1),
-          scope: "share of the views on flagged lures held by the one channel with the most (never named); views rounded to two significant figures, as a channel's exact views would identify it; videos: how many of that channel's videos are flagged lures",
-        }
+      ? (({ videos: _one, ...top }) => ({
+          ...top,
+          scope: "share of the views on flagged lures held by the one channel with the most (never named), to two decimals; no views and no video count of a single channel are published, as they would help identify it (docs/DATA.md)",
+        }))(topChannels(1))
       : null,
     top2ChannelsShareOfViews:
       byChannel && byChannel.length >= 2
-        ? { ...topChannels(2), scope: "share of the views on flagged lures held by the two channels with the most; views rounded to two significant figures; videos: each channel's flagged lures" }
+        ? { ...topChannels(2), scope: 'share of the views on flagged lures held by the two channels with the most, to two decimals; videos: their flagged lures together (never per channel)' }
         : null,
     sharedTemplates: net?.templates
       ? {
@@ -163,7 +200,13 @@ function censusClaims(latest: any, run: any, runId: string, network: any) {
           channels: mostViewedTemplate.channels,
           videos: mostViewedTemplate.videos,
           of: totalViews,
-          scope: 'share of the views on flagged lures held by the most-viewed description template shared by 2 or more channels, computed exactly from the private run file (census/templates.ts); only the share is published, not its views',
+          topTwoChannels: {
+            share: round2(mostViewedTemplate.topTwo.views / mostViewedTemplate.views),
+            videos: mostViewedTemplate.topTwo.videos,
+            scope:
+              "the share of this template's views held by its two channels with the most views (to two decimals), and how many of its videos they hold together (never per channel); the other channels hold the rest. Quote the number of channels together with this share (\"N channels; 2 of them hold X% of its views\"), never as if the channels shared it equally",
+          },
+          scope: 'share of the views on flagged lures held by the most-viewed description template shared by 2 or more channels, computed exactly from the private run file (census/templates.ts); only shares are published, not its views',
         }
       : null,
     spanishSearches: bySpanish
@@ -462,36 +505,34 @@ function survivalClaims(s: any, latest: any) {
 
 /** Removal as a weak external label, from removals.json (analysis/removals-lib.ts). */
 function removalClaims(r: any) {
-  const day = (g: any) => g.byDay?.find((x: any) => x?.day === r.primaryDay) ?? null;
+  const atDay = (g: any) => {
+    const x = g?.byDay?.find((d: any) => d?.day === r.primaryDay) ?? null;
+    return x ? { removed: x.removed, of: x.of, share: x.share, ci95: x.ci95, channels: x.channels ?? null, unknown: x.unknown } : null;
+  };
+  const sensitivity = r.sensitivity?.lureWithoutReportedChannels;
   return {
     run: r.run,
     drawnOn: r.drawnOn,
     daysFollowed: r.daysFollowed,
     primaryDay: r.primaryDay,
+    reportedExcluded: r.reported?.excluded ?? null,
     groups: Object.fromEntries(
-      (r.groups ?? []).map((g: any) => [
-        g.group,
-        { followed: g.followed, population: g.population, removedSoFar: g.removed, atPrimaryDay: day(g) ? { removed: day(g).removed, of: day(g).of, share: day(g).share, ci95: day(g).ci95, unknown: day(g).unknown } : null },
-      ]),
+      (r.groups ?? []).map((g: any) => [g.group, { followed: g.followed, channels: g.channels ?? null, population: g.population, removedSoFar: g.removed, atPrimaryDay: atDay(g) }]),
     ),
-    lureWithoutMostViewed: r.sensitivity?.lureWithoutMostViewed
-      ? {
-          excluded: r.sensitivity.lureWithoutMostViewed.excluded,
-          atPrimaryDay: (() => {
-            const x = r.sensitivity.lureWithoutMostViewed.byDay?.find((d: any) => d?.day === r.primaryDay);
-            return x ? { removed: x.removed, of: x.of, share: x.share, ci95: x.ci95 } : null;
-          })(),
-        }
-      : null,
+    lureWithoutReportedChannels: sensitivity ? { excluded: sensitivity.excluded, atPrimaryDay: atDay(sensitivity) } : null,
     status: r.status,
-    scope: r.scope,
+    scope: `${r.scope}. The lures the author reported by hand are left out (reportedExcluded); intervals treat a channel's videos as one cluster`,
   };
 }
 
-/** The report experiment, from reports.json (analysis/reports-lib.ts). */
+/** The report experiment, from reports.json (analysis/reports-lib.ts). Rebuilt by the census Action: reports.ts writes
+ *  only reports.json. */
 function reportClaims(r: any) {
   return {
+    design: r.design ?? 1,
     plannedOn: r.plannedOn,
+    unit: r.unit ?? null,
+    commitment: r.preregistration?.commitment ?? null,
     batches: (r.batches ?? []).map((b: any) => ({
       batch: b.batch,
       planned: b.planned,
@@ -504,7 +545,7 @@ function reportClaims(r: any) {
     concurrentWindow: r.concurrentWindow ?? null,
     lastCheck: r.lastCheck ?? null,
     status: r.status,
-    scope: `${r.scope}. ${r.outcome}`,
+    scope: `${r.scope}. ${r.outcome}${r.preregistration?.power ? `. ${r.preregistration.power}` : ''}`,
   };
 }
 
@@ -559,7 +600,8 @@ export function buildClaims(pub = join('data', 'public')) {
       'Quote the annotators\' agreement weighted back to the census (evaluation.labels.agreementCensusWeighted, kappaCensusWeighted) next to the sample figure, and say they are two AI models of one family.',
       "Never publish round 1 re-scored with a signal set written after it (v2 and later): those sets were tuned partly on round 1's errors. Say which signal set a number belongs to: round 1 measured v1 at 2 or more signals; what ships (ships) has not been evaluated.",
       'Removal is a weak signal: YouTube removes videos for many reasons and leaves many lures up. Quote removalLabel as agreement with YouTube, never as precision or accuracy, and say a video "was no longer public", not that YouTube judged it.',
-      'Report experiment: quote counts with their batch and dates (reportExperiment); 15 lures per batch shows a signal, not proof that the reports caused the removals. Never name or link a reported video.',
+      'Report experiment: quote counts with their batch and dates (reportExperiment), as channels (one lure per channel); about 15 channels per batch shows a signal, not proof that the reports caused the removals, and a difference counts as shown only when its pre-registered test says so (concurrentWindow.test.shown). Never name or link a reported video.',
+      'Single channels: quote the top channel\'s share of views only as a rounded share ("about 38%"); never its views or its number of videos.',
     ],
     // What the extension and the census use now: not what round 1 measured.
     ships: {
@@ -606,6 +648,6 @@ if (import.meta.main) {
   const c = writeClaims();
   console.log(
     `claims: census ${c.census?.run ?? 'missing'} · evaluation round ${c.evaluation?.round ?? 'missing'} · survival ${c.survival ? (c.survival.curve ? 'curve' : 'too early') : 'missing'}` +
-      ` · removal label ${c.removalLabel ? `${c.removalLabel.daysFollowed} days` : 'not started'} · report experiment ${c.reportExperiment ? 'planned' : 'missing'}`,
+      ` · removal label ${c.removalLabel ? `${c.removalLabel.daysFollowed} days` : 'not started'} · report experiment ${c.reportExperiment ? `design ${c.reportExperiment.design}` : 'missing'}`,
   );
 }
