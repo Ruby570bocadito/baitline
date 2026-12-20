@@ -7,11 +7,21 @@ what every field means, and what is never published. Everything here is produced
 
 - **Public metadata only**, read through the YouTube Data API. No link from a description is ever visited, resolved
   or downloaded.
-- **No live link and no bare domain.** A download link is reduced to its defanged host (`mediafire[.]com`) plus `key`,
-  the first 16 hex characters of the SHA-256 of the normalised link: enough to see that eight channels share one
-  folder, never enough to open it. In titles, full links and every dotted host-like token are defanged, whatever their
-  ending (`krnl[.]gg`, `bait-site[.]click`, `evil[.]com` written with a look-alike dot `。`, bare IP addresses); a fixed
-  list of endings would always miss the next one. The price is that `ft.Broke` also becomes `ft[.]Broke`.
+- **No live link and no bare domain.** In the private run files a download link is reduced to its defanged host
+  (`mediafire[.]com`) plus `key`, the first 16 hex characters of the SHA-256 of the normalised link: enough to see that
+  eight channels share one folder, never enough to open it. In titles, full links and every dotted host-like token are
+  defanged, whatever their ending (`krnl[.]gg`, `bait-site[.]click`, `evil[.]com` written with a look-alike dot `。`,
+  bare IP addresses); a fixed list of endings would always miss the next one. The price is that `ft.Broke` also becomes
+  `ft[.]Broke`.
+- **No vendor, no link key.** Public files name a download host only when it is a generic one: a file host, a link
+  shortener or locker, or a chat that `src/signals.ts` lists (MediaFire, MEGA, Google Drive, cutt.ly, Linkvertise,
+  Discord...), and then by that host's own name (`download9999.mediafire.com` is `mediafire[.]com`). Any other host,
+  such as a cheat vendor's own site, is published as `other site`, so the data never advertises one. Link keys are not
+  published at all: the hash of a vendor's home page could be guessed.
+- **No exact numbers for one video, channel or link.** Views that describe a single video, channel or shared link are
+  rounded to two significant figures (16,008 → 16,000) and dates cut to the day; each file that does so says it
+  (`rounding`). An exact count, or a publication time to the second, is unique to one video in a run. Totals over a
+  whole run (`viewsOnLures`, the history) stay exact.
 - **No description**, ever.
 - **No channel.** No channel id and no name is published: many lure channels are hijacked accounts of real creators.
   Inside one run a channel is a key, an HMAC-SHA-256 of its id under a random salt made for that run and never stored:
@@ -21,12 +31,19 @@ what every field means, and what is never published. Everything here is produced
   `data/runs-private/` (see "Where the data lives").
 - **No exact title.** The only title published is the lure of the week's `redactedTitle`, which keeps the shape of the
   bait but none of its searchable words: an exact title typed into YouTube leads a student straight to the video.
-- **No video id of a census video.** Lures appear only as hashes (`liveLureHashes` in `latest.json`, `idHash` in
-  `week.json`). The tracker, which follows every lure by its video id (the census needs the ids to ask YouTube which
-  lures are still up), is a list of where the live lures are: it stays in the git-ignored `data/runs-private/`, and
-  `data/public/` gets only its aggregates (`latest.json`, `survival.json`).
+- **No video id of a census video.** Live lures appear only as hashes of their ids (`liveLureHashes` in `latest.json`,
+  for the browser extension). The tracker, which follows every lure by its video id (the census needs the ids to ask
+  YouTube which lures are still up), is a list of where the live lures are: it stays in the git-ignored
+  `data/runs-private/`, and `data/public/` gets only its aggregates (`latest.json`, `survival.json`).
+- **What the hashes do and do not hide.** A `liveLureHashes` entry is the first 16 hex characters of the SHA-256 of a
+  video id, with no secret, because the extension must check the open video offline. It keeps the list from being read
+  at a glance, not from someone who reruns the census's public searches and hashes the ids they return (a reviewer
+  matched 139 of 168 hashes that way). Such a person finds the same videos with the searches alone, and the scorer is
+  open too. A secret salt would break the extension's offline check, and a shorter hash would make it warn on
+  unrelated videos. The honest alternative is to ship no list at all and rely on the extension's own on-device scoring
+  of the page.
 - **Every number says which rules produced it.** Run files, tracker entries, history lines and `latest.json` record the
-  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`). Data from before 20 Dec 2026 (runs
+  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`, `v2.3`). Data from before 20 Dec 2026 (runs
   `2026-12-20T1135` and `2026-12-20T1147`, the tracker entries of that day, and `latest.json` of `2026-12-20T1147`)
   carried no set; all of it was scored with the six v1 signals, so the scripts record it as `v1`.
 - **Every number says which searches produced it.** Run files, history lines, `latest.json` and `claims.json` record
@@ -44,10 +61,13 @@ dotted host-like token with any ending; the only exceptions are the repository's
 `2026-12-20T1147.json`, paths such as `docs/CODEBOOK.md`, and references to fields of its own data such as
 `evaluation.precision`), a `description` or `channelId` field, anything shaped like a channel id, a run file, a
 `tracker.json`, the video id of any video in the run files or the tracker of `data/runs-private/` (checked whenever that
-folder is on the machine), a `videos` map keyed by video ids, a plain list of live lure ids, a lure of the week with an
-exact title or a video id, or a history line without a signal set. It also checks that the private tracker, when
-present, holds no channel or title and no views it could no longer refresh. `test/query-set.test.ts` fails if a
-history line has no query set or a change of query set is missing from `querySetChanges`.
+folder is on the machine), a `videos` map keyed by video ids, a plain list of live lure ids, a host that is neither a
+generic file host or shortener nor `other site` (in a `host` field, a `hosts` list or any defanged host in a text), a
+shared link with a key, a lure of the week with an exact title, a video id or a hash of it, exact views or a date
+finer than the day, a network node with an id that is not an ordinal or a channel node with views, exact views in any
+cluster, or a history line without a signal set. It also checks that the private tracker, when present, holds no
+channel or title and no views it could no longer refresh. `test/query-set.test.ts` fails if a history line has no
+query set or a change of query set is missing from `querySetChanges`.
 
 ## Where the data lives
 
@@ -55,7 +75,7 @@ history line has no query set or a change of query set is missing from `querySet
 |---|---|---|---|---|
 | `data/public/` | yes | yes (repository and website) | aggregates and the other files below; no video id of a census video | for good |
 | `data/runs-private/` | no (git-ignored) | no | one run file per census (every video it saw) and `tracker.json` (every lure followed, by video id) | run files 30 days after the run; the tracker as long as the cache lives, its views dropped after 30 days without refresh |
-| GitHub Actions cache `runs-private-<run id>-<attempt>` | no | no | a copy of `data/runs-private/`, carried from one Action run to the next | replaced by every run, older caches deleted |
+| GitHub Actions cache `runs-private-gpg-<run id>-<attempt>` | no | no | `data/runs-private/` as a tarball encrypted with gpg (AES-256) under the `RUNS_CACHE_PASSPHRASE` secret, carried from one census to the next | replaced after every census, older caches deleted; evicted by GitHub after 7 days without a census |
 | `data/raw/` | no (git-ignored) | no | raw exports (`BAITLINE_RAW=1`) with defanged descriptions and the raw links; the labelling rounds | see Retention |
 
 `data/public/runs/` held the run files before 20 Dec 2026. It is git-ignored now so that no run file can be committed
@@ -65,10 +85,12 @@ unchanged, to `data/runs-private/` on the author's machine.
 `data/public/tracker.json` was published until 20 Dec 2026; it moved to `data/runs-private/tracker.json` because its
 ids, with `removedAt: null`, listed where the live lures were.
 
-A cache is not published, but it is not secret either: any workflow of this repository can restore it, including a
-pull request from a fork once a maintainer lets its workflows run. That is why run files and the tracker hold no
-description, no raw link and no channel id, only what the analysis needs: defanged titles, signals and scores, views
-and dates, channel keys salted per run, and hashed links.
+A cache is not published, but it is not secret either: any workflow of this repository can restore it, including one
+added by a pull request from a fork once its workflows run. So the Action only ever caches the private files encrypted
+(see "The GitHub Action and its cache"): a pull request's workflow can download the tarball but never receives the
+`RUNS_CACHE_PASSPHRASE` secret that opens it. Run files and the tracker also hold no description, no raw link and no
+channel id, only what the analysis needs: defanged titles, signals and scores, views and dates, channel keys salted per
+run, and hashed links.
 
 ## Who writes what
 
@@ -88,32 +110,53 @@ and dates, channel keys salted per run, and hashed links.
 `census/run.ts` exits with **0** when done, **1** when it failed and wrote nothing, and **2** when the YouTube API
 quota ran out (nothing written; the quota resets at midnight Pacific time). Network errors, timeouts, rate limits and
 5xx answers are retried with exponential backoff first. Without `YOUTUBE_API_KEY` the Action skips the census with a
-warning and still runs the analysis and the retention.
+warning; it still runs the analysis and the tests, but commits nothing and leaves the private cache alone.
 
 ## The GitHub Action and its cache
 
-`.github/workflows/census.yml`, twice a day, never two at once (`concurrency`):
+`.github/workflows/census.yml`, twice a day, never two at once (`concurrency`), on `main` only (a manual run on another
+branch would push data there and save a cache that deletes `main`'s):
 
-1. Restores `data/runs-private/` (run files and tracker) from the newest cache whose key starts with `runs-private-`
-   (none on the first run).
+**Two secrets, created by the author** (Settings → Secrets and variables → Actions; nobody else can, and no file in the
+repository holds them):
+
+- `YOUTUBE_API_KEY`: a YouTube Data API v3 key, restricted to that API.
+- `RUNS_CACHE_PASSPHRASE`: a long random passphrase that encrypts the private files in the cache, for example
+  `openssl rand -base64 48 | gh secret set RUNS_CACHE_PASSPHRASE`. Without it the Action never restores or saves a
+  cache (a warning says so) and every census starts a new tracker. Changing it makes the cached files unreadable: the
+  next census starts a new tracker, as after a lost cache.
+
+Each run:
+
+1. If both secrets exist, restores the newest cache whose key starts with `runs-private-gpg-` (none on the first run),
+   decrypts it with gpg and unpacks `data/runs-private/` (run files and tracker). A cache that does not decrypt (wrong
+   passphrase, damaged file) is never unpacked.
 2. Runs the census (skipped without the API key), then `history.ts` (history lines and the 30-day retention first),
    `survival.ts`, `network.ts`, `week.ts`, and last `claims.ts`, which rebuilds `claims.json` from the files the others
    just wrote. Each copes with an empty or missing `data/runs-private/` and with missing files.
 3. `npm test`. Nothing is installed: the census, the analysis and the tests use only Node's standard library and the
    repository's own files.
-4. Commits `data/public/` only.
-5. If that commit step succeeded, saves `data/runs-private/` under a new key, `runs-private-<run id>-<attempt>` (cache
-   keys cannot be overwritten), then deletes every older `runs-private-` cache, so no copy of an expired run file
-   outlives the retention (GitHub would otherwise keep an unused cache for 7 days). This needs `actions: write`.
+4. Commits `data/public/` only, and only after a census: an analysis on no fresh data never overwrites the published
+   numbers. The checkout keeps no credentials; the token reaches git in this step only.
+5. After a census whose commit succeeded, packs `data/runs-private/` into a tarball, encrypts it with
+   `gpg --symmetric --cipher-algo AES256` under `RUNS_CACHE_PASSPHRASE` and saves it under a new key,
+   `runs-private-gpg-<run id>-<attempt>` (cache keys cannot be overwritten), then deletes every older `runs-private-`
+   cache (encrypted or of the older, unencrypted form), so no copy of an expired run file outlives the retention. This
+   needs `actions: write`. A cache that no census refreshes is evicted by GitHub after 7 days.
 
-**If the cache is lost** (evicted after 7 days unused, or deleted by hand), the run files and the tracker are gone:
+The actions it uses are pinned to full commit SHAs. `.github/workflows/ci.yml` runs the tests, the type check and the
+builds on every push to `main` and every pull request, with a read-only token and no secrets.
+
+**If the cache is lost** (evicted after 7 days without a census, deleted by hand, or no longer decryptable), the run
+files and the tracker are gone:
 
 - The next census starts a new tracker and records when (`startedAt`). Every lure it finds is first seen again then,
   and lures removed meanwhile are never known. `latest.json` and `survival.json` say since when the tracker behind
   their numbers has been tracking (`trackingSince`); the survival curve starts again from that date.
 - `history.json` keeps every line: it holds only aggregates and lives in git.
-- Until a census runs again, `survival.json`, and `network.json` and `week.json` while less than 30 days old, are kept
-  as they are (then the last two are emptied), and `claims.json` is rebuilt from what is there.
+- Until a census runs again, the Action commits nothing, so every published file stays as it is. Run by hand without
+  the private files, the scripts keep `survival.json`, and `network.json` and `week.json` while less than 30 days old
+  (then the last two are emptied), and rebuild `claims.json` from what is there.
 
 ## Searches and quota
 
@@ -168,7 +211,7 @@ Kept 30 days (see Retention). `<stamp>` is the UTC time of the run, e.g. `2026-1
 | `queries`, `controlQueries` | the census searches and the control searches (legitimate tutorials) |
 | `querySet` | name of those two lists (`q2`; see "Searches and quota"); lists that no set names are recorded as `x-<fingerprint>` |
 | `windowDays` | only videos published in this many days before the run are searched (60) |
-| `signalSet` | version of the signal rules that scored the run (`v2.2`) |
+| `signalSet` | version of the signal rules that scored the run (`v2.3`) |
 | `signalIds` | ids of the signals active in that version |
 | `videos[]` | one row per video, below |
 
@@ -176,7 +219,15 @@ Each row: `id` (YouTube video id), `title` (defanged), `group` (`census`, or `co
 found it), `published`, `views`, `channelKey` (the channel, keyed for this run only, see Rules), `channelAgeDays`,
 `channelVideos`, `oldQuietChannel` (channel older than 5 years with 20 videos or fewer), `signals` (signal ids found in
 the title and description), `score` (number of signals), `verdict` (`lure` at 2 or more, `suspicious` at 1, `clean`),
-`queries` (which searches found it), `destinations[]` (`host`, `key`; social profiles and official sites are left out).
+`queries` (which searches found it), `destinations[]` (`host`, `key`; social profiles and official sites are left out),
+`template` (the fingerprint of the description's template, below; `null` under 10 words).
+
+`template` is a MinHash of the description (`census/templates.ts`): 64 hashes of its 5-word shingles, taken after
+links and hosts (live or defanged), @handles, the value after "password:", "clave:" and the like, numbers, emoji and
+punctuation are removed, so copies of one template with other links and passwords get the same fingerprint. It is 64
+numbers in base64url, kept only here: it lets the analysis group lures by template (see `network.json`) without keeping
+any text. Run `2026-12-20T1529` got its fingerprints afterwards from its raw export (`census/backfill-templates.ts`,
+which writes only fingerprints); the two earlier runs have none.
 
 A destination `key` is the first 16 hex characters of the SHA-256 of the normalised link: the host without `www.` (the
 scheme is dropped), the path without trailing slashes, the query parameters that name a file or a target (`id`,
@@ -234,16 +285,19 @@ How every census updates it:
 `talksToAi` (`videos`, `channels` with the "talks to AI" signal), `viewsOnLures`, `trackingSince` (when the tracker
 behind the next counts began; see "If the cache is lost"), `tracked`, `trackedRemoved`,
 `trackedCleaned`, `trackedReopened`, `trackerCheck` (what this census's refresh did: `asked` open lures, `alive`,
-`removed`, `cleaned`, `reopened`, `unchecked`, `rechecked` removed lures; `null` when unknown), `liveLureHashes`, and
-`sharedDestinations[]` (`key`, `host`, `channels`, `videos`, `views` for each link used by 2 or more lure channels in
-this run).
+`removed`, `cleaned`, `reopened`, `unchecked`, `rechecked` removed lures; `null` when unknown), `liveLureHashes`,
+`sharedDestinations[]` (one entry per link used by 2 or more lure channels in this run, most channels first: `host`, a
+generic host or `other site`; `channels`; `videos`; `views`, rounded; no key), and `rounding`
+(`sharedDestinations[].views`: two significant figures).
 
 `liveLureHashes` is the list the browser extension ships with: for every lure still followed (not removed, not
 cleaned), the first 16 hex characters of the SHA-256 of its video id in UTF-8, sorted. The extension hashes the id of
-the open video the same way and looks it up, so its bundled list names no video. It replaces `liveLureIds`.
+the open video the same way and looks it up, so its bundled list names no video. It replaces `liveLureIds`. What the
+hashes hide, and what they cannot, is in "Rules for every published file".
 
 The file of run `2026-12-20T1147` was brought to this form without a new census: `liveLureHashes` and `signalSet` v1;
-`trackingSince`, `trackedCleaned`, `trackedReopened` and `trackerCheck` appear with the next census.
+`trackingSince`, `trackedCleaned`, `trackedReopened` and `trackerCheck` appear with the next census. An older file's
+`sharedDestinations` (with a key, any host and exact views) is rewritten to the form above by `analysis/history.ts`.
 
 ### `history.json` — one line per census, kept for good
 
@@ -281,35 +335,62 @@ picked.
 | `candidates` | lures first seen this week and published in the last 14 days |
 | `firstSeenThisWeek` | lures first seen this week, whatever their publication date |
 | `lure` | the lure (below), or `null` |
+| `rounding` | what is rounded or cut: `lure.views` (two significant figures), `lure.published` and `lure.firstSeen` (day, UTC) |
 
-The lure: `idHash` (same key as `liveLureHashes`; never the id), `redactedTitle`, `views`, `published`, `firstSeen`
-(first time any census run saw it), `stillUp` (online and still a lure at the last census), `signals` and
-`signalLabels` (the plain-English labels of src/signals.ts; the extension words them as warnings of its own), `game` and `games` (Roblox, Fortnite, Minecraft,
-Valorant, CS2, GTA...; executors count as Roblox), `promise` and `promises` (Robux generator, executor, aimbot, ESP /
-wallhack, mod menu, hack client...; most specific first), and `downloadLink`: `present`, `hosts` (defanged),
+The lure: `redactedTitle`, `views` (rounded to two significant figures), `published` (the day, `YYYY-MM-DD`),
+`firstSeen` (the day any census run first saw it), `stillUp` (online and still a lure at the last census), `signals`
+and `signalLabels` (the plain-English labels of src/signals.ts; the extension words them as warnings of its own), `game`
+and `games` (Roblox, Fortnite, Minecraft, Valorant, CS2, GTA...; executors count as Roblox), `promise` and `promises`
+(Robux generator, executor, aimbot, ESP / wallhack, mod menu, hack client...; most specific first), and
+`downloadLink`: `present`, `hosts` (generic hosts by name, defanged; any other site as `other site`),
 `sharedWithOtherChannels` and `otherChannels` (other channels whose lure videos hand out the same link, in the run that
-last saw this one: channel keys cannot be matched across runs).
+last saw this one: channel keys cannot be matched across runs). No id and no hash of it: the time to the second, the
+exact views and an unsalted hash together pointed at one video, and nothing used the hash.
+
+What is left still narrows a search (the game, the promise, one day, a rounded view count and the title's shape): the
+card is hard to trace back to the video, not impossible. Say "hard to trace", never "never leads to the video".
 
 The redaction rule (`redactTitle` in `analysis/week-lib.ts`): a year and the first 5 words that are in a fixed list of
 generic lure words (games and platforms, what is promised, hype: the words of the census searches themselves) are
 kept, each once; every other word, number, link or host becomes `…`, and a run of them a single `…`; punctuation,
 brackets and emoji stay; control characters go. "Roblox Executor — The BEST FREE Working Roblox Script Executor in
-2026!" becomes "Roblox Executor — The BEST FREE … 2026!". Searching for what is left finds hundreds of lures, never one
-in particular. Redacting a redacted title changes nothing, which the published-data test checks.
+2026!" becomes "Roblox Executor — The BEST FREE … 2026!". The list holds the same kinds of Spanish words (`gratis`,
+`descargar`, `ejecutor`, `menú`, `pavos`, `sin`, `para`...), so a Spanish title keeps its shape too. Searching for the
+words left finds hundreds of lures, never one in particular. Redacting a redacted title changes nothing, which the
+published-data test checks.
 
 The keyword maps and the word list are in `analysis/week-lib.ts`. With no run file on disk, a `week.json` less than 30
 days old is kept as it is.
 
-### `network.json` — channels tied by the same download link
+### `network.json` — channels tied by a shared download link or a shared description template
 
-From the newest run file only: channel keys are salted per run, so runs are never joined. `run`, `generatedAt` (of
-that run), `lureVideos`, `lureChannels`, `channelsInSharedClusters`, `sharedDestinations`, `largestCluster` and
-`clusters[]` (`channels`, `destinations`, `views`), `nodes[]` and `links[]`. A destination node is `d:<key>` with
-`host` (defanged), `channels`, `videos`, `views`; a channel node is `c:<channel key of that run>` with `videos`, `views`,
-`oldQuiet`; a link joins a channel to a destination it hands out. Only destinations used by 2 or more channels, and the
-channels that use them, are nodes. Rows of the runs of 20 Dec 2026 carry a `channelId`: it is keyed under a random salt
-made at each execution and never stored, so those node ids change every time. With no run file on disk, a
-`network.json` less than 30 days old is kept as it is.
+From the newest run file only: channel keys are salted per run, so runs are never joined. Three pictures of
+coordination, from narrow to wide:
+
+- **Link clusters**: channels that hand out the same download link. `lureVideos`, `lureChannels`,
+  `channelsInSharedClusters`, `sharedDestinations` (links used by 2 or more channels), `largestCluster` and `clusters[]`
+  (`channels`, `destinations`, `views`), and the graph the site draws: `nodes[]` and `links[]`. A destination node is
+  `d:<n>` with `host` (a generic host or `other site`), `channels`, `videos`, `views`; a channel node is `c:<n>` with
+  `oldQuiet` only; a link joins a channel to a destination it hands out. Only destinations used by 2 or more channels,
+  and the channels that use them, are nodes.
+- **Template clusters** (`templates`): lures whose descriptions share one template (estimated Jaccard similarity of
+  their 5-word shingles at least `threshold`, 0.5; joined by single linkage), kept when 2 or more channels use the
+  template. They see the campaigns whose download link sits in a pinned comment, which link clusters cannot: on the
+  run of 20 Dec 2026 15:29 the largest link cluster is 15 channels with about 2,800 views, while one template, used by
+  6 channels, carries 33 lures and about 1.5 million views, three quarters of all views on lures. Fields: `method`,
+  `threshold`, `luresWithTemplate` (census lures with a fingerprint; 0 for runs from before fingerprints),
+  `sharedTemplates`, `channelsInSharedTemplates`, `largest` (most channels), `mostViewed`, and `clusters[]` (`id`
+  `t<n>`, `channels`, `videos`, `views`), most channels first.
+- **Coordination** (`coordination`): channels joined by either a shared link or a shared template: `rule`, `channels`,
+  `groups`, `largest` (`channels`, `videos`, `views` of all their lure videos). "8 channels on one link" is a lower bound
+  on coordination; this is a better one, still a lower bound (a template reworded beyond the threshold is missed).
+
+Ids are ordinals (`c:1`, `d:1`, `t1`) in an order that depends on no salt (most channels, then most videos and views,
+then, privately, the link key or the smallest video id): the file is the same every time it is rebuilt from the same run
+and says nothing about a link or a channel. Views are rounded to two significant figures (`rounding`); `hostRule`
+states the host rule. Rows of the runs of 20 Dec 2026 morning carry a `channelId`: it is keyed under a random salt made
+at each execution, only to group, and never written. With no run file on disk, a `network.json` in the current form and
+less than 30 days old is kept as it is.
 
 ### Analysis files
 
@@ -326,12 +407,15 @@ made at each execution and never stored, so those node ids change every time. Wi
 
 ## Never published
 
-- Descriptions, and the links in them (only a defanged host and a hash).
-- Channel ids, names or plain hashes of them, and the per-run salts of channel keys (never stored anywhere).
-- The per-video run files (titles, views, scores of every video of a census).
+- Descriptions, the links in them, and their link keys (public files name a generic host or `other site`, nothing more).
+- The domain of any download site that is not a generic file host or shortener (a cheat vendor's own site).
+- Channel ids, names or plain hashes of them, the per-run salts of channel keys (never stored anywhere), and any count
+  or number of views of a single channel.
+- Exact views of a single video or shared link, and publication times finer than the day.
+- The per-video run files (titles, views, scores, template fingerprints of every video of a census).
 - Exact titles: only the redacted title of the lure of the week.
-- The video id of any census video, and so the tracker (`data/runs-private/tracker.json`), which lists the lures it
-  follows by id: lures appear only as hashes (`liveLureHashes`, `idHash`). The labelling outputs in `data/raw/` name
+- The video id of any census video, or a hash of it other than `liveLureHashes`, and so the tracker
+  (`data/runs-private/tracker.json`), which lists the lures it follows by id. The labelling outputs in `data/raw/` name
   sampled ids, and stay there.
 - The raw exports and labelling rounds in `data/raw/`, and the API keys.
 
@@ -343,8 +427,9 @@ The terms do not allow keeping API data for more than 30 days without refreshing
   line into `history.json` and copies into the tracker the publication dates it still lacks (the survival analysis
   needs them), then deletes every run file whose run is more than 30 days old. A run file whose line is not in
   `history.json` is never deleted. `node analysis/history.ts --dry-run` shows what it would delete (and changes neither
-  the tracker nor `latest.json`). The Action's cache follows: each run saves what is left under a new key and deletes
-  the older caches. The two runs of 20 Dec 2026 expire on 19 Jan 2027 like any other.
+  the tracker nor `latest.json`). The Action's cache follows: each census saves what is left, encrypted, under a new
+  key and deletes the older caches, and a cache that no census refreshes is evicted by GitHub after 7 days. The two
+  runs of 20 Dec 2026 expire on 19 Jan 2027 like any other.
 - **The tracker** (`data/runs-private/tracker.json`, private) is rewritten by every census, which refreshes every lure
   still followed and asks again about lures removed in the last 30 days. Views are API data: once a lure has not been
   seen public for 30 days (removed, cleaned and no longer found, or the census stopped) its `views` are dropped; its
@@ -358,9 +443,16 @@ The terms do not allow keeping API data for more than 30 days without refreshing
   they are 30 days old and no longer needed. The labels, `key.json` and `verdicts.json` (Baitline's own verdicts for
   the sampled ids, copied from the run so a round can be re-evaluated after its run file is gone) are enough to
   re-evaluate a round.
-- **Test fixtures** (`test/fixtures/`) are pseudonymised: the shape and numbers of the run of 20 Dec 2026 with made-up
-  video and channel ids, no titles and no descriptions (`test/fixtures/build.ts` reads the run from
-  `data/runs-private/`, or from `data/public/runs/` in checkouts from before 20 Dec 2026).
+- **Test fixtures** (`test/fixtures/run-2026-12-20T1147.pseudo.json`, in git) keep only what the tests count, from the
+  run of 20 Dec 2026 11:47, so they hold no YouTube API data about any single video (`test/fixtures/build.ts` reads the
+  run from `data/runs-private/`, or from `data/public/runs/` in checkouts from before 20 Dec 2026). Videos, channels
+  and links are numbered in order of first appearance (`fx000000001`, `ch0001`, `k0001`): nothing to hash or match
+  against a search. Each row keeps `id`, `group`, `verdict`, `score`, `signals` (the counts), `channelKey` (which videos
+  share a channel), `oldQuietChannel`, `views` rounded to two significant figures, and `destinations` (`key` numbered,
+  `host` generic or `other site`: which lures share a link); lures also keep `published`, cut to the day. Titles,
+  descriptions, per-video searches, channel age and video count are left out. The top keeps `generatedAt`, the two
+  search lists (public) and `viewsOnLures`, the run's exact total of views on lures (already public in `history.json`),
+  which the rounded rows add up to within 0.1 %.
 
 ## Labelling rounds (data/raw/labeling, git-ignored)
 
@@ -419,16 +511,58 @@ For the website, the extension and anyone reading these files:
 - **Query set** (`census/query-set.ts`, see "Searches and quota"): run files, `latest.json` and `claims.json` (section
   `census`) gained `querySet`; `history.json` gained `querySet` on every line and `querySetChanges`.
 
+## Changes of 20 Dec 2026, evening (engineering review: link signals, encrypted cache)
+
+- **Signal set `v2.3`** (`src/signals.ts`, `src/defang.ts`): the link signals now also see links written without
+  `https://` (`gofile[.]io/d/…`), on a subdomain of a listed host (`download9999[.]mediafire[.]com`) or with a final
+  dot after the host (`cutt[.]ly[.]/…`), and `chat_download` also sees Discord invites on `discordapp[.]com`. The chat
+  hosts are one exported list, `CHAT_HOSTS`. Ids, labels and the threshold are unchanged. On the two runs with a raw
+  export it turns 8 verdicts of 1,999 from suspicious to lure (5 of 898 in `2026-12-20T1147`, 3 of 1,101 in
+  `2026-12-20T1529`; 5 distinct census videos, each with a file-host link written without a scheme; the 2 of them in
+  the blind sample were labelled lure by both annotators); no control video and no other verdict changes. Not measured
+  by an evaluation round yet.
+- **The Action's cache** holds the private files only as a gpg-encrypted tarball (`runs-private-gpg-…`, see "The
+  GitHub Action and its cache"), restored and saved only when the `RUNS_CACHE_PASSPHRASE` secret exists, and saved only
+  after a census. Caches of the older, unencrypted form are deleted by the next census.
+
+## Changes of 20 Dec 2026, evening (second review: what the published data could lead back to)
+
+A second review showed that published numbers could still lead back to lure videos, channels and vendors. For the
+website and anyone reading these files:
+
+- **`week.json`**: `lure.idHash` removed (unsalted, it confirmed a guessed video, and nothing used it); `lure.views`
+  rounded to two significant figures; `lure.published` and `lure.firstSeen` cut to the day; `downloadLink.hosts` name
+  generic hosts only (others are `other site`); added `rounding`. The generic-word list of the redacted title gained
+  Spanish lure words.
+- **`latest.json`**: `sharedDestinations[]` lost `key`; `host` is a generic host or `other site`; `views` rounded; added
+  `rounding`. `liveLureHashes` is unchanged (the extension reads it); what it hides is now stated plainly in the rules.
+- **`network.json`**: node ids are ordinals (`d:1`, `c:1`); destination hosts generic or `other site`; channel nodes lost
+  `videos` and `views`; destination and cluster views rounded; added `templates` (template clusters), `coordination`
+  (link or template), `hostRule` and `rounding`. The fields the site reads (`lureChannels`, `channelsInSharedClusters`,
+  `sharedDestinations`, `clusters`, `nodes` with `id`, `kind`, `host`, `channels`, `oldQuiet`, and `links`) are all
+  still there.
+- **Run files** (private) gained `template` on every row.
+- **The test fixture** keeps no exact views, no time finer than the day, no vendor host and no pseudonym that can be
+  matched by hashing real ids (see Retention, "Test fixtures").
+
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 
 ### `claims.json`: the numbers Baitline may quote
 
 Written by `analysis/claims.ts`, and again at the end of `analysis/evaluate.ts`, `analysis/reputation.ts` and
-`analysis/findings.ts`, from `latest.json` and the run file it names, `evaluation.json`, `reputation.json`,
-`survival.json` and `findings.json`. It has no timestamp of its own, so rebuilding it from the same files changes
-nothing. **The README and the website should quote a headline number only from this file, with its scope.**
+`analysis/findings.ts`, from `latest.json` and the run file it names, `network.json` (same run), `evaluation.json`,
+`reputation.json`, `survival.json` and `findings.json`. It has no timestamp of its own, so rebuilding it from the
+same files changes nothing. **The README and the website should quote a headline number only from this file, with its
+scope.**
 
-Top level: `about`, `rules` (how to word the numbers), `sources`, then four sections. A claim is an object with `value`,
+Without the private run file (a fresh clone, the Action before its first census, a lost cache) the run-level numbers
+already published for the same run are kept (`keepRunLevel`: `medianViewsPerLure`, `top7ShareOfViews`,
+`luresHoldingHalfOfViews`, `topChannelShareOfViews`, `top2ChannelsShareOfViews`, `spanishSearches`,
+`mostViewedTemplateShareOfViews`), and so are `signalSet` and `rule` (from `latest.json`): a known value is never
+replaced by null, and `test/clean-clone.test.ts` checks that nothing published changes there.
+
+Top level: `about`, `rules` (how to word the numbers, including which comparisons are shown), `ships` (the live
+signal set and the extension's operating points, not evaluated), `sources`, then four sections. A claim is an object with `value`,
 its denominator (`of`, or the counts behind it), `ci95` and `interval` (the method) where there is an interval,
 `bounds` where undecided labels could move it, and `scope`: the exact population and meaning. Shares are fractions
 rounded to 3 decimals (0.256 = 25.6 %). A section is null when its source file is missing; census claims that need the
@@ -436,8 +570,8 @@ run file are null once the run file is gone.
 
 | Section | Claims |
 |---|---|
-| `census` | `run`, `date`, `searches`, `windowDays`, `signalSet`, `querySet`, `rule`; `videosSeen`, `lures`, `viewsOnLures`, `medianViewsPerLure`, `top7ShareOfViews`, `luresHoldingHalfOfViews`, `lureChannels`, `controlFlagged` (control videos Baitline flagged: unlabelled, so not a false-alarm rate) |
-| `evaluation` | `labels` (annotators, `sameModelFamily`, `humanLabelled`, `humanAdjudicated`, agreement, kappa overall and per stratum, disputes, undecided videos), `precision` (exact Clopper–Pearson, with counts), `baseline` (flag every video), `prevalence` (and `estimatedLures`), `recall` (central, `ci95`, `bounds`), `controlFalseAlarms` (exact), `exploratoryOneSignal`, `blocklists` (`allLures`, `luresWithLookedUpLink`, `luresWithoutLookedUpLink`, `hitsByGranularity`, `genericHostLinks`, `domains`, `lookups`) |
+| `census` | `run`, `date`, `searches`, `windowDays`, `signalSet`, `querySet`, `rule`; `videosSeen`, `lures`, `viewsOnLures`, `medianViewsPerLure`, `top7ShareOfViews`, `luresHoldingHalfOfViews`, `topChannelShareOfViews` and `top2ChannelsShareOfViews` (shares, video counts, views rounded to two significant figures), `lureChannels`, `controlFlagged` (control videos Baitline flagged: unlabelled, so not a false-alarm rate), `sharedTemplates`, `coordination` and `largestSharedLink` (from `network.json` for the same run), `mostViewedTemplateShareOfViews` (exact share from the run file, no views), `spanishSearches` (flagged lures found by at least one Spanish search, and only by Spanish searches; the language of the descriptions is not recorded) |
+| `evaluation` | `labels` (annotators, `sameModelFamily`, `humanLabelled`, `humanAdjudicated`, agreement and kappa on the sample, per stratum and `agreementCensusWeighted`/`kappaCensusWeighted`, `sameDecidedLabel`, disputes, undecided videos, `aiAddressedText`), `provenance` (what was measured, how the threshold was set, what was tuned on round 1, what ships), `precision` (exact Clopper–Pearson, with counts and `channelsAsUnit`), `baseline` (flag every video), `prevalence` (with `estimatedLures` and `leanToDecided`), `recall` (central, `ci95`, `bounds`, `leanToDecided`), `controlFalseAlarms` (exact, with `channelsAsUnit`), `exploratoryOneSignal`, `blocklists` (`allLures`, `luresWithLookedUpLink`, `luresWithoutLookedUpLink`, `hitsByGranularity`, `genericHostLinks`, `domains`, `lookups`, `differences`: paired, with `clear`), `sensitivity` (`leanToDecided`, `withoutPremise`), `missedLures` (by number of signals, by single signal, by how the download is handed out) |
 | `survival` | `tracked`, `withPublishDate`, `removed`, `followUp` (`from`, `to`, `days`, `hours`), `curve`, `medianDaysUp`, `status` |
 | `talksToAi` | `sentence`, `videos`, `channels`, `views`, `topChannelVideos`, `distinctWordings`, `games`, `flaggedByV1Signals`, `otherSignalsNow`, `anyInstructionToAi`, `labelled`, `reading` |
 
@@ -501,3 +635,25 @@ person settled); `control.falseAlarms` and `control.falseAlarmsAtOneSignal` (`va
   (plus the round folder for round 2 on) after adding one.
 - `annotators.json` may carry `blinding`: how the items reached the annotators without the key. Round 1's items sat
   next to `key.json` and `verdicts.json`, so its blinding rested on instructions.
+
+### Second review of 20 Dec 2026 (evening): what was added
+
+- **`evaluation.json`.** `agreement.censusWeighted` (`percent`, `kappa3`, `kappaLure`: the census strata weighted back
+  to the run, stratum size / sampled) and `agreement.sameDecidedLabel`; `blocklistComparison.differences` (paired
+  differences of recall on the same lures from one cluster bootstrap of 10,000 resamples: `value`, `ci`,
+  `atOrBelowZero`, `clear` when the interval leaves 0 out); `sensitivity.leanToDecided` (each undecided video takes the
+  label of the annotator who decided) and `sensitivity.withoutPremise` (without the sampled videos of the premise check
+  that set the threshold); `robustness` (the exact intervals with the channel as the unit); `missedLures`;
+  `aiAddressedText` (sampled videos whose text speaks to AI readers, and how the AI annotators labelled them);
+  `provenance`; and, for rounds that compare frozen signal sets, `setComparison`, `newTemplates` and `models`.
+  Round 1 labels each signal and scores nothing with the live rules: `analysis/frozen/` keeps the measured sets.
+- **Round folders.** `premise-ids.json` (round 1: the 60 videos of the premise check, copied from the research notes
+  outside the repository); `model-<name>.jsonl` (AI labels as a second source, never the gold); `key.json` of round 2
+  carries `signalSets`, `primary`, `provenance`, `seedSha256` and, per video, `similarToEarlier` and `jaccard`;
+  `verdicts.json` of round 2 carries each video's score under every frozen set (`bySet`).
+- **Human batch.** `dev/human-batch.mjs` writes `data/raw/labeling/human/batch-1.jsonl` (126 videos: every video the
+  two AI annotators left undecided, the videos whose text speaks to AI readers, then a seeded random sample) and
+  `batch-1-key.json` next to it, which the person labelling must not open.
+- **Round 2** is pre-registered in [ROUND2.md](ROUND2.md); `analysis/round2.ts` draws it (`check`, `seed`, `draw`).
+- **Fresh clone.** `analysis/evaluate.ts`, `reputation.ts`, `findings.ts`, `sample.ts`, `round2.ts` and
+  `dev/human-batch.mjs` print one line and change nothing when the private data they need is not on the machine.

@@ -11,11 +11,16 @@
 //         private room's password, "| ESP" tags) and Spanish cheat words in the title gate ("ejecutor", "inyector",
 //         "mod menú"), which also takes the plurals Spanish titles borrow ("HACKS", "CHEATS"). From the Spanish premise
 //         check of 20 Dec 2026; ids, labels and the threshold are unchanged.
+//   v2.3  links a lure writes another way: without "https://" ("gofile.io/d/…"), on a subdomain of a listed host
+//         ("download9999.mediafire.com"), with a final dot ("cutt.ly./…"), and Discord invites on discordapp.com. From
+//         the engineering review of 20 Dec 2026: on the two runs with a raw export it turns 8 verdicts of 1,999 from
+//         suspicious to lure (5 distinct census videos, every one a link written without a scheme; the 2 of them in the
+//         blind sample were labelled lure by both annotators) and changes no control video.
 // SIGNAL_SET is written into every census run, so a change of rules never looks like a change in the world.
 
-import { extractUrls, hostOf } from './defang.ts';
+import { extractLinks, findLinks, hostOf } from './defang.ts';
 
-export const SIGNAL_SET = 'v2.2';
+export const SIGNAL_SET = 'v2.3';
 
 export type SignalId =
   | 'archive_password'
@@ -32,7 +37,7 @@ export interface Signal {
   /** Short English label shown to students in the extension. */
   label: string;
   /** The set that last changed this signal's rule. */
-  since: 'v1' | 'v2' | 'v2.1' | 'v2.2';
+  since: 'v1' | 'v2' | 'v2.1' | 'v2.2' | 'v2.3';
   test: (title: string, description: string) => boolean;
   /** Global patterns that find the words this signal reacts to, to show them to the reader. */
   marks: RegExp[];
@@ -65,10 +70,27 @@ const FILE_HOSTS = new Set([
   'drive.google.com', 'docs.google.com', '1drv.ms', 'sendspace.com', 'upload.ee', 'krakenfiles.com', 'fex.net',
 ]);
 
-export const isShortener = (host: string) => SHORTENERS.has(host);
-export const isFileHost = (host: string) => FILE_HOSTS.has(host);
+/** Discord and Telegram, where a lure sends people for the download. The one list of chat hosts: the extension's choice
+ *  next to a held link (extension/src/logic.ts) should read it from here, and CHAT_LINK below covers every one of them
+ *  (test/signals.test.ts checks it). */
+export const CHAT_HOSTS: ReadonlySet<string> = new Set(['discord.gg', 'discord.com', 'discordapp.com', 't.me', 'telegram.me', 'telegram.dog']);
 
-const hosts = (description: string) => extractUrls(description).map(hostOf).filter((h): h is string => h !== null);
+/** True when the host or a domain above it is on the list: "download9999.mediafire.com" is mediafire.com. A final dot
+ *  ("mediafire.com.") or "www." changes nothing, so a lure cannot dodge the list by writing its host another way. */
+function listed(list: ReadonlySet<string>, host: string): boolean {
+  for (let h = host.toLowerCase().replace(/\.+$/, '').replace(/^www\./, ''); h; h = h.slice(h.indexOf('.') + 1)) {
+    if (list.has(h)) return true;
+    if (!h.includes('.')) return false;
+  }
+  return false;
+}
+
+export const isShortener = (host: string) => listed(SHORTENERS, host);
+export const isFileHost = (host: string) => listed(FILE_HOSTS, host);
+export const isChatHost = (host: string) => listed(CHAT_HOSTS, host);
+
+// v2.3: links written without "https://" count too (extractLinks), and so do subdomains and a final dot (listed).
+const hosts = (description: string) => extractLinks(description).map(hostOf).filter((h): h is string => h !== null);
 
 // v2.1: "Battle Pass:", "Season Pass:", "Game Pass:" and "WiFi password:" are not archive passwords.
 const PASSWORD = /\b(?<!(?:battle|season|game|xbox|premium|vip|royal|party|wi-?fi) )(pass(?:word|code)?|pwd|key for unzip|archive (?:key|pass(?:word|code)?))\s*[:：=]\s*\S+/gi;
@@ -134,8 +156,11 @@ const PINNED = [
   unicode(`${W0}(?:links?|enlaces?)(?: de descarga)? en (?:los |el )?comentarios?${W1}`),
   unicode(`${W0}(?:mira|revisa|lee|ve|checa) (?:el )?(?:comentario (?:fijado|anclado|destacado|pineado)|primer comentario)${W1}`),
 ];
-const CHAT_LINK = '(?:discord\\.(?:gg|com\\/invite)|discord\\[\\.\\](?:gg|com)|t\\.me\\/|t\\[\\.\\]me\\/|telegram)\\S*';
-const CHAT = /\b(?:download|executor|script|key|get|loader|cheat|menu)\b[^\n]{0,60}(?:discord\.(?:gg|com\/invite)|discord\[\.\](?:gg|com)|t\.me\/|t\[\.\]me\/|telegram)\S*/gi;
+// An invite to one of the CHAT_HOSTS, with or without "https://", defanged or not. v2.3: also discordapp.com/invite and
+// a final dot after the host ("discord.com./invite/…", "t.me./…").
+const CHAT_LINK =
+  '(?:discord(?:app)?\\.com\\.?\\/invite|discordapp\\[\\.\\]com\\/invite|discord\\.gg|discord\\[\\.\\](?:gg|com)|t\\.me\\.?\\/|t\\[\\.\\]me\\/|telegram)\\S*';
+const CHAT = new RegExp(`\\b(?:download|executor|script|key|get|loader|cheat|menu)\\b[^\\n]{0,60}${CHAT_LINK}`, 'gi');
 // v2.2, Spanish: "Descarga el ejecutor en nuestro Discord: discord.gg/…", "Clave y menú en Telegram".
 const CHAT_ES = unicode(
   `${W0}(?:descargas?|descargar(?:lo|la)?|desc[aá]rga(?:lo|la)|ejecutor|inyector|clave|men[uú]|obt[eé]n(?:lo)?|consigue(?:lo)?)${W1}` +
@@ -185,14 +210,14 @@ export const SIGNALS: Signal[] = [
   {
     id: 'link_shortener',
     label: 'Hides the download behind a link shortener',
-    since: 'v1',
+    since: 'v2.3',
     test: (_t, d) => hosts(d).some(isShortener),
     marks: [],
   },
   {
     id: 'file_host',
     label: 'Download is a file on a sharing site',
-    since: 'v1',
+    since: 'v2.3',
     test: (_t, d) => hosts(d).some(isFileHost),
     marks: [],
   },
@@ -215,7 +240,7 @@ export const SIGNALS: Signal[] = [
   {
     id: 'chat_download',
     label: 'Sends you to a Discord or Telegram chat for the download',
-    since: 'v2.2',
+    since: 'v2.3',
     test: (t, d) => isCheatTitle(t) && any([CHAT, CHAT_ES], d),
     marks: [CHAT, CHAT_ES],
   },
@@ -270,10 +295,15 @@ export function signalSpans(description: string, ids: readonly SignalId[]): Span
       }
     }
   }
+  const linkSignal = (h: string | null): SignalId | null => (h && isShortener(h) ? 'link_shortener' : h && isFileHost(h) ? 'file_host' : null);
   for (const m of description.matchAll(LINK)) {
-    const h = linkHost(m[0].replace(/[.,;:!?]+$/, ''));
-    const id = h && isShortener(h) ? 'link_shortener' : h && isFileHost(h) ? 'file_host' : null;
+    const id = linkSignal(linkHost(m[0].replace(/[.,;:!?]+$/, '')));
     if (id && on.has(id)) found.push({ start: m.index, end: m.index + m[0].length, signal: id });
+  }
+  // v2.3: links written without a scheme ("mediafire.com/file/…") count for the score, so they are marked too.
+  for (const l of findLinks(description)) {
+    const id = l.bare ? linkSignal(hostOf(l.url)) : null;
+    if (id && on.has(id)) found.push({ start: l.start, end: l.end, signal: id });
   }
   found.sort((a, b) => a.start - b.start || b.end - a.end);
   const out: Span[] = [];

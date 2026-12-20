@@ -1,0 +1,46 @@
+name: ci
+
+# Tests, type check and builds on every push to main and every pull request. Read-only token, no secrets, nothing
+# cached, committed or deployed: a pull request from a fork runs exactly this and can change nothing. Every action is
+# pinned to a full commit SHA (its version in the comment).
+#
+# Not here yet: dev/e2e-extension.mjs, the end-to-end check of the extension in a real Chrome. It passes on Windows with
+# the installed Chrome but has never run on ubuntu-latest, where Chrome's sandbox can be refused (Ubuntu 24.04 restricts
+# unprivileged user namespaces). A check that can fail for reasons that are not the code's would teach everyone to ignore
+# red builds, so it stays a local command (npm run e2e:extension) until it is proven on a runner.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:extension
+      # After the build: the extension's content and popup scripts import the built extension/dist/census.json.
+      - run: npm run typecheck
+      - run: node extension/pack.mjs
+      - run: npm run web:build

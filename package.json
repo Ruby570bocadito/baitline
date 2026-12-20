@@ -6,11 +6,12 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.10.0"
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\"",
-    "census": "node census/run.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.extension.json",
+    "census": "node --env-file-if-exists=.env census/run.ts",
     "build:extension": "node extension/build.mjs",
     "web:data": "node web/sync-data.mjs",
     "analysis": "node analysis/history.ts && node analysis/survival.ts && node analysis/network.ts && node analysis/week.ts && node analysis/claims.ts",
@@ -25,10 +26,12 @@
   "devDependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
+    "@types/node": "^24.19.5",
     "@vitejs/plugin-react": "^4.7.0",
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
     "vite": "^6.4.6"
   }
 }

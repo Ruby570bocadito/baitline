@@ -5,51 +5,101 @@ name: census
 # data/public only. Reads public metadata only; never visits or downloads any link from a video description.
 #
 # The per-video run files and the tracker (every lure followed, by video id) are never committed. They live in
-# data/runs-private (git-ignored) and travel from one run of this workflow to the next in the Actions cache: restored
-# from the newest cache whose key starts with runs-private-, saved under a new key after the commit, and the older
-# caches deleted, so no copy outlives the 30-day retention that analysis/history.ts applies. A cache is not public, but
-# it is not secret either (see docs/DATA.md): these files hold no description, raw link or channel id. If the cache is
-# lost, the next census starts a new tracker (survival.json and latest.json say since when: trackingSince).
+# data/runs-private (git-ignored) and travel from one run of this workflow to the next in the Actions cache, only ever as
+# a tarball encrypted with gpg (AES-256) under the RUNS_CACHE_PASSPHRASE secret: a workflow run for a pull request, a
+# fork's included, can restore this repository's caches, but it is never given the secret. The newest cache whose key
+# starts with runs-private-gpg- is restored; after a census and its commit the files are saved under a new key and every
+# older cache is deleted, so no copy outlives the 30-day retention that analysis/history.ts applies. Without the secret
+# no cache is restored or saved (a warning says so). If the cache is lost or cannot be decrypted, the next census starts
+# a new tracker (survival.json and latest.json say since when: trackingSince).
 #
-# Without the YOUTUBE_API_KEY secret (a fork, or a key not set yet) the census is skipped with a warning and the rest
-# still runs, so old run files are still deleted on time. If the census fails (quota exhausted: census/run.ts exits 2;
-# other errors: 1) it writes nothing, the job is marked failed, and the analysis still runs on the data already there.
+# The author sets two secrets (docs/DATA.md, SECURITY.md): YOUTUBE_API_KEY and RUNS_CACHE_PASSPHRASE. Without the API
+# key the census is skipped with a warning; the analysis and the tests still run, but nothing is committed and the
+# private cache is left alone. If the census fails (quota exhausted: census/run.ts exits 2; other errors: 1) it writes
+# nothing, the job is marked failed, and nothing is committed or cached.
+#
+# Supply chain: every action is pinned to a full commit SHA (its version in the comment), the checkout keeps no
+# credentials (the token reaches git in the commit step only), and the job runs on main only: on another branch a manual
+# run would push data there and save a cache that deletes main's.
 on:
   schedule:
     - cron: "17 6,18 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write # commit data/public
-  actions: write # delete the older caches of the private run files
+permissions: {}
 
 # Two runs never overlap: a new one waits for the one in progress (and so never reads a half-saved cache).
 concurrency:
   group: census
   cancel-in-progress: false
 
-env:
-  RUNS_CACHE_KEY: runs-private-${{ github.run_id }}-${{ github.run_attempt }}
-
 jobs:
   census:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write # commit data/public
+      actions: write # delete the older caches of the private files
+    defaults:
+      run:
+        shell: bash # -eo pipefail
+    env:
+      RUNS_CACHE_KEY: runs-private-gpg-${{ github.run_id }}-${{ github.run_attempt }}
+      RUNS_CACHE_PREFIX: runs-private-gpg-
+      HAS_API_KEY: ${{ secrets.YOUTUBE_API_KEY != '' }}
+      HAS_CACHE_PASSPHRASE: ${{ secrets.RUNS_CACHE_PASSPHRASE != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # Node only: the census, the analysis and the tests use Node's standard library and the repository's own files,
       # so there is nothing to install (no npm ci, no install scripts, no third-party code in this job).
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          package-manager-cache: false
 
-      - name: Restore private run files
-        uses: actions/cache/restore@v4
+      - name: Private cache (encrypted run files and tracker)
+        id: private
+        run: |
+          if [ "$HAS_CACHE_PASSPHRASE" != "true" ]; then
+            echo "::warning title=Private cache off::The RUNS_CACHE_PASSPHRASE secret is not set, so the run files and the tracker are neither restored nor saved (they are only ever cached encrypted; see docs/DATA.md). Until it is set, every census starts a new tracker."
+            echo "use=false" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_API_KEY" != "true" ]; then
+            echo "No YOUTUBE_API_KEY, so no census: the private cache is left as it is."
+            echo "use=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "use=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore the encrypted private files
+        if: steps.private.outputs.use == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: data/runs-private
+          path: runs-private.tar.gz.gpg
           key: ${{ env.RUNS_CACHE_KEY }}
-          restore-keys: runs-private-
+          restore-keys: ${{ env.RUNS_CACHE_PREFIX }}
+
+      - name: Decrypt the private files
+        if: steps.private.outputs.use == 'true'
+        env:
+          RUNS_CACHE_PASSPHRASE: ${{ secrets.RUNS_CACHE_PASSPHRASE }}
+        run: |
+          mkdir -p data/runs-private
+          if [ ! -f runs-private.tar.gz.gpg ]; then
+            echo "No private cache yet: this census starts a new tracker."
+            exit 0
+          fi
+          # Decrypted to a file first and unpacked only once gpg has verified it, so a damaged cache never half-unpacks.
+          if gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --output runs-private.tar.gz \
+              --decrypt runs-private.tar.gz.gpg 3<<<"$RUNS_CACHE_PASSPHRASE"; then
+            tar -xzf runs-private.tar.gz -C data
+          else
+            echo "::warning title=Private cache unreadable::The cached run files and tracker could not be decrypted (was RUNS_CACHE_PASSPHRASE changed?). This census starts a new tracker, as after a lost cache (docs/DATA.md)."
+          fi
+          rm -f runs-private.tar.gz runs-private.tar.gz.gpg
 
       - name: Run census
         id: census
@@ -58,7 +108,7 @@ jobs:
         run: |
           mkdir -p data/runs-private
           if [ -z "$YOUTUBE_API_KEY" ]; then
-            echo "::warning title=Census skipped::The YOUTUBE_API_KEY secret is not set, so no new census ran. The analysis and the 30-day retention still run on the data already there."
+            echo "::warning title=Census skipped::The YOUTUBE_API_KEY secret is not set, so no new census ran. The analysis and the tests still run, but nothing is committed and the private cache is left alone."
             echo "ran=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -88,6 +138,7 @@ jobs:
         if: ${{ !cancelled() && steps.analysis.outcome == 'success' && steps.check.outcome == 'success' }}
         env:
           CENSUS_RAN: ${{ steps.census.outputs.ran == 'true' && steps.census.outcome == 'success' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           # Without a census there is nothing new to publish: an analysis run on no fresh data must never overwrite
           # the published numbers (it would lose figures that only a run file can give).
@@ -95,30 +146,45 @@ jobs:
             echo "No census ran in this job: nothing is committed."
             exit 0
           fi
-          git config user.name "baitline-census[bot]"
+          git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A data/public
           if git diff --cached --quiet; then
             echo "No changes in data/public."
             exit 0
           fi
-          if [ "$CENSUS_RAN" = "true" ]; then what="census"; else what="analysis and retention (no census)"; fi
-          git commit -m "data: $what $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase --quiet origin "$GITHUB_REF_NAME"
-          git push origin "HEAD:$GITHUB_REF_NAME"
+          git commit -m "data: census $(date -u +%Y-%m-%dT%H:%MZ)"
+          # The checkout kept no credentials, so no other step could push: the token reaches git here only, as a header,
+          # never written to .git/config or into a remote URL.
+          basic=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$basic"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $basic" pull --rebase --quiet origin "$GITHUB_REF_NAME"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $basic" push --quiet origin "HEAD:$GITHUB_REF_NAME"
 
-      # Saved only when the public data that goes with it was committed, so the two never drift apart.
-      - name: Save private run files
+      # Cached only after a census whose public data was committed, so the two never drift apart, and never in clear.
+      - name: Encrypt the private files
+        id: encrypt
+        if: ${{ !cancelled() && steps.private.outputs.use == 'true' && steps.census.outputs.ran == 'true' && steps.census.outcome == 'success' && steps.commit.outcome == 'success' }}
+        env:
+          RUNS_CACHE_PASSPHRASE: ${{ secrets.RUNS_CACHE_PASSPHRASE }}
+        run: |
+          tar -czf runs-private.tar.gz -C data runs-private
+          gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            --output runs-private.tar.gz.gpg runs-private.tar.gz 3<<<"$RUNS_CACHE_PASSPHRASE"
+          rm runs-private.tar.gz
+
+      - name: Save the encrypted private files
         id: save
-        if: ${{ !cancelled() && steps.commit.outcome == 'success' }}
-        uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.encrypt.outcome == 'success' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: data/runs-private
+          path: runs-private.tar.gz.gpg
           key: ${{ env.RUNS_CACHE_KEY }}
 
       # The new cache holds every run file younger than 30 days; older caches would keep expired ones until GitHub
-      # evicts them (7 days unused), so they are deleted now.
-      - name: Delete older caches of the private run files
+      # evicts them (7 days unused), so they are deleted now, together with any cache of the older, unencrypted form
+      # (runs-private-<run>-<attempt>).
+      - name: Delete older caches of the private files
         if: ${{ !cancelled() && steps.save.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
