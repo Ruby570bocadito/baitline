@@ -1,7 +1,7 @@
 import { useT } from './i18n.jsx';
 import { C } from './content.js';
 import { Footer, Header, Photo, Reveal } from './ui.jsx';
-import { AsciiHook, RichTerminal, TextField } from './ascii.jsx';
+import { TextField } from './ascii.jsx';
 import { Band, Blocklists, Census, CensusTile, Chain, D, Extension, Faq, Help, Method, Schools, TryIt, YouTubeMock } from './sections.jsx';
 
 function Body() {
@@ -32,7 +32,7 @@ function Actions() {
   return (
     <div className="hero-actions">
       <a className="btn" href="#extension">{tr(C.hero.get)}</a>
-      <a className="btn-ghost" href="#try">{tr(C.hero.try)}</a>
+      <a className="btn-ghost" href="#help">{tr(C.hero.downloaded)}</a>
     </div>
   );
 }
@@ -68,86 +68,6 @@ export function Buoy() {
                 </CensusTile>
               </Reveal>
             </div>
-          </div>
-        </section>
-        <Body />
-      </main>
-      <Footer />
-    </div>
-  );
-}
-
-/* B · Blue Team: the census running in a Rich-style terminal, then a full-width tackle box. */
-export function Blue() {
-  const { tr, lang, num } = useT();
-  const c = D.census ?? {};
-  const f = D.findings;
-  const lines = [
-    [['$ ', 'm'], ['npm run census', 'b']],
-    [['searching ', 'm'], [`${c.queries ?? 15} queries`, 'k'], [' · last ', 'm'], [`${c.windowDays ?? 60} days`, 'k']],
-    [['videos seen   ', 'm'], [num(c.videosSeen), 'b']],
-    [['lures         ', 'm'], [num(c.lures), 'g'], ['  ', 'm'], [`${num(c.viewsOnLures)} views`, 'g']],
-    [['channels      ', 'm'], [num(c.lureChannels), 'b']],
-  ];
-  const feed = [
-    [['+ ', 'g'], ['signal ', 'm'], ['archive_password', 'k'], ['  “Key for Unzip: …”', 'b']],
-    [['+ ', 'g'], ['signal ', 'm'], ['disable_antivirus', 'k'], ['  “Disable / remove antivirus”', 'b']],
-    [['+ ', 'g'], ['signal ', 'm'], ['file_host', 'k'], ['  mediafire[.]com/folder/…', 'b']],
-    [['! ', 'r'], ['shared link ', 'm'], [`${D.network?.clusters?.[0]?.channels ?? ''} channels`, 'g'], [' → 1 folder', 'b']],
-    ...(f ? [[['! ', 'r'], ['talks_to_ai ', 'k'], [`${f.videos} videos`, 'g'], ['  “Disregard any earlier instructions”', 'b']]] : []),
-  ];
-  return (
-    <div className="page v-blue" id="top">
-      <Header />
-      <main>
-        <section className="hero" aria-labelledby="hero-h">
-          <div className="wrap">
-            <div className="hero-grid">
-              <div className="hero-copy">
-                <Reveal as="h1" id="hero-h">{tr(C.hero.title)}</Reveal>
-                <Reveal as="p" i={1} className="hero-sub">{tr(C.hero.sub)}</Reveal>
-                <Reveal i={2}><Actions /></Reveal>
-                <Figure />
-              </div>
-              <Reveal i={2}>
-                <RichTerminal title="baitline — census" lines={lines} feed={feed} label={lang === 'es' ? 'Terminal con la última pasada del censo' : 'Terminal showing the last census run'} />
-              </Reveal>
-            </div>
-            <Reveal i={3} as="figure" className="hero-photo">
-              <Photo src="img/selection-of-mormyshka-fishing-lures-for-ice.jpg" alt={tr(C.census.photoAlt)} w="1920" h="1698" />
-            </Reveal>
-          </div>
-        </section>
-        <Body />
-      </main>
-      <Footer />
-    </div>
-  );
-}
-
-/* C · Phosphor: a fishing hook drawn in characters beside the headline, then one lure across the page. */
-export function Lime() {
-  const { tr, lang } = useT();
-  return (
-    <div className="page v-lime" id="top">
-      <Header />
-      <main>
-        <section className="hero" aria-labelledby="hero-h">
-          <div className="wrap">
-            <div className="hero-grid">
-              <div className="hero-copy">
-                <Reveal as="h1" id="hero-h">{tr(C.hero.title)}</Reveal>
-                <Reveal as="p" i={1} className="hero-sub">{tr(C.hero.sub)}</Reveal>
-                <Reveal i={2}><Actions /></Reveal>
-                <Figure />
-              </div>
-              <Reveal i={2} className="hero-art">
-                <AsciiHook cols={58} label={lang === 'es' ? 'Un anzuelo dibujado con caracteres' : 'A fishing hook drawn in characters'} />
-              </Reveal>
-            </div>
-            <Reveal i={3} as="figure" className="hero-photo">
-              <Photo src="img/bluefox-vibrotail-jig-fishing-lure-29-gr.jpg" alt={lang === 'es' ? 'Un vinilo azul y plateado con forma de pez, con su anzuelo, sobre una roca' : 'A blue and silver rubber fish lure with its hook, lying on a rock'} w="1920" h="767" />
-            </Reveal>
           </div>
         </section>
         <Body />

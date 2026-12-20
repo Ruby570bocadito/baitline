@@ -168,7 +168,6 @@ button, input, textarea { font: inherit; }
 .net-cross { fill: none; stroke-dasharray: 4 5; stroke-opacity: 0.55; }
 .net-dest { fill: var(--accent); }
 .net-chan { fill: var(--ink); }
-.net-ring { fill: none; stroke: var(--accent); stroke-width: 2; }
 .network figcaption { margin-top: 12px; color: var(--muted); font-size: var(--s-small); }
 
 /* census */
@@ -182,7 +181,7 @@ button, input, textarea { font: inherit; }
 .survival { width: 100%; height: auto; }
 .surv-line { fill: none; stroke: var(--accent); stroke-width: 3; }
 .census-when { color: var(--muted); font-size: var(--s-small); }
-.history { display: grid; gap: 12px; }
+.history { display: grid; gap: 34px; }
 .history-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
 .history-bars li { position: relative; flex: 1 1 0; max-width: 56px; height: var(--h); background: var(--accent); }
 .history-n { position: absolute; top: -22px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -312,3 +311,5 @@ details:not([open]) > :not(summary) { display: none; }
   .sec h2 { font-size: clamp(28px, 8.6vw, 40px); }
   .census-stats dt { font-size: 30px; }
 }
+
+.noscript { padding: 24px; font-family: system-ui, sans-serif; }

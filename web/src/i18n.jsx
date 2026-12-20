@@ -1,13 +1,16 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
-// English by default (the jury reads English); ?lang=es or the EN | ES switch changes it, and it is remembered.
+// The browser's first language decides on the first visit (Spanish for es-*, English otherwise); ?lang= or the EN | ES
+// switch changes it, and the choice is remembered.
 const Ctx = createContext(null);
 
 function firstLang() {
   try {
     const q = new URLSearchParams(location.search).get('lang');
     if (q === 'es' || q === 'en') return q;
-    return localStorage.getItem('baitline-lang') ?? 'en';
+    const saved = localStorage.getItem('baitline-lang');
+    if (saved === 'es' || saved === 'en') return saved;
+    return /^es\b/i.test(navigator.languages?.[0] ?? navigator.language ?? '') ? 'es' : 'en';
   } catch {
     return 'en';
   }

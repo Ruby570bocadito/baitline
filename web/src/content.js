@@ -24,30 +24,31 @@ export const C = {
     try: { en: 'Try it', es: 'Pruébalo' },
     census: { en: 'Census', es: 'Censo' },
     extension: { en: 'Extension', es: 'Extensión' },
-    help: { en: 'Clicked one?', es: '¿Ya lo abriste?' },
+    help: { en: 'Downloaded one?', es: '¿Lo has descargado?' },
     method: { en: 'Method', es: 'Método' },
     github: { en: 'Code', es: 'Código' },
     label: { en: 'Sections', es: 'Secciones' },
     lang: { en: 'Language', es: 'Idioma' },
   },
   hero: {
-    title: { en: 'See the bait before you bite', es: 'Ve el cebo antes de picar' },
+    title: { en: 'See the bait before you bite', es: 'Mira el cebo antes de picar' },
     sub: {
       en: 'Baitline finds YouTube videos that promise free cheats and Robux but hand out programs that steal accounts, and warns students right before the click.',
       es: 'Baitline encuentra los vídeos de YouTube que prometen cheats y Robux gratis pero reparten programas que roban cuentas, y avisa al estudiante justo antes del clic.',
     },
     get: { en: 'Get the extension', es: 'Instala la extensión' },
     try: { en: 'Try it on a description', es: 'Pruébalo con una descripción' },
+    downloaded: { en: 'Downloaded something? Start here', es: '¿Ya lo ha descargado? Empieza aquí' },
     figure: {
       en: (n, views) => `${n} lure videos in the last census, with ${views} views`,
-      es: (n, views) => `${n} vídeos señuelo en el último censo, con ${views} visitas`,
+      es: (n, views) => `${n} vídeos cebo en el último censo, con ${views} visitas`,
     },
     fieldLabel: {
       en: (n) => `Field of moving characters with the number ${n}, the lure videos found in the last census`,
-      es: (n) => `Campo de caracteres en movimiento con el número ${n}, los vídeos señuelo del último censo`,
+      es: (n) => `Campo de caracteres en movimiento con el número ${n}, los vídeos cebo del último censo`,
     },
     tileTitle: { en: 'Last census', es: 'Último censo' },
-    tileLures: { en: 'lure videos found', es: 'vídeos señuelo encontrados' },
+    tileLures: { en: 'lure videos found', es: 'vídeos cebo encontrados' },
     tileViews: { en: 'views on them', es: 'visitas en ellos' },
     tileBlock: { en: 'of their file links flagged by blocklists', es: 'de sus enlaces a archivos marcados por listas negras' },
     mockChannel: { en: 'Channel name hidden', es: 'Nombre del canal oculto' },
@@ -63,7 +64,7 @@ export const C = {
     },
   },
   chain: {
-    title: { en: 'How a lure takes an account', es: 'Así se lleva un señuelo una cuenta' },
+    title: { en: 'How a lure takes an account', es: 'Así te roba la cuenta un vídeo cebo' },
     lead: {
       en: 'Leo is 14. He wants an aimbot for Fortnite. Five steps later his Discord, his Roblox and the cards his parents saved in the browser belong to someone else.',
       es: 'Leo tiene 14 años y quiere un aimbot para Fortnite. Cinco pasos después, su Discord, su Roblox y las tarjetas que sus padres guardaron en el navegador son de otro.',
@@ -72,15 +73,15 @@ export const C = {
       {
         h: { en: 'A video with thousands of views', es: 'Un vídeo con miles de visitas' },
         p: {
-          en: 'It shows a cheat menu working. Comments say it is legit. Many of these channels were stolen from real creators.',
-          es: 'Enseña un menú de trampas funcionando. Los comentarios dicen que es legal. Muchos de estos canales se los robaron a creadores reales.',
+          en: 'It shows a cheat menu working, and the comments say it works. Sometimes the channel is an account stolen from another creator.',
+          es: 'Enseña un menú de hacks funcionando y los comentarios dicen que funciona. A veces el canal es una cuenta robada a otro creador.',
         },
       },
       {
         h: { en: 'A link and a password', es: 'Un enlace y una contraseña' },
         p: {
-          en: 'The file sits on MediaFire or MEGA inside a locked ZIP. The lock is there so antivirus scanners cannot look inside.',
-          es: 'El archivo está en MediaFire o MEGA dentro de un ZIP con contraseña. La contraseña está para que los antivirus no puedan mirar dentro.',
+          en: 'The file sits on MediaFire or MEGA inside a ZIP with a password. The password is there so antivirus scanners cannot look inside.',
+          es: 'El archivo está en MediaFire o MEGA, dentro de un ZIP con contraseña. La contraseña está para que el antivirus no pueda mirar dentro.',
         },
       },
       {
@@ -100,8 +101,8 @@ export const C = {
       {
         h: { en: 'No password needed', es: 'Sin contraseña' },
         p: {
-          en: 'A session cookie is the login itself, so two-factor codes do not help. The account then posts the same lure to all its friends.',
-          es: 'Una cookie de sesión es el inicio de sesión, así que el doble factor no ayuda. Después la cuenta publica el mismo señuelo a todos sus amigos.',
+          en: 'A session cookie works like a festival wristband: whoever wears it gets in, without the password or the code. Then the account posts the same link to all its friends.',
+          es: 'Una cookie de sesión es como la pulsera de un festival: quien la lleva entra, sin contraseña y sin código. Después la cuenta manda el mismo enlace a todos sus amigos.',
         },
       },
     ],
@@ -114,9 +115,9 @@ export const C = {
     title: { en: 'Paste a description', es: 'Pega una descripción' },
     lead: {
       en: 'Pick one of today’s real lures or paste any YouTube description. The check runs in this page: nothing is sent anywhere.',
-      es: 'Elige uno de los señuelos reales de hoy o pega cualquier descripción de YouTube. La comprobación se hace en esta página: no se envía nada.',
+      es: 'Elige uno de los cebos reales de hoy o pega cualquier descripción de YouTube. La comprobación se hace en esta página: no se envía nada.',
     },
-    pick: { en: 'Real lures from the census', es: 'Señuelos reales del censo' },
+    pick: { en: 'Real lures from the census', es: 'Cebos reales del censo' },
     yours: { en: 'Or paste your own', es: 'O pega la tuya' },
     titleField: { en: 'Video title', es: 'Título del vídeo' },
     descField: { en: 'Video description', es: 'Descripción del vídeo' },
@@ -126,7 +127,7 @@ export const C = {
       clean: { en: 'No warning signs', es: 'Sin señales de alarma' },
     },
     found: { en: (n, of) => `${n} of ${of} warning signs`, es: (n, of) => `${n} de ${of} señales de alarma` },
-    none: { en: 'Nothing here matches the lure signals.', es: 'Aquí nada coincide con las señales de un señuelo.' },
+    none: { en: 'Nothing here matches the lure signals.', es: 'Aquí nada coincide con las señales de un cebo.' },
     clear: { en: 'Clear', es: 'Borrar' },
   },
   blocklists: {
@@ -140,18 +141,14 @@ export const C = {
       es: (n) => `Un enlace escondido, ${n} canales`,
     },
     clusterText: {
-      en: 'Each dot is a channel that posted a lure in the last census. Channels sharing a centre handed out the exact same download link, the same text and the same password.',
-      es: 'Cada punto es un canal que publicó un señuelo en el último censo. Los canales que comparten centro repartían exactamente el mismo enlace, el mismo texto y la misma contraseña.',
+      en: 'Each dot is a channel that posted a lure in the last census; each orange centre is one download link. Channels around the same centre handed out exactly the same link.',
+      es: 'Cada punto es un canal que publicó un cebo en el último censo; cada centro naranja es un enlace de descarga. Los canales alrededor del mismo centro repartían exactamente el mismo enlace.',
     },
     graphLabel: {
       en: (c, d) => `Network graph: ${c} channels grouped around ${d} shared download links`,
       es: (c, d) => `Grafo de red: ${c} canales agrupados alrededor de ${d} enlaces de descarga compartidos`,
     },
-    oldQuiet: {
-      en: 'Ringed: channels more than five years old with 20 videos or fewer, a common sign of a bought or stolen channel.',
-      es: 'Con anillo: canales de más de cinco años con 20 vídeos o menos, una señal habitual de canal comprado o robado.',
-    },
-    compareTitle: { en: 'Share of lure videos each method catches', es: 'Parte de los vídeos señuelo que pilla cada método' },
+    compareTitle: { en: 'Share of lure videos each method catches', es: 'Parte de los vídeos cebo que pilla cada método' },
     compareNote: {
       en: (n, z, u) => `Of ${n} links to MediaFire, MEGA and similar hosts in the sample, blocklists flagged ${z}; VirusTotal had never seen ${u} of them.`,
       es: (n, z, u) => `De ${n} enlaces a MediaFire, MEGA y similares en la muestra, las listas negras marcaron ${z}; VirusTotal no había visto nunca ${u}.`,
@@ -161,23 +158,23 @@ export const C = {
     title: { en: 'The census, twice a day', es: 'El censo, dos veces al día' },
     lead: {
       en: 'A scheduled job searches YouTube for free-cheat videos, scores every result and checks which lures are still up. It reads public metadata only.',
-      es: 'Una tarea programada busca en YouTube vídeos de cheats gratis, puntúa cada resultado y comprueba qué señuelos siguen publicados. Solo lee metadatos públicos.',
+      es: 'Una tarea programada busca en YouTube vídeos de cheats gratis, puntúa cada resultado y comprueba qué cebos siguen publicados. Solo lee metadatos públicos.',
     },
     seen: { en: 'videos checked in the last run', es: 'vídeos revisados en la última pasada' },
-    lures: { en: 'flagged as lures', es: 'marcados como señuelo' },
-    views: { en: 'views on those lures', es: 'visitas de esos señuelos' },
+    lures: { en: 'flagged as lures', es: 'marcados como cebo' },
+    views: { en: 'views on those lures', es: 'visitas de esos cebos' },
     channels: { en: 'channels posting them', es: 'canales que los publican' },
-    tracked: { en: 'lures followed over time', es: 'señuelos seguidos en el tiempo' },
+    tracked: { en: 'lures followed over time', es: 'cebos seguidos en el tiempo' },
     removed: { en: 'already taken down', es: 'ya retirados' },
-    survivalTitle: { en: 'How long a lure stays up', es: 'Cuánto dura un señuelo' },
-    historyTitle: { en: 'Lures found in each census run', es: 'Señuelos encontrados en cada pasada' },
+    survivalTitle: { en: 'How long a lure stays up', es: 'Cuánto dura un cebo' },
+    historyTitle: { en: 'Lures found in each census run', es: 'Cebos encontrados en cada pasada' },
     survivalEmpty: {
-      en: (n, d) => `Tracking ${n} lures for ${d === 1 ? 'one day' : `${d} days`} so far. The curve fills in as YouTube removes them.`,
-      es: (n, d) => `Seguimos ${n} señuelos desde hace ${d === 1 ? 'un día' : `${d} días`}. La curva se llena a medida que YouTube los retira.`,
+      en: (n, d) => `Following ${n} lures for ${d < 1 ? 'less than a day' : d === 1 ? 'one day' : `${d} days`} so far, and none has been removed yet. The curve fills in as YouTube removes them.`,
+      es: (n, d) => `Seguimos ${n} cebos desde hace ${d < 1 ? 'menos de un día' : d === 1 ? 'un día' : `${d} días`} y aún no han retirado ninguno. La curva se llena a medida que YouTube los retira.`,
     },
     survivalMedian: {
       en: (d) => `Half of the lures were still up after ${d} days.`,
-      es: (d) => `La mitad de los señuelos seguía publicada a los ${d} días.`,
+      es: (d) => `La mitad de los cebos seguía publicada a los ${d} días.`,
     },
     updated: { en: 'Last census', es: 'Último censo' },
     photoAlt: {
@@ -192,11 +189,11 @@ export const C = {
       es: 'La extensión de Chrome lee la página del vídeo, la puntúa con las mismas señales que el censo y frena el primer clic en el enlace de descarga.',
     },
     promises: [
-      { en: 'Also watches the pinned comment, where many lures move the link.', es: 'También vigila el comentario fijado, donde muchos señuelos esconden el enlace.' },
-      { en: 'Asks for no permissions and makes no network requests: nothing you watch leaves the browser.', es: 'No pide permisos ni hace peticiones de red: nada de lo que ves sale del navegador.' },
+      { en: 'Also watches the pinned comment, where many lures move the link.', es: 'También vigila el comentario fijado, donde muchos cebos esconden el enlace.' },
+      { en: 'No extra permissions: it only runs on youtube.com and makes no network requests, so nothing you watch leaves the browser.', es: 'Sin permisos extra: solo funciona en youtube.com y no hace peticiones de red, así que nada de lo que ves sale del navegador.' },
       { en: 'English and Spanish, light and dark, and one click on “I understand” folds it away.', es: 'Inglés y español, claro y oscuro, y un clic en «Entendido» lo pliega.' },
     ],
-    install: { en: 'Install it in three steps', es: 'Instálala en tres pasos' },
+    install: { en: 'Install it in three steps (Chrome on a computer)', es: 'Instálala en tres pasos (Chrome en el ordenador)' },
     steps: [
       { en: 'Download the code from GitHub and run npm run pack:extension (or take the zip from the latest release).', es: 'Descarga el código de GitHub y ejecuta npm run pack:extension (o coge el zip de la última versión publicada).' },
       { en: 'Open chrome://extensions and turn on Developer mode.', es: 'Abre chrome://extensions y activa el modo desarrollador.' },
@@ -215,12 +212,12 @@ export const C = {
     },
   },
   schools: {
-    title: { en: 'A lure a week for class', es: 'Un señuelo por semana' },
+    title: { en: 'A lure a week for class', es: 'Un cebo por semana' },
     lead: {
       en: 'Tutors and IT coordinators get the most-watched lure of the week on one page: what it promised, how it hooks, and what to tell a class in one minute.',
-      es: 'Tutores y coordinadores TIC reciben el señuelo más visto de la semana en una página: qué prometía, cómo engancha y qué contar en clase en un minuto.',
+      es: 'Tutores y coordinadores TIC reciben el cebo más visto de la semana en una página: qué prometía, cómo engancha y qué contar en clase en un minuto.',
     },
-    cardTitle: { en: 'Lure of the week', es: 'Señuelo de la semana' },
+    cardTitle: { en: 'Lure of the week', es: 'Cebo de la semana' },
     promiseText: {
       en: (promise, game, views) => `A free ${promise} for ${game}. ${views} views when we found it.`,
       es: (promise, game, views) => `Un ${promise} gratis para ${game}. ${views} visitas cuando lo encontramos.`,
@@ -245,51 +242,51 @@ export const C = {
     print: { en: 'Print this card', es: 'Imprimir la ficha' },
   },
   help: {
-    title: { en: 'Already opened one? Do this now', es: '¿Ya lo abriste? Haz esto ya' },
+    title: { en: 'Downloaded one?', es: '¿Lo has descargado?' },
     lead: {
-      en: 'Infostealers copy logins in seconds. What protects you now is cutting the sessions they copied, in this order.',
-      es: 'Los infostealers copian las sesiones en segundos. Lo que te protege ahora es cortar las sesiones que copiaron, en este orden.',
+      en: 'Do this now, in this order. An infostealer copies saved logins and open sessions in seconds, so first close those sessions from a clean device, then clean the PC.',
+      es: 'Haz esto ya, en este orden. Un infostealer copia en segundos las contraseñas guardadas y las sesiones abiertas: primero cierra esas sesiones desde un dispositivo limpio y después limpia el PC.',
     },
     steps: [
       {
-        h: { en: 'Tell an adult and stop using that PC', es: 'Avisa a un adulto y deja de usar ese PC' },
+        h: { en: 'Tell an adult and disconnect the PC', es: 'Avisa a un adulto y desconecta el PC' },
         p: {
-          en: 'Do not log in to anything on it until it has been scanned. Anything you type there could be copied again.',
-          es: 'No inicies sesión en nada desde él hasta escanearlo. Lo que escribas ahí se puede volver a copiar.',
+          en: 'Turn off its Wi-Fi or unplug the cable, and do not log in to anything on it. Parents: thank them for telling you. Telling an adult fast is what saves the accounts.',
+          es: 'Apaga su wifi o quita el cable, y no inicies sesión en nada desde él. Padres: dadle las gracias por contarlo. Avisar rápido es lo que salva las cuentas.',
         },
       },
       {
-        h: { en: 'Scan it and delete the download', es: 'Escanéalo y borra la descarga' },
+        h: { en: 'From your phone, change passwords and sign out everywhere', es: 'Desde el móvil, cambia contraseñas y cierra todas las sesiones' },
         p: {
-          en: 'Run a full Microsoft Defender scan, and the Defender Offline scan if you can. Delete the ZIP and the folder you extracted.',
-          es: 'Pasa un análisis completo de Microsoft Defender, y el análisis sin conexión si puedes. Borra el ZIP y la carpeta que descomprimiste.',
+          en: 'Email first, then Discord, Roblox, Epic Games, Steam, Google and every password that was saved in that browser (on a family PC, the adults’ too: passwords.google.com lists them if Chrome sync was on). Use “sign out of all devices” where it exists, and check the recovery email, phone number and connected apps.',
+          es: 'Primero el correo; luego Discord, Roblox, Epic Games, Steam, Google y todas las contraseñas que estaban guardadas en ese navegador (en un PC familiar, también las de los adultos: passwords.google.com las muestra si Chrome sincronizaba). Usa «cerrar sesión en todos los dispositivos» donde exista y revisa el correo y el teléfono de recuperación y las apps conectadas.',
         },
       },
       {
-        h: { en: 'From your phone, log out everywhere', es: 'Desde el móvil, cierra todas las sesiones' },
+        h: { en: 'Turn on two-step verification', es: 'Activa la verificación en dos pasos' },
         p: {
-          en: 'Change the password of your email, Discord, Roblox, Steam and Google, and use “log out of all devices” where it exists. A new password and closed sessions make the stolen cookies useless.',
-          es: 'Cambia la contraseña del correo, Discord, Roblox, Steam y Google, y usa «cerrar sesión en todos los dispositivos» donde exista. Contraseña nueva y sesiones cerradas dejan inútiles las cookies robadas.',
+          en: 'With an authenticator app, on every account above. Closing the sessions threw the thief out; this keeps them out.',
+          es: 'Con una app de autenticación, en todas esas cuentas. Cerrar las sesiones ha echado al ladrón; esto hace que no vuelva a entrar.',
         },
       },
       {
-        h: { en: 'Turn on two-step login', es: 'Activa el inicio en dos pasos' },
+        h: { en: 'Then clean the PC', es: 'Después, limpia el PC' },
         p: {
-          en: 'Use an authenticator app. It does not stop a stolen cookie, but it stops the next attempt with your password.',
-          es: 'Usa una app de autenticación. No frena una cookie robada, pero sí el siguiente intento con tu contraseña.',
+          en: 'Windows Security → Virus & threat protection → Scan options → Full scan. Then run “Microsoft Defender Antivirus (offline scan)” from the same screen: the PC restarts. Delete the ZIP and the folder you extracted. If anything still looks wrong, reinstalling Windows is the safe option.',
+          es: 'Seguridad de Windows → Protección antivirus y contra amenazas → Opciones de examen → Examen completo. Después, desde la misma pantalla, el «Examen de Microsoft Defender Antivirus (sin conexión)»: el PC se reinicia. Borra el ZIP y la carpeta que descomprimiste. Si algo sigue raro, reinstalar Windows es lo seguro.',
         },
       },
       {
-        h: { en: 'Check saved cards', es: 'Revisa las tarjetas guardadas' },
+        h: { en: 'Check saved cards and warn your friends', es: 'Revisa las tarjetas y avisa a tus amigos' },
         p: {
-          en: 'If cards were saved in the browser, an adult should check the bank app and, if anything looks odd, call the bank to block them.',
-          es: 'Si había tarjetas guardadas en el navegador, que un adulto revise la app del banco y, si ve algo raro, llame para bloquearlas.',
+          en: 'If cards were saved in the browser, an adult checks the bank app and calls the bank if anything looks odd. Tell your friends that links sent from your account recently were not from you.',
+          es: 'Si había tarjetas guardadas en el navegador, un adulto revisa la app del banco y llama si ve algo raro. Diles a tus amigos que los enlaces que mandó tu cuenta estos días no eran tuyos.',
         },
       },
     ],
     note: {
-      en: 'This is general advice, not a full incident response. If money or an account was lost, talk to a parent, the school or the platform’s support.',
-      es: 'Son consejos generales, no una respuesta completa a un incidente. Si se perdió dinero o una cuenta, habla con tus padres, el colegio o el soporte de la plataforma.',
+      en: 'General advice, not a full incident response. Ignore anyone offering to “recover” the account or a “cleaner” for money: that is the next scam. In Spain, INCIBE’s free helpline is 017.',
+      es: 'Son consejos generales, no una respuesta completa a un incidente. Ignora a quien te ofrezca «recuperar» la cuenta o un «limpiador» a cambio de dinero: es la siguiente estafa. En España, la línea gratuita de INCIBE es el 017.',
     },
   },
   faq: {
@@ -299,7 +296,7 @@ export const C = {
         q: { en: 'Is Baitline an antivirus?', es: '¿Baitline es un antivirus?' },
         a: {
           en: 'No. It never sees the file. It reads the video page and warns before the download. Keep your antivirus on: the lure asks you to turn it off because it works.',
-          es: 'No. Nunca ve el archivo. Lee la página del vídeo y avisa antes de la descarga. Deja el antivirus encendido: el señuelo te pide apagarlo porque funciona.',
+          es: 'No. Nunca ve el archivo. Lee la página del vídeo y avisa antes de la descarga. Deja el antivirus encendido: el cebo te pide apagarlo porque funciona.',
         },
       },
       {
@@ -320,7 +317,14 @@ export const C = {
         q: { en: 'Why not just report the videos?', es: '¿Por qué no denunciar los vídeos y ya?' },
         a: {
           en: 'Please do. But a lure collects views before anyone reports it, and the census measures how long they stay up. The warning works on the day it is posted.',
-          es: 'Hazlo. Pero un señuelo junta visitas antes de que nadie lo denuncie, y el censo mide cuánto tiempo siguen publicados. El aviso funciona el mismo día que se publica.',
+          es: 'Hazlo. Pero un cebo junta visitas antes de que nadie lo denuncie, y el censo mide cuánto tiempo siguen publicados. El aviso funciona el mismo día que se publica.',
+        },
+      },
+      {
+        q: { en: 'Why Developer mode? Isn’t that what scammers ask for?', es: '¿Por qué el modo desarrollador? ¿No es lo que piden los estafadores?' },
+        a: {
+          en: 'Fair question. The code is open and asks for no extra permissions, but a store listing is the safe way to install anything, so Baitline is on its way to the Chrome Web Store. It works on Chrome on a computer: the dangerous downloads are Windows programs.',
+          es: 'Buena pregunta. El código es abierto y no pide permisos extra, pero lo seguro es instalar desde una tienda, así que Baitline va camino de la Chrome Web Store. Funciona en Chrome en el ordenador: las descargas peligrosas son programas de Windows.',
         },
       },
       {
@@ -362,13 +366,13 @@ export const C = {
     rules: [
       { en: 'Visit, resolve or download any link found in a video.', es: 'Visitar, resolver o descargar un enlace de un vídeo.' },
       { en: 'Publish a link that still works: every one is defanged.', es: 'Publicar un enlace que funcione: todos van desactivados.' },
-      { en: 'Name a channel: many lure channels were stolen from real creators.', es: 'Nombrar un canal: muchos canales señuelo se los robaron a creadores reales.' },
+      { en: 'Name a channel: many lure channels were stolen from real creators.', es: 'Nombrar un canal: muchos canales cebo se los robaron a creadores reales.' },
       { en: 'Say “infected”: a view is not an infection.', es: 'Decir «infectado»: una visita no es una infección.' },
     ],
     limitsTitle: { en: 'Limits', es: 'Límites' },
     limits: [
       { en: 'Labels come from two AI models and one human tie-breaker, not from a panel of experts.', es: 'Las etiquetas son de dos modelos de IA y una persona que desempata, no de un panel de expertos.' },
-      { en: 'A lure is judged from its text; no file was ever downloaded to confirm it.', es: 'Un señuelo se juzga por su texto; nunca se descargó un archivo para confirmarlo.' },
+      { en: 'A lure is judged from its text; no file was ever downloaded to confirm it.', es: 'Un cebo se juzga por su texto; nunca se descargó un archivo para confirmarlo.' },
       { en: 'The signals read English descriptions best.', es: 'Las señales leen mejor las descripciones en inglés.' },
     ],
     docs: { en: 'Read the full evaluation', es: 'Leer la evaluación completa' },

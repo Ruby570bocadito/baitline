@@ -284,13 +284,11 @@ export function NetworkGraph() {
             <circle key={p.id} cx={p.x} cy={p.y} r={p.r} className="net-dest" />
           ) : (
             <g key={p.id}>
-              {g.info.get(p.id)?.oldQuiet && <circle cx={p.x} cy={p.y} r={p.r + 4} className="net-ring" />}
               <circle cx={p.x} cy={p.y} r={p.r} className="net-chan" />
             </g>
           ),
         )}
       </svg>
-      <figcaption>{tr(C.blocklists.oldQuiet)}</figcaption>
     </figure>
   );
 }
@@ -428,7 +426,7 @@ export function Census({ photo = 'img/selection-of-mormyshka-fishing-lures-for-i
                 <p>{C.census.survivalEmpty[lang](num(s?.tracked ?? c.tracked), Math.max(1, Math.round(s?.observedDays ?? 0)))}</p>
               )}
             </div>
-            {D.history?.length > 1 && <HistoryChart runs={D.history} />}
+            {D.history?.length > 1 && new Set(D.history.map((r) => r.date.slice(0, 10))).size > 1 && <HistoryChart runs={D.history} />}
             <p className="census-when">{tr(C.census.updated)}: {when} UTC</p>
           </Reveal>
           <Reveal i={1} as="figure" className="census-photo">
