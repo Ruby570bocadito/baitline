@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fixture: YouTube watch page</title>
+  <link rel="stylesheet" href="/extension/content.css">
+  <style>
+    body { margin: 0; background: #0f0f0f; color: #f1f1f1; font: 14px Roboto, "Segoe UI", sans-serif; }
+    main { max-width: 860px; margin: 24px auto; padding: 0 16px; }
+    .player { aspect-ratio: 16/9; background: #222; border-radius: 12px; display: grid; place-items: center; color: #777; }
+    ytd-watch-metadata { display: block; }
+    h1 { font-size: 20px; margin: 12px 0; }
+    #description-inline-expander { display: block; background: #272727; border-radius: 12px; padding: 12px; white-space: pre-wrap; }
+    a { color: #3ea6ff; }
+    nav { margin-top: 16px; }
+    nav button { margin-right: 8px; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="player">video player</div>
+  <ytd-watch-metadata>
+    <h1>[PC] Free Fortnite Cheat - Undetected Fortnite Hack with Aimbot (Fixture)</h1>
+    <div id="description-inline-expander">🔗 Download: <a href="https://www.mediafire.com/folder/fixture/notreal">https://www.mediafire.com/folder/fixture/notreal</a>
+🔒 Password: fixture
+━━━━━━━━━━━━━━━━━━━
+⚡ Installation Guide
+➤ Download and extract the archive to any folder
+➤ Launch the game normally
+➤ Open the loader from the extracted folder</div>
+  </ytd-watch-metadata>
+  <nav>
+    <button id="go-clean" type="button">Navigate to a clean video</button>
+    <button id="go-lure" type="button">Navigate back to the lure</button>
+  </nav>
+</main>
+<script>
+  // Fixture only: fake the ?v= parameter and YouTube's single-page navigation event.
+  if (!location.search.includes('v=')) history.replaceState(null, '', '?v=fixture-lure');
+  const meta = document.querySelector('ytd-watch-metadata');
+  const lure = meta.innerHTML;
+  document.getElementById('go-clean').onclick = () => {
+    history.pushState(null, '', '?v=fixture-clean');
+    meta.innerHTML = '<h1>How to Get 7 FREE SKINS in Fortnite!</h1><div id="description-inline-expander">Join my Discord, use code FM1 #ad</div>';
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  };
+  document.getElementById('go-lure').onclick = () => {
+    history.pushState(null, '', '?v=fixture-lure');
+    meta.innerHTML = lure;
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  };
+</script>
+<script src="/extension/dist/content.js"></script>
+</body>
+</html>

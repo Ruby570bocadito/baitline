@@ -10,6 +10,10 @@
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\"",
-    "census": "node census/run.ts"
+    "census": "node census/run.ts",
+    "build:extension": "node extension/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }
