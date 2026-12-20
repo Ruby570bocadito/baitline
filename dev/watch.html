@@ -18,7 +18,7 @@
 </head>
 <body>
 <main>
-  <div class="player">video player</div>
+  <div class="player" id="movie_player">video player</div>
   <ytd-watch-metadata>
     <h1>[PC] Free Fortnite Cheat - Undetected Fortnite Hack with Aimbot (Fixture)</h1>
     <div id="description-inline-expander">🔗 Download: <a href="https://www.mediafire.com/folder/fixture/notreal">https://www.mediafire.com/folder/fixture/notreal</a>
@@ -35,10 +35,15 @@
   </nav>
 </main>
 <script>
-  // Fixture only: fake the ?v= parameter and YouTube's single-page navigation event.
+  // Fixture only: fake the ?v= parameter, YouTube's player data and its single-page navigation event.
   if (!location.search.includes('v=')) history.replaceState(null, '', '?v=fixture-lure');
   const meta = document.querySelector('ytd-watch-metadata');
   const lure = meta.innerHTML;
+  const VIDEOS = {
+    'fixture-lure': { videoId: 'fixture-lure', title: meta.querySelector('h1').textContent, shortDescription: meta.querySelector('#description-inline-expander').textContent },
+    'fixture-clean': { videoId: 'fixture-clean', title: 'How to Get 7 FREE SKINS in Fortnite!', shortDescription: 'Join my Discord, use code FM1 #ad' },
+  };
+  document.getElementById('movie_player').getPlayerResponse = () => ({ videoDetails: VIDEOS[new URL(location.href).searchParams.get('v')] });
   document.getElementById('go-clean').onclick = () => {
     history.pushState(null, '', '?v=fixture-clean');
     meta.innerHTML = '<h1>How to Get 7 FREE SKINS in Fortnite!</h1><div id="description-inline-expander">Join my Discord, use code FM1 #ad</div>';
@@ -50,6 +55,7 @@
     document.dispatchEvent(new Event('yt-navigate-finish'));
   };
 </script>
+<script src="/extension/dist/bridge.js"></script>
 <script src="/extension/dist/content.js"></script>
 </body>
 </html>

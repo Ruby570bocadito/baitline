@@ -10,12 +10,14 @@ mkdirSync(join(here, 'dist'), { recursive: true });
 const latest = JSON.parse(readFileSync(join(here, '..', 'data', 'public', 'latest.json'), 'utf8'));
 writeFileSync(join(here, 'dist', 'lures.json'), JSON.stringify(latest.liveLureIds));
 
-await build({
-  entryPoints: [join(here, 'src', 'content.ts')],
-  bundle: true,
-  format: 'iife',
-  target: 'chrome120',
-  outfile: join(here, 'dist', 'content.js'),
-  legalComments: 'none',
-});
+for (const name of ['content', 'bridge']) {
+  await build({
+    entryPoints: [join(here, 'src', `${name}.ts`)],
+    bundle: true,
+    format: 'iife',
+    target: 'chrome120',
+    outfile: join(here, 'dist', `${name}.js`),
+    legalComments: 'none',
+  });
+}
 console.log(`built extension with ${latest.liveLureIds.length} tracked lures (census ${latest.generatedAt})`);

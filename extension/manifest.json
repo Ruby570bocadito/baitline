@@ -3,7 +3,14 @@
   "name": "Baitline",
   "version": "0.1.0",
   "description": "Warns you on YouTube when a free-cheat video looks like a lure that steals accounts. Works offline: nothing you watch leaves your browser.",
+  "minimum_chrome_version": "111",
   "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["dist/bridge.js"],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
     {
       "matches": ["https://www.youtube.com/*"],
       "js": ["dist/content.js"],

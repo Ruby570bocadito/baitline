@@ -1,6 +1,6 @@
 // Baitline content script for youtube.com.
-// Reads the title and description already on the page, scores them with the same signals as the census, and warns
-// before the student clicks a download link. It sends nothing anywhere: no network requests at all.
+// Gets the video's title and full description from bridge.ts (YouTube's player data), scores them with the same
+// signals as the census, and warns before the student clicks a download link. No network requests at all.
 
 import { SIGNALS, scoreVideo, type Score } from '../../src/signals.ts';
 import trackedLures from '../dist/lures.json';
@@ -11,18 +11,27 @@ const BANNER_ID = 'baitline-banner';
 
 let lastKey = '';
 const dismissed = new Set<string>();
+let video: { id: string; title: string; description: string } | null = null;
 
 function videoId(): string | null {
   return new URL(location.href).searchParams.get('v');
 }
 
-function readPage(): { title: string; description: string; anchor: Element } | null {
+/** The description box under the video, where the warning goes. */
+function anchor(): Element | null {
   const meta = document.querySelector('ytd-watch-metadata');
-  const title = meta?.querySelector('h1')?.textContent?.trim();
-  const desc = meta?.querySelector('#description-inline-expander, #description');
-  if (!meta || !title || !desc) return null;
-  return { title, description: desc.textContent ?? '', anchor: desc };
+  return meta?.querySelector('#description') ?? meta?.querySelector('#description-inline-expander') ?? null;
 }
+
+window.addEventListener('baitline:video', (ev) => {
+  try {
+    video = JSON.parse((ev as CustomEvent<string>).detail);
+    lastKey = '';
+    schedule();
+  } catch {
+    /* ignore malformed events */
+  }
+});
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string) {
   const e = document.createElement(tag);
@@ -93,27 +102,34 @@ function guardLinks(container: Element, id: string) {
 
 function check() {
   const id = videoId();
-  const page = id ? readPage() : null;
-  if (!id || !page) return;
-  const key = `${id}|${page.title}|${page.description.length}`;
-  if (key === lastKey) return;
+  const box = anchor();
+  const existing = document.getElementById(BANNER_ID);
+  if (!id || !box || !video || video.id !== id) {
+    if (existing && existing.dataset.video !== id) existing.remove();
+    return;
+  }
+  const key = `${id}|${video.description.length}`;
+  if (key === lastKey && existing && existing.nextElementSibling === box) return;
   lastKey = key;
 
-  document.getElementById(BANNER_ID)?.remove();
+  existing?.remove();
   if (dismissed.has(id)) return;
-  const s = scoreVideo(page.title, page.description);
+  const s = scoreVideo(video.title, video.description);
   const tracked = TRACKED.has(id);
   if (s.verdict !== 'lure' && !tracked) return;
-  page.anchor.parentElement?.insertBefore(banner(id, s, tracked), page.anchor);
-  guardLinks(page.anchor, id);
+  const b = banner(id, s, tracked);
+  b.dataset.video = id;
+  box.parentElement?.insertBefore(b, box);
+  guardLinks(box, id);
 }
 
-// YouTube is a single-page app: re-check after navigation and when the description finishes loading.
+// YouTube is a single-page app: re-check after navigation and while the page finishes rendering.
 let timer: number | undefined;
-const schedule = () => {
+function schedule() {
   clearTimeout(timer);
-  timer = window.setTimeout(check, 400);
-};
+  timer = window.setTimeout(check, 300);
+}
 document.addEventListener('yt-navigate-finish', schedule);
 new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+window.dispatchEvent(new Event('baitline:ask'));
 schedule();
