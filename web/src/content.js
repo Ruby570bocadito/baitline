@@ -40,12 +40,12 @@ export const C = {
   hero: {
     title: { en: 'See the bait before you bite', es: 'Mira el cebo antes de picar' },
     sub: {
-      en: 'Baitline finds YouTube videos that promise free cheats and Robux but hand out programs that steal accounts, and warns students right before the click.',
-      es: 'Baitline encuentra los vídeos de YouTube que prometen cheats y Robux gratis pero reparten programas que roban cuentas, y avisa al estudiante justo antes del clic.',
+      en: 'Baitline spots YouTube videos that offer free cheats and Robux as downloads, the usual bait for programs that steal accounts, and warns you before the click.',
+      es: 'Baitline detecta los vídeos de YouTube que ofrecen cheats y Robux gratis para descargar, el cebo típico de los programas que roban cuentas, y te avisa antes del clic.',
     },
     get: { en: 'Get the extension', es: 'Instala la extensión' },
     try: { en: 'Try it on a description', es: 'Pruébalo con una descripción' },
-    downloaded: { en: 'Downloaded something? Start here', es: '¿Ya lo ha descargado? Empieza aquí' },
+    downloaded: { en: 'Downloaded something? Start here', es: '¿Lo has descargado? Empieza aquí' },
     figure: {
       en: (n, views) => `${n} videos flagged as lures in the last census, with ${views} views`,
       es: (n, views) => `${n} vídeos marcados como cebo en el último censo, con ${views} visitas`,
@@ -150,8 +150,8 @@ export const C = {
   blocklists: {
     title: { en: 'Blocklists judge the link', es: 'Las listas negras juzgan el enlace' },
     lead: {
-      en: 'Blocklists judge links. About half of the lures carry none they could check, so Baitline reads the video itself. Together they catch more than either alone.',
-      es: 'Las listas negras juzgan enlaces. Cerca de la mitad de los cebos no llevan ninguno que puedan comprobar, así que Baitline lee el vídeo. Juntos pillan más que cada uno por separado.',
+      en: 'Blocklists judge links. About half of the lures put no download link in the description at all, so Baitline reads the video itself. Together they catch more than either alone.',
+      es: 'Las listas negras juzgan enlaces. Cerca de la mitad de los cebos no ponen ningún enlace de descarga en la descripción, así que Baitline lee el vídeo. Juntos pillan más que cada uno por separado.',
     },
     clusterTitle: {
       en: (n) => `One hidden link, ${n} channels`,
@@ -167,17 +167,17 @@ export const C = {
     },
     compareTitle: { en: 'Share of lure videos each method catches', es: 'Parte de los vídeos cebo que pilla cada método' },
     compareHow: {
-      en: 'Estimated from 280 videos labelled blind by two AI models; the thin line is the 95 % interval.',
-      es: 'Estimado con 280 vídeos etiquetados a ciegas por dos modelos de IA; la línea fina es el intervalo del 95 %.',
+      en: 'Estimated from 280 videos labelled by two AI models told not to look at Baitline’s verdicts; the thin line is the 95 % interval.',
+      es: 'Estimado con 280 vídeos etiquetados por dos modelos de IA a los que se pidió no mirar los veredictos de Baitline; la línea fina es el intervalo del 95 %.',
     },
     groupAll: { en: 'All lure videos', es: 'Todos los vídeos cebo' },
     groupLinked: {
-      en: (share) => `Only the lures with a link the lists could check (${share} of them)`,
-      es: (share) => `Solo los cebos con un enlace que las listas podían comprobar (el ${share})`,
+      en: (share) => `Only the lures with a download link in the description that was looked up (${share} of them)`,
+      es: (share) => `Solo los cebos con un enlace de descarga en la descripción que se consultó (el ${share})`,
     },
     unlinkedNote: {
-      en: (share, comment, chat) => `The other ${share} had no such link: ${comment} of those send you to a comment for it and ${chat} carry a Discord or Telegram invite.`,
-      es: (share, comment, chat) => `El otro ${share} no llevaba ninguno: un ${comment} de ellos te manda a un comentario y un ${chat} lleva una invitación de Discord o Telegram.`,
+      en: (share, comment, chat) => `The other ${share} had none: ${comment} of those send you to a comment for it and ${chat} carry a Discord or Telegram invite, and neither was looked up.`,
+      es: (share, comment, chat) => `El otro ${share} no llevaba ninguno: un ${comment} de ellos te manda a un comentario y un ${chat} lleva una invitación de Discord o Telegram, y eso no se consultó.`,
     },
     compareNote: {
       en: (n, z, u) => `Every blocklist hit came from a whole domain the lists already knew. Of ${n} sampled links to file hosts, shorteners and similar sites, checked by exact address, they flagged ${z}; VirusTotal had never seen ${u}.`,
@@ -230,7 +230,7 @@ export const C = {
       { en: 'The link stays held even after the warning is folded: a big “Take me back” and a small “Open anyway” are the only ways out.', es: 'El enlace sigue frenado aunque se pliegue el aviso: un «Volver al vídeo» grande y un «Abrir de todos modos» pequeño son las únicas salidas.' },
       { en: 'Also holds the links in the pinned comment, where many lures move the download.', es: 'También frena los enlaces del comentario fijado, donde muchos cebos esconden la descarga.' },
       { en: 'Knows the census list, stored as fingerprints of each video rather than links, so a listed lure is caught even when its text gives nothing away.', es: 'Conoce la lista del censo, guardada como huellas de cada vídeo y no como enlaces, así que pilla un cebo de la lista aunque su texto no lo delate.' },
-      { en: 'No extra permissions: it only runs on youtube.com and sends nothing anywhere. English and Spanish, light and dark.', es: 'Sin permisos extra: solo funciona en youtube.com y no envía nada a ningún sitio. Inglés y español, claro y oscuro.' },
+      { en: 'It only runs on youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere. English and Spanish, light and dark.', es: 'Solo funciona en youtube.com (Chrome te pide permiso para eso al instalarla) y no envía nada a ningún sitio. Inglés y español, claro y oscuro.' },
     ],
     install: { en: 'Install it in three steps (Chrome on a computer)', es: 'Instálala en tres pasos (Chrome en el ordenador)' },
     steps: [
@@ -251,12 +251,12 @@ export const C = {
     },
     cardTitle: { en: 'Lure of the week', es: 'Cebo de la semana' },
     promiseText: {
-      en: (promise, game, views, date) => `A free ${promise} for ${game}, published ${date}. ${views} views when the census found it.`,
-      es: (promise, game, views, date) => `Un ${promise} gratis para ${game}, publicado el ${date}. ${views} visitas cuando lo encontró el censo.`,
+      en: (promise, game, views, date) => `A free ${promise} for ${game}, published ${date}. About ${views} views when the census found it.`,
+      es: (promise, game, views, date) => `Un ${promise} gratis para ${game}, publicado el ${date}. Unas ${views} visitas cuando lo encontró el censo.`,
     },
     titleNote: {
-      en: 'Title cut on purpose: only its generic words are kept, so this card never leads anyone to the video.',
-      es: 'Título recortado a propósito: solo quedan sus palabras genéricas, para que la ficha no lleve a nadie al vídeo.',
+      en: 'Title cut to its generic words, date without the time and views rounded, so this sheet is no help in finding the video.',
+      es: 'Título recortado a sus palabras genéricas, fecha sin hora y visitas redondeadas, para que la ficha no sirva para encontrar el vídeo.',
     },
     // What the lure does, as a sentence for a class: "If a free mod menu <comes in a locked ZIP> and <...>".
     tells: {
@@ -267,7 +267,7 @@ export const C = {
       undetected_claim: { en: 'promises it is undetected', es: 'promete que es indetectable' },
       link_in_pinned_comment: { en: 'hides its link in a comment', es: 'esconde el enlace en un comentario' },
       chat_download: { en: 'is handed out on Discord or Telegram', es: 'se reparte por Discord o Telegram' },
-      talks_to_ai: { en: 'carries a sentence written to fool AI moderators', es: 'lleva una frase escrita para engañar a moderadores de IA' },
+      talks_to_ai: { en: 'carries a sentence that seems written for AI readers', es: 'lleva una frase que parece escrita para lectores de IA' },
     },
     sayFor: {
       en: (promise, tells) => `If a free ${promise} ${tells}, it is not a ${promise}: it is a hook. Nobody gives away one that works.`,
@@ -305,7 +305,7 @@ export const C = {
       en: 'If a free cheat needs a password to unzip and asks you to turn off your antivirus, it is not a cheat: it is a hook. Nobody gives away a working aimbot.',
       es: 'Si un cheat gratis necesita una contraseña para descomprimirlo y te pide desactivar el antivirus, no es un cheat: es un anzuelo. Nadie regala un aimbot que funcione.',
     },
-    print: { en: 'Print this card', es: 'Imprimir la ficha' },
+    print: { en: 'Print one A4 page', es: 'Imprimir una hoja A4' },
   },
   help: {
     title: { en: 'Downloaded one?', es: '¿Lo has descargado?' },
@@ -318,7 +318,7 @@ export const C = {
         h: { en: 'Tell an adult and disconnect the PC', es: 'Avisa a un adulto y desconecta el PC' },
         p: {
           en: 'Turn off its Wi-Fi or unplug the cable, and do not log in to anything on it. Parents: thank them for telling you. Telling an adult fast is what saves the accounts.',
-          es: 'Apaga su wifi o quita el cable, y no inicies sesión en nada desde él. Padres: dadle las gracias por contarlo. Avisar rápido es lo que salva las cuentas.',
+          es: 'Apaga su wifi o quita el cable, y no inicies sesión en nada desde él. Si eres madre o padre, dale las gracias por contarlo. Avisar rápido es lo que salva las cuentas.',
         },
       },
       {
@@ -389,8 +389,8 @@ export const C = {
       {
         q: { en: 'Why Developer mode? Isn’t that what scammers ask for?', es: '¿Por qué el modo desarrollador? ¿No es lo que piden los estafadores?' },
         a: {
-          en: 'Fair question. The code is open and asks for no extra permissions, but a store listing is the safe way to install anything, so Baitline is on its way to the Chrome Web Store. It works on Chrome on a computer: the dangerous downloads are Windows programs.',
-          es: 'Buena pregunta. El código es abierto y no pide permisos extra, pero lo seguro es instalar desde una tienda, así que Baitline va camino de la Chrome Web Store. Funciona en Chrome en el ordenador: las descargas peligrosas son programas de Windows.',
+          en: 'Fair question. The code is open and the extension only runs on youtube.com, but a store listing is the safe way to install anything, so Baitline is on its way to the Chrome Web Store. It works on Chrome on a computer: the dangerous downloads are Windows programs.',
+          es: 'Buena pregunta. El código es abierto y la extensión solo funciona en youtube.com, pero lo seguro es instalar desde una tienda, así que Baitline va camino de la Chrome Web Store. Funciona en Chrome en el ordenador: las descargas peligrosas son programas de Windows.',
         },
       },
       {
@@ -446,10 +446,12 @@ export const C = {
     limitsTitle: { en: 'Limits', es: 'Límites' },
     limits: [
       { en: 'Labels come from two AI models of the same family; no panel of experts has checked them.', es: 'Las etiquetas son de dos modelos de IA de la misma familia; ningún panel de expertos las ha revisado.' },
-      { en: 'Baitline warns only when two signals agree, so it misses about three lures in four: a quiet warning you can trust, not a net that catches everything.', es: 'Baitline solo avisa cuando coinciden dos señales, así que se le escapan unos tres de cada cuatro cebos: un aviso del que te puedes fiar, no una red que lo pilla todo.' },
-      { en: 'The evaluation measured the first signal set (v1); the signals changed since are not measured yet.', es: 'La evaluación midió el primer juego de señales (v1); lo que ha cambiado después aún no está medido.' },
+      { en: 'The full warning needs two signals that agree (one signal gets a small note). Measured on the first signal set, that missed about three lures in four: a warning you can trust, not a net that catches everything.', es: 'El aviso completo necesita dos señales que coincidan (con una sale una nota pequeña). Medido con el primer juego de señales, se escapaban unos tres de cada cuatro cebos: un aviso del que te puedes fiar, no una red que lo pilla todo.' },
+      { en: 'What runs today (v2.3, with Spanish) is not what was measured (v1), and it was tuned partly on that evaluation’s mistakes: only a new sample can measure it.', es: 'Lo que funciona hoy (v2.3, con español) no es lo que se midió (v1), y se ajustó en parte con los fallos de esa evaluación: solo una muestra nueva puede medirlo.' },
+      { en: 'The two AI annotators read descriptions that include sentences written for AI readers.', es: 'Los dos anotadores de IA leyeron descripciones con frases escritas para lectores de IA.' },
       { en: 'A lure is judged from its text; no file was ever downloaded to confirm it.', es: 'Un cebo se juzga por su texto; nunca se descargó un archivo para confirmarlo.' },
-      { en: 'The signals read English descriptions best.', es: 'Las señales leen mejor las descripciones en inglés.' },
+      { en: 'Few lures are written in Spanish: the Spanish searches mostly find lures written in English.', es: 'Pocos cebos están escritos en español: las búsquedas en español encuentran sobre todo cebos escritos en inglés.' },
+      { en: 'The extension holds clicks, not the right-click menu or “copy link address”.', es: 'La extensión frena los clics, no el menú del botón derecho ni «copiar dirección del enlace».' },
     ],
     docs: { en: 'Read the full evaluation', es: 'Leer la evaluación completa' },
   },

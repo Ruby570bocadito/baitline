@@ -1,5 +1,8 @@
-// Three real lure descriptions from the census of 20 Dec 2026, shortened, with every link defanged and folder ids cut.
-// Channel names are left out on purpose: many lure channels are hijacked accounts of real creators.
+// Four lure descriptions adapted from the census of 20 Dec 2026, so that none leads back to a live video: titles cut by
+// the same rule as the lure of the week (analysis/week-lib.ts redactTitle; test/specimens.test.ts checks it), archive
+// passwords, folder names, version numbers and one-off sentences removed, links defanged and cut to their host. What is
+// left is the template many lures share. Channel names are left out on purpose: many lure channels are hijacked
+// accounts of real creators.
 export const SPECIMENS = [
   {
     id: 'fortnite',

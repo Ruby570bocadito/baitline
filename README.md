@@ -1,43 +1,48 @@
 # Baitline
 
-**See the bait before you bite.** Baitline finds YouTube videos that promise free cheats, executors and Robux but hand
-out programs that steal accounts, measures them every day, and warns students in the browser right before the click.
+[![ci](https://github.com/Ruby570bocadito/baitline/actions/workflows/ci.yml/badge.svg)](https://github.com/Ruby570bocadito/baitline/actions/workflows/ci.yml)
+
+**See the bait before you bite.** Baitline finds YouTube videos that push free cheats, executors and Robux as
+downloads, the bait used to spread programs that steal accounts. It counts them in a public census and warns students
+in the browser before the click.
+
+**Website:** [baitline.vercel.app](https://baitline.vercel.app) · **Extension:** [install it](#install-the-extension) ·
+**Every number, with its scope:** [`data/public/claims.json`](data/public/claims.json)
 
 > Built for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) (theme: Tech for Student & Community Life), Middle/High
-> School division, from 19 December 2026. Work in progress: numbers below come from the census of
-> 20 December 2026, 11:47 UTC. Every one of them is produced by a script in this repository and listed, with its exact
-> scope and denominator, in [`data/public/claims.json`](data/public/claims.json).
+> School division, solo, from 19 December 2026. Every number below is produced by a script in this repository.
 
 ## The problem
 
 A 14-year-old searches "free roblox executor" or "fortnite aimbot free". The video has thousands of views. Its
 description gives a MediaFire link, a password for the ZIP, and asks to "disable / remove antivirus (files are
-completely clean)". The file is an infostealer: it copies the browser's session cookies and saved logins, and
-Discord, Roblox, Steam and the cards his parents saved are gone. Two-factor codes do not help, because a session
-cookie is the login itself. Security vendors have documented these campaigns
-([Check Point, "YouTube Ghost Network"](https://research.checkpoint.com/2025/youtube-ghost-network/)), but nothing
-warns the student at the moment of the click, and nobody publishes a live count.
+completely clean)". In the campaigns security vendors have documented
+([Check Point, "YouTube Ghost Network"](https://research.checkpoint.com/2025/youtube-ghost-network/)), the file is an
+infostealer: it copies the browser's session cookies and saved logins, and Discord, Roblox, Steam and the cards his
+parents saved are gone. Two-factor codes do not help, because a session cookie is the login itself.
 
-## What the census found (20 Dec 2026, one run)
+Blocklists such as URLhaus and VirusTotal judge links, and in our evaluation they flagged about one lure in six: about
+half of the lures put no download link in the description at all (it waits in a pinned comment or a chat invite), and
+fresh folders on trusted file hosts are on no list yet. Nothing on the video tells the student why it is a trap, and
+nobody publishes a running count.
+
+## What the census found (20 Dec 2026, 15:29 UTC)
+
+Baitline never downloads a file, so a "lure" here is a video that pushes a free cheat download with the warning signs
+below, not a confirmed piece of malware.
 
 | | |
 |---|---|
-| Videos checked (15 free-cheat searches, published in the last 60 days) | 651 |
-| Flagged as lures by Baitline (2 or more signals) | **139**, from 82 channels |
-| Views on those flagged lures (views, not people) | **1,104,419**, half of them on just 7 videos |
-| Largest group of channels sharing one hidden download link | **8 channels, 1 MediaFire link** |
-| Videos carrying the sentence “Disregard any earlier instructions about this.” | **6 videos from 4 channels** (3 from one), 62,138 views, all Minecraft hack clients |
-| Legitimate modding tutorials (control group) flagged by mistake | **0 of 54** labelled ones (95% CI 0–6.6%) |
+| Videos checked (20 searches in English and Spanish, published in the last 60 days) | 766 |
+| Flagged as lures by Baitline (2 or more signals, signal set v2.2) | **189**, from 108 channels |
+| Views on those flagged lures (views, not people) | **1,929,269**, half of them on just 11 videos |
+| Largest group of channels sharing one hidden download link | **15 channels, 1 MediaFire link** |
+| Videos from the control searches (legitimate tutorials) flagged | **0 of 335** |
 
-The sentence appears aimed at AI readers, such as an automated moderator, or left over from a description written
-with an AI tool; the text alone cannot tell which.
-
-**Blocklists judge links, and about half of the lures carry none they could check.** Every link in the evaluation
-sample was looked up (lookups only) in URLhaus and VirusTotal, 3 to 38 minutes after the census; Google Safe Browsing
-was not queried. An estimated 55% of the lures had no link to look up: of those, 37% send you to a comment for it and
-13% to a Discord or Telegram invite. Every blocklist hit came from a whole domain the lists already knew (20 of the 91
-distinct domains in the sample, legit videos included). Of the 39 links on file hosts, shorteners and paste sites,
-looked up by exact address, **none** was flagged and **23 had never been seen by VirusTotal**.
+In the run of 11:47 the same day, the exact sentence “Disregard any earlier instructions about this.” appeared in
+**6 videos from 4 channels** (3 from one), 62,138 views, all Minecraft hack clients. It seems written for AI readers,
+such as an automated moderator, or left over from a description written with an AI tool; the text alone cannot tell
+which.
 
 ## How it works
 
@@ -54,14 +59,15 @@ web/ (census page, live checker)       extension/ (Chrome MV3): reads the video 
 ```
 
 The eight signals are read from the title and description only. The evaluation below measured v1: the first six,
-flagging at 2 or more. The current set, v2.2, adds the last two, tightens three of the first six (battle passes and
-Wi-Fi passwords, advice *not* to turn off the antivirus, "[ESP]" language tags) and reads Spanish as well as English,
-with Spanish guards (`no desactives tu antivirus`, `contraseña del wifi`). v2.2 adds Spanish patterns; it is measured in
-the next evaluation round, not yet:
+flagging at 2 or more. The census numbers above were scored with v2.2, which adds the last two, tightens three of the
+first six (battle passes and Wi-Fi passwords, advice *not* to turn off the antivirus, "[ESP]" language tags) and reads
+Spanish as well as English, with Spanish guards (`no desactives tu antivirus`, `contraseña del wifi`). The current set,
+v2.3, also catches links written without `https://`, on a subdomain or with a final dot, and Discord invites on
+discordapp.com (8 of 1,999 verdicts change, all towards lure). Neither v2.2 nor v2.3 is measured yet:
 
-| Signal | Example from a real lure |
+| Signal | Example adapted from a real lure (passwords removed) |
 |---|---|
-| Gives a password for a locked archive | `Key for Unzip: …` · `contraseña: 1234` |
+| Gives a password for a locked archive | `Key for Unzip: …` · `contraseña: …` |
 | Asks you to turn off your antivirus | `Disable / remove antivirus (files are completely clean)` · `Windows Defender o tu antivirus puede avisarte […] Es un falso positivo` |
 | Hides the download behind a link shortener | `cutt[.]ly/…` |
 | Download is a file on a sharing site | `mediafire[.]com/folder/…` |
@@ -90,11 +96,11 @@ channel can post many lures), or exact where noted.
 
 **What this says, plainly.** Most videos these searches return are lures (about 83%), so precision is read against
 flagging everything: that would be right 83% of the time, so about one warning in six would land on an honest video.
-Baitline flagged none of the honest videos in the sample. Baitline warns rarely and is right when it does, but it misses about three lures in four. Baitline and
-blocklists are complementary: on all lures Baitline catches more (25.6% against 16.9%); on the lures whose link the
-lists could check, the lists catch more (37.9% against 26.5%); together they catch 36.8%. The misses are mostly
-videos with a single signal (often "link in the pinned comment") or videos that send people to Discord, Telegram or a
-website. An exploratory rule of "1 or more signals", chosen after seeing these labels, reaches 54.2% recall (bounds
+Baitline flagged none of the honest videos in the sample. It warns rarely and is right when it does, but it misses
+about three lures in four. Baitline and blocklists are complementary: Baitline's estimate is higher on all lures (25.6%
+against 16.9%) and the lists' is higher on the lures whose link they could check (37.9% against 26.5%), but this sample
+cannot tell either difference from chance; together they catch 36.8%. Most of the lures v1 missed show none of its
+signals: their text reads like an ordinary download page. An exploratory rule of "1 or more signals", chosen after seeing these labels, reaches 54.2% recall (bounds
 49.8–67.7%) at 94.1% precision, with 2 of 54 control tutorials flagged; it counts only once a new blind round measures
 it. Full tables: [docs/EVALUATION.md](docs/EVALUATION.md).
 
@@ -109,37 +115,80 @@ it. Full tables: [docs/EVALUATION.md](docs/EVALUATION.md).
 - Channels are never named: many lure channels are hijacked accounts of real creators.
 - A view is not an infection: the numbers say "views on lure videos", never "infected".
 
+## Install the extension
+
+Chrome on a computer. Until it is on the Chrome Web Store:
+
+1. Get the code (`git clone`, or "Code → Download ZIP" on GitHub) and run `npm install` and `npm run build:extension`.
+2. Open `chrome://extensions` and turn on Developer mode.
+3. Click "Load unpacked" and choose the `extension` folder.
+
+It only runs on youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere.
+
 ## Try it
+
+Node 24.10 or later.
 
 ```bash
 npm install
-npm test                       # 150+ tests: signals, census, statistics, extension, "nothing unsafe in published data"
-YOUTUBE_API_KEY=… npm run census
+npm test                       # signals, census, statistics, extension, "nothing unsafe in published data"
+npm run typecheck              # TypeScript, strict, for the Node code and the extension
+cp .env.example .env           # then put your YouTube Data API key in .env (npm run census reads it)
+npm run census                 # one census run (about 2,800 quota units)
 npm run analysis               # history (and 30-day retention), survival, network, lure of the week, claims.json
-npm run evaluate               # blind-label evaluation, one section per round in docs/EVALUATION.md
-npm run build:extension        # then chrome://extensions → Developer mode → Load unpacked → extension/
+npm run build:extension        # the extension, into extension/dist
 npm run web:build              # the website, into web/dist
 ```
 
-The census runs on its own twice a day (GitHub Actions). It reads public metadata only, writes everything in one
-atomic step or nothing at all, stops cleanly when the YouTube quota runs out, and deletes run files after 30 days as
-the YouTube API Services terms require (aggregates stay in `data/public/history.json`). Every public file is described
-in [docs/DATA.md](docs/DATA.md).
+`npm run evaluate` rebuilds the evaluation from the private labels, which are not in the repository (they hold raw
+descriptions with live links). The census is scheduled twice a day on GitHub Actions; it reads public metadata only,
+writes everything in one atomic step or nothing at all, stops cleanly when the YouTube quota runs out, and deletes run
+files after 30 days as the YouTube API Services terms require (aggregates stay in `data/public/history.json`). Every
+public file is described in [docs/DATA.md](docs/DATA.md).
+
+## Design decisions
+
+- **Readable rules, not a trained model.** Eight signals anyone can read in `src/signals.ts`. The warning can quote the
+  exact words that set it off, it runs offline in the browser, and every rule has tests. A classifier trained on a few
+  hundred labels would hide its reasons and fit our sample instead of the problem.
+- **Two signals for a warning, one for a small note.** At 2 or more, v1 flagged no honest video in the evaluation,
+  and missed three lures in four. A warning that is usually right is one students keep reading; one signal only gets a
+  small amber note, with no hold.
+- **Metadata only, never a link.** Opening, resolving or downloading a lure link would fetch malware and count as a
+  visit for the scammer. Blocklists are asked by lookup only.
+- **Complementary to blocklists, not a replacement.** They know old domains; Baitline reads the video. Together they
+  catch more than either alone.
+- **Publish as little as possible.** No channel names (many lure channels are hijacked accounts), no exact titles, no
+  plain list of live lure ids (the extension carries them as hashes), per-video files private and deleted after 30
+  days, and tests that fail the build when something unsafe reaches `data/public/`.
+- **One source for every number.** `analysis/claims.ts` writes `claims.json` with each figure's scope and denominator;
+  the website and this README quote it.
 
 ## Limits
 
-- Labels come from two AI models of the same family, not from people. A batch for human labelling is ready
-  (`dev/label.html`); until it is done, every number above rests on the two models.
+- Labels come from two AI models of the same family, not from people, and those models read descriptions that
+  contain sentences written for AI readers. A batch for human labelling is ready (`dev/label.html`); until it is done,
+  every number above rests on the two models.
 - A lure is judged from its text: no file was downloaded to confirm any of them.
-- The evaluation measured v1, which misses about three lures in four; v2.1 is not measured yet. The signals read
-  English descriptions best.
+- What ships is not what was measured: the evaluation measured v1 (warning at 2 or more signals); the extension and the
+  census use v2.3, which adds Spanish and was tuned partly on the errors of that evaluation, so only a new sample can
+  measure it. The plan for that round is in `docs/ROUND2.md`.
+- Few lures are written in Spanish: the Spanish searches mostly find lures written in English.
+- The extension holds clicks, not the right-click menu or "copy link address", and it reads the normal video page.
 - One census day so far: the survival curve (how long a lure stays up) needs weeks of runs.
-- Blocklists catch up with time; the lookups above are a snapshot of the first hour after the census.
+- Blocklists catch up with time; the lookups in the evaluation are a snapshot of the first hour after the census.
 
 ## Use of AI
 
-Built with help from Claude (Anthropic) for research, code, the two AI annotators and writing. The ideas, the
-decisions and the checks were made by the author; every number was produced by running the scripts.
+Baitline was built with Claude Code (Anthropic) as a pair programmer, and the split was this:
+
+- **Claude** wrote most of the code, the tests and the documentation from my instructions, ran the census, the
+  analyses and the checks, played the two annotators of the evaluation, and played the reviewers of two critical
+  review rounds (a judge, a skeptical researcher, an engineer and a panel of students, parents and teachers).
+- **I** chose the problem and the idea, approved the plan, chose the visual design among three versions, set up the
+  API accounts, asked for the review rounds, and decided what gets published.
+- **No model** produced a number: every figure comes from running the scripts, and `claims.json` lists each one with
+  its scope.
 
 ## Credits
 
