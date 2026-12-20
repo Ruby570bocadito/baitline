@@ -1,0 +1,87 @@
+/* Baitline popup: the site's "Buoy" palette (black and buoy orange) and its typefaces, Archivo and Space Mono,
+   bundled in dist/fonts by build.mjs (SIL Open Font License; nothing is loaded from the network). */
+@font-face {
+  font-family: "Archivo";
+  src: url("dist/fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Space Mono";
+  src: url("dist/fonts/space-mono.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #0F0F0F;
+  --surface: #1A1A1A;
+  --line: #2A2A2A;
+  --ink: #F4F4F2;
+  --muted: #C6C4BF;
+  --accent: #FF5A1F;
+  --accent-ink: #0F0F0F;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+/* Chrome caps a popup at 600 px high; past that only the height may scroll, never the width. */
+html { overflow-x: hidden; }
+body {
+  width: 340px;
+  font: 14px/1.45 "Archivo", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+#app { min-height: 160px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.brand-mark { display: grid; place-items: center; width: 26px; height: 26px; background: var(--accent); color: var(--accent-ink); }
+.brand-mark svg { width: 17px; height: 17px; }
+.word { font-weight: 800; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; }
+.version { margin-left: auto; font: 11px/1 "Space Mono", ui-monospace, monospace; color: var(--muted); }
+
+.state {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 12px;
+  padding: 18px 16px 18px 12px;
+  border-left: 4px solid transparent;
+}
+.state > :not(.state-icon) { grid-column: 2; }
+.state-icon { grid-row: 1 / span 2; display: grid; place-items: center; width: 28px; height: 28px; color: var(--muted); }
+.state-icon svg { width: 24px; height: 24px; }
+.state-title { margin: 2px 0 0; font-size: 19px; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+.state-body { margin: 8px 0 0; color: var(--muted); }
+.state-items { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.state-items li { position: relative; padding-left: 16px; font-weight: 600; }
+.state-items li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 7px; height: 7px; background: var(--accent); }
+
+.tone-lure { border-left-color: var(--accent); background: linear-gradient(90deg, rgb(255 90 31 / 0.14), rgb(255 90 31 / 0) 70%); }
+.tone-lure .state-icon { color: var(--accent); }
+.tone-note { border-left-color: rgb(255 90 31 / 0.5); }
+.tone-note .state-icon { color: var(--accent); }
+.tone-note .state-items li::before { background: rgb(255 90 31 / 0.6); }
+.tone-clean .state-icon { color: var(--ink); }
+.tone-idle .state-icon { color: var(--accent); }
+.tone-idle .state-icon svg { width: 20px; height: 20px; }
+
+.button {
+  justify-self: start;
+  margin-top: 14px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 700 14px/36px "Archivo", system-ui, sans-serif;
+  cursor: pointer;
+}
+.button:hover { background: #FF6A33; }
+.button:focus-visible { outline-color: var(--ink); }
+
+.foot { display: grid; gap: 6px; padding: 12px 16px 14px; border-top: 1px solid var(--line); background: var(--surface); font-size: 12px; line-height: 1.4; }
+.privacy { margin: 0; color: var(--muted); }
+.source { justify-self: start; color: var(--ink); text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+.source::after { content: " \2197"; }
+.source:hover { color: var(--accent); }

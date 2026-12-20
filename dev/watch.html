@@ -1,61 +1,408 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dark>
 <head>
   <meta charset="utf-8">
   <title>Fixture: YouTube watch page</title>
-  <link rel="stylesheet" href="/extension/content.css">
+  <!--
+    A stand-in for a YouTube watch page, with the same element names and nesting as the real one (checked in
+    December 2026): the description in a wrapping #bottom-row, comments that load late, the pinned comment marked with
+    ytd-comment-view-model[pinned] and a ytw-pinned-comment-badge-renderer, and comment rows that YouTube re-uses.
+    Every link is made up and none is ever followed: the page logs what would have opened instead.
+
+    Two ways to run it:
+      node dev/serve.mjs → http://localhost:4317/dev/watch.html   built scripts + dev/chrome-shim.js (add ?lang=es)
+      node dev/e2e-extension.mjs                                  the real extension in Chrome, this page as youtube.com
+  -->
   <style>
-    body { margin: 0; background: #0f0f0f; color: #f1f1f1; font: 14px Roboto, "Segoe UI", sans-serif; }
-    main { max-width: 860px; margin: 24px auto; padding: 0 16px; }
-    .player { aspect-ratio: 16/9; background: #222; border-radius: 12px; display: grid; place-items: center; color: #777; }
-    ytd-watch-metadata { display: block; }
-    h1 { font-size: 20px; margin: 12px 0; }
-    #description-inline-expander { display: block; background: #272727; border-radius: 12px; padding: 12px; white-space: pre-wrap; }
-    a { color: #3ea6ff; }
-    nav { margin-top: 16px; }
-    nav button { margin-right: 8px; }
+    :root { --bg: #fff; --ink: #0f0f0f; --muted: #606060; --box: rgb(0 0 0 / 0.05); --line: rgb(0 0 0 / 0.1); --link: #065fd4; --chip: rgb(0 0 0 / 0.05); }
+    html[dark] { --bg: #0f0f0f; --ink: #f1f1f1; --muted: #aaa; --box: rgb(255 255 255 / 0.1); --line: rgb(255 255 255 / 0.2); --link: #3ea6ff; --chip: rgb(255 255 255 / 0.1); }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); }
+    body { font: 14px/20px Roboto, Arial, sans-serif; }
+    button { font: inherit; }
+    [hidden] { display: none !important; }
+
+    /* fixture controls, not part of the YouTube page */
+    .fx-bar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 16px; background: #1d1d1d; color: #ddd; font: 12px/1.3 system-ui, sans-serif; border-bottom: 1px solid #333; }
+    .fx-bar b { color: #fff; font-weight: 600; }
+    .fx-group { display: flex; gap: 4px; align-items: center; }
+    .fx-bar button { padding: 4px 9px; border: 1px solid #444; border-radius: 4px; background: #2a2a2a; color: #eee; cursor: pointer; font-size: 12px; }
+    .fx-bar button[aria-pressed="true"] { background: #FF5A1F; border-color: #FF5A1F; color: #0f0f0f; }
+    .fx-mode { margin-left: auto; color: #aaa; }
+
+    .fx-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; max-width: 1340px; margin: 0 auto; padding: 24px; }
+    @media (max-width: 1100px) { .fx-layout { grid-template-columns: minmax(0, 1fr); } }
+    .fx-side { display: grid; gap: 14px; align-content: start; font: 12px/1.4 system-ui, sans-serif; }
+    .fx-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+    .fx-card h2 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .fx-toolbar { display: flex; align-items: center; gap: 10px; }
+    .fx-action { position: relative; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--chip); }
+    .fx-action img { width: 16px; height: 16px; }
+    .fx-badge { position: absolute; right: -3px; bottom: -2px; min-width: 14px; height: 13px; padding: 0 3px; border-radius: 3px; background: #FF5A1F; color: #0F0F0F; font: 700 10px/13px system-ui, sans-serif; text-align: center; }
+    .fx-popup { display: block; width: 340px; height: 430px; margin-top: 10px; border: 0; background: #0f0f0f; box-shadow: 0 6px 20px rgb(0 0 0 / 0.35); }
+    .fx-log { margin: 0; padding: 0; list-style: none; font-family: ui-monospace, monospace; font-size: 11px; max-height: 220px; overflow: auto; }
+    .fx-log li { padding: 3px 0; border-bottom: 1px dashed var(--line); }
+
+    /* the YouTube look, roughly */
+    ytd-app, ytd-watch-flexy, ytd-watch-metadata, ytd-comments, ytd-item-section-renderer, ytd-comment-thread-renderer,
+    ytd-comment-view-model, ytd-text-inline-expander, ytd-expander, yt-attributed-string, ytw-pinned-comment-badge-renderer { display: block; }
+    #movie_player { height: 180px; border-radius: 12px; background: #000; color: #777; display: grid; place-items: center; }
+    #title h1 { margin: 12px 0 0; font-size: 20px; line-height: 28px; font-weight: 700; }
+    #top-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+    .avatar { display: block; width: 40px; height: 40px; border-radius: 50%; background: #888; flex: none; }
+    .channel b { display: block; font-size: 16px; line-height: 22px; }
+    .channel span { color: var(--muted); font-size: 12px; }
+    .pill { padding: 0 16px; height: 36px; border: 0; border-radius: 18px; background: var(--ink); color: var(--bg); font-weight: 500; }
+    .pill.soft { background: var(--chip); color: var(--ink); margin-left: auto; }
+    #bottom-row { display: flex; flex-direction: row; flex-wrap: wrap; margin-right: -12px; }
+    #description { flex: 1 1 0; min-width: 0; margin: 12px 12px 0 0; border-radius: 12px; background: var(--box); }
+    #description-inner { padding: 12px; }
+    #info { font-weight: 500; }
+    #expanded, #snippet { white-space: pre-wrap; }
+    .more { border: 0; padding: 0; background: none; color: var(--ink); font-weight: 500; cursor: pointer; }
+    a { color: var(--link); text-decoration: none; }
+    ytd-comments { margin-top: 24px; }
+    #comments-header { font-size: 20px; font-weight: 700; margin-bottom: 24px; }
+    ytd-comment-thread-renderer { position: relative; margin-bottom: 16px; }
+    #comment #body { display: flex; gap: 16px; }
+    #comment #main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    #pinned-comment-badge { font-size: 12px; color: var(--muted); }
+    #header-author { display: flex; gap: 6px; align-items: baseline; }
+    #header-author h3 { margin: 0; font-size: 13px; font-weight: 500; }
+    #header-author a { color: var(--ink); }
+    #published-time-text a { color: var(--muted); font-size: 12px; }
+    #content { white-space: pre-wrap; }
+    .actions { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .home { padding: 60px 0; text-align: center; color: var(--muted); }
   </style>
 </head>
 <body>
-<main>
-  <div class="player" id="movie_player">video player</div>
-  <ytd-watch-metadata>
-    <h1>[PC] Free Fortnite Cheat - Undetected Fortnite Hack with Aimbot (Fixture)</h1>
-    <div id="description-inline-expander">🔗 Download: <a href="https://www.mediafire.com/folder/fixture/notreal">https://www.mediafire.com/folder/fixture/notreal</a>
-🔒 Password: fixture
-━━━━━━━━━━━━━━━━━━━
-⚡ Installation Guide
-➤ Download and extract the archive to any folder
-➤ Launch the game normally
-➤ Open the loader from the extracted folder</div>
-  </ytd-watch-metadata>
-  <nav>
-    <button id="go-clean" type="button">Navigate to a clean video</button>
-    <button id="go-lure" type="button">Navigate back to the lure</button>
-  </nav>
-</main>
+<div class="fx-bar" role="toolbar" aria-label="Fixture controls">
+  <b>Baitline fixture</b>
+  <div class="fx-group" id="fx-videos">
+    <button type="button" data-go="fixture-lure">Lure + pinned comment</button>
+    <button type="button" data-go="tracked">In the census</button>
+    <button type="button" data-go="fixture-one">One sign</button>
+    <button type="button" data-go="fixture-clean">Clean, creator pin</button>
+    <button type="button" data-go="">Home</button>
+  </div>
+  <div class="fx-group"><button type="button" id="fx-resort">Re-sort comments</button></div>
+  <div class="fx-group" id="fx-theme"><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button></div>
+  <div class="fx-group" id="fx-lang"><button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button></div>
+  <span class="fx-mode" id="fx-mode"></span>
+</div>
+
+<div class="fx-layout">
+  <ytd-app>
+    <ytd-watch-flexy video-id="">
+      <div id="columns"><div id="primary"><div id="primary-inner">
+        <div class="home" id="home" hidden>YouTube home (no video): Baitline should show nothing here.</div>
+        <div id="watch">
+          <div id="player"><div id="movie_player">▶ video player</div></div>
+          <div id="below">
+            <ytd-watch-metadata>
+              <div id="above-the-fold">
+                <div id="title"><h1></h1></div>
+                <div id="top-row">
+                  <span class="avatar"></span>
+                  <div class="channel"><b id="channel-name"></b><span>12.4K subscribers</span></div>
+                  <button class="pill" type="button">Subscribe</button>
+                  <button class="pill soft" type="button">👍 1.2K</button>
+                </div>
+                <div id="middle-row"></div>
+                <div id="bottom-row">
+                  <div id="description" class="item">
+                    <div id="description-inner">
+                      <div id="info"></div>
+                      <ytd-text-inline-expander id="description-inline-expander">
+                        <div id="expanded" hidden><yt-attributed-string><span id="expanded-text"></span></yt-attributed-string><button class="more" type="button" id="collapse">Show less</button></div>
+                        <div id="snippet"><span id="snippet-text"></span> <button class="more" type="button" id="expand">…more</button></div>
+                      </ytd-text-inline-expander>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </ytd-watch-metadata>
+            <ytd-comments id="comments">
+              <div id="comments-header"></div>
+              <ytd-item-section-renderer id="sections"><div id="contents"></div></ytd-item-section-renderer>
+            </ytd-comments>
+          </div>
+        </div>
+      </div></div></div>
+    </ytd-watch-flexy>
+  </ytd-app>
+
+  <aside class="fx-side">
+    <section class="fx-card" id="fx-popup-card">
+      <h2>Toolbar and popup</h2>
+      <div class="fx-toolbar">
+        <span class="fx-action" id="fx-action" title=""><img src="/extension/icons/icon32.png" alt=""><span class="fx-badge" id="fx-badge" hidden></span></span>
+        <button type="button" id="fx-reopen">Open the popup again</button>
+      </div>
+      <iframe class="fx-popup" id="fx-popup" title="Baitline popup preview"></iframe>
+    </section>
+    <section class="fx-card">
+      <h2>What happened</h2>
+      <ul class="fx-log" id="fx-log"></ul>
+    </section>
+  </aside>
+</div>
+
 <script>
-  // Fixture only: fake the ?v= parameter, YouTube's player data and its single-page navigation event.
-  if (!location.search.includes('v=')) history.replaceState(null, '', '?v=fixture-lure');
-  const meta = document.querySelector('ytd-watch-metadata');
-  const lure = meta.innerHTML;
+  // ---------------------------------------------------------------------------------------------------------------
+  // Fixture only: fake videos, YouTube's player data, its single-page navigation events and its comment loading.
+  const REAL = location.hostname === 'www.youtube.com'; // served by dev/e2e-extension.mjs to the real extension
+  const params = new URLSearchParams(location.search);
+  const lang = params.get('lang') || 'en';
+  const $ = (s, root = document) => root.querySelector(s);
+
+  // One of the census lures, so "In the census" is warned about by the census list alone (its text here is clean).
+  let trackedId = 'bltTestLure';
+  try {
+    const x = new XMLHttpRequest();
+    x.open('GET', '/extension/dist/lures.json', false);
+    x.send();
+    if (x.status === 200) trackedId = JSON.parse(x.responseText)[0] || trackedId;
+  } catch {}
+
+  // Description and comment text: strings, outside links (YouTube wraps them in /redirect), timestamps and hashtags.
+  const out = (url) => ({ url });
+  const ts = (t) => ({ ts: t });
+  const tag = (t) => ({ tag: t });
   const VIDEOS = {
-    'fixture-lure': { videoId: 'fixture-lure', title: meta.querySelector('h1').textContent, shortDescription: meta.querySelector('#description-inline-expander').textContent },
-    'fixture-clean': { videoId: 'fixture-clean', title: 'How to Get 7 FREE SKINS in Fortnite!', shortDescription: 'Join my Discord, use code FM1 #ad' },
+    'fixture-lure': {
+      title: '[PC] Free Fortnite Cheat - Undetected Fortnite Hack with Aimbot (Fixture)',
+      channel: 'Fixture Cheats', info: '20,154 views  2 weeks ago',
+      description: ['🔗 Download: ', out('https://www.mediafire.com/folder/fixture0000/notreal'), '\n🔒 Password: fixture\n━━━━━━━━━━━━━━━━━━━\n⚡ Installation Guide\n➤ Download and extract the archive to any folder\n➤ Launch the game normally (', ts('0:30'), ')\n➤ Open the loader from the extracted folder\n', tag('#fortnite'), ' ', tag('#aimbot')],
+      comments: [
+        { author: '@FixtureCheats', pinned: true, text: ['✅ Mirror if the first link is down: ', out('https://cutt.ly/fixture-notreal'), '\n💬 Loader support: ', out('https://discord.gg/fixture-notreal')] },
+        { author: '@viewer_one', text: ['works on my pc thanks!! ', ts('1:02')] },
+        { author: '@viewer_two', text: ['is this safe? windows defender says it’s a virus'] },
+        { author: '@viewer_three', text: ['W video, sub from me'] },
+      ],
+    },
+    tracked: {
+      title: 'Roblox Script Showcase (fixture)',
+      channel: 'Fixture Scripts', info: '8,310 views  5 days ago',
+      description: ['New video every week! Subscribe for more.\n', tag('#roblox')],
+      comments: [
+        { author: '@viewer_four', text: ['nice'] },
+        { author: '@viewer_five', text: ['first'] },
+      ],
+    },
+    'fixture-one': {
+      title: 'Roblox Executor 2026',
+      channel: 'Fixture One', info: '3,021 views  1 day ago',
+      description: ['Get it here: ', out('https://www.mediafire.com/file/fixture0001/notreal'), '\nLike and subscribe!'],
+      comments: [{ author: '@viewer_six', text: ['does it work on mobile?'] }],
+    },
+    'fixture-clean': {
+      title: 'How to Get 7 FREE SKINS in Fortnite!',
+      channel: 'Fixture Creator', info: '1,204,887 views  3 weeks ago',
+      description: ['Join my Discord ', out('https://discord.gg/fixturecreator'), ' · Use code FM1 #ad\n', tag('#fortnite')],
+      comments: [
+        { author: '@FixtureCreator', pinned: true, text: ['Merch drop is live: ', out('https://example.com/fixture-merch'), ' 🧢'] },
+        { author: '@viewer_seven', text: ['the 3rd skin is so clean'] },
+      ],
+    },
   };
-  document.getElementById('movie_player').getPlayerResponse = () => ({ videoDetails: VIDEOS[new URL(location.href).searchParams.get('v')] });
-  document.getElementById('go-clean').onclick = () => {
-    history.pushState(null, '', '?v=fixture-clean');
-    meta.innerHTML = '<h1>How to Get 7 FREE SKINS in Fortnite!</h1><div id="description-inline-expander">Join my Discord, use code FM1 #ad</div>';
-    document.dispatchEvent(new Event('yt-navigate-finish'));
+  const idOf = (key) => (key === 'tracked' ? trackedId : key);
+  const keyOf = (id) => (id === trackedId ? 'tracked' : id);
+  const currentId = () => new URL(location.href).searchParams.get('v') || '';
+
+  // The player data the page bridge reads (YouTube's #movie_player.getPlayerResponse()).
+  const plain = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.url ?? p.ts ?? p.tag)).join('');
+  $('#movie_player').getPlayerResponse = () => {
+    const id = currentId();
+    const v = VIDEOS[keyOf(id)];
+    return v ? { videoDetails: { videoId: id, title: v.title, shortDescription: plain(v.description) } } : {};
   };
-  document.getElementById('go-lure').onclick = () => {
-    history.pushState(null, '', '?v=fixture-lure');
-    meta.innerHTML = lure;
-    document.dispatchEvent(new Event('yt-navigate-finish'));
-  };
+
+  function rich(parts, event, id) {
+    const frag = document.createDocumentFragment();
+    for (const p of parts) {
+      if (typeof p === 'string') { frag.append(p); continue; }
+      const a = document.createElement('a');
+      if (p.url) {
+        a.href = `https://www.youtube.com/redirect?event=${event}&redir_token=fixture&q=${encodeURIComponent(p.url)}&v=${id}`;
+        a.target = '_blank';
+        a.rel = 'nofollow';
+        a.className = 'ytAttributedStringLink';
+        a.textContent = p.url;
+      } else if (p.ts) {
+        const [m, s] = p.ts.split(':').map(Number);
+        a.href = `/watch?v=${id}&t=${m * 60 + s}s`;
+        a.textContent = p.ts;
+      } else {
+        a.href = `/hashtag/${p.tag.slice(1)}`;
+        a.textContent = p.tag;
+      }
+      frag.append(a);
+    }
+    return frag;
+  }
+
+  function renderVideo(id) {
+    const v = VIDEOS[keyOf(id)];
+    $('ytd-watch-flexy').setAttribute('video-id', id);
+    $('#watch').hidden = !v;
+    $('#home').hidden = !!v;
+    clearComments();
+    if (!v) return;
+    $('#title h1').textContent = v.title;
+    $('#channel-name').textContent = v.channel;
+    $('#info').textContent = v.info;
+    $('#snippet-text').textContent = plain(v.description).split('\n')[0];
+    $('#expanded-text').replaceChildren(rich(v.description, 'video_description', id));
+    setExpanded(false);
+  }
+  function setExpanded(open) {
+    $('#expanded').hidden = !open;
+    $('#snippet').hidden = open;
+  }
+  $('#expand').addEventListener('click', () => setExpanded(true));
+  $('#collapse').addEventListener('click', () => setExpanded(false));
+
+  // Comment rows are kept and refilled, as YouTube does, so a note left on a recycled row would show up here.
+  const contents = $('#contents');
+  function threadElement() {
+    const t = document.createElement('ytd-comment-thread-renderer');
+    t.className = 'style-scope ytd-item-section-renderer';
+    t.innerHTML = `<div id="comment-container"><ytd-comment-view-model id="comment"><div id="body"><div id="author-thumbnail"><span class="avatar"></span></div><div id="main"><div id="header"><div id="pinned-comment-badge"></div><div id="header-author"><h3><a class="author" href="#"></a></h3><span id="published-time-text"><a class="permalink" href="#">2 weeks ago</a></span></div></div><ytd-expander id="expander"><div id="content"><yt-attributed-string><span class="text"></span></yt-attributed-string></div></ytd-expander><div class="actions">👍 12 · 👎 · Reply</div></div></div></ytd-comment-view-model></div><div id="replies" hidden></div>`;
+    return t;
+  }
+  function fill(thread, c, i, id) {
+    const comment = $('#comment', thread);
+    comment.toggleAttribute('pinned', !!c.pinned);
+    const badge = $('#pinned-comment-badge', thread);
+    badge.replaceChildren();
+    if (c.pinned) {
+      const b = document.createElement('ytw-pinned-comment-badge-renderer');
+      b.textContent = `📌 Pinned by ${c.author}`;
+      badge.append(b);
+    }
+    $('.author', thread).textContent = c.author;
+    $('.author', thread).setAttribute('href', `/${c.author}`);
+    $('.permalink', thread).setAttribute('href', `/watch?v=${id}&lc=UgxFixture${id.slice(-4)}${i}${c.author.length}`);
+    $('.text', thread).replaceChildren(rich(c.text, 'comments', id));
+  }
+  function renderComments(id, order = (x) => x) {
+    const v = VIDEOS[keyOf(id)];
+    if (!v) return;
+    const list = order(v.comments.slice());
+    const rows = [...contents.children];
+    while (rows.length < list.length) { const t = threadElement(); contents.append(t); rows.push(t); }
+    rows.forEach((row, i) => { if (i < list.length) fill(row, list[i], v.comments.indexOf(list[i]), id); row.hidden = i >= list.length; });
+    $('#comments-header').textContent = `${list.length} Comments`;
+  }
+  function clearComments() {
+    for (const row of contents.children) row.hidden = true; // kept for re-use, like YouTube
+    $('#comments-header').textContent = '';
+  }
+
+  let resorted = false;
+  $('#fx-resort').addEventListener('click', () => {
+    resorted = !resorted;
+    renderComments(currentId(), (list) => (resorted ? [list[1], list[2], list[0], ...list.slice(3)].filter(Boolean) : list));
+    log(resorted ? 'comments re-sorted: the pinned comment moved to row 3' : 'comments back in order');
+  });
+
+  // YouTube's single-page navigation: yt-navigate-start, a new address, the new page, yt-navigate-finish, comments later.
+  function navigate(id) {
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    setTimeout(() => {
+      const u = new URL(location.href);
+      if (id) u.searchParams.set('v', id); else u.searchParams.delete('v');
+      history.pushState(null, '', u);
+      renderVideo(id);
+      document.dispatchEvent(new Event('yt-navigate-finish'));
+      setTimeout(() => renderComments(id), 700);
+      syncButtons();
+    }, 150);
+    log(`navigate → ${id || 'home'}`);
+  }
+  for (const b of document.querySelectorAll('#fx-videos button')) b.addEventListener('click', () => navigate(idOf(b.dataset.go)));
+
+  // Links are never followed in the fixture; the log says what would have opened.
+  function onLink(ev) {
+    const a = ev.target.closest && ev.target.closest('a[href]');
+    if (!a || a.closest('.fx-side, .fx-bar')) return;
+    if (ev.type === 'auxclick' && ev.button !== 1) return;
+    ev.preventDefault();
+    const href = a.getAttribute('href');
+    let what = href;
+    try { const u = new URL(href, 'https://www.youtube.com/'); what = u.pathname === '/redirect' ? new URL(u.searchParams.get('q')).hostname : u.pathname + u.search; } catch {}
+    log(`link opened (not really): ${what}`);
+  }
+  document.addEventListener('click', onLink);
+  document.addEventListener('auxclick', onLink);
+
+  // Theme and language switches (language needs a reload, like Chrome's own language).
+  function setTheme(theme) {
+    document.documentElement.toggleAttribute('dark', theme === 'dark');
+    const u = new URL(location.href);
+    u.searchParams.set('theme', theme);
+    history.replaceState(null, '', u);
+    syncButtons();
+  }
+  for (const b of document.querySelectorAll('#fx-theme button')) b.addEventListener('click', () => setTheme(b.dataset.theme));
+  for (const b of document.querySelectorAll('#fx-lang button')) b.addEventListener('click', () => { const u = new URL(location.href); u.searchParams.set('lang', b.dataset.lang); location.href = u; });
+  function syncButtons() {
+    const dark = document.documentElement.hasAttribute('dark');
+    for (const b of document.querySelectorAll('#fx-theme button')) b.setAttribute('aria-pressed', String((b.dataset.theme === 'dark') === dark));
+    for (const b of document.querySelectorAll('#fx-lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    for (const b of document.querySelectorAll('#fx-videos button')) b.setAttribute('aria-pressed', String(idOf(b.dataset.go) === currentId()));
+  }
+
+  function log(text) {
+    const li = document.createElement('li');
+    li.textContent = `${new Date().toLocaleTimeString()}  ${text}`;
+    $('#fx-log').prepend(li);
+  }
+
+  // The fake toolbar button and popup preview follow what the content script reports (dev stand-in only).
+  let popupTimer = 0;
+  function reopenPopup() { $('#fx-popup').src = `/dev/popup.html?lang=${lang}&t=${Date.now()}`; }
+  window.addEventListener('baitline-dev:background', (ev) => {
+    const msg = JSON.parse(ev.detail);
+    if (msg.type !== 'baitline:state') return;
+    const lure = msg.state.kind === 'lure';
+    $('#fx-badge').hidden = !lure;
+    $('#fx-badge').textContent = lure ? '!' : '';
+    $('#fx-action').title = chrome.i18n.getMessage(lure ? 'actionTitleLure' : 'actionTitle');
+    log(`state → ${msg.state.kind}${msg.state.signals ? ` (${msg.state.signals.length} signs${msg.state.tracked ? ', in census' : ''}${msg.state.dismissed ? ', hidden' : ''})` : ''}`);
+    clearTimeout(popupTimer);
+    popupTimer = setTimeout(reopenPopup, 250);
+  });
+  $('#fx-reopen').addEventListener('click', reopenPopup);
+
+  // Start: the address decides the video and the theme.
+  if (!params.has('v') && !params.has('home')) {
+    const u = new URL(location.href);
+    u.searchParams.set('v', 'fixture-lure');
+    history.replaceState(null, '', u);
+  }
+  if (params.get('theme') === 'light') document.documentElement.removeAttribute('dark');
+  renderVideo(currentId());
+  setTimeout(() => renderComments(currentId()), 900);
+  syncButtons();
+  $('#fx-mode').textContent = REAL ? 'real extension (dev/e2e-extension.mjs)' : `dev stand-in for chrome.* · ${lang}`;
+
+  // With the dev stand-in, load the built scripts as the extension would: page bridge, then the content script.
+  if (REAL) {
+    $('#fx-popup-card').hidden = true;
+  } else {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = '/extension/content.css';
+    document.head.append(css);
+    for (const src of ['/dev/chrome-shim.js', '/extension/dist/bridge.js', '/extension/dist/content.js']) {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      document.body.append(s);
+    }
+  }
 </script>
-<script src="/extension/dist/bridge.js"></script>
-<script src="/extension/dist/content.js"></script>
 </body>
 </html>

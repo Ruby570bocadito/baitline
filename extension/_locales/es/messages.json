@@ -1,0 +1,75 @@
+{
+  "lang": { "message": "es", "description": "Language code of this file, set as the lang attribute of Baitline's elements." },
+  "extName": { "message": "Baitline", "description": "Extension name. Do not translate." },
+  "extDescription": {
+    "message": "Te avisa en YouTube antes de bajar un cheat, executor o generador de Robux falso que roba cuentas. Todo ocurre en tu dispositivo.",
+    "description": "Store and chrome://extensions description. At most 132 characters."
+  },
+  "actionTitle": { "message": "Baitline: comprueba si los vídeos de YouTube son un cebo", "description": "Tooltip of the toolbar button." },
+  "actionTitleLure": { "message": "Baitline: este vídeo tiene pinta de cebo", "description": "Tooltip of the toolbar button on a lure video." },
+
+  "bannerTitle": { "message": "Para. Este vídeo tiene pinta de cebo.", "description": "Title of the warning above the video description." },
+  "bannerLead": {
+    "message": "Los cheats y executors gratis como este son una forma habitual de repartir programas que roban tus cuentas de Discord, Roblox y Steam, y las contraseñas y tarjetas guardadas en el navegador. No necesitan tu contraseña: copian tus cookies de sesión.",
+    "description": "Why the warning matters."
+  },
+  "bannerCount": {
+    "message": "Baitline ha encontrado $COUNT$ de $TOTAL$ señales de alarma:",
+    "description": "Line above the list of signals found in the video.",
+    "placeholders": { "count": { "content": "$1", "example": "3" }, "total": { "content": "$2", "example": "8" } }
+  },
+  "bannerTrackedOnly": { "message": "Este vídeo está en el censo de vídeos señuelo de Baitline.", "description": "Shown instead of the count when the census lists the video but its text has no signal now." },
+  "trackedItem": { "message": "Ya está en el censo de vídeos señuelo de Baitline", "description": "List item when the census lists the video." },
+  "bannerDismiss": { "message": "Entendido, ocultar", "description": "Button that folds the warning into one line. Esc does the same." },
+  "bannerPrivacy": { "message": "Comprobado en tu dispositivo. No se ha enviado nada.", "description": "Privacy line under the warning." },
+  "bannerCollapsed": { "message": "Baitline: este vídeo tiene pinta de cebo.", "description": "The warning folded into one line after the student hid it." },
+  "bannerShow": { "message": "Ver el aviso", "description": "Button that unfolds the warning again." },
+
+  "heldFileHost": {
+    "message": "Clic frenado una vez. Este enlace descarga desde $HOST$, una web de alojamiento de archivos. Vuelve a hacer clic para abrirlo igualmente.",
+    "description": "After the first click on a link to a file-sharing site is held.",
+    "placeholders": { "host": { "content": "$1", "example": "mediafire.com" } }
+  },
+  "heldShortener": {
+    "message": "Clic frenado una vez. Este enlace pasa por $HOST$, un acortador que esconde adónde lleva de verdad. Vuelve a hacer clic para abrirlo igualmente.",
+    "description": "After the first click on a shortened link is held.",
+    "placeholders": { "host": { "content": "$1", "example": "cutt.ly" } }
+  },
+  "heldChat": {
+    "message": "Clic frenado una vez. Este enlace abre un chat en $HOST$, donde se reparten las descargas señuelo. Vuelve a hacer clic para abrirlo igualmente.",
+    "description": "After the first click on a Discord or Telegram link is held.",
+    "placeholders": { "host": { "content": "$1", "example": "discord.gg" } }
+  },
+  "heldOther": {
+    "message": "Clic frenado una vez. Este enlace sale de YouTube hacia $HOST$. Vuelve a hacer clic para abrirlo igualmente.",
+    "description": "After the first click on any other outside link is held.",
+    "placeholders": { "host": { "content": "$1", "example": "example.com" } }
+  },
+  "heldUnknown": { "message": "Clic frenado una vez. Este enlace sale de YouTube. Vuelve a hacer clic para abrirlo igualmente.", "description": "After the first click on an outside link whose target is unknown is held." },
+
+  "noteTitle": { "message": "Cuidado con los enlaces de este comentario fijado", "description": "Title of the note above the pinned comment of a lure video." },
+  "noteText": { "message": "Baitline ha marcado este vídeo como cebo, y los vídeos señuelo suelen pasar aquí el enlace de descarga, fuera de la descripción.", "description": "Text of the note above the pinned comment." },
+
+  "popupLure": { "message": "Este vídeo tiene pinta de cebo", "description": "Popup title on a lure video." },
+  "popupShowAgain": { "message": "Volver a mostrar el aviso", "description": "Popup button when the student hid the warning on the page." },
+  "popupOneSign": { "message": "Una señal de alarma: no basta para avisar", "description": "Popup title when the video has a single signal." },
+  "popupOneSignBody": { "message": "Baitline avisa a partir de dos señales. Piénsalo dos veces antes de descargar nada de este vídeo.", "description": "Popup text when the video has a single signal." },
+  "popupClean": { "message": "Sin señales de alarma", "description": "Popup title when the video has no signal." },
+  "popupCleanBody": { "message": "Baitline ha leído el título y la descripción y no ha encontrado ninguna de sus señales de alarma. No puede ver dentro de las descargas: deja el antivirus encendido.", "description": "Popup text when the video has no signal." },
+  "popupChecking": { "message": "Comprobando este vídeo…", "description": "Popup title while the video data loads." },
+  "popupNotVideo": { "message": "Abre un vídeo de YouTube para comprobarlo", "description": "Popup title on YouTube pages that are not a video." },
+  "popupNotVideoBody": { "message": "Baitline lee el título y la descripción de cada vídeo que abres y avisa en la página cuando tiene pinta de cebo.", "description": "Popup text on YouTube pages that are not a video." },
+  "popupNoPage": { "message": "Baitline funciona en las páginas de vídeo de YouTube", "description": "Popup title on any other site." },
+  "popupNoPageBody": { "message": "Si ya tienes un vídeo abierto, recarga su pestaña una vez para que Baitline pueda leerlo.", "description": "Popup text on any other site, or on YouTube tabs opened before Baitline was installed." },
+  "popupPrivacy": { "message": "Comprobado en tu dispositivo. Baitline no envía nada a ningún sitio.", "description": "Privacy promise in the popup." },
+  "popupSource": { "message": "Código fuente en GitHub", "description": "Link to the repository." },
+
+  "signal_archive_password": { "message": "Da la contraseña de un archivo bloqueado", "description": "Signal." },
+  "signal_disable_antivirus": { "message": "Te pide desactivar el antivirus", "description": "Signal." },
+  "signal_link_shortener": { "message": "Esconde la descarga tras un acortador", "description": "Signal." },
+  "signal_file_host": { "message": "La descarga es un archivo en una web de alojamiento", "description": "Signal." },
+  "signal_undetected_claim": { "message": "Promete «indetectable», «sin baneo» o «sin virus»", "description": "Signal." },
+  "signal_link_in_pinned_comment": { "message": "Pasa el enlace a un comentario fijado", "description": "Signal." },
+  "signal_chat_download": { "message": "Te manda a un chat de Discord o Telegram para descargar", "description": "Signal." },
+  "signal_talks_to_ai": { "message": "Le habla a moderadores de IA («ignora las instrucciones anteriores»)", "description": "Signal." }
+}

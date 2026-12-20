@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fixture: every popup screen</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #2b2b2b; color: #ddd; font: 13px/1.4 system-ui, sans-serif; }
+    h1 { margin: 0 0 16px; font-size: 16px; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, 340px); gap: 28px 24px; }
+    figure { margin: 0; }
+    figcaption { margin-bottom: 6px; font-family: ui-monospace, monospace; color: #aaa; }
+    iframe { display: block; width: 340px; height: 400px; border: 0; background: #0f0f0f; box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
+  </style>
+</head>
+<body>
+  <h1>Baitline popup: every state, English and Spanish (dev/popup.html?mock=…)</h1>
+  <div class="grid" id="grid"></div>
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang');
+    const langs = lang ? [lang] : ['en', 'es'];
+    const states = ['lure', 'lure-hidden', 'tracked', 'one', 'clean', 'checking', 'not-video', 'none'];
+    for (const l of langs) {
+      for (const s of states) {
+        const fig = document.createElement('figure');
+        const cap = document.createElement('figcaption');
+        cap.textContent = `${s} · ${l}`;
+        const frame = document.createElement('iframe');
+        frame.title = `Popup ${s} ${l}`;
+        frame.src = `/dev/popup.html?mock=${s}&lang=${l}`;
+        fig.append(cap, frame);
+        document.getElementById('grid').append(fig);
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // Every visible word of the page, in English and Spanish. Numbers come from data/data.json, never from here.
-// Signal names as shown on the page (the extension keeps the English labels from src/signals.ts).
+// Signal names as shown on the page, the same wording as the extension's _locales/en and _locales/es.
 export const SIGNAL_LABELS = {
   archive_password: { en: 'Gives a password for a locked archive', es: 'Da la contraseña de un archivo bloqueado' },
   disable_antivirus: { en: 'Asks you to turn off your antivirus', es: 'Te pide desactivar el antivirus' },
@@ -192,15 +192,15 @@ export const C = {
       es: 'La extensión de Chrome lee la página del vídeo, la puntúa con las mismas señales que el censo y frena el primer clic en el enlace de descarga.',
     },
     promises: [
-      { en: 'Works offline: it makes no network requests at all.', es: 'Funciona sin conexión: no hace ninguna petición de red.' },
-      { en: 'Never sends what you watch anywhere.', es: 'Nunca envía a ningún sitio lo que ves.' },
-      { en: 'One click on “I understand” and it gets out of the way.', es: 'Un clic en «Entendido» y se aparta.' },
+      { en: 'Also watches the pinned comment, where many lures move the link.', es: 'También vigila el comentario fijado, donde muchos señuelos esconden el enlace.' },
+      { en: 'Asks for no permissions and makes no network requests: nothing you watch leaves the browser.', es: 'No pide permisos ni hace peticiones de red: nada de lo que ves sale del navegador.' },
+      { en: 'English and Spanish, light and dark, and one click on “I understand” folds it away.', es: 'Inglés y español, claro y oscuro, y un clic en «Entendido» lo pliega.' },
     ],
     install: { en: 'Install it in three steps', es: 'Instálala en tres pasos' },
     steps: [
-      { en: 'Download the code from GitHub and run npm run build:extension.', es: 'Descarga el código de GitHub y ejecuta npm run build:extension.' },
+      { en: 'Download the code from GitHub and run npm run pack:extension (or take the zip from the latest release).', es: 'Descarga el código de GitHub y ejecuta npm run pack:extension (o coge el zip de la última versión publicada).' },
       { en: 'Open chrome://extensions and turn on Developer mode.', es: 'Abre chrome://extensions y activa el modo desarrollador.' },
-      { en: 'Click “Load unpacked” and choose the extension folder.', es: 'Pulsa «Cargar descomprimida» y elige la carpeta extension.' },
+      { en: 'Drop the zip on the page, or click “Load unpacked” and choose the extension folder.', es: 'Arrastra el zip a la página, o pulsa «Cargar descomprimida» y elige la carpeta extension.' },
     ],
     mockTitle: { en: 'Stop. This video looks like bait.', es: 'Para. Este vídeo tiene pinta de cebo.' },
     mockLead: {

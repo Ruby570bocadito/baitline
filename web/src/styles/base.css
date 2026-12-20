@@ -86,7 +86,7 @@ button, input, textarea { font: inherit; }
 .yt-views { margin-left: auto; color: #aaa; font-size: 13px; }
 .yt .baitline-banner { --bl-bait: #ff7a1a; margin: 12px 0 0; padding: 14px 16px 12px; border: 2px solid var(--bl-bait); border-radius: 12px; background: #17181c; color: #F4F4F2; font-size: 14px; line-height: 1.45; }
 .yt .baitline-head { display: flex; align-items: center; gap: 10px; }
-.yt .baitline-mark { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--bl-bait); color: #17181c; font-weight: 800; }
+.yt .baitline-mark { width: 26px; height: 26px; border-radius: 6px; }
 .yt .baitline-title { font-size: 17px; }
 .yt .baitline-count { margin: 8px 0 4px; color: #b9b3aa; }
 .yt .baitline-signals { margin: 0 0 10px; padding-left: 20px; list-style: disc; }
@@ -202,7 +202,7 @@ button, input, textarea { font: inherit; }
 .mock-desc { margin-top: 12px; padding: 12px; background: #272727; border-radius: 12px; font-size: 14px; color: #f1f1f1; }
 .mock .baitline-banner { --bl-bait: #ff7a1a; margin: 14px 0 0; padding: 16px 18px 14px; border: 2px solid var(--bl-bait); border-radius: 12px; background: #17181c; color: #F4F4F2; font-size: 14px; line-height: 1.45; }
 .mock .baitline-head { display: flex; align-items: center; gap: 10px; }
-.mock .baitline-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--bl-bait); color: #17181c; font-weight: 800; }
+.mock .baitline-mark { width: 28px; height: 28px; border-radius: 6px; }
 .mock .baitline-title { font-size: 18px; }
 .mock .baitline-lead { margin: 10px 0 8px; max-width: 70ch; }
 .mock .baitline-count { margin: 8px 0 4px; color: #b9b3aa; }

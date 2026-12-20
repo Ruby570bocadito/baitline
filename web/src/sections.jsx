@@ -65,7 +65,7 @@ export function YouTubeMock({ s = SPECIMENS[0] }) {
       </div>
       <section className="baitline-banner">
         <div className="baitline-head">
-          <span className="baitline-mark" aria-hidden="true">!</span>
+          <img className="baitline-mark" src="favicon.svg" alt="" width="26" height="26" />
           <strong className="baitline-title">{tr(C.extension.mockTitle)}</strong>
         </div>
         <p className="baitline-count">{C.tryit.found[lang](score, SIGNALS.length)}:</p>
@@ -451,7 +451,7 @@ export function BannerMock({ signals = SPECIMENS[0] }) {
       <p className="mock-title">{signals.title}</p>
       <section className="baitline-banner">
         <div className="baitline-head">
-          <span className="baitline-mark" aria-hidden="true">!</span>
+          <img className="baitline-mark" src="favicon.svg" alt="" width="26" height="26" />
           <strong className="baitline-title">{tr(C.extension.mockTitle)}</strong>
         </div>
         <p className="baitline-lead">{tr(C.extension.mockLead)}</p>

@@ -1,0 +1,16 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="dark">
+  <title>Fixture: Baitline popup</title>
+  <!-- The real popup is extension/popup.html; this copy only adds the dev stand-in for chrome.* before the script.
+       Inside dev/watch.html it shows the state of that page; alone, add ?mock=lure|lure-hidden|tracked|one|clean|checking|not-video|none -->
+  <link rel="stylesheet" href="/extension/popup.css">
+</head>
+<body>
+  <div id="app" aria-live="polite"></div>
+  <script src="/dev/chrome-shim.js"></script>
+  <script src="/extension/dist/popup.js"></script>
+</body>
+</html>
