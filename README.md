@@ -7,12 +7,12 @@ the usual bait for programs that steal accounts, and counts those lure videos in
 
 ▶ Video: coming soon · [Website](https://baitline.vercel.app) ·
 [Try it without installing](https://baitline.vercel.app/demo) ·
-[Install](https://github.com/Ruby570bocadito/baitline/releases/tag/v0.3.0) ·
+[Install](https://github.com/Ruby570bocadito/baitline/releases/latest) ·
 [Weekly sheet for teachers](https://baitline.vercel.app/week)
 
 ![A test page that imitates a YouTube video. An orange warning appears above the description, quoting three of the video's own lines; the pointer clicks the download link; a box under the link says "Baitline stopped this link" with a big "Take me back" button; after "Take me back" the video is still there and the link never opened.](docs/img/demo.gif)
 
-<sub>The real extension (0.3.0) on the offline test page that imitates YouTube (`dev/watch.html`): the video and its
+<sub>The real extension on the offline test page that imitates YouTube (`dev/watch.html`): the video and its
 links are made up, and nothing is downloaded. Recorded by `dev/readme-gif.mjs`.</sub>
 
 - **189 of 766** free-cheat videos were flagged as lures in the census of 20 Dec 2026 (Baitline's own verdict, signal
@@ -31,7 +31,7 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
   [`dev/e2e-youtube.mjs`](dev/e2e-youtube.mjs): 29 checks in English and 29 in Spanish. That check needs the private
   census data, so it runs on the author's machine, never in CI, and it cannot open any link. Anyone can run the same
   checks offline, on the test page: `node dev/e2e-extension.mjs`.
-- [x] **Install it today** from the [0.3.0 release](https://github.com/Ruby570bocadito/baitline/releases/tag/v0.3.0)
+- [x] **Install it today** from the [latest release](https://github.com/Ruby570bocadito/baitline/releases/latest)
   (Chrome on a computer, in developer mode: [three steps](#install-the-extension)). It is not on the Chrome Web Store
   yet.
 - [x] **A census scheduled twice a day** on GitHub Actions ([`census.yml`](.github/workflows/census.yml)): 20 searches,
@@ -112,9 +112,14 @@ One TypeScript file of eight readable signals, `src/signals.ts`, runs in the cen
 The signals are read from the title and description only. The evaluation below measured v1: the first six, flagging
 at 2 or more. The census numbers above were scored with v2.2, which adds the last two, tightens three of the first six
 (battle passes and Wi-Fi passwords, advice *not* to turn off the antivirus, "[ESP]" language tags) and reads Spanish as
-well as English, with Spanish guards (`no desactives tu antivirus`, `contraseña del wifi`). The current set, v2.3, also
+well as English, with Spanish guards (`no desactives tu antivirus`, `contraseña del wifi`). v2.3 also
 catches links written without `https://`, on a subdomain or with a final dot, and Discord invites on discordapp.com.
-Neither v2.2 nor v2.3 is measured yet:
+The current set, v2.4, also reads each title and description the way a person sees it, so a word disguised to slip
+past a filter still counts: letters of another alphabet that look Latin (`Pаssword` with a Cyrillic а), invisible
+characters inside a word, 𝐛𝐨𝐥𝐝 or ｆｕｌｌｗｉｄｔｈ letters, or letters spaced out (`p a s s w o r d`). On the 1,999 videos of the
+two runs with a raw export this changes no verdict; rewrite each of their 357 lures with one of these tricks and v2.4
+still flags all 357, where v2.3 flagged between 1 and 43. None of v2.2, v2.3 or v2.4 is measured yet (round 2 measures
+v2.4):
 
 | Signal | Example adapted from a real lure (passwords removed) |
 |---|---|
@@ -188,7 +193,7 @@ the sensitivity checks and the blocklist lookups: [docs/EVALUATION.md](docs/EVAL
 
 Chrome on a computer. Until it is on the Chrome Web Store:
 
-1. Download `baitline-extension-0.3.0.zip` from the [latest release](https://github.com/Ruby570bocadito/baitline/releases/latest) and unzip it into a folder.
+1. Download the extension zip from the [latest release](https://github.com/Ruby570bocadito/baitline/releases/latest) and unzip it into a folder.
 2. Open `chrome://extensions` and turn on Developer mode.
 3. Click "Load unpacked" and choose that folder.
 
@@ -244,7 +249,7 @@ public file is described in [docs/DATA.md](docs/DATA.md).
   every number above rests on the two models.
 - A lure is judged from its text: no file was downloaded to confirm any of them.
 - What ships is not what was measured: the evaluation measured v1 (warning at 2 or more signals); the extension and the
-  census use v2.3, which adds Spanish and was tuned partly on the errors of that evaluation, so only a new sample can
+  census use v2.4, which adds Spanish and was tuned partly on the errors of that evaluation, so only a new sample can
   measure it. The plan for that round is in `docs/ROUND2.md`.
 - Few lures are written in Spanish: the Spanish searches mostly find lures written in English.
 - The extension holds clicks, not the right-click menu or "copy link address", and it reads the normal video page.
