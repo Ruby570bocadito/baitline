@@ -1,0 +1,4 @@
+Contact: https://github.com/Ruby570bocadito/baitline/security/advisories/new
+Expires: 2027-12-31T23:00:00.000Z
+Preferred-Languages: en, es
+Policy: https://github.com/Ruby570bocadito/baitline/blob/main/SECURITY.md

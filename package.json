@@ -14,9 +14,12 @@
     "build:extension": "node extension/build.mjs",
     "web:data": "node web/sync-data.mjs",
     "web:lab": "node web/sync-data.mjs && vite build --config web/vite.config.mjs",
-    "analysis": "node analysis/survival.ts && node analysis/network.ts && node analysis/evaluate.ts"
+    "analysis": "node analysis/survival.ts && node analysis/network.ts && node analysis/evaluate.ts",
+    "web:build": "node web/sync-data.mjs && vite build --config web/vite.site.config.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/space-mono": "^5.3.1",
     "@vitejs/plugin-react": "^4.7.0",
     "esbuild": "^0.28.2",
     "motion": "^12.43.0",

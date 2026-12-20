@@ -8,8 +8,8 @@
   --accent: #FF5A1F;
   --accent-ink: #0F0F0F;
   --mark: rgba(255, 90, 31, 0.26);
-  --font-display: 'Archivo', system-ui, sans-serif;
-  --font-text: 'Archivo', system-ui, sans-serif;
+  --font-display: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-text: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
   --font-mono: 'Space Mono', ui-monospace, monospace;
   --display-weight: 800;
   --s-display: clamp(40px, 8.2vw, 132px);

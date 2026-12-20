@@ -58,7 +58,7 @@ export function Buoy() {
             </div>
             <div className="hero-stage">
               <Reveal i={3} className="hero-field">
-                <TextField word={n} ink="#4a4744" accent="#FF5A1F" font='"Space Mono", monospace' maskFont="Archivo, sans-serif" label={C.hero.fieldLabel[lang](n)} />
+                <TextField word={n} ink="#4a4744" accent="#FF5A1F" font='"Space Mono", monospace' maskFont="'Archivo Variable', Archivo, sans-serif" label={C.hero.fieldLabel[lang](n)} />
               </Reveal>
               <Reveal i={4} as="figure" className="hero-photo">
                 <img src="img/4-hooked-fishing-bait-lures-viz-jig.jpg" alt={tr(C.hero.photoAlt)} width="1920" height="780" />
