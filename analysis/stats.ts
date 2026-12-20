@@ -1,34 +1,114 @@
 // Small, dependency-free statistics used by the analysis scripts. Each function is tested in test/stats.test.ts.
 
+export interface Subject {
+  /** Time the subject was first observed (e.g. the video's age in days when a census first saw it). */
+  entry: number;
+  /** Time of the event, or of the last observation if there was no event. */
+  exit: number;
+  /** true if the event (removal) happened at `exit`; false if the subject was still up when last checked (censored). */
+  event: boolean;
+}
+
 /** Kaplan–Meier survival with delayed entry (left truncation).
- *  Each subject is observed from `entry` to `exit` (same time scale, e.g. days since the video was published);
- *  `event` is true if the video was removed at `exit`, false if it was still up when last checked (censored).
- *  A subject is only in the risk set at time t if entry < t <= exit: a video first seen at age 30 days cannot have
- *  been removed at age 10, so it must not count as "at risk" before it was seen. */
-export function kaplanMeier(subjects: { entry: number; exit: number; event: boolean }[]) {
-  const times = [...new Set(subjects.filter((s) => s.event).map((s) => s.exit))].sort((a, b) => a - b);
+ *  A subject is in the risk set at time t only if entry < t <= exit, and its event counts only inside that same
+ *  interval: a video first seen at age 30 days cannot have been removed at age 10, and a zero-length interval never
+ *  adds an event (two of them used to drive the estimate below zero).
+ *  With minAtRisk, the curve starts at the first event time with at least that many subjects at risk (it is then the
+ *  share still up among those still up just before that time: with delayed entry the earliest risk sets are tiny and
+ *  one event there would scale the whole curve) and stops before the first later event time with fewer. */
+export function kaplanMeier(subjects: Subject[], opts: { minAtRisk?: number } = {}) {
+  const min = Math.max(1, opts.minAtRisk ?? 1);
+  const inRiskSet = (x: Subject, t: number) => x.entry < t && t <= x.exit;
+  const countable = subjects.filter((x) => x.event && x.entry < x.exit);
+  const times = [...new Set(countable.map((x) => x.exit))].sort((a, b) => a - b);
   let s = 1;
   const steps: { t: number; survival: number; atRisk: number; events: number }[] = [];
+  let eventsBeforeStart = 0;
+  let stoppedAt: number | null = null;
   for (const t of times) {
-    const atRisk = subjects.filter((x) => x.entry < t && x.exit >= t).length;
-    const events = subjects.filter((x) => x.event && x.exit === t).length;
-    if (atRisk === 0) continue;
+    const atRisk = subjects.filter((x) => inRiskSet(x, t)).length;
+    const events = countable.filter((x) => x.exit === t).length;
+    if (atRisk < min) {
+      if (steps.length) {
+        stoppedAt = t;
+        break;
+      }
+      eventsBeforeStart += events;
+      continue;
+    }
     s *= 1 - events / atRisk;
     steps.push({ t, survival: s, atRisk, events });
   }
   const median = steps.find((x) => x.survival <= 0.5)?.t ?? null;
-  return { steps, median, n: subjects.length, events: subjects.filter((x) => x.event).length };
+  return {
+    steps,
+    median,
+    n: subjects.length,
+    events: subjects.filter((x) => x.event).length,
+    minAtRisk: min,
+    /** First time on the curve (null without steps): the curve is conditional on being up just before it. */
+    from: steps[0]?.t ?? null,
+    eventsBeforeStart,
+    /** First event time left out because fewer than minAtRisk were at risk (null if the curve ran to the end). */
+    stoppedAt,
+  };
 }
 
-/** Cohen's kappa for two annotators over the same items. */
+/** Cohen's kappa for two annotators over the same items. NaN (undefined) when both used one and the same label for
+ *  every item: there is no variation to agree on beyond chance. */
 export function cohenKappa(a: string[], b: string[]): number {
   if (a.length !== b.length || a.length === 0) throw new Error('kappa needs two equal, non-empty lists');
   const n = a.length;
   const cats = [...new Set([...a, ...b])];
   const po = a.filter((x, i) => x === b[i]).length / n;
   const pe = cats.reduce((acc, c) => acc + (a.filter((x) => x === c).length / n) * (b.filter((x) => x === c).length / n), 0);
-  return pe === 1 ? 1 : (po - pe) / (1 - pe);
+  return pe === 1 ? NaN : (po - pe) / (1 - pe);
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Exact binomial interval.
+
+const logFactorials = (n: number) => {
+  const f = new Float64Array(n + 1);
+  for (let i = 2; i <= n; i++) f[i] = f[i - 1] + Math.log(i);
+  return f;
+};
+
+/** P(X <= x) for X ~ Binomial(n, p), summed in log space. */
+function binomialCdf(x: number, n: number, p: number, lf: Float64Array): number {
+  if (p <= 0) return 1;
+  if (p >= 1) return x >= n ? 1 : 0;
+  let sum = 0;
+  for (let k = 0; k <= x; k++) sum += Math.exp(lf[n] - lf[k] - lf[n - k] + k * Math.log(p) + (n - k) * Math.log1p(-p));
+  return Math.min(1, sum);
+}
+
+/** Root of a function that changes sign once on [0, 1], by bisection. */
+function bisect(f: (p: number) => number): number {
+  let lo = 0;
+  let hi = 1;
+  const rising = f(1) > f(0);
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2;
+    if (f(mid) > 0 === rising) hi = mid;
+    else lo = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/** Exact (Clopper–Pearson) two-sided interval for x successes out of n trials, 95 % by default. It never claims more
+ *  certainty than the counts give: 80 of 80 → 95.5–100 %, 0 of 54 → 0–6.6 %. */
+export function clopperPearson(x: number, n: number, level = 0.95): [number, number] {
+  if (!Number.isInteger(x) || !Number.isInteger(n) || n <= 0 || x < 0 || x > n) return [NaN, NaN];
+  const tail = (1 - level) / 2;
+  const lf = logFactorials(n);
+  const lower = x === 0 ? 0 : x === n ? Math.pow(tail, 1 / n) : bisect((p) => 1 - binomialCdf(x - 1, n, p, lf) - tail);
+  const upper = x === n ? 1 : x === 0 ? 1 - Math.pow(tail, 1 / n) : bisect((p) => tail - binomialCdf(x, n, p, lf));
+  return [lower, upper];
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Weighted metrics of a stratified sample.
 
 export interface Weighted {
   /** true = predicted lure */
@@ -54,6 +134,68 @@ export function confusion(items: Weighted[]) {
   return { tp, fp, fn, tn, precision, recall, f1 };
 }
 
+/** One sampled video of a stratified sample, labelled or not. */
+export interface Labelled {
+  /** true = predicted lure */
+  predicted: boolean;
+  /** true = lure, false = not a lure, null = undecided ("unclear", or the annotators disagreed and nobody settled it) */
+  actual: boolean | null;
+  stratum: string;
+  /** Videos of this stratum in the population (the census run). */
+  stratumSize: number;
+  /** Resampling unit of the bootstrap, the channel. Without it each video is its own unit. */
+  cluster?: string;
+}
+
+/** The decided videos, each weighted by stratumSize / decided videos of its stratum: undecided videos are treated as
+ *  missing at random within their stratum, so their share of the population is spread over the decided ones instead
+ *  of vanishing. Extra properties of the items are kept. */
+export function decidedWeights<T extends Labelled>(items: T[]): (T & { actual: boolean; weight: number })[] {
+  const decided = new Map<string, number>();
+  for (const x of items) if (x.actual !== null) decided.set(x.stratum, (decided.get(x.stratum) ?? 0) + 1);
+  return items
+    .filter((x): x is T & { actual: boolean } => x.actual !== null)
+    .map((x) => ({ ...x, weight: x.stratumSize / decided.get(x.stratum)! }));
+}
+
+/** Every undecided video settled one way, each sampled video weighted by stratumSize / sampled. */
+function settled(items: Labelled[], ifFlagged: boolean, ifNotFlagged: boolean): Weighted[] {
+  const sampled = new Map<string, number>();
+  for (const x of items) sampled.set(x.stratum, (sampled.get(x.stratum) ?? 0) + 1);
+  return items.map((x) => ({
+    predicted: x.predicted,
+    actual: x.actual ?? (x.predicted ? ifFlagged : ifNotFlagged),
+    weight: x.stratumSize / sampled.get(x.stratum)!,
+    stratum: x.stratum,
+  }));
+}
+
+const pick = (c: ReturnType<typeof confusion>) => ({ precision: c.precision, recall: c.recall, f1: c.f1 });
+
+/** Precision, recall and F1 on the population with undecided videos missing at random within stratum (the central
+ *  estimate), and what they would be if the undecided videos all went one way:
+ *  - bounds: the worst case for the method (undecided videos it flagged are not lures, the others are) and the best
+ *    case (the opposite). No assignment of the undecided videos gives a value outside them.
+ *  - scenarios: every undecided video a lure, and none. For a method that flags no undecided video they are the
+ *    bounds. */
+export function estimate(items: Labelled[]) {
+  const central = confusion(decidedWeights(items));
+  const worst = pick(confusion(settled(items, false, true)));
+  const best = pick(confusion(settled(items, true, false)));
+  return {
+    ...central,
+    bounds: {
+      precision: [worst.precision, best.precision] as [number, number],
+      recall: [worst.recall, best.recall] as [number, number],
+      f1: [worst.f1, best.f1] as [number, number],
+    },
+    scenarios: {
+      undecidedAllLure: pick(confusion(settled(items, true, true))),
+      undecidedNoneLure: pick(confusion(settled(items, false, false))),
+    },
+  };
+}
+
 /** Deterministic PRNG (mulberry32). */
 export function rng(seed: number) {
   return () => {
@@ -65,21 +207,43 @@ export function rng(seed: number) {
   };
 }
 
-/** 95 % percentile bootstrap for precision, recall and F1, resampling within each stratum. */
-export function bootstrap(items: Weighted[], reps = 2000, seed = 7) {
-  const r = rng(seed);
-  const byStratum = new Map<string, Weighted[]>();
-  for (const x of items) byStratum.set(x.stratum, [...(byStratum.get(x.stratum) ?? []), x]);
-  const acc = { precision: [] as number[], recall: [] as number[], f1: [] as number[] };
-  for (let i = 0; i < reps; i++) {
-    const sample: Weighted[] = [];
-    for (const group of byStratum.values()) for (let j = 0; j < group.length; j++) sample.push(group[Math.floor(r() * group.length)]);
-    const c = confusion(sample);
-    for (const k of ['precision', 'recall', 'f1'] as const) if (!Number.isNaN(c[k])) acc[k].push(c[k]);
-  }
-  const ci = (v: number[]) => {
-    const s = [...v].sort((a, b) => a - b);
-    return s.length ? [s[Math.floor(0.025 * (s.length - 1))], s[Math.ceil(0.975 * (s.length - 1))]] : [NaN, NaN];
-  };
-  return { precision: ci(acc.precision), recall: ci(acc.recall), f1: ci(acc.f1) };
+/** 2.5 % and 97.5 % percentiles of a list of replicates (NaN replicates are left out). */
+export function percentileInterval(values: number[]): [number, number] {
+  const s = values.filter((v) => !Number.isNaN(v)).sort((a, b) => a - b);
+  return s.length ? [s[Math.floor(0.025 * (s.length - 1))], s[Math.ceil(0.975 * (s.length - 1))]] : [NaN, NaN];
 }
+
+/** 95 % percentile cluster bootstrap. Each replicate draws, within every stratum, as many clusters (channels) as the
+ *  stratum has, with replacement, and keeps all their sampled videos, decided or not; `stat` then recomputes its
+ *  weights from what was drawn (see decidedWeights). So the interval carries the channel clustering and the varying
+ *  number of decided videos, not just video-to-video noise. */
+export function clusterBootstrap<T extends Labelled, K extends string>(
+  items: T[],
+  stat: (sample: T[]) => Record<K, number>,
+  opts: { reps?: number; seed?: number } = {},
+): Record<K, [number, number]> {
+  const reps = opts.reps ?? 2000;
+  const r = rng(opts.seed ?? 7);
+  const strata = new Map<string, Map<string, T[]>>();
+  items.forEach((x, i) => {
+    if (!strata.has(x.stratum)) strata.set(x.stratum, new Map());
+    const clusters = strata.get(x.stratum)!;
+    const id = x.cluster ?? `#${i}`;
+    if (!clusters.has(id)) clusters.set(id, []);
+    clusters.get(id)!.push(x);
+  });
+  const groups = [...strata.values()].map((c) => [...c.values()]);
+  const acc = new Map<K, number[]>();
+  for (let i = 0; i < reps; i++) {
+    const sample: T[] = [];
+    for (const clusters of groups) for (let j = 0; j < clusters.length; j++) sample.push(...clusters[Math.floor(r() * clusters.length)]);
+    for (const [k, v] of Object.entries(stat(sample)) as [K, number][]) {
+      if (!acc.has(k)) acc.set(k, []);
+      acc.get(k)!.push(v);
+    }
+  }
+  return Object.fromEntries([...acc].map(([k, v]) => [k, percentileInterval(v)])) as Record<K, [number, number]>;
+}
+
+/** The usual statistic of the cluster bootstrap: weighted precision, recall and F1 of one replicate. */
+export const metricsOf = <T extends Labelled>(sample: T[]) => pick(confusion(decidedWeights(sample)));

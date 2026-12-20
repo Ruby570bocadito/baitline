@@ -1,6 +1,7 @@
 // Drawing a blind labelling sample, the logic behind analysis/sample.ts. Rounds live under data/raw/labeling/
 // (git-ignored): round 1 is the folder itself (it was drawn before rounds existed), round N is round-N/.
 
+import { createHmac, randomBytes } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { rng } from './stats.ts';
@@ -29,12 +30,13 @@ export function earlierRounds(n: number, base = LABELLING): string[] {
 
 const readJsonl = (f: string) => readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
-/** Every video id a round already used: sampled (key.json), shown (items-*.jsonl) or labelled (labels-*.jsonl). */
+/** Every video id a round already used: sampled (key.json), shown (items-*.jsonl) or labelled (labels-*.jsonl, and
+ *  human-*.jsonl by a person). */
 export function idsInRound(dir: string): Set<string> {
   const ids = new Set<string>();
   if (existsSync(join(dir, 'key.json'))) for (const id of Object.keys(JSON.parse(readFileSync(join(dir, 'key.json'), 'utf8')).key ?? {})) ids.add(id);
   if (existsSync(dir)) {
-    for (const f of readdirSync(dir).filter((f) => /^(items|labels)-.*\.jsonl$/.test(f))) for (const x of readJsonl(join(dir, f))) if (x?.id) ids.add(x.id);
+    for (const f of readdirSync(dir).filter((f) => /^(items|labels|human)-.*\.jsonl$/.test(f))) for (const x of readJsonl(join(dir, f))) if (x?.id) ids.add(x.id);
   }
   return ids;
 }
@@ -119,3 +121,27 @@ export function verdictSnapshot(run: { generatedAt: string; signalSet?: string[]
   }
   return { run: runPath, generatedAt: run.generatedAt, signalSet: run.signalSet ?? null, rows };
 }
+
+/** A key for the channel of each sampled video (channels.json in the round folder): the evaluation's bootstrap
+ *  resamples channels, not videos, because one channel often posts several lures. Only equality matters, so no
+ *  channel id is stored: the run's own channelKey, or for older runs an HMAC of the channel id under a random salt
+ *  that is never written. Kept apart from verdicts.json so that file stays exactly as it was drawn. */
+export function channelSnapshot(
+  run: { videos: { id: string; channelKey?: string; channelId?: string }[] },
+  runPath: string,
+  ids: Iterable<string>,
+  salt: Uint8Array = randomBytes(16),
+) {
+  const wanted = new Set(ids);
+  const rows: Record<string, string> = {};
+  for (const v of run.videos) {
+    if (!wanted.has(v.id)) continue;
+    const key = v.channelKey ?? (v.channelId ? createHmac('sha256', salt).update(v.channelId, 'utf8').digest('hex').slice(0, 16) : null);
+    if (key) rows[v.id] = key;
+  }
+  return { run: runPath, rows };
+}
+
+/** Human labels of a round: every human-*.jsonl in its folder, one line per video in the annotators' format
+ *  ({"id", "label": "lure|legit|unclear", "why"}). Later files win when a video appears twice. */
+export const HUMAN_FILES = /^human-.*\.jsonl$/;

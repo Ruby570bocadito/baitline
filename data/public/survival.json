@@ -5,7 +5,17 @@
  "missingPublishDate": 16,
  "removed": 0,
  "stillUp": 152,
+ "cleaned": 0,
  "medianDaysUp": null,
  "steps": [],
- "observedDays": 0
+ "observedDays": 0,
+ "observedHours": 0.8,
+ "followUp": {
+  "from": "2026-12-20T10:57:18.328Z",
+  "to": "2026-12-20T11:47:33.015Z"
+ },
+ "minAtRisk": 10,
+ "removedOffCurve": 0,
+ "curveFrom": null,
+ "longestObservedDays": 0
 }

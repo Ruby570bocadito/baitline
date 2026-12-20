@@ -1,17 +1,49 @@
 {
- "generatedAt": "2026-12-20T13:24:23.136Z",
+ "generatedAt": "2026-12-20T14:31:02.607Z",
  "run": "data/public/runs/2026-12-20T1147.json",
  "annotators": {
   "A": "Claude Opus (blind, codebook)",
   "B": "Claude Sonnet (blind, codebook)",
-  "adjudicated": 0
+  "adjudicated": 0,
+  "human": 0,
+  "blinding": "The items, the key (the stratum of each video) and Baitline's verdicts sat in the same folder, which the annotators could have opened: the blinding rested on their instructions, not on access."
  },
  "sample": 280,
  "agreement": {
   "percent": 0.9071428571428571,
   "kappa3": 0.8117208917395128,
   "kappaLure": 0.8901160509054212,
-  "disputed": 26
+  "disputed": 26,
+  "perStratum": [
+   {
+    "stratum": "lure",
+    "n": 80,
+    "percent": 1,
+    "kappa3": null,
+    "kappaLure": null
+   },
+   {
+    "stratum": "suspicious",
+    "n": 80,
+    "percent": 0.9375,
+    "kappa3": 0.7289972899728998,
+    "kappaLure": 0.7267759562841531
+   },
+   {
+    "stratum": "clean",
+    "n": 60,
+    "percent": 0.7,
+    "kappa3": 0.5415959252971136,
+    "kappaLure": 0.7342192691029901
+   },
+   {
+    "stratum": "control",
+    "n": 60,
+    "percent": 0.95,
+    "kappa3": 0.679144385026738,
+    "kappaLure": 0.8484848484848482
+   }
+  ]
  },
  "strata": [
   {
@@ -20,7 +52,9 @@
    "sampled": 80,
    "goldLure": 80,
    "goldLegit": 0,
-   "unclearOrDisputed": 0
+   "unclearOrDisputed": 0,
+   "channels": 55,
+   "maxPerChannel": 10
   },
   {
    "stratum": "suspicious",
@@ -28,7 +62,9 @@
    "sampled": 80,
    "goldLure": 67,
    "goldLegit": 8,
-   "unclearOrDisputed": 5
+   "unclearOrDisputed": 5,
+   "channels": 64,
+   "maxPerChannel": 6
   },
   {
    "stratum": "clean",
@@ -36,7 +72,9 @@
    "sampled": 60,
    "goldLure": 25,
    "goldLegit": 9,
-   "unclearOrDisputed": 26
+   "unclearOrDisputed": 26,
+   "channels": 56,
+   "maxPerChannel": 4
   },
   {
    "stratum": "control",
@@ -44,7 +82,9 @@
    "sampled": 60,
    "goldLure": 3,
    "goldLegit": 54,
-   "unclearOrDisputed": 3
+   "unclearOrDisputed": 3,
+   "channels": 50,
+   "maxPerChannel": 3
   }
  ],
  "methods": [
@@ -52,103 +92,271 @@
    "name": "Baitline signals (2 or more)",
    "tp": 138.99999999999994,
    "fp": 0,
-   "fn": 286.55833333333317,
-   "tn": 68.10000000000001,
+   "fn": 403.96941176470557,
+   "tn": 108.03058823529409,
    "precision": 1,
-   "recall": 0.3266297217381088,
-   "f1": 0.49242032857543505,
+   "recall": 0.25599968799022377,
+   "f1": 0.4076429165358461,
    "ci": {
+    "precision": [
+     0.9549359649323077,
+     1
+    ],
+    "recall": [
+     0.23258507352136623,
+     0.29001568189385746
+    ],
+    "f1": [
+     0.3773939479193839,
+     0.4496312501691277
+    ]
+   },
+   "ciMethod": {
+    "precision": "exact (Clopper–Pearson)",
+    "recall": "cluster bootstrap",
+    "f1": "cluster bootstrap"
+   },
+   "bounds": {
     "precision": [
      1,
      1
     ],
     "recall": [
-     0.3048914235577978,
-     0.3525011094909023
+     0.23846285812317727,
+     0.3266297217381088
     ],
     "f1": [
-     0.46730542948394693,
-     0.5212581446585104
+     0.3850948884887104,
+     0.49242032857543505
     ]
+   },
+   "scenarios": {
+    "undecidedAllLure": {
+     "precision": 1,
+     "recall": 0.23846285812317727,
+     "f1": 0.3850948884887104
+    },
+    "undecidedNoneLure": {
+     "precision": 1,
+     "recall": 0.3266297217381088,
+     "f1": 0.49242032857543505
+    }
+   },
+   "counts": {
+    "flagged": 80,
+    "flaggedLure": 80,
+    "flaggedUndecided": 0,
+    "lures": 172,
+    "luresFlagged": 80
    }
   },
   {
    "name": "Blocklists only (URLhaus or 2+ VirusTotal engines)",
-   "tp": 73.38333333333333,
-   "fp": 10.875,
-   "fn": 352.1750000000003,
-   "tn": 57.225,
-   "precision": 0.8709326476115122,
-   "recall": 0.17244012767540667,
-   "f1": 0.2878812645068487,
+   "tp": 91.91970588235294,
+   "fp": 11.6,
+   "fn": 451.0497058823524,
+   "tn": 96.4305882352941,
+   "precision": 0.8879440402083151,
+   "recall": 0.16929076277723387,
+   "f1": 0.28436582572929014,
    "ci": {
     "precision": [
-     0.7583638429491225,
-     0.9716950439214836
+     0.7505307675323131,
+     0.9802264225120245
     ],
     "recall": [
-     0.11439004181359222,
-     0.23771711672900298
+     0.09666128819920093,
+     0.25615139863618325
     ],
     "f1": [
-     0.20071336470351808,
-     0.37711535475857777
+     0.1720212638111078,
+     0.40151092990026144
     ]
+   },
+   "ciMethod": {
+    "precision": "cluster bootstrap",
+    "recall": "cluster bootstrap",
+    "f1": "cluster bootstrap"
+   },
+   "bounds": {
+    "precision": [
+     0.7682107650702259,
+     0.8861554566867312
+    ],
+    "recall": [
+     0.12837483235174058,
+     0.1937846963887139
+    ],
+    "f1": [
+     0.21998775902771697,
+     0.3180238564853948
+    ]
+   },
+   "scenarios": {
+    "undecidedAllLure": {
+     "precision": 0.8861554566867312,
+     "recall": 0.1452221650368845,
+     "f1": 0.24954858680030953
+    },
+    "undecidedNoneLure": {
+     "precision": 0.7682107650702259,
+     "recall": 0.17244012767540667,
+     "f1": 0.2816568047337276
+    }
+   },
+   "counts": {
+    "flagged": 36,
+    "flaggedLure": 31,
+    "flaggedUndecided": 2,
+    "lures": 172,
+    "luresFlagged": 31
    }
   },
   {
    "name": "Either",
-   "tp": 181.10833333333335,
-   "fp": 10.875,
-   "fn": 244.44999999999973,
-   "tn": 57.225,
-   "precision": 0.9433544578522441,
-   "recall": 0.4255781620224414,
-   "f1": 0.5865461169961544,
+   "tp": 199.6447058823528,
+   "fp": 11.6,
+   "fn": 343.3247058823527,
+   "tn": 96.4305882352941,
+   "precision": 0.9450873812361466,
+   "recall": 0.3676905209696571,
+   "f1": 0.5294112141660505,
    "ci": {
     "precision": [
-     0.8944506852392721,
-     0.9882156402383961
+     0.8847388357056686,
+     0.9897988448831812
     ],
     "recall": [
-     0.3709015251435049,
-     0.48865506823627486
+     0.2965949223695609,
+     0.4522561531449405
     ],
     "f1": [
-     0.5307283604568467,
-     0.6451917302908127
+     0.4487629836042755,
+     0.6137203520795537
     ]
+   },
+   "ciMethod": {
+    "precision": "cluster bootstrap",
+    "recall": "cluster bootstrap",
+    "f1": "cluster bootstrap"
+   },
+   "bounds": {
+    "precision": [
+     0.8910619106191062,
+     0.9464944649446494
+    ],
+    "recall": [
+     0.31682605399731784,
+     0.440393750357695
+    ],
+    "f1": [
+     0.4674467124083198,
+     0.6011014334257707
+    ]
+   },
+   "scenarios": {
+    "undecidedAllLure": {
+     "precision": 0.9464944649446494,
+     "recall": 0.3300308800823471,
+     "f1": 0.48941041785918743
+    },
+    "undecidedNoneLure": {
+     "precision": 0.8910619106191062,
+     "recall": 0.4255781620224414,
+     "f1": 0.5760366831440425
+    }
+   },
+   "counts": {
+    "flagged": 98,
+    "flaggedLure": 93,
+    "flaggedUndecided": 2,
+    "lures": 172,
+    "luresFlagged": 93
    }
   }
  ],
  "control": {
   "legitLabelled": 54,
   "flaggedByBaitline": 0,
-  "flaggedAtOneSignal": 2
+  "flaggedAtOneSignal": 2,
+  "falseAlarms": {
+   "value": 0,
+   "ci": [
+    0,
+    0.06603151424442177
+   ]
+  },
+  "falseAlarmsAtOneSignal": {
+   "value": 0.037037037037037035,
+   "ci": [
+    0.004517256294460412,
+    0.1274717722309474
+   ]
+  },
+  "lureLabelled": 3,
+  "undecided": 3
  },
  "exploratory": [
   {
    "name": "1 or more signals (exploratory)",
-   "tp": 284.7250000000007,
-   "fp": 17.400000000000002,
-   "fn": 140.8333333333334,
-   "tn": 50.7,
-   "precision": 0.9424079437318993,
-   "recall": 0.6690622123876481,
-   "f1": 0.7825519342204719,
+   "tp": 294.4399999999995,
+   "fp": 18.56,
+   "fn": 248.52941176470583,
+   "tn": 89.4705882352941,
+   "precision": 0.9407028753993609,
+   "recall": 0.5422773246895065,
+   "f1": 0.6879685090451276,
    "ci": {
     "precision": [
-     0.9064129085643361,
-     0.9784029788994623
+     0.8962300319488815,
+     0.9808306709265175
     ],
     "recall": [
-     0.6281980768866051,
-     0.7180278635188124
+     0.49208156395741487,
+     0.614367637786607
     ],
     "f1": [
-     0.7485190797630532,
-     0.8191665636206259
+     0.6410175745878435,
+     0.7449661732199079
     ]
+   },
+   "ciMethod": {
+    "precision": "cluster bootstrap",
+    "recall": "cluster bootstrap",
+    "f1": "cluster bootstrap"
+   },
+   "bounds": {
+    "precision": [
+     0.9096645367412143,
+     0.9444089456869011
+    ],
+    "recall": [
+     0.49774922424719276,
+     0.677308485450241
+    ],
+    "f1": [
+     0.6434281517471265,
+     0.7888626962593963
+    ]
+   },
+   "scenarios": {
+    "undecidedAllLure": {
+     "precision": 0.9444089456869011,
+     "recall": 0.5071195745410884,
+     "f1": 0.6598950775756229
+    },
+    "undecidedNoneLure": {
+     "precision": 0.9096645367412143,
+     "recall": 0.6690622123876481,
+     "f1": 0.7710291446173293
+    }
+   },
+   "counts": {
+    "flagged": 155,
+    "flaggedLure": 147,
+    "flaggedUndecided": 5,
+    "lures": 172,
+    "luresFlagged": 147
    }
   }
  ],
@@ -169,7 +377,7 @@
    "signal": "link_shortener",
    "label": "Hides the download behind a link shortener",
    "sampledWithSignal": 9,
-   "precision": 0.8836898395721925
+   "precision": 0.8823231042353538
   },
   {
    "signal": "file_host",
@@ -181,7 +389,7 @@
    "signal": "undetected_claim",
    "label": "Promises \"undetected\", \"no ban\" or \"virus free\"",
    "sampledWithSignal": 112,
-   "precision": 0.9286592865928657
+   "precision": 0.926063351506391
   },
   {
    "signal": "link_in_pinned_comment",
@@ -199,6 +407,199 @@
    1
   ],
   "blocklists": true,
-  "excludedEarlierIds": null
- }
+  "excludedEarlierIds": null,
+  "weights": "stratum size / settled videos of the stratum (undecided videos missing at random within stratum)",
+  "bootstrap": {
+   "reps": 2000,
+   "seed": 7,
+   "unit": "channel within stratum"
+  }
+ },
+ "labelSource": {
+  "modelAgreement": 254,
+  "human": 0,
+  "settledByHuman": 0,
+  "changedByHuman": 0,
+  "undecided": 34,
+  "undecidedCensus": 31
+ },
+ "baseline": {
+  "name": "Flag every video (baseline)",
+  "tp": 542.9694117647055,
+  "fp": 108.03058823529409,
+  "fn": 0,
+  "tn": 0,
+  "precision": 0.8340543959519291,
+  "recall": 1,
+  "f1": 0.9095198024582362,
+  "ci": {
+   "precision": [
+    0.73622799890081,
+    0.9180196385687397
+   ],
+   "recall": [
+    1,
+    1
+   ],
+   "f1": [
+    0.8480775559049955,
+    0.9572578091575561
+   ]
+  },
+  "ciMethod": {
+   "precision": "cluster bootstrap",
+   "recall": "cluster bootstrap",
+   "f1": "cluster bootstrap"
+  },
+  "bounds": {
+   "precision": [
+    0.6536994367639533,
+    0.8953917050691245
+   ],
+   "recall": [
+    1,
+    1
+   ],
+   "f1": [
+    0.790590384481411,
+    0.9448091417456844
+   ]
+  },
+  "scenarios": {
+   "undecidedAllLure": {
+    "precision": 0.8953917050691245,
+    "recall": 1,
+    "f1": 0.9448091417456844
+   },
+   "undecidedNoneLure": {
+    "precision": 0.6536994367639533,
+    "recall": 1,
+    "f1": 0.790590384481411
+   }
+  },
+  "counts": {
+   "flagged": 189,
+   "flaggedLure": 172,
+   "flaggedUndecided": 31,
+   "lures": 172,
+   "luresFlagged": 172
+  }
+ },
+ "prevalence": {
+  "value": 0.8340543959519291,
+  "ci": [
+   0.73622799890081,
+   0.9180196385687397
+  ],
+  "bounds": [
+   0.6536994367639533,
+   0.8953917050691245
+  ]
+ },
+ "blocklistComparison": {
+  "threshold": 2,
+  "linkInfo": true,
+  "allLures": {
+   "baitline": {
+    "value": 0.25599968799022377,
+    "ci": [
+     0.232585073521366,
+     0.2900156818938574
+    ]
+   },
+   "blocklists": {
+    "value": 0.16929076277723382,
+    "ci": [
+     0.09666128819920096,
+     0.2561513986361834
+    ]
+   },
+   "either": {
+    "value": 0.3676905209696571,
+    "ci": [
+     0.2965949223695608,
+     0.4522561531449405
+    ]
+   }
+  },
+  "luresWithLookedUpLink": {
+   "share": {
+    "value": 0.44614445835969524,
+    "ci": [
+     0.319835585960078,
+     0.5571426011962143
+    ]
+   },
+   "sampledLures": 71,
+   "baitline": {
+    "value": 0.2653845710216598,
+    "ci": [
+     0.1856012892978389,
+     0.38334012347613516
+    ]
+   },
+   "blocklists": {
+    "value": 0.37945279741824445,
+    "ci": [
+     0.22079572325914892,
+     0.5827419869056569
+    ]
+   },
+   "either": {
+    "value": 0.5157313609158531,
+    "ci": [
+     0.3588080956553491,
+     0.7376680392394332
+    ]
+   }
+  },
+  "luresWithoutLookedUpLink": {
+   "share": 0.5538555416403045,
+   "sampledLures": 101,
+   "pinnedComment": 0.36642475259677415,
+   "chatLink": 0.131672258515038,
+   "neither": 0.5211729824968061
+  },
+  "hitsByGranularity": {
+   "ownDomain": {
+    "lures": 31,
+    "legit": 5,
+    "undecided": 2
+   },
+   "exactUrl": {
+    "lures": 0,
+    "legit": 0,
+    "undecided": 0
+   }
+  },
+  "lookups": {
+   "checkedAt": "2026-12-20T12:25:20.441Z",
+   "lookupsFrom": "2026-12-20T11:50:25.792Z",
+   "lookupsTo": "2026-12-20T12:25:20.441Z",
+   "collectedAt": "2026-12-20T11:47:33.015Z",
+   "minutesAfterCollection": [
+    3,
+    38
+   ],
+   "rule": "URLhaus listed, or 2+ VirusTotal engines",
+   "queried": [
+    "URLhaus",
+    "VirusTotal"
+   ],
+   "notQueried": [
+    "Google Safe Browsing"
+   ],
+   "genericHostLinks": {
+    "checked": 39,
+    "flagged": 0,
+    "neverSeenByVirusTotal": 23,
+    "byKind": {
+     "fileHost": 11,
+     "shortener": 21,
+     "other": 7
+    }
+   }
+  }
+ },
+ "human": null
 }

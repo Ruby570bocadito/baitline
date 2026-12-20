@@ -1,0 +1,38 @@
+{
+ "checkedAt": "2026-12-20T12:25:20.441Z",
+ "rule": "URLhaus listed, or 2+ VirusTotal engines",
+ "genericHostLinks": {
+  "checked": 39,
+  "flagged": 0,
+  "neverSeenByVirusTotal": 23,
+  "byKind": {
+   "fileHost": 11,
+   "shortener": 21,
+   "other": 7
+  }
+ },
+ "collectedAt": "2026-12-20T11:47:33.015Z",
+ "lookupsFrom": "2026-12-20T11:50:25.792Z",
+ "lookupsTo": "2026-12-20T12:25:20.441Z",
+ "minutesAfterCollection": [
+  3,
+  38
+ ],
+ "queried": [
+  "URLhaus",
+  "VirusTotal"
+ ],
+ "notQueried": [
+  "Google Safe Browsing"
+ ],
+ "domains": {
+  "checked": 91,
+  "flagged": 20,
+  "neverSeenByVirusTotal": 2
+ },
+ "grain": {
+  "exactUrl": "links on generic hosts (file hosts, shorteners and link lockers, GitHub, Pastebin): the exact URL",
+  "domain": "every other link: its domain (URLhaus: ever listed, any URL at any time; VirusTotal: current domain verdict)",
+  "neverLookedUp": "Discord and Telegram links (social hosts are not kept as download links) and anything in comments"
+ }
+}

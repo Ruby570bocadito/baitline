@@ -13,13 +13,14 @@
     "census": "node census/run.ts",
     "build:extension": "node extension/build.mjs",
     "web:data": "node web/sync-data.mjs",
-    "analysis": "node analysis/history.ts && node analysis/survival.ts && node analysis/network.ts && node analysis/week.ts",
+    "analysis": "node analysis/history.ts && node analysis/survival.ts && node analysis/network.ts && node analysis/week.ts && node analysis/claims.ts",
     "web:build": "node web/sync-data.mjs && vite build --config web/vite.site.config.mjs",
     "evaluate": "node analysis/evaluate.ts",
     "sample": "node analysis/sample.ts",
     "pack:extension": "node extension/pack.mjs",
     "e2e:extension": "node dev/e2e-extension.mjs",
-    "icons:extension": "node extension/icons/make-icons.mjs"
+    "icons:extension": "node extension/icons/make-icons.mjs",
+    "claims": "node analysis/claims.ts"
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
