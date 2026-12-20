@@ -18,14 +18,17 @@ round 1 measured?
 
 - **Signal sets.** Two frozen copies in `analysis/frozen/`, checked by SHA-256 (`analysis/frozen/README.md`,
   `test/frozen.test.ts`):
-  - **v2.3**, commit `b5bb58c`, `signals.ts` SHA-256
-    `6ba5b8967c8e8a06ddea435ed52d62af2af549b8a97fb24fc700f2049b60670d`: the set the extension ships. The census run
-    below was scored with v2.2 (also frozen); v2.3 gives the same verdict on 1,097 of its 1,101 videos.
+  - **v2.4**, commit `ebb8a93`, `signals.ts` SHA-256
+    `947f047b41706dd718e772d0ed7488c562b235e7fd59ba0deb3eef90434b3982`: the set the extension ships, the rules of v2.3
+    read the way a person sees the text (invisible characters, look-alike and styled letters, spaced-out letters). The
+    census run below was scored with v2.2 (also frozen); v2.4 reproduces its score and signals on 1,097 of its 1,101
+    videos (the same verdict on 1,098), and gives every one of them the same score and signals as v2.3 (commit
+    `b5bb58c`, also frozen).
   - **v1**, commit `edc53ff`, `signals.ts` SHA-256 `e29d801afef40705fc883b49d4fa5a598e440b8163b71d7cafb05117e2a45289`:
     the set round 1 measured.
 
   The set measured is the one frozen and named here when this file is committed with the seed hash. If a later set
-  ships before that commit, freeze it (steps in `analysis/frozen/README.md`), name it here in place of v2.3, set it in
+  ships before that commit, freeze it (steps in `analysis/frozen/README.md`), name it here in place of v2.4, set it in
   `ROUND_2_SETS` (`analysis/round2-lib.ts`) and rerun `node analysis/round2.ts check`. After the commit, no change to
   any signal counts for round 2.
 - **Operating points**, for both sets: **2 or more signals** (the extension's warning) and **1 or more** (its caution
@@ -45,7 +48,7 @@ round 1 measured?
 
 - **Census run `2026-12-20T1529`** (query set q2: 15 English and 5 Spanish searches; 766 census videos and 335 control
   videos), from the private run file and raw export. Frozen v2.2 reproduces all 1,101 of its verdicts.
-  Strata come from the measured set, v2.3.
+  Strata come from the measured set, v2.4.
 - **Eligible:** the videos of that run not used before (see Exclusions): **lure 90, suspicious 127, clean 320,
   control 281** (818). The estimates describe these videos, weighted by stratum.
 - **Strata by the shipped set's verdict, sizes fixed here: lure 80, suspicious 80, clean 100, control 60** (320). The

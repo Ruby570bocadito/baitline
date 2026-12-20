@@ -14,7 +14,7 @@
   "Report experiment: quote counts with their batch and dates (reportExperiment); 15 lures per batch shows a signal, not proof that the reports caused the removals. Never name or link a reported video."
  ],
  "ships": {
-  "signalSet": "v2.3",
+  "signalSet": "v2.4",
   "warningAt": 2,
   "cautionAt": 1,
   "evaluated": false,

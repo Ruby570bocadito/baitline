@@ -19,7 +19,10 @@ test('the frozen signal sets are the exact files measured (analysis/frozen/READM
   assert.equal(sha('v2.2/defang.ts'), '7cb859fe513a1f15cf32ae7842721924fae69b1ea984b41fe0f53b46c85cfef2');
   assert.equal(sha('v2.3/signals.ts'), '6ba5b8967c8e8a06ddea435ed52d62af2af549b8a97fb24fc700f2049b60670d');
   assert.equal(sha('v2.3/defang.ts'), 'ab85bf50bcf11b6517e60ba8c500782cc73146057ae576b6f44988e6b2ebf246');
-  assert.deepEqual(Object.keys(FROZEN), ['v1', 'v2.2', 'v2.3']);
+  assert.equal(sha('v2.4/signals.ts'), '947f047b41706dd718e772d0ed7488c562b235e7fd59ba0deb3eef90434b3982');
+  assert.equal(sha('v2.4/defang.ts'), 'ab85bf50bcf11b6517e60ba8c500782cc73146057ae576b6f44988e6b2ebf246');
+  assert.deepEqual(Object.keys(FROZEN), ['v1', 'v2.2', 'v2.3', 'v2.4']);
+  assert.equal(FROZEN['v2.4'].SIGNAL_SET, 'v2.4');
   assert.equal(FROZEN['v2.3'].SIGNAL_SET, 'v2.3');
   assert.equal(FROZEN.v1.SIGNALS.length, 6);
   assert.equal(FROZEN['v2.2'].SIGNAL_SET, 'v2.2');

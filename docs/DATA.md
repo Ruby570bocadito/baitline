@@ -43,7 +43,7 @@ what every field means, and what is never published. Everything here is produced
   unrelated videos. The honest alternative is to ship no list at all and rely on the extension's own on-device scoring
   of the page.
 - **Every number says which rules produced it.** Run files, tracker entries, history lines and `latest.json` record the
-  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`, `v2.3`). Data from before 20 Dec 2026 (runs
+  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`, `v2.3`, `v2.4`). Data from before 20 Dec 2026 (runs
   `2026-12-20T1135` and `2026-12-20T1147`, the tracker entries of that day, and `latest.json` of `2026-12-20T1147`)
   carried no set; all of it was scored with the six v1 signals, so the scripts record it as `v1`.
 - **Every number says which searches produced it.** Run files, history lines, `latest.json` and `claims.json` record
@@ -235,7 +235,7 @@ Kept 30 days (see Retention). `<stamp>` is the UTC time of the run, e.g. `2026-1
 | `queries`, `controlQueries` | the census searches and the control searches (legitimate tutorials) |
 | `querySet` | name of those two lists (`q2`; see "Searches and quota"); lists that no set names are recorded as `x-<fingerprint>` |
 | `windowDays` | only videos published in this many days before the run are searched (60) |
-| `signalSet` | version of the signal rules that scored the run (`v2.3`) |
+| `signalSet` | version of the signal rules that scored the run (`v2.4`) |
 | `signalIds` | ids of the signals active in that version |
 | `videos[]` | one row per video, below |
 
@@ -649,6 +649,10 @@ For the website, the extension and anyone reading these files:
 
 ## Changes of 20 Dec 2026, evening (engineering review: link signals, encrypted cache)
 
+- **Signal set `v2.4`** (`src/signals.ts`, evasion review of 20 Dec 2026): the rules of v2.3, read twice, as written and
+  the way a person sees the text (invisible characters dropped, NFKC, look-alike letters of other alphabets folded only
+  when in disguise, small capitals, struck letters, letters spaced out joined). No score or signal changes on the 1,999
+  videos of the two raw exports; frozen in `analysis/frozen/v2.4`, the set round 2 measures.
 - **Signal set `v2.3`** (`src/signals.ts`, `src/defang.ts`): the link signals now also see links written without
   `https://` (`gofile[.]io/d/…`), on a subdomain of a listed host (`download9999[.]mediafire[.]com`) or with a final
   dot after the host (`cutt[.]ly[.]/…`), and `chat_download` also sees Discord invites on `discordapp[.]com`. The chat
