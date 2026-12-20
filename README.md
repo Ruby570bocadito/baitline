@@ -92,12 +92,18 @@ will only count once it is measured on a new, blind sample. Full tables: [docs/E
 
 ```bash
 npm install
-npm test                       # signals, statistics, and "no live links in published data"
+npm test                       # 90+ tests: signals, census pipeline, statistics, "no live links in published data"
 YOUTUBE_API_KEY=… npm run census
-npm run analysis               # survival, network, evaluation
+npm run analysis               # history (and 30-day retention), survival, network, lure of the week
+npm run evaluate               # blind-label evaluation, one section per round in docs/EVALUATION.md
 npm run build:extension        # then chrome://extensions → Developer mode → Load unpacked → extension/
-npm run web:lab                # the web page (three design versions while one is chosen)
+npm run web:build              # the website, into web/dist
 ```
+
+The census runs on its own twice a day (GitHub Actions). It reads public metadata only, writes everything in one
+atomic step or nothing at all, stops cleanly when the YouTube quota runs out, and deletes run files after 30 days as
+the YouTube API Services terms require (aggregates stay in `data/public/history.json`). Every public file is described
+in [docs/DATA.md](docs/DATA.md).
 
 ## Limits
 
