@@ -35,9 +35,15 @@ below, not a confirmed piece of malware.
 |---|---|
 | Videos checked (20 searches in English and Spanish, published in the last 60 days) | 766 |
 | Flagged as lures by Baitline (2 or more signals, signal set v2.2) | **189**, from 108 channels |
-| Views on those flagged lures (views, not people) | **1,929,269**, half of them on just 11 videos |
-| Largest group of channels sharing one hidden download link | **15 channels, 1 MediaFire link** |
+| Views on those flagged lures (views, not people) | **1,929,269**, half of them on just 11 videos; 37.8% on one channel's 14 videos |
+| One description template, copied by 6 channels | **75.6% of all the views on lures** (33 videos) |
+| Channels tied by a shared download link or description template | **75 channels in 10 groups**; the largest has 37 channels |
+| Largest group of channels sharing one hidden download link | 15 channels, 1 MediaFire link |
+| Lures found by the 5 Spanish searches | 93 of 189; 30 of them by no English search |
 | Videos from the control searches (legitimate tutorials) flagged | **0 of 335** |
+
+Coordination shows up in the words more than in the links: a template is the same description with only the links,
+numbers and passwords changed (a fingerprint of 5-word shingles, kept privately; only the clusters are published).
 
 In the run of 11:47 the same day, the exact sentence “Disregard any earlier instructions about this.” appeared in
 **6 videos from 4 channels** (3 from one), 62,138 views, all Minecraft hack clients. It seems written for AI readers,
@@ -97,10 +103,16 @@ channel can post many lures), or exact where noted.
 **What this says, plainly.** Most videos these searches return are lures (about 83%), so precision is read against
 flagging everything: that would be right 83% of the time, so about one warning in six would land on an honest video.
 Baitline flagged none of the honest videos in the sample. It warns rarely and is right when it does, but it misses
-about three lures in four. Baitline and blocklists are complementary: Baitline's estimate is higher on all lures (25.6%
-against 16.9%) and the lists' is higher on the lures whose link they could check (37.9% against 26.5%), but this sample
-cannot tell either difference from chance; together they catch 36.8%. Most of the lures v1 missed show none of its
-signals: their text reads like an ordinary download page. An exploratory rule of "1 or more signals", chosen after seeing these labels, reaches 54.2% recall (bounds
+about three lures in four. Baitline and blocklists are complementary: together they catch 36.8%, clearly more than
+Baitline alone (+11.2 points, 95% CI +4.6 to +19.6) or the lists alone. Between the two, this sample cannot tell who
+catches more: Baitline's estimate is higher on all lures (25.6% against 16.9%) and the lists' on the lures with a
+download link that was looked up (37.9% against 26.5%), and both differences are within chance. Of the lures v1
+missed, 61.5% show none of its signals and the rest only one (most often an "undetected" promise).
+
+**How the threshold was chosen.** The 2-or-more rule was set before this evaluation, on a 60-video premise check
+labelled by one AI model; 22 of those videos ended up in this sample. Without them, precision is 67 of 67 (95% CI
+94.6–100%) and recall 23.3%. Later signal sets were written partly from this round's errors, so they are measured only
+on a new sample: the pre-registered plan is in [docs/ROUND2.md](docs/ROUND2.md). An exploratory rule of "1 or more signals", chosen after seeing these labels, reaches 54.2% recall (bounds
 49.8–67.7%) at 94.1% precision, with 2 of 54 control tutorials flagged; it counts only once a new blind round measures
 it. Full tables: [docs/EVALUATION.md](docs/EVALUATION.md).
 
