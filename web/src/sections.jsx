@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useT } from './i18n.jsx';
 import { C, METHOD_NAMES, SIGNAL_LABELS } from './content.js';
+import { extMsg } from './ext-copy.js';
+import { choiceMessage, evidence } from '../../extension/src/logic.ts';
 import { Photo, Reveal, REPO } from './ui.jsx';
 import { SPECIMENS as RAW_SPECIMENS, refang, noEmoji } from './specimens.js';
 
@@ -47,10 +49,68 @@ export function Specimen({ s, className = '' }) {
 
 /* ------------------------------------------------------------------ the product, on a YouTube page */
 
+/* The extension's warning, drawn with its own words (extension/_locales) and its own choice of quotes
+   (extension/src/logic.ts), so the picture on this site is what a student sees on YouTube. */
+function Warning({ s, lead = false }) {
+  const { lang } = useT();
+  const title = refang(s.title);
+  const description = refang(s.description);
+  const { signals } = scoreVideo(title, description);
+  const lines = evidence({ id: s.id, title, description }, signals).slice(0, 3);
+  return (
+    <section className="baitline-banner">
+      <div className="baitline-head">
+        <img className="baitline-mark" src="favicon.svg" alt="" width="26" height="26" />
+        <strong className="baitline-title">{extMsg(lang, 'bannerTitle')}</strong>
+      </div>
+      {lead && (
+        <p className="baitline-lead">
+          {extMsg(lang, 'bannerLead')} <strong>{extMsg(lang, 'bannerSpread')}</strong>
+        </p>
+      )}
+      <p className="baitline-count">{extMsg(lang, 'bannerEvidence')}</p>
+      <ul className="baitline-evidence">
+        {lines.map((e) => (
+          <li key={e.signal}>
+            {e.quote ? (
+              <>
+                <span className="baitline-quote">{extMsg(lang, 'quote', e.quote)}</span>
+                <span className="baitline-reason"><span className="baitline-arrow" aria-hidden="true">→</span>{extMsg(lang, e.text)}</span>
+              </>
+            ) : (
+              <span className="baitline-reason">{extMsg(lang, e.text)}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="baitline-actions">
+        <span className="baitline-dismiss">{extMsg(lang, 'bannerDismiss')}</span>
+        <span className="baitline-privacy">{extMsg(lang, 'bannerPrivacy')}</span>
+      </div>
+    </section>
+  );
+}
+
+/* The box the extension opens next to a held link: the real host, what kind of place it is, and the two choices. */
+function Choice({ href }) {
+  const { lang } = useT();
+  const m = choiceMessage(href);
+  return (
+    <div className="baitline-choice">
+      <img className="baitline-mark" src="favicon.svg" alt="" width="20" height="20" />
+      <div className="baitline-choice-body">
+        <p><strong>{extMsg(lang, 'choiceTitle')}</strong> {extMsg(lang, m.key, ...m.subs)}</p>
+        <div className="baitline-choice-actions">
+          <span className="baitline-choice-back">{extMsg(lang, 'choiceBack')}</span>
+          <span className="baitline-choice-open">{extMsg(lang, 'choiceOpen')}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function YouTubeMock({ s = SPECIMENS[0] }) {
-  const { tr, lang } = useT();
-  const label = useLabel();
-  const { signals: ids, score } = scoreVideo(refang(s.title), refang(s.description));
+  const { tr } = useT();
   return (
     <figure className="yt" data-ui aria-label={tr(C.hero.mockLabel)} role="img">
       <div className="yt-video">
@@ -63,20 +123,7 @@ export function YouTubeMock({ s = SPECIMENS[0] }) {
         <span>{tr(C.hero.mockChannel)}</span>
         <span className="yt-views">{tr(C.hero.mockViews)}</span>
       </div>
-      <section className="baitline-banner">
-        <div className="baitline-head">
-          <img className="baitline-mark" src="favicon.svg" alt="" width="26" height="26" />
-          <strong className="baitline-title">{tr(C.extension.mockTitle)}</strong>
-        </div>
-        <p className="baitline-count">{C.tryit.found[lang](score, SIGNALS.length)}:</p>
-        <ul className="baitline-signals">
-          {ids.map((id) => <li key={id}>{label(id)}</li>)}
-        </ul>
-        <div className="baitline-actions">
-          <span className="baitline-dismiss">{tr(C.extension.mockDismiss)}</span>
-          <span className="baitline-privacy">{tr(C.extension.mockPrivacy)}</span>
-        </div>
-      </section>
+      <Warning s={s} />
       <p className="yt-desc">{s.description.split('\n').slice(0, 2).join(' ')}</p>
     </figure>
   );
@@ -84,17 +131,17 @@ export function YouTubeMock({ s = SPECIMENS[0] }) {
 
 export function CensusTile({ children }) {
   const { tr, num, lang } = useT();
-  const c = D.census;
+  const k = D.claims?.census;
   const g = D.reputation?.genericHostLinks;
-  if (!c) return null;
-  const when = new Date(c.generatedAt).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  if (!k) return null;
+  const when = new Date(k.date).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   return (
     <div className="tile">
       <div className="tile-field">{children}</div>
       <ul className="tile-stats">
-        <li><b>{num(c.lures)}</b> {tr(C.hero.tileLures)}</li>
-        <li><b>{num(c.viewsOnLures)}</b> {tr(C.hero.tileViews)}</li>
-        {g && <li><b>{num(g.flagged)}/{num(g.checked)}</b> {tr(C.hero.tileBlock)}</li>}
+        <li><b>{num(k.lures.value)}</b> {C.hero.tileLures[lang](num(k.lures.of))}</li>
+        <li><b>{num(k.viewsOnLures.value)}</b> {C.hero.tileViews[lang](num(k.luresHoldingHalfOfViews?.value))}</li>
+        {g && <li><b>{num(g.flagged)}</b> {C.hero.tileBlock[lang](num(g.checked))}</li>}
       </ul>
       <p className="tile-when">{tr(C.hero.tileTitle)}: {when}</p>
     </div>
@@ -293,10 +340,32 @@ export function NetworkGraph() {
   );
 }
 
+function Bars({ title, rows }) {
+  return (
+    <div className="bars">
+      <p className="bars-title">{title}</p>
+      <dl>
+        {rows.map(([name, m]) => (
+          <div key={name} className="bar-row">
+            <dt>{name}</dt>
+            <dd>
+              <span className="bar-track">
+                <span className="bar" style={{ '--w': `${Math.round((m?.value || 0) * 100)}%` }} />
+                {m?.ci95 && <span className="bar-ci" style={{ '--lo': `${m.ci95[0] * 100}%`, '--hi': `${m.ci95[1] * 100}%` }} aria-hidden="true" />}
+              </span>
+              <b>{pct(m?.value)}</b>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 export function Blocklists() {
   const { tr, lang, num } = useT();
   const biggest = D.network?.clusters?.[0];
-  const ev = D.evaluation;
+  const bl = D.claims?.evaluation?.blocklists;
   const rep = D.reputation;
   return (
     <section className="sec blocklists" id="blocklists" aria-labelledby="bl-h">
@@ -309,37 +378,25 @@ export function Blocklists() {
           <Reveal className="bl-copy">
             {biggest && <h3>{C.blocklists.clusterTitle[lang](biggest.channels)}</h3>}
             <p>{tr(C.blocklists.clusterText)}</p>
-            {ev ? (
+            {bl && (
               <div className="bl-compare">
                 <h3>{tr(C.blocklists.compareTitle)}</h3>
-                <dl>
-                  {ev.methods.map((m) => (
-                    <div key={m.name} className="bar-row">
-                      <dt>{METHOD_NAMES[m.name] ? tr(METHOD_NAMES[m.name]) : m.name}</dt>
-                      <dd>
-                        <span className="bar-track">
-                          <span className="bar" style={{ '--w': `${Math.round((m.recall || 0) * 100)}%` }} />
-                          {m.ci?.recall && !Number.isNaN(m.ci.recall[0]) && (
-                            <span className="bar-ci" style={{ '--lo': `${m.ci.recall[0] * 100}%`, '--hi': `${m.ci.recall[1] * 100}%` }} aria-hidden="true" />
-                          )}
-                        </span>
-                        <b>{pct(m.recall)}</b>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                <p className="bl-how">{tr(C.blocklists.compareHow)}</p>
+                <Bars title={tr(C.blocklists.groupAll)} rows={[
+                  [tr(METHOD_NAMES.baitline), bl.allLures.baitline],
+                  [tr(METHOD_NAMES.blocklists), bl.allLures.blocklists],
+                  [tr(METHOD_NAMES.either), bl.allLures.either],
+                ]} />
+                <Bars title={C.blocklists.groupLinked[lang](pct(bl.luresWithLookedUpLink.share.value))} rows={[
+                  [tr(METHOD_NAMES.baitline), bl.luresWithLookedUpLink.baitline],
+                  [tr(METHOD_NAMES.blocklists), bl.luresWithLookedUpLink.blocklists],
+                  [tr(METHOD_NAMES.either), bl.luresWithLookedUpLink.either],
+                ]} />
+                <p className="bl-note">{C.blocklists.unlinkedNote[lang](pct(bl.luresWithoutLookedUpLink.share), pct(bl.luresWithoutLookedUpLink.pinnedComment), pct(bl.luresWithoutLookedUpLink.chatLink))}</p>
                 {rep?.genericHostLinks && (
                   <p className="bl-note">{C.blocklists.compareNote[lang](num(rep.genericHostLinks.checked), num(rep.genericHostLinks.flagged), num(rep.genericHostLinks.neverSeenByVirusTotal))}</p>
                 )}
               </div>
-            ) : (
-              rep && (
-                <p className="bl-rep">
-                  {lang === 'es'
-                    ? `De ${num(rep.videosWithLinks)} vídeos de la muestra con enlaces, las listas negras marcaban ${num(rep.flagged)}; en ${num(rep.withUnseenLink)} había un enlace que VirusTotal nunca había visto.`
-                    : `Of ${num(rep.videosWithLinks)} sampled videos with links, blocklists flagged ${num(rep.flagged)}; ${num(rep.withUnseenLink)} carried a link VirusTotal had never seen.`}
-                </p>
-              )
             )}
           </Reveal>
           <Reveal i={1} className="bl-graph">
@@ -369,17 +426,24 @@ function SurvivalChart({ steps }) {
 
 function HistoryChart({ runs }) {
   const { tr, lang, num } = useT();
-  const max = Math.max(...runs.map((r) => r.lures));
+  const shown = runs.slice(-28);
+  const max = Math.max(...shown.map((r) => r.lures));
+  const changes = shown.some((r, i) => i > 0 && r.signalSet && shown[i - 1].signalSet && r.signalSet !== shown[i - 1].signalSet);
   return (
     <div className="history">
       <h3>{tr(C.census.historyTitle)}</h3>
       <ol className="history-bars">
-        {runs.slice(-28).map((r) => (
-          <li key={r.run} style={{ '--h': `${Math.max(4, (r.lures / max) * 100)}%` }} title={`${new Date(r.date).toLocaleString(lang === 'es' ? 'es-ES' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' })} UTC · ${num(r.lures)}`}>
-            <span className="history-n">{num(r.lures)}</span>
-          </li>
-        ))}
+        {shown.map((r, i) => {
+          const changed = i > 0 && r.signalSet && shown[i - 1].signalSet && r.signalSet !== shown[i - 1].signalSet;
+          return (
+            <li key={r.run} className={changed ? 'set-change' : undefined} style={{ '--h': `${Math.max(4, (r.lures / max) * 100)}%` }} title={`${new Date(r.date).toLocaleString(lang === 'es' ? 'es-ES' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' })} UTC · ${num(r.lures)}${r.signalSet ? ` · ${r.signalSet}` : ''}`}>
+              {changed && <span className="history-set">{r.signalSet}</span>}
+              <span className="history-n">{num(r.lures)}</span>
+            </li>
+          );
+        })}
       </ol>
+      {changes && <p className="history-note">{tr(C.census.historyChange)}</p>}
     </div>
   );
 }
@@ -423,7 +487,7 @@ export function Census({ photo = 'img/selection-of-mormyshka-fishing-lures-for-i
                   {s.medianDaysUp != null && <p>{C.census.survivalMedian[lang](s.medianDaysUp)}</p>}
                 </>
               ) : (
-                <p>{C.census.survivalEmpty[lang](num(s?.tracked ?? c.tracked), Math.max(1, Math.round(s?.observedDays ?? 0)))}</p>
+                <p>{C.census.survivalEmpty[lang](num(s?.tracked ?? c.tracked), Math.round(s?.observedDays ?? 0))}</p>
               )}
             </div>
             {D.history?.length > 1 && new Set(D.history.map((r) => r.date.slice(0, 10))).size > 1 && <HistoryChart runs={D.history} />}
@@ -441,28 +505,16 @@ export function Census({ photo = 'img/selection-of-mormyshka-fishing-lures-for-i
 /* ------------------------------------------------------------------ the extension */
 
 export function BannerMock({ signals = SPECIMENS[0] }) {
-  const { tr, lang } = useT();
-  const label = useLabel();
-  const { signals: ids, score } = scoreVideo(refang(signals.title), refang(signals.description));
+  const { tr } = useT();
+  const first = refang(signals.description).match(/https?:\/\/\S+/)?.[0];
   return (
     <div className="mock" data-ui role="img" aria-label={tr(C.extension.mockLabel)}>
       <p className="mock-title">{signals.title}</p>
-      <section className="baitline-banner">
-        <div className="baitline-head">
-          <img className="baitline-mark" src="favicon.svg" alt="" width="26" height="26" />
-          <strong className="baitline-title">{tr(C.extension.mockTitle)}</strong>
-        </div>
-        <p className="baitline-lead">{tr(C.extension.mockLead)}</p>
-        <p className="baitline-count">{C.tryit.found[lang](score, SIGNALS.length)}:</p>
-        <ul className="baitline-signals">
-          {ids.map((id) => <li key={id}>{label(id)}</li>)}
-        </ul>
-        <div className="baitline-actions">
-          <span className="baitline-dismiss">{tr(C.extension.mockDismiss)}</span>
-          <span className="baitline-privacy">{tr(C.extension.mockPrivacy)}</span>
-        </div>
-      </section>
-      <p className="mock-desc">{signals.description.split('\n').slice(0, 2).join(' ')}</p>
+      <Warning s={signals} lead />
+      <div className="mock-desc">
+        <p>{signals.description.split('\n').slice(0, 2).join(' ')}</p>
+        {first && <Choice href={first} />}
+      </div>
     </div>
   );
 }
@@ -506,6 +558,10 @@ export function Schools() {
   const w = D.week;
   const fallback = SPECIMENS[0];
   const promise = w && (C.schools.promiseWords[w.promise] ? tr(C.schools.promiseWords[w.promise]) : w.promise);
+  const when = (iso) => new Date(iso).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const tells = (w?.signals ?? []).map((id) => C.schools.tells[id]).filter(Boolean).slice(0, 2).map(tr);
+  const say = w && tells.length ? C.schools.sayFor[lang](promise, tells.join(` ${tr(C.schools.and)} `)) : tr(C.schools.sayText);
+  const glossary = [C.schools.glossary.infostealer, w && C.schools.glossary[w.promise]].filter(Boolean);
   return (
     <section className="sec schools" id="schools" aria-labelledby="sch-h">
       <div className="wrap">
@@ -522,12 +578,13 @@ export function Schools() {
           </div>
           <Reveal i={1} as="article" className="lure-card" data-ui>
             <h3>{tr(C.schools.cardTitle)}</h3>
-            <p className="lc-title">{w ? w.title : fallback.title}</p>
+            <p className="lc-title">{w ? w.redactedTitle : fallback.title}</p>
+            {w && <p className="lc-note">{tr(C.schools.titleNote)}</p>}
             <dl>
               <dt>{tr(C.schools.promised)}</dt>
               <dd>
                 {w
-                  ? C.schools.promiseText[lang](promise, w.game ?? 'games', num(w.views))
+                  ? C.schools.promiseText[lang](promise, w.game ?? 'games', num(w.views), when(w.published))
                   : tr({ en: 'A free Fortnite aimbot and wallhack.', es: 'Un aimbot y un wallhack gratis para Fortnite.' })}
               </dd>
               <dt>{tr(C.schools.hook)}</dt>
@@ -542,7 +599,11 @@ export function Schools() {
                 )}
               </dd>
               <dt>{tr(C.schools.say)}</dt>
-              <dd>{tr(C.schools.sayText)}</dd>
+              <dd>{say}</dd>
+              <dt>{tr(C.schools.questionsTitle)}</dt>
+              <dd><ul className="lc-questions">{C.schools.questions.map((q, i) => <li key={i}>{tr(q)}</li>)}</ul></dd>
+              <dt>{tr(C.schools.glossaryTitle)}</dt>
+              <dd><ul className="lc-glossary">{glossary.map((g, i) => <li key={i}>{tr(g)}</li>)}</ul></dd>
             </dl>
           </Reveal>
         </div>
@@ -600,7 +661,15 @@ export function Faq() {
 export function Method() {
   const { tr, lang } = useT();
   const ev = D.evaluation;
+  const k = D.claims?.evaluation;
   const f = D.findings;
+  const range = (ci) => (ci && !Number.isNaN(ci[0]) ? `${pct(ci[0])}–${pct(ci[1])}` : '');
+  const rows = ev
+    ? [
+        ...(k?.baseline ? [{ name: 'baseline', precision: k.baseline.precision.value, recall: 1, ci: { precision: k.baseline.precision.ci95 } }] : []),
+        ...ev.methods,
+      ]
+    : [];
   return (
     <section className="sec method" id="method" aria-labelledby="method-h">
       <div className="wrap">
@@ -613,30 +682,29 @@ export function Method() {
             <h3>{tr(C.method.evalTitle)}</h3>
             {ev ? (
               <>
-                <p>{C.method.evalText[lang](ev.sample)}</p>
+                <p>{C.method.evalText[lang](ev.sample, k?.labels?.humanLabelled ?? 0)}</p>
                 <table>
                   <thead>
                     <tr><th scope="col">{tr(C.method.method)}</th><th scope="col">{tr(C.method.precision)}</th><th scope="col">{tr(C.method.recall)}</th></tr>
                   </thead>
                   <tbody>
-                    {ev.methods.map((m) => (
-                      <tr key={m.name}><th scope="row">{METHOD_NAMES[m.name] ? tr(METHOD_NAMES[m.name]) : m.name}</th><td>{pct(m.precision)}</td><td>{pct(m.recall)}</td></tr>
+                    {rows.map((m) => (
+                      <tr key={m.name}>
+                        <th scope="row">{METHOD_NAMES[m.name] ? tr(METHOD_NAMES[m.name]) : m.name}</th>
+                        <td>{pct(m.precision)} <span className="ci">{range(m.ci?.precision)}</span></td>
+                        <td>{pct(m.recall)} <span className="ci">{range(m.ci?.recall)}</span></td>
+                      </tr>
                     ))}
                   </tbody>
                 </table>
-                <p>{C.method.agreement[lang](ev.agreement.kappa3.toFixed(2))}</p>
-                <p>{C.method.control[lang](ev.control.flaggedByBaitline, ev.control.legitLabelled)}</p>
+                {k?.baseline && <p>{C.method.baselineNote[lang](pct(k.prevalence?.value ?? k.baseline.precision.value))}</p>}
+                <p>{C.method.agreement[lang](pct(ev.agreement.percent), ev.agreement.kappa3.toFixed(2))}</p>
+                <p>{C.method.control[lang](ev.control.flaggedByBaitline, ev.control.legitLabelled, pct(ev.control.falseAlarms?.ci?.[1]))}</p>
               </>
             ) : (
               <p>{tr(C.method.pending)}</p>
             )}
-            {f && (
-              <p className="method-finding">
-                {lang === 'es'
-                  ? `Un hallazgo del etiquetado: ${f.videos} vídeos de ${f.channels} canales llevaban la misma frase escrita para un lector de IA: «${f.sentence}» Ninguno tenía otra señal de señuelo. Ahora es una señal más de Baitline.`
-                  : `A finding from the labelling: ${f.videos} videos from ${f.channels} channels carried the same sentence written for an AI reader: “${f.sentence}” None had any other lure signal. It is now one of Baitline’s signals.`}
-              </p>
-            )}
+            {f && <p className="method-finding">{C.method.finding[lang](f)}</p>}
             <a className="arrow" href={`${REPO}/blob/main/docs/EVALUATION.md`} target="_blank" rel="noreferrer">{tr(C.method.docs)}</a>
           </Reveal>
           <Reveal i={1} className="method-rules">

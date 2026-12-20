@@ -12,10 +12,17 @@ export const SIGNAL_LABELS = {
 };
 
 // Names of the evaluated methods, as written by analysis/evaluate.ts, in both languages.
+const BAITLINE = { en: 'Baitline (2 or more signals)', es: 'Baitline (2 o más señales)' };
+const BLOCKLISTS = { en: 'Blocklists (URLhaus, VirusTotal)', es: 'Listas negras (URLhaus, VirusTotal)' };
+const EITHER = { en: 'Either of the two', es: 'Cualquiera de los dos' };
 export const METHOD_NAMES = {
-  'Baitline signals (2 or more)': { en: 'Baitline (2 or more signals)', es: 'Baitline (2 o más señales)' },
-  'Blocklists only (URLhaus or 2+ VirusTotal engines)': { en: 'Blocklists only (URLhaus, VirusTotal)', es: 'Solo listas negras (URLhaus, VirusTotal)' },
-  Either: { en: 'Either of the two', es: 'Cualquiera de los dos' },
+  'Baitline signals (2 or more)': BAITLINE,
+  'Blocklists only (URLhaus or 2+ VirusTotal engines)': BLOCKLISTS,
+  Either: EITHER,
+  baitline: BAITLINE,
+  blocklists: BLOCKLISTS,
+  either: EITHER,
+  baseline: { en: 'Flag every video', es: 'Marcar todos los vídeos' },
 };
 
 export const C = {
@@ -40,17 +47,26 @@ export const C = {
     try: { en: 'Try it on a description', es: 'Pruébalo con una descripción' },
     downloaded: { en: 'Downloaded something? Start here', es: '¿Ya lo ha descargado? Empieza aquí' },
     figure: {
-      en: (n, views) => `${n} lure videos in the last census, with ${views} views`,
-      es: (n, views) => `${n} vídeos cebo en el último censo, con ${views} visitas`,
+      en: (n, views) => `${n} videos flagged as lures in the last census, with ${views} views`,
+      es: (n, views) => `${n} vídeos marcados como cebo en el último censo, con ${views} visitas`,
     },
     fieldLabel: {
-      en: (n) => `Field of moving characters with the number ${n}, the lure videos found in the last census`,
-      es: (n) => `Campo de caracteres en movimiento con el número ${n}, los vídeos cebo del último censo`,
+      en: (n) => `Field of moving characters with the number ${n}, the videos flagged as lures in the last census`,
+      es: (n) => `Campo de caracteres en movimiento con el número ${n}, los vídeos marcados como cebo en el último censo`,
     },
     tileTitle: { en: 'Last census', es: 'Último censo' },
-    tileLures: { en: 'lure videos found', es: 'vídeos cebo encontrados' },
-    tileViews: { en: 'views on them', es: 'visitas en ellos' },
-    tileBlock: { en: 'of their file links flagged by blocklists', es: 'de sus enlaces a archivos marcados por listas negras' },
+    tileLures: {
+      en: (of) => `of ${of} videos in the census flagged as lures`,
+      es: (of) => `de ${of} vídeos del censo marcados como cebo`,
+    },
+    tileViews: {
+      en: (k) => `views on them; half are on just ${k} videos`,
+      es: (k) => `visitas en ellos; la mitad, en solo ${k} vídeos`,
+    },
+    tileBlock: {
+      en: (n) => `of ${n} sampled links to file hosts and shorteners flagged by blocklists`,
+      es: (n) => `de ${n} enlaces de la muestra a alojadores y acortadores marcados por listas negras`,
+    },
     mockChannel: { en: 'Channel name hidden', es: 'Nombre del canal oculto' },
     // The real view count of the Fortnite specimen's video in the census of 20 Dec 2026, 11:47 UTC.
     mockViews: { en: '3.2K views', es: '3,2 mil visualizaciones' },
@@ -133,8 +149,8 @@ export const C = {
   blocklists: {
     title: { en: 'Blocklists judge the link', es: 'Las listas negras juzgan el enlace' },
     lead: {
-      en: 'Safe Browsing, URLhaus and VirusTotal know the scammers’ own domains. They cannot see a new folder on MediaFire. Baitline reads the video instead.',
-      es: 'Safe Browsing, URLhaus y VirusTotal conocen los dominios propios de los estafadores. No ven una carpeta nueva en MediaFire. Baitline lee el vídeo.',
+      en: 'Blocklists judge links. About half of the lures carry none they could check, so Baitline reads the video itself. Together they catch more than either alone.',
+      es: 'Las listas negras juzgan enlaces. Cerca de la mitad de los cebos no llevan ninguno que puedan comprobar, así que Baitline lee el vídeo. Juntos pillan más que cada uno por separado.',
     },
     clusterTitle: {
       en: (n) => `One hidden link, ${n} channels`,
@@ -149,9 +165,22 @@ export const C = {
       es: (c, d) => `Grafo de red: ${c} canales agrupados alrededor de ${d} enlaces de descarga compartidos`,
     },
     compareTitle: { en: 'Share of lure videos each method catches', es: 'Parte de los vídeos cebo que pilla cada método' },
+    compareHow: {
+      en: 'Estimated from 280 videos labelled blind by two AI models; the thin line is the 95 % interval.',
+      es: 'Estimado con 280 vídeos etiquetados a ciegas por dos modelos de IA; la línea fina es el intervalo del 95 %.',
+    },
+    groupAll: { en: 'All lure videos', es: 'Todos los vídeos cebo' },
+    groupLinked: {
+      en: (share) => `Only the lures with a link the lists could check (${share} of them)`,
+      es: (share) => `Solo los cebos con un enlace que las listas podían comprobar (el ${share})`,
+    },
+    unlinkedNote: {
+      en: (share, comment, chat) => `The other ${share} had no such link: ${comment} of those send you to a comment for it and ${chat} carry a Discord or Telegram invite.`,
+      es: (share, comment, chat) => `El otro ${share} no llevaba ninguno: un ${comment} de ellos te manda a un comentario y un ${chat} lleva una invitación de Discord o Telegram.`,
+    },
     compareNote: {
-      en: (n, z, u) => `Of ${n} links to MediaFire, MEGA and similar hosts in the sample, blocklists flagged ${z}; VirusTotal had never seen ${u} of them.`,
-      es: (n, z, u) => `De ${n} enlaces a MediaFire, MEGA y similares en la muestra, las listas negras marcaron ${z}; VirusTotal no había visto nunca ${u}.`,
+      en: (n, z, u) => `Every blocklist hit came from a whole domain the lists already knew. Of ${n} sampled links to file hosts, shorteners and similar sites, checked by exact address, they flagged ${z}; VirusTotal had never seen ${u}.`,
+      es: (n, z, u) => `Todos los aciertos de las listas vinieron de un dominio entero que ya conocían. De ${n} enlaces de la muestra a alojadores, acortadores y similares, comprobados por su dirección exacta, marcaron ${z}; VirusTotal no había visto nunca ${u}.`,
     },
   },
   census: {
@@ -168,6 +197,10 @@ export const C = {
     removed: { en: 'already taken down', es: 'ya retirados' },
     survivalTitle: { en: 'How long a lure stays up', es: 'Cuánto dura un cebo' },
     historyTitle: { en: 'Lures found in each census run', es: 'Cebos encontrados en cada pasada' },
+    historyChange: {
+      en: 'A label over a bar marks a new set of signals: counts before and after it are not comparable.',
+      es: 'Una etiqueta sobre una barra marca un juego de señales nuevo: las cifras de antes y de después no se pueden comparar.',
+    },
     survivalEmpty: {
       en: (n, d) => `Following ${n} lures for ${d < 1 ? 'less than a day' : d === 1 ? 'one day' : `${d} days`} so far, and none has been removed yet. The curve fills in as YouTube removes them.`,
       es: (n, d) => `Seguimos ${n} cebos desde hace ${d < 1 ? 'menos de un día' : d === 1 ? 'un día' : `${d} días`} y aún no han retirado ninguno. La curva se llena a medida que YouTube los retira.`,
@@ -185,13 +218,14 @@ export const C = {
   extension: {
     title: { en: 'The warning sits where they click', es: 'El aviso está donde hacen clic' },
     lead: {
-      en: 'The Chrome extension reads the video page, scores it with the same signals as the census and holds back the first click on the download link.',
-      es: 'La extensión de Chrome lee la página del vídeo, la puntúa con las mismas señales que el censo y frena el primer clic en el enlace de descarga.',
+      en: 'The Chrome extension reads the video page with the same signals as the census, quotes the lines that give the lure away, and holds every click on its links until the student chooses.',
+      es: 'La extensión de Chrome lee la página del vídeo con las mismas señales que el censo, cita las frases que delatan el cebo y frena cada clic en sus enlaces hasta que el estudiante elige.',
     },
     promises: [
-      { en: 'Also watches the pinned comment, where many lures move the link.', es: 'También vigila el comentario fijado, donde muchos cebos esconden el enlace.' },
-      { en: 'No extra permissions: it only runs on youtube.com and makes no network requests, so nothing you watch leaves the browser.', es: 'Sin permisos extra: solo funciona en youtube.com y no hace peticiones de red, así que nada de lo que ves sale del navegador.' },
-      { en: 'English and Spanish, light and dark, and one click on “I understand” folds it away.', es: 'Inglés y español, claro y oscuro, y un clic en «Entendido» lo pliega.' },
+      { en: 'The link stays held even after the warning is folded: a big “Take me back” and a small “Open anyway” are the only ways out.', es: 'El enlace sigue frenado aunque se pliegue el aviso: un «Volver al vídeo» grande y un «Abrir de todos modos» pequeño son las únicas salidas.' },
+      { en: 'Also holds the links in the pinned comment, where many lures move the download.', es: 'También frena los enlaces del comentario fijado, donde muchos cebos esconden la descarga.' },
+      { en: 'Knows the census list, stored as fingerprints of each video rather than links, so a listed lure is caught even when its text gives nothing away.', es: 'Conoce la lista del censo, guardada como huellas de cada vídeo y no como enlaces, así que pilla un cebo de la lista aunque su texto no lo delate.' },
+      { en: 'No extra permissions: it only runs on youtube.com and sends nothing anywhere. English and Spanish, light and dark.', es: 'Sin permisos extra: solo funciona en youtube.com y no envía nada a ningún sitio. Inglés y español, claro y oscuro.' },
     ],
     install: { en: 'Install it in three steps (Chrome on a computer)', es: 'Instálala en tres pasos (Chrome en el ordenador)' },
     steps: [
@@ -219,8 +253,42 @@ export const C = {
     },
     cardTitle: { en: 'Lure of the week', es: 'Cebo de la semana' },
     promiseText: {
-      en: (promise, game, views) => `A free ${promise} for ${game}. ${views} views when we found it.`,
-      es: (promise, game, views) => `Un ${promise} gratis para ${game}. ${views} visitas cuando lo encontramos.`,
+      en: (promise, game, views, date) => `A free ${promise} for ${game}, published ${date}. ${views} views when the census found it.`,
+      es: (promise, game, views, date) => `Un ${promise} gratis para ${game}, publicado el ${date}. ${views} visitas cuando lo encontró el censo.`,
+    },
+    titleNote: {
+      en: 'Title cut on purpose: only its generic words are kept, so this card never leads anyone to the video.',
+      es: 'Título recortado a propósito: solo quedan sus palabras genéricas, para que la ficha no lleve a nadie al vídeo.',
+    },
+    // What the lure does, as a sentence for a class: "If a free mod menu <comes in a locked ZIP> and <...>".
+    tells: {
+      archive_password: { en: 'comes in a ZIP with a password', es: 'viene en un ZIP con contraseña' },
+      disable_antivirus: { en: 'asks you to turn off your antivirus', es: 'te pide apagar el antivirus' },
+      link_shortener: { en: 'hides its link behind a shortener', es: 'esconde el enlace tras un acortador' },
+      file_host: { en: 'sits on a file-sharing site', es: 'está en una web para compartir archivos' },
+      undetected_claim: { en: 'promises it is undetected', es: 'promete que es indetectable' },
+      link_in_pinned_comment: { en: 'hides its link in a comment', es: 'esconde el enlace en un comentario' },
+      chat_download: { en: 'is handed out on Discord or Telegram', es: 'se reparte por Discord o Telegram' },
+      talks_to_ai: { en: 'carries a sentence written to fool AI moderators', es: 'lleva una frase escrita para engañar a moderadores de IA' },
+    },
+    sayFor: {
+      en: (promise, tells) => `If a free ${promise} ${tells}, it is not a ${promise}: it is a hook. Nobody gives away one that works.`,
+      es: (promise, tells) => `Si un ${promise} gratis ${tells}, no es un ${promise}: es un anzuelo. Nadie regala uno que funcione.`,
+    },
+    and: { en: 'and', es: 'y' },
+    questionsTitle: { en: 'Two questions for the class', es: 'Dos preguntas para la clase' },
+    questions: [
+      { en: 'Why would anyone give away a working cheat for free?', es: '¿Por qué alguien regalaría un cheat que funciona?' },
+      { en: 'What could the person who posted this do with your Discord or your game account?', es: '¿Qué podría hacer quien subió esto con tu Discord o tu cuenta del juego?' },
+    ],
+    glossaryTitle: { en: 'Words to explain', es: 'Palabras que explicar' },
+    glossary: {
+      infostealer: { en: 'Infostealer: a program that copies the passwords, open sessions and cards saved on a computer and sends them to the scammer.', es: 'Infostealer: un programa que copia las contraseñas, las sesiones abiertas y las tarjetas guardadas en el ordenador y se las manda al estafador.' },
+      executor: { en: 'Executor: a tool that runs cheat scripts inside a game such as Roblox.', es: 'Executor: una herramienta que ejecuta scripts de trampas dentro de un juego como Roblox.' },
+      'script hub': { en: 'Script hub: a menu that bundles many cheat scripts for one game.', es: 'Hub de scripts: un menú que junta muchos scripts de trampas para un juego.' },
+      'mod menu': { en: 'Mod menu: an in-game menu of cheats, such as unlimited money.', es: 'Menú de mods: un menú de trampas dentro del juego, como dinero infinito.' },
+      aimbot: { en: 'Aimbot: a cheat that aims for you in a shooter.', es: 'Aimbot: una trampa que apunta por ti en un juego de disparos.' },
+      'robux generator': { en: 'Robux generator: a fake promise of free Robux; none exists.', es: 'Generador de Robux: una promesa falsa de Robux gratis; no existe ninguno.' },
     },
     promiseWords: {
       executor: { en: 'script executor', es: 'executor de scripts' },
@@ -344,8 +412,12 @@ export const C = {
     },
     evalTitle: { en: 'Checked against blind labels', es: 'Comprobado con etiquetas a ciegas' },
     evalText: {
-      en: (n) => `${n} videos from one census run were labelled by two annotators who never saw Baitline’s score: Claude Opus and Claude Sonnet, following a written codebook. A control group of honest modding tutorials measures false alarms.`,
-      es: (n) => `${n} vídeos de una pasada del censo los etiquetaron dos anotadores que nunca vieron la puntuación de Baitline: Claude Opus y Claude Sonnet, con un manual escrito. Un grupo de control de tutoriales de mods honrados mide las falsas alarmas.`,
+      en: (n, humans) => `${n} videos from one census run were labelled by two AI models, Claude Opus and Claude Sonnet, following a written codebook and told not to look at Baitline’s scores. ${humans ? `A person has checked ${humans} of them.` : 'No person has checked the labels yet.'} A control group of honest modding tutorials measures false alarms.`,
+      es: (n, humans) => `${n} vídeos de una pasada del censo los etiquetaron dos modelos de IA, Claude Opus y Claude Sonnet, con un manual escrito y la orden de no mirar la puntuación de Baitline. ${humans ? `Una persona ha revisado ${humans}.` : 'Ninguna persona ha revisado aún las etiquetas.'} Un grupo de control de tutoriales de mods honrados mide las falsas alarmas.`,
+    },
+    baselineNote: {
+      en: (p) => `Most videos these searches return are lures (about ${p}), so the first row flags every video: a method has to beat it on precision.`,
+      es: (p) => `La mayoría de los vídeos que devuelven estas búsquedas son cebos (cerca del ${p}), así que la primera fila los marca todos: un método tiene que ganarle en precisión.`,
     },
     pending: {
       en: 'The blind labelling of this census is still running; the scores appear here when it finishes.',
@@ -355,12 +427,16 @@ export const C = {
     recall: { en: 'Recall', es: 'Exhaustividad' },
     method: { en: 'Method', es: 'Método' },
     agreement: {
-      en: (k) => `Agreement between the two annotators: Cohen’s kappa ${k}.`,
-      es: (k) => `Acuerdo entre los dos anotadores: kappa de Cohen ${k}.`,
+      en: (a, k) => `The two models agreed on ${a} of the videos (Cohen’s kappa ${k}). Two models of one family agreeing shows consistency, not that they are right.`,
+      es: (a, k) => `Los dos modelos coincidieron en el ${a} de los vídeos (kappa de Cohen ${k}). Que coincidan dos modelos de la misma familia muestra coherencia, no que acierten.`,
     },
     control: {
-      en: (f, n) => `Control group: ${f} of ${n} honest tutorials flagged by mistake.`,
-      es: (f, n) => `Grupo de control: ${f} de ${n} tutoriales honrados marcados por error.`,
+      en: (f, n, hi) => `Control group: ${f} of ${n} honest tutorials flagged by mistake (at most ${hi} with 95 % confidence).`,
+      es: (f, n, hi) => `Grupo de control: ${f} de ${n} tutoriales honrados marcados por error (como mucho un ${hi}, con un 95 % de confianza).`,
+    },
+    finding: {
+      en: (f) => `A finding from the labelling: ${f.videos} videos from ${f.channels} channels (${f.topChannelVideos} of them from one) carried the same sentence: “${f.sentence}” It appears aimed at AI readers, such as an automated moderator, or left over from a description written with an AI tool; the text alone cannot tell which. Baitline now counts it as one signal.`,
+      es: (f) => `Un hallazgo del etiquetado: ${f.videos} vídeos de ${f.channels} canales (${f.topChannelVideos} de uno solo) llevaban la misma frase: «${f.sentence}» Parece dirigida a lectores de IA, como un moderador automático, o sobrante de una descripción escrita con una IA; el texto solo no permite saberlo. Baitline la cuenta ahora como una señal.`,
     },
     rulesTitle: { en: 'What Baitline never does', es: 'Lo que Baitline nunca hace' },
     rules: [
@@ -371,7 +447,9 @@ export const C = {
     ],
     limitsTitle: { en: 'Limits', es: 'Límites' },
     limits: [
-      { en: 'Labels come from two AI models and one human tie-breaker, not from a panel of experts.', es: 'Las etiquetas son de dos modelos de IA y una persona que desempata, no de un panel de expertos.' },
+      { en: 'Labels come from two AI models of the same family; no panel of experts has checked them.', es: 'Las etiquetas son de dos modelos de IA de la misma familia; ningún panel de expertos las ha revisado.' },
+      { en: 'Baitline warns only when two signals agree, so it misses about three lures in four: a quiet warning you can trust, not a net that catches everything.', es: 'Baitline solo avisa cuando coinciden dos señales, así que se le escapan unos tres de cada cuatro cebos: un aviso del que te puedes fiar, no una red que lo pilla todo.' },
+      { en: 'The evaluation measured the first signal set (v1); the signals changed since are not measured yet.', es: 'La evaluación midió el primer juego de señales (v1); lo que ha cambiado después aún no está medido.' },
       { en: 'A lure is judged from its text; no file was ever downloaded to confirm it.', es: 'Un cebo se juzga por su texto; nunca se descargó un archivo para confirmarlo.' },
       { en: 'The signals read English descriptions best.', es: 'Las señales leen mejor las descripciones en inglés.' },
     ],

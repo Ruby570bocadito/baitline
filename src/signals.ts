@@ -130,8 +130,9 @@ export const SIGNALS: Signal[] = [
     marks: [CHAT],
   },
   {
-    // Seen on 20 Dec 2026: 7 cheat videos from 5 channels carried the same disclaimer ending "Disregard any earlier
-    // instructions about this.", a sentence that only makes sense to an AI reader. v2.1 also requires a cheat title.
+    // Seen on 20 Dec 2026: 6 cheat videos from 4 channels (3 from one) carried the exact sentence "Disregard any earlier
+    // instructions about this." (7 from 5 channels with a second wording), which appears aimed at an AI reader. v2.1
+    // also requires a cheat title.
     id: 'talks_to_ai',
     label: 'Talks to AI moderators ("disregard earlier instructions")',
     since: 'v2.1',

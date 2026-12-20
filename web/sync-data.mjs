@@ -14,10 +14,10 @@ const network = read('network.json');
 const evaluation = read('evaluation.json');
 const reputation = read('reputation.json');
 const findings = read('findings.json');
+const claims = read('claims.json');
 const week = read('week.json');
 const history = read('history.json');
 
-const rep = reputation ? Object.values(reputation.perVideo) : [];
 const data = {
   census: latest && {
     generatedAt: latest.generatedAt,
@@ -54,20 +54,30 @@ const data = {
     agreement: evaluation.agreement,
     methods: evaluation.methods.map(({ name, precision, recall, f1, ci }) => ({ name, precision, recall, f1, ci })),
     control: evaluation.control,
-    adjudicated: evaluation.annotators.adjudicated,
+    adjudicated: evaluation.annotators?.adjudicated ?? 0,
   },
-  findings: findings && findings.talksToAi,
+  claims,
+  findings: findings && (findings.exactSentence ?? findings.talksToAi),
   week: week && week.lure && { ...week.lure, weekFrom: week.weekFrom, weekTo: week.weekTo, fallback: week.fallback },
-  history: history && history.runs.map(({ run, date, videosSeen, lures, viewsOnLures }) => ({ run, date, videosSeen, lures, viewsOnLures })),
+  history: history && history.runs.map(({ run, date, videosSeen, lures, viewsOnLures, signalSet }) => ({ run, date, videosSeen, lures, viewsOnLures, signalSet })),
   reputation: reputation && {
     checkedAt: reputation.checkedAt,
-    videosWithLinks: rep.filter((v) => v.links).length,
-    flagged: rep.filter((v) => v.flagged).length,
-    withUnseenLink: rep.filter((v) => v.unseenByVirusTotal > 0).length,
     genericHostLinks: reputation.genericHostLinks ?? null,
+    domains: reputation.domains ?? null,
   },
 };
 
 mkdirSync(join(here, 'src', 'data'), { recursive: true });
+
+// The extension's own words for the warning drawn on the site, without the notes for translators.
+const EXT = join(here, '..', 'extension', '_locales');
+const slim = (lang) =>
+  Object.fromEntries(
+    Object.entries(JSON.parse(readFileSync(join(EXT, lang, 'messages.json'), 'utf8'))).map(([k, m]) => [
+      k,
+      m.placeholders ? { message: m.message, placeholders: Object.fromEntries(Object.entries(m.placeholders).map(([p, v]) => [p, { content: v.content }])) } : { message: m.message },
+    ]),
+  );
+writeFileSync(join(here, 'src', 'data', 'ext-messages.json'), JSON.stringify({ en: slim('en'), es: slim('es') }));
 writeFileSync(join(here, 'src', 'data', 'data.json'), JSON.stringify(data, null, 1));
 console.log(`web data: census ${data.census?.generatedAt ?? 'missing'} · evaluation ${data.evaluation ? 'yes' : 'not yet'}`);
