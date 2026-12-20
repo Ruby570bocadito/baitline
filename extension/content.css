@@ -1,6 +1,6 @@
 .baitline-banner {
   --bl-bait: #ff7a1a;
-  --bl-ink: #f4f1ec;
+  --bl-ink: #F4F4F2;
   --bl-dim: #b9b3aa;
   --bl-bg: #17181c;
   box-sizing: border-box;
@@ -23,7 +23,7 @@
 .baitline-lead { margin: 10px 0 8px; color: var(--bl-ink); max-width: 70ch; }
 .baitline-count { margin: 8px 0 4px; color: var(--bl-dim); }
 .baitline-signals { margin: 0 0 12px; padding-left: 20px; }
-.baitline-signals li { margin: 2px 0; font-family: "Cascadia Mono", "Consolas", ui-monospace, monospace; font-size: 13px; }
+.baitline-signals li { margin: 2px 0; font-weight: 600; }
 .baitline-signals li::marker { color: var(--bl-bait); }
 .baitline-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .baitline-dismiss {

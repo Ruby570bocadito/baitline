@@ -18,3 +18,8 @@ data/raw/
 Thumbs.db
 .vscode/
 .idea/
+
+# local design checks and lab build
+.taste-skill/
+web/dist-lab/
+web/src/data/

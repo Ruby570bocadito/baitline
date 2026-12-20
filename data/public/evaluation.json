@@ -1,0 +1,145 @@
+{
+ "generatedAt": "2026-12-20T12:02:40.628Z",
+ "run": "data/public/runs/2026-12-20T1147.json",
+ "annotators": {
+  "A": "Claude Opus (blind, codebook)",
+  "B": "Claude Sonnet (blind, codebook)",
+  "adjudicated": 0
+ },
+ "sample": 280,
+ "agreement": {
+  "percent": 0.9071428571428571,
+  "kappa3": 0.8117208917395128,
+  "kappaLure": 0.8901160509054212,
+  "disputed": 26
+ },
+ "strata": [
+  {
+   "stratum": "lure",
+   "populationSize": 139,
+   "sampled": 80,
+   "goldLure": 80,
+   "goldLegit": 0,
+   "unclearOrDisputed": 0
+  },
+  {
+   "stratum": "suspicious",
+   "populationSize": 174,
+   "sampled": 80,
+   "goldLure": 67,
+   "goldLegit": 8,
+   "unclearOrDisputed": 5
+  },
+  {
+   "stratum": "clean",
+   "populationSize": 338,
+   "sampled": 60,
+   "goldLure": 25,
+   "goldLegit": 9,
+   "unclearOrDisputed": 26
+  },
+  {
+   "stratum": "control",
+   "populationSize": 247,
+   "sampled": 60,
+   "goldLure": 3,
+   "goldLegit": 54,
+   "unclearOrDisputed": 3
+  }
+ ],
+ "methods": [
+  {
+   "name": "Baitline signals (2 or more)",
+   "tp": 138.99999999999994,
+   "fp": 0,
+   "fn": 286.55833333333317,
+   "tn": 68.10000000000001,
+   "precision": 1,
+   "recall": 0.3266297217381088,
+   "f1": 0.49242032857543505,
+   "ci": {
+    "precision": [
+     1,
+     1
+    ],
+    "recall": [
+     0.3048914235577978,
+     0.3525011094909023
+    ],
+    "f1": [
+     0.46730542948394693,
+     0.5212581446585104
+    ]
+   }
+  }
+ ],
+ "control": {
+  "legitLabelled": 54,
+  "flaggedByBaitline": 0,
+  "flaggedAtOneSignal": 2
+ },
+ "exploratory": [
+  {
+   "name": "1 or more signals (exploratory)",
+   "tp": 284.7250000000007,
+   "fp": 17.400000000000002,
+   "fn": 140.8333333333334,
+   "tn": 50.7,
+   "precision": 0.9424079437318993,
+   "recall": 0.6690622123876481,
+   "f1": 0.7825519342204719,
+   "ci": {
+    "precision": [
+     0.9064129085643361,
+     0.9784029788994623
+    ],
+    "recall": [
+     0.6281980768866051,
+     0.7180278635188124
+    ],
+    "f1": [
+     0.7485190797630532,
+     0.8191665636206259
+    ]
+   }
+  }
+ ],
+ "perSignal": [
+  {
+   "signal": "archive_password",
+   "label": "Gives a password for a locked archive",
+   "sampledWithSignal": 54,
+   "precision": 1
+  },
+  {
+   "signal": "disable_antivirus",
+   "label": "Asks you to turn off your antivirus",
+   "sampledWithSignal": 32,
+   "precision": 1
+  },
+  {
+   "signal": "link_shortener",
+   "label": "Hides the download behind a link shortener",
+   "sampledWithSignal": 9,
+   "precision": 0.8836898395721925
+  },
+  {
+   "signal": "file_host",
+   "label": "Download is a file on a sharing site",
+   "sampledWithSignal": 20,
+   "precision": 1
+  },
+  {
+   "signal": "undetected_claim",
+   "label": "Promises \"undetected\", \"no ban\" or \"virus free\"",
+   "sampledWithSignal": 112,
+   "precision": 0.9286592865928657
+  },
+  {
+   "signal": "link_in_pinned_comment",
+   "label": "Moves the download link to a pinned comment",
+   "sampledWithSignal": 43,
+   "precision": 1
+  }
+ ]
+}

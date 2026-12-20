@@ -1,0 +1,250 @@
+// Every visible word of the page, in English and Spanish. Numbers come from data/data.json, never from here.
+export const C = {
+  nav: {
+    how: { en: 'How it works', es: 'Cómo funciona' },
+    try: { en: 'Try it', es: 'Pruébalo' },
+    census: { en: 'Census', es: 'Censo' },
+    extension: { en: 'Extension', es: 'Extensión' },
+    method: { en: 'Method', es: 'Método' },
+    github: { en: 'Code', es: 'Código' },
+    label: { en: 'Sections', es: 'Secciones' },
+    lang: { en: 'Language', es: 'Idioma' },
+  },
+  hero: {
+    title: { en: 'See the bait before you bite', es: 'Ve el cebo antes de picar' },
+    sub: {
+      en: 'Baitline finds YouTube videos that promise free cheats and Robux but hand out programs that steal accounts, and warns students right before the click.',
+      es: 'Baitline encuentra los vídeos de YouTube que prometen cheats y Robux gratis pero reparten programas que roban cuentas, y avisa al estudiante justo antes del clic.',
+    },
+    get: { en: 'Get the extension', es: 'Instala la extensión' },
+    try: { en: 'Try it on a description', es: 'Pruébalo con una descripción' },
+    figure: {
+      en: (n, views) => `${n} lure videos in the last census, with ${views} views`,
+      es: (n, views) => `${n} vídeos señuelo en el último censo, con ${views} visitas`,
+    },
+    fieldLabel: {
+      en: (n) => `Field of moving characters with the number ${n}, the lure videos found in the last census`,
+      es: (n) => `Campo de caracteres en movimiento con el número ${n}, los vídeos señuelo del último censo`,
+    },
+    photoAlt: {
+      en: 'Four fishing lures on a rock by a lake: a rubber jig, a red and silver spoon, a plug and an orange spinner, each with its hook',
+      es: 'Cuatro señuelos de pesca sobre una roca junto a un lago: un vinilo, una cucharilla roja y plateada, un pez artificial y una cucharilla naranja, cada uno con su anzuelo',
+    },
+  },
+  chain: {
+    title: { en: 'How a lure takes an account', es: 'Así se lleva un señuelo una cuenta' },
+    lead: {
+      en: 'Leo is 14. He wants an aimbot for Fortnite. Five steps later his Discord, his Roblox and the cards his parents saved in the browser belong to someone else.',
+      es: 'Leo tiene 14 años y quiere un aimbot para Fortnite. Cinco pasos después, su Discord, su Roblox y las tarjetas que sus padres guardaron en el navegador son de otro.',
+    },
+    steps: [
+      {
+        h: { en: 'A video with thousands of views', es: 'Un vídeo con miles de visitas' },
+        p: {
+          en: 'It shows a cheat menu working. Comments say it is legit. Many of these channels were stolen from real creators.',
+          es: 'Enseña un menú de trampas funcionando. Los comentarios dicen que es legal. Muchos de estos canales se los robaron a creadores reales.',
+        },
+      },
+      {
+        h: { en: 'A link and a password', es: 'Un enlace y una contraseña' },
+        p: {
+          en: 'The file sits on MediaFire or MEGA inside a locked ZIP. The lock is there so antivirus scanners cannot look inside.',
+          es: 'El archivo está en MediaFire o MEGA dentro de un ZIP con contraseña. La contraseña está para que los antivirus no puedan mirar dentro.',
+        },
+      },
+      {
+        h: { en: '“Turn off your antivirus”', es: '«Desactiva el antivirus»' },
+        p: {
+          en: 'The description says the warning is a false positive. It is the one honest warning in the whole chain.',
+          es: 'La descripción dice que el aviso es un falso positivo. Es el único aviso sincero de toda la cadena.',
+        },
+      },
+      {
+        h: { en: 'An infostealer runs', es: 'Se ejecuta un infostealer' },
+        p: {
+          en: 'Programs like Lumma or RedLine copy the browser’s saved logins and session cookies in seconds, then delete themselves.',
+          es: 'Programas como Lumma o RedLine copian en segundos los inicios de sesión y las cookies del navegador, y luego se borran.',
+        },
+      },
+      {
+        h: { en: 'No password needed', es: 'Sin contraseña' },
+        p: {
+          en: 'A session cookie is the login itself, so two-factor codes do not help. The account then posts the same lure to all its friends.',
+          es: 'Una cookie de sesión es el inicio de sesión, así que el doble factor no ayuda. Después la cuenta publica el mismo señuelo a todos sus amigos.',
+        },
+      },
+    ],
+    specimenCaption: {
+      en: 'A real description from the census, links defanged.',
+      es: 'Una descripción real del censo, con los enlaces desactivados.',
+    },
+  },
+  tryit: {
+    title: { en: 'Paste a description', es: 'Pega una descripción' },
+    lead: {
+      en: 'Pick one of today’s real lures or paste any YouTube description. The check runs in this page: nothing is sent anywhere.',
+      es: 'Elige uno de los señuelos reales de hoy o pega cualquier descripción de YouTube. La comprobación se hace en esta página: no se envía nada.',
+    },
+    pick: { en: 'Real lures from the census', es: 'Señuelos reales del censo' },
+    yours: { en: 'Or paste your own', es: 'O pega la tuya' },
+    titleField: { en: 'Video title', es: 'Título del vídeo' },
+    descField: { en: 'Video description', es: 'Descripción del vídeo' },
+    verdict: {
+      lure: { en: 'Looks like bait', es: 'Tiene pinta de cebo' },
+      suspicious: { en: 'One warning sign', es: 'Una señal de alarma' },
+      clean: { en: 'No warning signs', es: 'Sin señales de alarma' },
+    },
+    found: { en: (n, of) => `${n} of ${of} warning signs`, es: (n, of) => `${n} de ${of} señales de alarma` },
+    none: { en: 'Nothing here matches the lure signals.', es: 'Aquí nada coincide con las señales de un señuelo.' },
+    clear: { en: 'Clear', es: 'Borrar' },
+  },
+  blocklists: {
+    title: { en: 'Blocklists judge the link', es: 'Las listas negras juzgan el enlace' },
+    lead: {
+      en: 'Safe Browsing, URLhaus and VirusTotal know the scammers’ own domains. They cannot see a new folder on MediaFire. Baitline reads the video instead.',
+      es: 'Safe Browsing, URLhaus y VirusTotal conocen los dominios propios de los estafadores. No ven una carpeta nueva en MediaFire. Baitline lee el vídeo.',
+    },
+    clusterTitle: {
+      en: (n) => `One hidden link, ${n} channels`,
+      es: (n) => `Un enlace escondido, ${n} canales`,
+    },
+    clusterText: {
+      en: 'Each dot is a channel that posted a lure in the last census. Channels sharing a centre handed out the exact same download link, the same text and the same password.',
+      es: 'Cada punto es un canal que publicó un señuelo en el último censo. Los canales que comparten centro repartían exactamente el mismo enlace, el mismo texto y la misma contraseña.',
+    },
+    graphLabel: {
+      en: (c, d) => `Network graph: ${c} channels grouped around ${d} shared download links`,
+      es: (c, d) => `Grafo de red: ${c} canales agrupados alrededor de ${d} enlaces de descarga compartidos`,
+    },
+    oldQuiet: {
+      en: 'Ringed: channels more than five years old with 20 videos or fewer, a common sign of a bought or stolen channel.',
+      es: 'Con anillo: canales de más de cinco años con 20 vídeos o menos, una señal habitual de canal comprado o robado.',
+    },
+    compareTitle: { en: 'Caught by each method', es: 'Lo que pilla cada método' },
+  },
+  census: {
+    title: { en: 'The census, twice a day', es: 'El censo, dos veces al día' },
+    lead: {
+      en: 'A scheduled job searches YouTube for free-cheat videos, scores every result and checks which lures are still up. It reads public metadata only.',
+      es: 'Una tarea programada busca en YouTube vídeos de cheats gratis, puntúa cada resultado y comprueba qué señuelos siguen publicados. Solo lee metadatos públicos.',
+    },
+    seen: { en: 'videos checked in the last run', es: 'vídeos revisados en la última pasada' },
+    lures: { en: 'flagged as lures', es: 'marcados como señuelo' },
+    views: { en: 'views on those lures', es: 'visitas de esos señuelos' },
+    channels: { en: 'channels posting them', es: 'canales que los publican' },
+    tracked: { en: 'lures followed over time', es: 'señuelos seguidos en el tiempo' },
+    removed: { en: 'already taken down', es: 'ya retirados' },
+    survivalTitle: { en: 'How long a lure stays up', es: 'Cuánto dura un señuelo' },
+    survivalEmpty: {
+      en: (n, d) => `Tracking ${n} lures for ${d === 1 ? 'one day' : `${d} days`} so far. The curve fills in as YouTube removes them.`,
+      es: (n, d) => `Seguimos ${n} señuelos desde hace ${d === 1 ? 'un día' : `${d} días`}. La curva se llena a medida que YouTube los retira.`,
+    },
+    survivalMedian: {
+      en: (d) => `Half of the lures were still up after ${d} days.`,
+      es: (d) => `La mitad de los señuelos seguía publicada a los ${d} días.`,
+    },
+    updated: { en: 'Last census', es: 'Último censo' },
+    photoAlt: {
+      en: 'A tackle box of small ice-fishing lures pinned in rows on foam, each next to its hook',
+      es: 'Una caja de pesca con pequeños señuelos clavados en filas sobre espuma, cada uno junto a su anzuelo',
+    },
+  },
+  extension: {
+    title: { en: 'The warning sits where they click', es: 'El aviso está donde hacen clic' },
+    lead: {
+      en: 'The Chrome extension reads the video page, scores it with the same signals as the census and holds back the first click on the download link.',
+      es: 'La extensión de Chrome lee la página del vídeo, la puntúa con las mismas señales que el censo y frena el primer clic en el enlace de descarga.',
+    },
+    promises: [
+      { en: 'Works offline: it makes no network requests at all.', es: 'Funciona sin conexión: no hace ninguna petición de red.' },
+      { en: 'Never sends what you watch anywhere.', es: 'Nunca envía a ningún sitio lo que ves.' },
+      { en: 'One click on “I understand” and it gets out of the way.', es: 'Un clic en «Entendido» y se aparta.' },
+    ],
+    install: { en: 'Install it in three steps', es: 'Instálala en tres pasos' },
+    steps: [
+      { en: 'Download the code from GitHub and run npm run build:extension.', es: 'Descarga el código de GitHub y ejecuta npm run build:extension.' },
+      { en: 'Open chrome://extensions and turn on Developer mode.', es: 'Abre chrome://extensions y activa el modo desarrollador.' },
+      { en: 'Click “Load unpacked” and choose the extension folder.', es: 'Pulsa «Cargar descomprimida» y elige la carpeta extension.' },
+    ],
+    mockTitle: { en: 'Stop. This video looks like bait.', es: 'Para. Este vídeo tiene pinta de cebo.' },
+    mockLead: {
+      en: 'Free cheats and executors like this one are a common way to spread programs that steal your Discord, Roblox and Steam logins, plus passwords and cards saved in your browser.',
+      es: 'Los cheats y executors gratis como este son una forma habitual de repartir programas que roban tus cuentas de Discord, Roblox y Steam, y las contraseñas y tarjetas guardadas en el navegador.',
+    },
+    mockDismiss: { en: 'I understand, hide this', es: 'Entendido, ocultar' },
+    mockPrivacy: { en: 'Checked on your device. Nothing was sent.', es: 'Comprobado en tu dispositivo. No se ha enviado nada.' },
+    mockLabel: {
+      en: 'The Baitline warning as it appears on a YouTube video page',
+      es: 'El aviso de Baitline tal como aparece en la página de un vídeo de YouTube',
+    },
+  },
+  schools: {
+    title: { en: 'A lure a week for class', es: 'Un señuelo por semana' },
+    lead: {
+      en: 'Tutors and IT coordinators get the most-watched lure of the week on one page: what it promised, how it hooks, and what to tell a class in one minute.',
+      es: 'Tutores y coordinadores TIC reciben el señuelo más visto de la semana en una página: qué prometía, cómo engancha y qué contar en clase en un minuto.',
+    },
+    cardTitle: { en: 'Lure of the week', es: 'Señuelo de la semana' },
+    promised: { en: 'What it promised', es: 'Qué prometía' },
+    hook: { en: 'How it hooks', es: 'Cómo engancha' },
+    say: { en: 'Say this in class', es: 'Dilo en clase' },
+    sayText: {
+      en: 'If a free cheat needs a password to unzip and asks you to turn off your antivirus, it is not a cheat: it is a hook. Nobody gives away a working aimbot.',
+      es: 'Si un cheat gratis necesita una contraseña para descomprimirlo y te pide desactivar el antivirus, no es un cheat: es un anzuelo. Nadie regala un aimbot que funcione.',
+    },
+    print: { en: 'Print this card', es: 'Imprimir la ficha' },
+  },
+  method: {
+    title: { en: 'How we measured it', es: 'Cómo lo medimos' },
+    lead: {
+      en: 'Every number on this page comes from a script in the repository and can be run again.',
+      es: 'Cada cifra de esta página sale de un script del repositorio y se puede volver a calcular.',
+    },
+    evalTitle: { en: 'Checked against blind labels', es: 'Comprobado con etiquetas a ciegas' },
+    evalText: {
+      en: (n) => `${n} videos from one census run were labelled by two annotators who never saw Baitline’s score: Claude Opus and Claude Sonnet, following a written codebook. A control group of honest modding tutorials measures false alarms.`,
+      es: (n) => `${n} vídeos de una pasada del censo los etiquetaron dos anotadores que nunca vieron la puntuación de Baitline: Claude Opus y Claude Sonnet, con un manual escrito. Un grupo de control de tutoriales de mods honrados mide las falsas alarmas.`,
+    },
+    pending: {
+      en: 'The blind labelling of this census is still running; the scores appear here when it finishes.',
+      es: 'El etiquetado a ciegas de este censo sigue en marcha; las cifras aparecen aquí cuando termine.',
+    },
+    precision: { en: 'Precision', es: 'Precisión' },
+    recall: { en: 'Recall', es: 'Exhaustividad' },
+    method: { en: 'Method', es: 'Método' },
+    agreement: {
+      en: (k) => `Agreement between the two annotators: Cohen’s kappa ${k}.`,
+      es: (k) => `Acuerdo entre los dos anotadores: kappa de Cohen ${k}.`,
+    },
+    control: {
+      en: (f, n) => `Control group: ${f} of ${n} honest tutorials flagged by mistake.`,
+      es: (f, n) => `Grupo de control: ${f} de ${n} tutoriales honrados marcados por error.`,
+    },
+    rulesTitle: { en: 'What Baitline never does', es: 'Lo que Baitline nunca hace' },
+    rules: [
+      { en: 'Visit, resolve or download any link found in a video.', es: 'Visitar, resolver o descargar un enlace de un vídeo.' },
+      { en: 'Publish a link that still works: every one is defanged.', es: 'Publicar un enlace que funcione: todos van desactivados.' },
+      { en: 'Name a channel: many lure channels were stolen from real creators.', es: 'Nombrar un canal: muchos canales señuelo se los robaron a creadores reales.' },
+      { en: 'Say “infected”: a view is not an infection.', es: 'Decir «infectado»: una visita no es una infección.' },
+    ],
+    limitsTitle: { en: 'Limits', es: 'Límites' },
+    limits: [
+      { en: 'Labels come from two AI models and one human tie-breaker, not from a panel of experts.', es: 'Las etiquetas son de dos modelos de IA y una persona que desempata, no de un panel de expertos.' },
+      { en: 'A lure is judged from its text; no file was ever downloaded to confirm it.', es: 'Un señuelo se juzga por su texto; nunca se descargó un archivo para confirmarlo.' },
+      { en: 'The signals read English descriptions best.', es: 'Las señales leen mejor las descripciones en inglés.' },
+    ],
+    docs: { en: 'Read the full evaluation', es: 'Leer la evaluación completa' },
+  },
+  footer: {
+    made: {
+      en: 'Built by Rafa (Ruby570bocadito), a 17-year-old vocational student in Málaga, for Cosmo Hacks 2026, Middle/High School division.',
+      es: 'Hecho por Rafa (Ruby570bocadito), estudiante de FP de 17 años en Málaga, para Cosmo Hacks 2026, división Middle/High School.',
+    },
+    ai: {
+      en: 'Built with help from Claude (Anthropic) for research, code and writing; every number was checked by running the scripts.',
+      es: 'Hecho con ayuda de Claude (Anthropic) para la investigación, el código y los textos; cada cifra se comprobó ejecutando los scripts.',
+    },
+    photos: { en: 'Photographs', es: 'Fotografías' },
+    license: { en: 'MIT licence', es: 'Licencia MIT' },
+  },
+};

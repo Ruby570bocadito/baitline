@@ -1,0 +1,493 @@
+import { useMemo, useState } from 'react';
+import { useT } from './i18n.jsx';
+import { C } from './content.js';
+import { Reveal, REPO } from './ui.jsx';
+import { SPECIMENS as RAW_SPECIMENS, refang, noEmoji } from './specimens.js';
+
+const SPECIMENS = RAW_SPECIMENS.map((s) => ({ ...s, title: noEmoji(s.title), description: noEmoji(s.description) }));
+import { marks } from './marks.js';
+import { SIGNALS, scoreVideo } from '../../src/signals.ts';
+import data from './data/data.json';
+
+export const D = data;
+const LABEL = new Map(SIGNALS.map((s) => [s.id, s.label]));
+const pct = (x) => (x == null || Number.isNaN(x) ? '–' : `${Math.round(x * 100)}%`);
+
+/* ------------------------------------------------------------------ a lure description with its signals marked */
+
+export function Specimen({ s, className = '' }) {
+  const { signals } = scoreVideo(refang(s.title), refang(s.description));
+  const pieces = marks(s.description, signals);
+  return (
+    <figure className={`specimen ${className}`} data-ui>
+      <figcaption className="spec-bar">
+        <span>{s.game}</span>
+        <span>{signals.length} / {SIGNALS.length}</span>
+      </figcaption>
+      <p className="spec-title">{s.title}</p>
+      <pre className="spec-body">
+        {pieces.map((p, i) =>
+          p.signal ? (
+            <mark key={i} data-signal={p.signal} title={LABEL.get(p.signal)}>
+              {p.text}
+            </mark>
+          ) : (
+            <span key={i}>{p.text}</span>
+          ),
+        )}
+      </pre>
+    </figure>
+  );
+}
+
+/* ------------------------------------------------------------------ how a lure takes an account */
+
+export function Chain() {
+  const { tr } = useT();
+  return (
+    <section className="sec chain" id="how" aria-labelledby="how-h">
+      <div className="wrap">
+        <div className="sec-head">
+          <Reveal as="h2" id="how-h">{tr(C.chain.title)}</Reveal>
+          <Reveal as="p" i={1} className="lead">{tr(C.chain.lead)}</Reveal>
+        </div>
+        <div className="chain-grid">
+          <ol className="chain-steps">
+            {C.chain.steps.map((st, i) => (
+              <Reveal as="li" i={i} key={i}>
+                <h3>{tr(st.h)}</h3>
+                <p>{tr(st.p)}</p>
+              </Reveal>
+            ))}
+          </ol>
+          <Reveal i={2} className="chain-side">
+            <Specimen s={SPECIMENS[0]} />
+            <p className="caption">{tr(C.chain.specimenCaption)}</p>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ a picture across the page */
+
+export function Band({ src, alt, w, h, caption }) {
+  return (
+    <Reveal as="figure" className="band wrap">
+      <img src={src} alt={alt} width={w} height={h} loading="lazy" />
+      {caption && <figcaption>{caption}</figcaption>}
+    </Reveal>
+  );
+}
+
+/* ------------------------------------------------------------------ the live thing: score any description */
+
+export function TryIt() {
+  const { tr, lang } = useT();
+  const [pick, setPick] = useState(SPECIMENS[0].id);
+  const [title, setTitle] = useState(SPECIMENS[0].title);
+  const [desc, setDesc] = useState(SPECIMENS[0].description);
+  const result = useMemo(() => scoreVideo(refang(title), refang(desc)), [title, desc]);
+  const pieces = useMemo(() => marks(desc, result.signals), [desc, result.signals]);
+  const choose = (s) => {
+    setPick(s.id);
+    setTitle(s.title);
+    setDesc(s.description);
+  };
+  return (
+    <section className="sec tryit" id="try" aria-labelledby="try-h">
+      <div className="wrap">
+        <div className="sec-head">
+          <Reveal as="h2" id="try-h">{tr(C.tryit.title)}</Reveal>
+          <Reveal as="p" i={1} className="lead">{tr(C.tryit.lead)}</Reveal>
+        </div>
+        <div className="try-grid">
+          <Reveal className="try-input">
+            <p className="try-label" id="try-pick">{tr(C.tryit.pick)}</p>
+            <div className="try-picks" role="group" aria-labelledby="try-pick">
+              {SPECIMENS.map((s) => (
+                <button key={s.id} type="button" aria-pressed={pick === s.id} onClick={() => choose(s)}>
+                  {s.game}
+                </button>
+              ))}
+            </div>
+            <p className="try-label">{tr(C.tryit.yours)}</p>
+            <label className="field">
+              <span>{tr(C.tryit.titleField)}</span>
+              <input value={title} onChange={(e) => { setTitle(e.target.value); setPick(''); }} />
+            </label>
+            <label className="field">
+              <span>{tr(C.tryit.descField)}</span>
+              <textarea rows={9} value={desc} onChange={(e) => { setDesc(e.target.value); setPick(''); }} />
+            </label>
+            <button type="button" className="btn-ghost" onClick={() => { setTitle(''); setDesc(''); setPick(''); }}>
+              {tr(C.tryit.clear)}
+            </button>
+          </Reveal>
+          <Reveal i={1} className={`try-result is-${result.verdict}`} aria-live="polite">
+            <p className="try-verdict">{tr(C.tryit.verdict[result.verdict])}</p>
+            <p className="try-count">{C.tryit.found[lang](result.score, SIGNALS.length)}</p>
+            {result.signals.length ? (
+              <ul className="try-signals">
+                {result.signals.map((id) => (
+                  <li key={id} data-signal={id}>{LABEL.get(id)}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="try-none">{tr(C.tryit.none)}</p>
+            )}
+            {desc && (
+              <pre className="try-preview" data-ui>
+                {pieces.map((p, i) => (p.signal ? <mark key={i} data-signal={p.signal}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
+              </pre>
+            )}
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ the network of channels sharing one link */
+
+function layoutNetwork(net) {
+  if (!net) return null;
+  const dests = net.nodes.filter((n) => n.kind === 'destination').sort((a, b) => b.channels - a.channels);
+  const placed = new Map();
+  const W = 640;
+  const pos = [];
+  const cols = 3;
+  let x = 0;
+  let y = 0;
+  let rowH = 0;
+  const cellW = W / cols;
+  dests.forEach((d, i) => {
+    const chans = net.links.filter((l) => l.target === d.id).map((l) => l.source).filter((c) => !placed.has(c));
+    const r = Math.max(46, 22 + chans.length * 9);
+    const big = i === 0;
+    const cx = big ? W / 2 : x * cellW + cellW / 2;
+    const cy = big ? r + 18 : y + r + 18;
+    if (big) {
+      y = cy + r + 26;
+    } else {
+      rowH = Math.max(rowH, 2 * r + 36);
+      x++;
+      if (x === cols) {
+        x = 0;
+        y += rowH;
+        rowH = 0;
+      }
+    }
+    pos.push({ id: d.id, x: cx, y: cy, r: 7, kind: 'destination', channels: d.channels });
+    chans.forEach((c, j) => {
+      const a = (j / chans.length) * Math.PI * 2 - Math.PI / 2;
+      const p = { id: c, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, r: 5, kind: 'channel' };
+      placed.set(c, p);
+      pos.push(p);
+    });
+  });
+  const H = Math.max(y + rowH, 200) + 10;
+  const byId = new Map(pos.map((p) => [p.id, p]));
+  const info = new Map(net.nodes.map((n) => [n.id, n]));
+  const edges = net.links.map((l) => [byId.get(l.source), byId.get(l.target)]).filter(([a, b]) => a && b);
+  return { W, H, pos, edges, info };
+}
+
+export function NetworkGraph() {
+  const { tr, lang } = useT();
+  const net = D.network;
+  const g = useMemo(() => layoutNetwork(net), [net]);
+  if (!g) return null;
+  return (
+    <figure className="network" data-ui>
+      <svg viewBox={`0 0 ${g.W} ${g.H}`} role="img" aria-label={C.blocklists.graphLabel[lang](net.channelsInSharedClusters, net.sharedDestinations)}>
+        {g.edges.map(([a, b], i) => (
+          <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="net-edge" />
+        ))}
+        {g.pos.map((p) =>
+          p.kind === 'destination' ? (
+            <circle key={p.id} cx={p.x} cy={p.y} r={p.r} className="net-dest" />
+          ) : (
+            <g key={p.id}>
+              {g.info.get(p.id)?.oldQuiet && <circle cx={p.x} cy={p.y} r={p.r + 4} className="net-ring" />}
+              <circle cx={p.x} cy={p.y} r={p.r} className="net-chan" />
+            </g>
+          ),
+        )}
+      </svg>
+      <figcaption>{tr(C.blocklists.oldQuiet)}</figcaption>
+    </figure>
+  );
+}
+
+export function Blocklists() {
+  const { tr, lang, num } = useT();
+  const biggest = D.network?.clusters?.[0];
+  const ev = D.evaluation;
+  const rep = D.reputation;
+  return (
+    <section className="sec blocklists" id="blocklists" aria-labelledby="bl-h">
+      <div className="wrap">
+        <div className="sec-head">
+          <Reveal as="h2" id="bl-h">{tr(C.blocklists.title)}</Reveal>
+          <Reveal as="p" i={1} className="lead">{tr(C.blocklists.lead)}</Reveal>
+        </div>
+        <div className="bl-grid">
+          <Reveal className="bl-copy">
+            {biggest && <h3>{C.blocklists.clusterTitle[lang](biggest.channels)}</h3>}
+            <p>{tr(C.blocklists.clusterText)}</p>
+            {ev ? (
+              <div className="bl-compare">
+                <h3>{tr(C.blocklists.compareTitle)}</h3>
+                <dl>
+                  {ev.methods.map((m) => (
+                    <div key={m.name} className="bar-row">
+                      <dt>{m.name}</dt>
+                      <dd>
+                        <span className="bar" style={{ '--w': `${Math.round((m.recall || 0) * 100)}%` }} />
+                        <b>{pct(m.recall)}</b>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ) : (
+              rep && (
+                <p className="bl-rep">
+                  {lang === 'es'
+                    ? `De ${num(rep.videosWithLinks)} vídeos de la muestra con enlaces, las listas negras marcaban ${num(rep.flagged)}; en ${num(rep.withUnseenLink)} había un enlace que VirusTotal nunca había visto.`
+                    : `Of ${num(rep.videosWithLinks)} sampled videos with links, blocklists flagged ${num(rep.flagged)}; ${num(rep.withUnseenLink)} carried a link VirusTotal had never seen.`}
+                </p>
+              )
+            )}
+          </Reveal>
+          <Reveal i={1} className="bl-graph">
+            <NetworkGraph />
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ the census */
+
+function SurvivalChart({ steps }) {
+  const W = 560;
+  const H = 220;
+  const maxDay = Math.max(1, ...steps.map((s) => s.day));
+  const pts = [[0, 1], ...steps.map((s) => [s.day, s.survival])];
+  let d = `M 0 ${H * (1 - pts[0][1])}`;
+  for (let i = 1; i < pts.length; i++) d += ` H ${(pts[i][0] / maxDay) * W} V ${H * (1 - pts[i][1])}`;
+  return (
+    <svg viewBox={`0 -8 ${W} ${H + 16}`} className="survival" role="img" aria-label="Kaplan–Meier curve of lure videos still up by days since publication">
+      <path d={d} className="surv-line" />
+    </svg>
+  );
+}
+
+export function Census({ photo = 'img/selection-of-mormyshka-fishing-lures-for-ice.jpg' }) {
+  const { tr, lang, num } = useT();
+  const c = D.census;
+  const s = D.survival;
+  if (!c) return null;
+  const stats = [
+    [num(c.videosSeen), C.census.seen],
+    [num(c.lures), C.census.lures],
+    [num(c.viewsOnLures), C.census.views],
+    [num(c.lureChannels), C.census.channels],
+    [num(s?.tracked ?? c.tracked), C.census.tracked],
+    [num(s?.removed ?? c.trackedRemoved), C.census.removed],
+  ];
+  const when = new Date(c.generatedAt).toLocaleString(lang === 'es' ? 'es-ES' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+  return (
+    <section className="sec census" id="census" aria-labelledby="census-h">
+      <div className="wrap">
+        <div className="sec-head">
+          <Reveal as="h2" id="census-h">{tr(C.census.title)}</Reveal>
+          <Reveal as="p" i={1} className="lead">{tr(C.census.lead)}</Reveal>
+        </div>
+        <div className="census-grid">
+          <Reveal className="census-panel" data-ui>
+            <dl className="census-stats">
+              {stats.map(([v, label], i) => (
+                <div key={i}>
+                  <dt>{v}</dt>
+                  <dd>{tr(label)}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="census-surv">
+              <h3>{tr(C.census.survivalTitle)}</h3>
+              {s?.steps?.length ? (
+                <>
+                  <SurvivalChart steps={s.steps} />
+                  {s.medianDaysUp != null && <p>{C.census.survivalMedian[lang](s.medianDaysUp)}</p>}
+                </>
+              ) : (
+                <p>{C.census.survivalEmpty[lang](num(s?.tracked ?? c.tracked), Math.max(1, Math.round(s?.observedDays ?? 0)))}</p>
+              )}
+            </div>
+            <p className="census-when">{tr(C.census.updated)}: {when} UTC</p>
+          </Reveal>
+          <Reveal i={1} as="figure" className="census-photo">
+            <img src={photo} alt={tr(C.census.photoAlt)} width="1920" height="1698" />
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ the extension */
+
+export function BannerMock({ signals = SPECIMENS[0] }) {
+  const { tr, lang } = useT();
+  const { signals: ids, score } = scoreVideo(refang(signals.title), refang(signals.description));
+  return (
+    <div className="mock" data-ui role="img" aria-label={tr(C.extension.mockLabel)}>
+      <p className="mock-title">{signals.title}</p>
+      <section className="baitline-banner">
+        <div className="baitline-head">
+          <span className="baitline-mark" aria-hidden="true">!</span>
+          <strong className="baitline-title">{tr(C.extension.mockTitle)}</strong>
+        </div>
+        <p className="baitline-lead">{tr(C.extension.mockLead)}</p>
+        <p className="baitline-count">{C.tryit.found[lang](score, SIGNALS.length)}:</p>
+        <ul className="baitline-signals">
+          {ids.map((id) => <li key={id}>{LABEL.get(id)}</li>)}
+        </ul>
+        <div className="baitline-actions">
+          <span className="baitline-dismiss">{tr(C.extension.mockDismiss)}</span>
+          <span className="baitline-privacy">{tr(C.extension.mockPrivacy)}</span>
+        </div>
+      </section>
+      <p className="mock-desc">{signals.description.split('\n').slice(0, 2).join(' ')}</p>
+    </div>
+  );
+}
+
+export function Extension() {
+  const { tr } = useT();
+  return (
+    <section className="sec extension" id="extension" aria-labelledby="ext-h">
+      <div className="wrap">
+        <div className="sec-head">
+          <Reveal as="h2" id="ext-h">{tr(C.extension.title)}</Reveal>
+          <Reveal as="p" i={1} className="lead">{tr(C.extension.lead)}</Reveal>
+        </div>
+        <div className="ext-grid">
+          <Reveal className="ext-mock">
+            <BannerMock />
+          </Reveal>
+          <div className="ext-copy">
+            <Reveal as="ul" i={1} className="ext-promises">
+              {C.extension.promises.map((p, i) => <li key={i}>{tr(p)}</li>)}
+            </Reveal>
+            <Reveal as="h3" i={2}>{tr(C.extension.install)}</Reveal>
+            <Reveal as="ol" i={3} className="ext-steps">
+              {C.extension.steps.map((p, i) => <li key={i}>{tr(p)}</li>)}
+            </Reveal>
+            <Reveal i={4}>
+              <a className="btn" href={REPO} target="_blank" rel="noreferrer">{tr(C.hero.get)}</a>
+            </Reveal>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ schools */
+
+export function Schools() {
+  const { tr } = useT();
+  const s = SPECIMENS[0];
+  return (
+    <section className="sec schools" id="schools" aria-labelledby="sch-h">
+      <div className="wrap">
+        <Reveal as="h2" id="sch-h" className="schools-h">{tr(C.schools.title)}</Reveal>
+        <div className="schools-grid">
+          <div>
+            <Reveal as="p" i={1} className="lead">{tr(C.schools.lead)}</Reveal>
+            <Reveal i={2}>
+              <button type="button" className="btn" onClick={() => window.print()}>{tr(C.schools.print)}</button>
+            </Reveal>
+          </div>
+          <Reveal i={1} as="article" className="lure-card" data-ui>
+            <h3>{tr(C.schools.cardTitle)}</h3>
+            <p className="lc-title">{s.title}</p>
+            <dl>
+              <dt>{tr(C.schools.promised)}</dt>
+              <dd>{tr({ en: 'A free Fortnite aimbot and wallhack.', es: 'Un aimbot y un wallhack gratis para Fortnite.' })}</dd>
+              <dt>{tr(C.schools.hook)}</dt>
+              <dd>{tr({ en: 'A locked ZIP on MediaFire, the password in the description, and “disable / remove antivirus (files are completely clean)”.', es: 'Un ZIP con contraseña en MediaFire, la contraseña en la descripción y «desactiva o quita el antivirus (los archivos están limpios)».' })}</dd>
+              <dt>{tr(C.schools.say)}</dt>
+              <dd>{tr(C.schools.sayText)}</dd>
+            </dl>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ method */
+
+export function Method() {
+  const { tr, lang } = useT();
+  const ev = D.evaluation;
+  const f = D.findings;
+  return (
+    <section className="sec method" id="method" aria-labelledby="method-h">
+      <div className="wrap">
+        <div className="sec-head">
+          <Reveal as="h2" id="method-h">{tr(C.method.title)}</Reveal>
+          <Reveal as="p" i={1} className="lead">{tr(C.method.lead)}</Reveal>
+        </div>
+        <div className="method-grid">
+          <Reveal className="method-eval">
+            <h3>{tr(C.method.evalTitle)}</h3>
+            {ev ? (
+              <>
+                <p>{C.method.evalText[lang](ev.sample)}</p>
+                <table>
+                  <thead>
+                    <tr><th scope="col">{tr(C.method.method)}</th><th scope="col">{tr(C.method.precision)}</th><th scope="col">{tr(C.method.recall)}</th></tr>
+                  </thead>
+                  <tbody>
+                    {ev.methods.map((m) => (
+                      <tr key={m.name}><th scope="row">{m.name}</th><td>{pct(m.precision)}</td><td>{pct(m.recall)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p>{C.method.agreement[lang](ev.agreement.kappa3.toFixed(2))}</p>
+                <p>{C.method.control[lang](ev.control.flaggedByBaitline, ev.control.legitLabelled)}</p>
+              </>
+            ) : (
+              <p>{tr(C.method.pending)}</p>
+            )}
+            {f && (
+              <p className="method-finding">
+                {lang === 'es'
+                  ? `Un hallazgo del etiquetado: ${f.videos} vídeos de ${f.channels} canales llevaban la misma frase escrita para un lector de IA, «${f.sentence}». Ninguno tenía otra señal de señuelo. Ahora es la séptima señal de Baitline.`
+                  : `A finding from the labelling: ${f.videos} videos from ${f.channels} channels carried the same sentence written for an AI reader, “${f.sentence}”. None had any other lure signal. It is now Baitline’s seventh signal.`}
+              </p>
+            )}
+            <a className="arrow" href={`${REPO}/blob/main/docs/EVALUATION.md`} target="_blank" rel="noreferrer">{tr(C.method.docs)}</a>
+          </Reveal>
+          <Reveal i={1} className="method-rules">
+            <h3>{tr(C.method.rulesTitle)}</h3>
+            <ul>{C.method.rules.map((r, i) => <li key={i}>{tr(r)}</li>)}</ul>
+            <h3>{tr(C.method.limitsTitle)}</h3>
+            <ul>{C.method.limits.map((r, i) => <li key={i}>{tr(r)}</li>)}</ul>
+            <figure className="method-photo">
+              <img src="img/two-vertically-hung-ice-fishing-lures-elit.jpg" alt={lang === 'es' ? 'Dos pequeños señuelos metálicos colgados de su sedal' : 'Two small metal lures hanging from their lines'} width="1272" height="2494" loading="lazy" />
+            </figure>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}

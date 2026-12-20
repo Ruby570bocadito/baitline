@@ -11,9 +11,17 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\"",
     "census": "node census/run.ts",
-    "build:extension": "node extension/build.mjs"
+    "build:extension": "node extension/build.mjs",
+    "web:data": "node web/sync-data.mjs",
+    "web:lab": "node web/sync-data.mjs && vite build --config web/vite.config.mjs",
+    "analysis": "node analysis/survival.ts && node analysis/network.ts && node analysis/evaluate.ts"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "@vitejs/plugin-react": "^4.7.0",
+    "esbuild": "^0.28.2",
+    "motion": "^12.43.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^6.4.6"
   }
 }

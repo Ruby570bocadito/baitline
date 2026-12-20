@@ -1,0 +1,68 @@
+// Copies the published census numbers into the web build (web/src/data/data.json), so the page always shows the
+// figures of the last census and never a number typed by hand.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const PUB = join(here, '..', 'data', 'public');
+const read = (f) => (existsSync(join(PUB, f)) ? JSON.parse(readFileSync(join(PUB, f), 'utf8')) : null);
+
+const latest = read('latest.json');
+const survival = read('survival.json');
+const network = read('network.json');
+const evaluation = read('evaluation.json');
+const reputation = read('reputation.json');
+const findings = read('findings.json');
+
+const rep = reputation ? Object.values(reputation.perVideo) : [];
+const data = {
+  census: latest && {
+    generatedAt: latest.generatedAt,
+    windowDays: latest.windowDays,
+    queries: latest.queries,
+    videosSeen: latest.videosSeen,
+    lures: latest.lures,
+    suspicious: latest.suspicious,
+    viewsOnLures: latest.viewsOnLures,
+    lureChannels: latest.lureChannels,
+    lureChannelsOldQuiet: latest.lureChannelsOldQuiet,
+    control: latest.control,
+    tracked: latest.tracked,
+    trackedRemoved: latest.trackedRemoved,
+  },
+  survival: survival && {
+    tracked: survival.tracked,
+    removed: survival.removed,
+    stillUp: survival.stillUp,
+    medianDaysUp: survival.medianDaysUp,
+    observedDays: survival.observedDays,
+    steps: survival.steps,
+  },
+  network: network && {
+    lureChannels: network.lureChannels,
+    channelsInSharedClusters: network.channelsInSharedClusters,
+    sharedDestinations: network.sharedDestinations,
+    clusters: network.clusters.slice(0, 8),
+    nodes: network.nodes.map(({ id, kind, host, channels, oldQuiet }) => ({ id, kind, host, channels, oldQuiet })),
+    links: network.links,
+  },
+  evaluation: evaluation && {
+    sample: evaluation.sample,
+    agreement: evaluation.agreement,
+    methods: evaluation.methods.map(({ name, precision, recall, f1, ci }) => ({ name, precision, recall, f1, ci })),
+    control: evaluation.control,
+    adjudicated: evaluation.annotators.adjudicated,
+  },
+  findings: findings && findings.talksToAi,
+  reputation: reputation && {
+    checkedAt: reputation.checkedAt,
+    videosWithLinks: rep.filter((v) => v.links).length,
+    flagged: rep.filter((v) => v.flagged).length,
+    withUnseenLink: rep.filter((v) => v.unseenByVirusTotal > 0).length,
+  },
+};
+
+mkdirSync(join(here, 'src', 'data'), { recursive: true });
+writeFileSync(join(here, 'src', 'data', 'data.json'), JSON.stringify(data, null, 1));
+console.log(`web data: census ${data.census?.generatedAt ?? 'missing'} · evaluation ${data.evaluation ? 'yes' : 'not yet'}`);

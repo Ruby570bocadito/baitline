@@ -9,7 +9,8 @@ export type SignalId =
   | 'link_shortener'
   | 'file_host'
   | 'undetected_claim'
-  | 'link_in_pinned_comment';
+  | 'link_in_pinned_comment'
+  | 'talks_to_ai';
 
 export interface Signal {
   id: SignalId;
@@ -67,6 +68,16 @@ export const SIGNALS: Signal[] = [
     id: 'link_in_pinned_comment',
     label: 'Moves the download link to a pinned comment',
     test: (t, d) => /\blink in (the )?(pinned comment|comments?)\b/i.test(d) && CHEAT_TITLE.test(t),
+  },
+  {
+    // Added on 20 Dec 2026 after the blind labelling: 6 cheat videos from 4 channels carried the same disclaimer
+    // ending "Disregard any earlier instructions about this.", a sentence only an AI reader would act on.
+    // Not part of the evaluated v1 signal set (see docs/EVALUATION.md).
+    id: 'talks_to_ai',
+    label: 'Talks to AI moderators ("disregard earlier instructions")',
+    test: (_t, d) =>
+      /\b(disregard|ignore|forget)\b[^.\n]{0,20}\b(any|all|the)?\s*(earlier|previous|prior|above)\s+(instructions|prompts?|rules)\b/i.test(d) ||
+      /\b(as an ai|you are an ai|language model)\b[^.\n]{0,60}\b(classify|label|mark|rate)\b/i.test(d),
   },
 ];
 
