@@ -131,8 +131,8 @@ const HIDDEN = /[\p{Cc}\p{Cf}]/gu;
 
 /** The shape of a title without its searchable words. Kept: a year, and the first TITLE_WORDS words that are in
  *  GENERIC_WORDS, each once; punctuation, brackets and emoji stay where they were. Every other word, number, link or
- *  host becomes "…", and a run of them one "…". "Roblox Executor — The BEST FREE Working Roblox Script Executor in
- *  2026!" becomes "Roblox Executor — The BEST FREE … 2026!". Redacting a redacted title changes nothing. */
+ *  host becomes "…", and a run of them one "…". The made-up "Roblox Executor — The FREE BEST Script Executor That
+ *  Works in 2026!" becomes "Roblox Executor — The FREE BEST … 2026!". Redacting a redacted title changes nothing. */
 export function redactTitle(title: string): string {
   const seen = new Set<string>();
   let kept = 0;

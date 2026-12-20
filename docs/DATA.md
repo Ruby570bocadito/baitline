@@ -353,8 +353,8 @@ card is hard to trace back to the video, not impossible. Say "hard to trace", ne
 The redaction rule (`redactTitle` in `analysis/week-lib.ts`): a year and the first 5 words that are in a fixed list of
 generic lure words (games and platforms, what is promised, hype: the words of the census searches themselves) are
 kept, each once; every other word, number, link or host becomes `…`, and a run of them a single `…`; punctuation,
-brackets and emoji stay; control characters go. "Roblox Executor — The BEST FREE Working Roblox Script Executor in
-2026!" becomes "Roblox Executor — The BEST FREE … 2026!". The list holds the same kinds of Spanish words (`gratis`,
+brackets and emoji stay; control characters go. "Roblox Executor — The FREE BEST Script Executor That Works in
+2026!" (a made-up title) becomes "Roblox Executor — The FREE BEST … 2026!". The list holds the same kinds of Spanish words (`gratis`,
 `descargar`, `ejecutor`, `menú`, `pavos`, `sin`, `para`...), so a Spanish title keeps its shape too. Searching for the
 words left finds hundreds of lures, never one in particular. Redacting a redacted title changes nothing, which the
 published-data test checks.
