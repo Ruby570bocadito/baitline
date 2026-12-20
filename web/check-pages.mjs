@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startPreview } from './preview.mjs';
-import { DEMO, WEEK } from './src/content.js';
+import { C, DEMO, WEEK } from './src/content.js';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -374,6 +374,8 @@ async function checkWeek(cdp, origin, lang, homeCard) {
   check(visible.length === 1 && visible[0] === lang, `/week (${lang}): one sheet, in ${lang}`, visible.join(','));
   const text = await tab.evaluate(`document.querySelector('article.sheet[lang="${lang}"]').innerText`);
   check(text.includes(L(WEEK.tutor)), `/week (${lang}): the line for tutors`);
+  check(text.includes(L(WEEK.notAntivirus)) && text.includes(L(C.schools.titleLabel)), `/week (${lang}): says it is not an antivirus and labels the cut title`);
+  check(/\b017\b/.test(text), `/week (${lang}): the helpline for Spain`);
   const missing = homeCard.filter((line) => !text.includes(line));
   check(homeCard.length > 5 && missing.length === 0, `/week (${lang}): says what the site's lure card says`, missing.slice(0, 2).join(' | '));
   check(await tab.evaluate(`!document.querySelector('[data-print]').hidden && getComputedStyle(document.querySelector('[data-print]')).display !== 'none'`), `/week (${lang}): the print button is there`);
@@ -414,6 +416,10 @@ async function checkHome(cdp, origin, lang) {
   // Printing renders every part of the page at once (lazy.jsx), so the lower sections are there to look at.
   await tab.evaluate(`window.dispatchEvent(new Event('beforeprint'))`);
   await waitFor(tab, `!!document.querySelector('#schools .lure-card')`, `home (${lang}): the lower sections`);
+  check((await tab.evaluate(`document.querySelector('.hero-actions a.btn')?.getAttribute('href')`)) === '/demo', `home (${lang}): the main button of the first screen is the test page`);
+  const limits = await tab.evaluate(`({ title: document.querySelector('#try input')?.maxLength, description: document.querySelector('#try textarea')?.maxLength })`);
+  check(limits.title === 200 && limits.description === 10000, `home (${lang}): the checker limits what can be pasted (200 and 10,000 characters)`, JSON.stringify(limits));
+  check(await tab.evaluate(`document.querySelector('#extension .ext-nodev')?.innerText.includes('/demo') && document.querySelector('#extension .ext-nodev').innerText.includes('/week')`), `home (${lang}): the install section says what to use when developer mode is not allowed`);
   check(await tab.evaluate(`!!document.querySelector('#extension a[href="/demo"]')`), `home (${lang}): the extension section links to /demo`);
   check(await tab.evaluate(`!!document.querySelector('#schools a[href="/week"]')`), `home (${lang}): the lure of the week links to /week`);
   const card = await tab.evaluate(`document.querySelector('#schools .lure-card').innerText.split('\\n').map((l) => l.trim()).filter(Boolean)`);

@@ -10,8 +10,8 @@ function Actions() {
   const { tr } = useT();
   return (
     <div className="hero-actions">
-      <a className="btn" href="#extension">{tr(C.hero.get)}</a>
-      <a className="btn-ghost" href="/demo">{tr(C.hero.demo)}</a>
+      <a className="btn" href="/demo">{tr(C.hero.demo)}</a>
+      <a className="btn-ghost" href="#extension">{tr(C.hero.get)}</a>
       <a className="btn-ghost" href="#help">{tr(C.hero.downloaded)}</a>
       <p className="hero-note">{tr(C.hero.chromeNote)}</p>
     </div>

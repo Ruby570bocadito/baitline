@@ -73,6 +73,8 @@ main { padding: clamp(20px, 3vw, 48px) var(--m) clamp(48px, 6vw, 96px); }
 .sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; color: var(--paper-muted); font-size: 14px; font-weight: 600; }
 .sheet-brand { color: var(--paper-ink); font-weight: 800; font-stretch: 125%; font-variation-settings: 'wdth' 125; text-transform: uppercase; letter-spacing: 0.02em; }
 .sheet h1 { margin-top: 18px; font-size: clamp(36px, 6vw, 56px); font-weight: 800; font-stretch: 112%; font-variation-settings: 'wdth' 112; line-height: 1; letter-spacing: -0.03em; }
+.sheet-label { margin-top: 14px; color: var(--paper-muted); font-size: 13px; }
+.sheet-label + .sheet-title { margin-top: 2px; }
 .sheet-title { margin-top: 14px; font-size: 21px; font-weight: 700; line-height: 1.3; }
 .sheet-note { margin-top: 6px; color: var(--paper-muted); font-size: 14px; }
 .sheet-list { display: grid; margin-top: 22px; }
@@ -103,6 +105,8 @@ main { padding: clamp(20px, 3vw, 48px) var(--m) clamp(48px, 6vw, 96px); }
   .sheet { max-width: none; padding: 0; background: #fff; color: #000; font-size: 11.5pt; line-height: 1.42; }
   .sheet-head { font-size: 9.5pt; }
   .sheet h1 { margin-top: 5mm; font-size: 34pt; }
+  .sheet-label { margin-top: 4mm; font-size: 9pt; }
+  .sheet-label + .sheet-title { margin-top: 0.5mm; }
   .sheet-title { margin-top: 4mm; font-size: 15.5pt; }
   .sheet-note { font-size: 9.5pt; }
   .sheet-list { margin-top: 5mm; }

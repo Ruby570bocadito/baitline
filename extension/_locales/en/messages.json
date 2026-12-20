@@ -7,9 +7,11 @@
   },
   "actionTitle": { "message": "Baitline: flags YouTube videos that push free cheat downloads", "description": "Tooltip of the toolbar button." },
   "actionTitleLure": { "message": "Baitline: this download can steal your accounts", "description": "Tooltip of the toolbar button on a video with the full warning." },
+  "actionTitleLureCheat": { "message": "Baitline: free cheats like this are a common way to steal accounts", "description": "Tooltip of the toolbar button on a video with the full warning but no download offered." },
   "actionTitleCaution": { "message": "Baitline: one warning sign on this video", "description": "Tooltip of the toolbar button on a video with one warning sign." },
 
   "bannerTitle": { "message": "Careful: this download can steal your accounts", "description": "Title of the warning above the video description. Written for a 14-year-old gamer: no scores, no jargon." },
+  "bannerTitleCheat": { "message": "Careful: free cheats like this are a common way to steal accounts", "description": "Title of the warning when the video promotes a free cheat but nothing in it offers a download (no archive password, file host, shortened link, chat download, pinned-comment link or antivirus request). Must not say there is a download." },
   "bannerLead": {
     "message": "Free cheats like this often hide a program that takes your Discord, Roblox, Epic and Steam accounts, with all your skins and items, plus the passwords and cards saved in your browser. Two-step verification won’t stop it.",
     "description": "What the student can lose, in their words."
@@ -21,6 +23,7 @@
   "bannerDismiss": { "message": "I understand, hide this (links stay held)", "description": "Button that folds the warning into one line. Esc does the same. Links stay held, and the button says so." },
   "bannerPrivacy": { "message": "Checked on your device. Nothing was sent.", "description": "Privacy line under the warning." },
   "bannerCollapsed": { "message": "Baitline: this download can steal your accounts", "description": "The warning folded into one line after the student hid it." },
+  "bannerCollapsedCheat": { "message": "Baitline: free cheats like this are a common way to steal accounts", "description": "The warning folded into one line, for a video that offers no download." },
   "bannerShow": { "message": "Show the warning", "description": "Button that unfolds the warning again." },
 
   "quote": {
@@ -40,7 +43,7 @@
 
   "cautionTitle": { "message": "One warning sign. Be careful with downloads here.", "description": "Title of the smaller note shown on a video with exactly one warning sign." },
 
-  "choiceTitle": { "message": "Baitline stopped this link.", "description": "First words of the choice shown next to a held link." },
+  "choiceTitle": { "message": "Baitline stopped this link. Nothing has been downloaded yet.", "description": "First words of the choice shown next to a held link." },
   "choiceFileHost": {
     "message": "It downloads a file from $HOST$, a file-sharing site where nobody checks what gets uploaded.",
     "description": "Where a held link to a file-sharing site really goes.",
@@ -69,6 +72,7 @@
   "noteText": { "message": "Baitline flagged this video, and videos like this often put the download link here, out of the description.", "description": "Text of the note above the pinned comment." },
 
   "popupLure": { "message": "Careful: this download can steal your accounts", "description": "Popup title on a video with the full warning." },
+  "popupLureCheat": { "message": "Careful: free cheats like this are a common way to steal accounts", "description": "Popup title on a video with the full warning but no download offered." },
   "popupLureBody": { "message": "Warning signs in this video:", "description": "Popup line above the warning signs found." },
   "popupShowAgain": { "message": "Show the warning again", "description": "Popup button when the student hid the warning on the page." },
   "popupCaution": { "message": "One warning sign. Be careful with downloads here.", "description": "Popup title when the video has a single warning sign." },

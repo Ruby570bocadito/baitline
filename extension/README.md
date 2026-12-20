@@ -8,7 +8,10 @@ description on the device with the census signals (`src/signals.ts`), and it als
 On a video with **two or more warning signs, or on the census list** (even when its title and description cannot be
 read), it:
 
-- shows a warning above the description: "Careful: this download can steal your accounts", what can be lost (Discord,
+- shows a warning above the description: "Careful: this download can steal your accounts" when the video offers a
+  download (an archive password, a file host, a shortened link, a chat download, a link in the pinned comment or a request
+  to turn off the antivirus), and "Careful: free cheats like this are a common way to steal accounts" when it does not.
+  The folded line, the toolbar tooltip and the popup follow the same rule. It also says what can be lost (Discord,
   Roblox, Epic and Steam accounts and items, passwords and cards saved in the browser, and the friends who get the
   same link), and up to three **quotes of this video's own lines** with why each one gives it away
   ("“Password: …” → the password is there so your antivirus can’t look inside"). No score, no "3 of 8". Esc or
@@ -53,7 +56,8 @@ This protects the verdict, not the page: a hostile script on youtube.com could s
 `build.mjs` bundles `{ generatedAt, hashes }`: for each live lure, the first 16 hex characters of the SHA-256 of its
 video id (`censusFrom()` in `src/census.ts`, which accepts `latest.json` with `liveLureHashes` or the older
 `liveLureIds`). The content script hashes the open video's id the same way (`crypto.subtle`) and looks it up, so the
-package names no video. The list also carries the hash of one made-up id, `bltTestLure`, which the offline fixture uses
+package holds no video id in the clear. It is a list of hashes, not of names: someone who reruns the same public searches
+could match them to videos. The list also carries the hash of one made-up id, `bltTestLure`, which the offline fixture uses
 for its census video (`dev/watch.html` names no real one). The popup shows the date of the list.
 
 ## Privacy and permissions

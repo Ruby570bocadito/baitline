@@ -66,8 +66,8 @@ export const C = {
       es: (k) => `visitas en ellos; la mitad, en solo ${k} vídeos`,
     },
     tileTemplate: {
-      en: (ch) => `of those views are on one description template, copied by ${ch} channels`,
-      es: (ch) => `de esas visitas están en una sola plantilla de descripción, copiada por ${ch} canales`,
+      en: (ch) => `of those views are on one description template, copied by ${ch} channels; 2 of them hold almost all of its views`,
+      es: (ch) => `de esas visitas están en una sola plantilla de descripción, copiada por ${ch} canales; 2 de ellos reúnen casi todas sus visitas`,
     },
     chromeNote: { en: 'The extension is for Chrome on a computer.', es: 'La extensión es para Chrome en el ordenador.' },
     tileBlock: {
@@ -75,8 +75,8 @@ export const C = {
       es: (n) => `de ${n} enlaces de la muestra a alojadores y acortadores marcados por listas negras`,
     },
     mockChannel: { en: 'Channel name hidden', es: 'Nombre del canal oculto' },
-    // The real view count of the Fortnite specimen's video in the census of 20 Dec 2026, 11:47 UTC.
-    mockViews: { en: '3.2K views', es: '3,2 mil visualizaciones' },
+    // A rounded band, not the video's real count: a real count would help someone find the video.
+    mockViews: { en: 'Thousands of views', es: 'Miles de visualizaciones' },
     mockLabel: {
       en: 'Baitline on a YouTube video page: the warning appears above the description of a free-cheat video',
       es: 'Baitline en una página de vídeo de YouTube: el aviso aparece encima de la descripción de un vídeo de cheats gratis',
@@ -190,8 +190,8 @@ export const C = {
   blocklists: {
     title: { en: 'Blocklists judge the link', es: 'Las listas negras juzgan el enlace' },
     lead: {
-      en: 'Blocklists judge links. About half of the lures put no download link in the description at all, so Baitline reads the video itself. Together they catch more than either alone.',
-      es: 'Las listas negras juzgan enlaces. Cerca de la mitad de los cebos no ponen ningún enlace de descarga en la descripción, así que Baitline lee el vídeo. Juntos pillan más que cada uno por separado.',
+      en: 'Blocklists judge links. About half of the lures have no download link in the description that was looked up, so Baitline reads the video itself. Together they catch more than either alone.',
+      es: 'Las listas negras juzgan enlaces. Cerca de la mitad de los cebos no tienen en la descripción ningún enlace de descarga que se haya consultado, así que Baitline lee el vídeo. Juntos pillan más que cada uno por separado.',
     },
     clusterTitle: {
       en: (n) => `One hidden link, ${n} channels`,
@@ -206,8 +206,8 @@ export const C = {
       es: (c, d) => `Grafo de red: ${c} canales agrupados alrededor de ${d} enlaces de descarga compartidos`,
     },
     templateTitle: {
-      en: (ch, share) => `One template, ${ch} channels, ${share} of the views`,
-      es: (ch, share) => `Una plantilla, ${ch} canales, el ${share} de las visitas`,
+      en: (ch, share) => `One template, ${share} of the views, almost all on 2 of its ${ch} channels`,
+      es: (ch, share) => `Una plantilla, el ${share} de las visitas, casi todas en 2 de sus ${ch} canales`,
     },
     templateText: {
       en: (t, ch, g) => `Shared links are only part of it. The same description, with only its links, numbers and passwords changed, runs through ${t} templates copied by ${ch} channels. Joined by a link or a template, ${g.channels} channels form ${g.groups} groups; the largest has ${g.largest.channels}.`,
@@ -243,7 +243,7 @@ export const C = {
     views: { en: 'views on those lures', es: 'visitas de esos cebos' },
     channels: { en: 'channels posting them', es: 'canales que los publican' },
     tracked: { en: 'lures followed over time', es: 'cebos seguidos en el tiempo' },
-    removed: { en: 'already taken down', es: 'ya retirados' },
+    removed: { en: 'no longer public', es: 'ya no son públicos' },
     survivalTitle: { en: 'How long a lure stays up', es: 'Cuánto dura un cebo' },
     historyTitle: { en: 'Lures found in each census run', es: 'Cebos encontrados en cada pasada' },
     historyChange: {
@@ -251,8 +251,8 @@ export const C = {
       es: 'Una etiqueta sobre una barra marca un juego de señales o de búsquedas nuevo: las cifras de antes y de después no se pueden comparar.',
     },
     survivalEmpty: {
-      en: (n, d) => `Following ${n} lures for ${d < 1 ? 'less than a day' : d === 1 ? 'one day' : `${d} days`} so far, and none has been removed yet. The curve fills in as YouTube removes them.`,
-      es: (n, d) => `Seguimos ${n} cebos desde hace ${d < 1 ? 'menos de un día' : d === 1 ? 'un día' : `${d} días`} y aún no han retirado ninguno. La curva se llena a medida que YouTube los retira.`,
+      en: (n, d) => `Following ${n} lures for ${d < 1 ? 'less than a day' : d === 1 ? 'one day' : `${d} days`} so far, and none has stopped being public yet. The curve fills in as they stop being public.`,
+      es: (n, d) => `Seguimos ${n} cebos desde hace ${d < 1 ? 'menos de un día' : d === 1 ? 'un día' : `${d} días`} y todavía ninguno ha dejado de ser público. La curva se llena a medida que dejan de serlo.`,
     },
     survivalMedian: {
       en: (d) => `Half of the lures were still up after ${d} days.`,
@@ -282,6 +282,10 @@ export const C = {
     ],
     install: { en: 'Install it in three steps (Chrome on a computer)', es: 'Instálala en tres pasos (Chrome en el ordenador)' },
     demo: { en: 'Try it first on a test page', es: 'Pruébala antes en una página de prueba' },
+    noDev: {
+      en: 'If your school does not allow developer mode, use the test page (/demo) or the weekly sheet (/week).',
+      es: 'Si tu centro no permite el modo desarrollador, usa la página de prueba (/demo) o la hoja semanal (/week).',
+    },
     steps: [
       { en: 'Download the zip from the latest release on GitHub and unzip it into a folder.', es: 'Descarga el zip de la última versión en GitHub y descomprímelo en una carpeta.' },
       { en: 'Open chrome://extensions and turn on Developer mode.', es: 'Abre chrome://extensions y activa el modo desarrollador.' },
@@ -304,9 +308,10 @@ export const C = {
       es: (promise, game, views, date) => `Un ${promise} gratis para ${game}, publicado el ${date}. Unas ${views} visitas cuando lo encontró el censo.`,
     },
     titleNote: {
-      en: 'Title cut to its generic words, date without the time and views rounded, so this sheet is no help in finding the video.',
-      es: 'Título recortado a sus palabras genéricas, fecha sin hora y visitas redondeadas, para que la ficha no sirva para encontrar el vídeo.',
+      en: 'Title cut to its generic words, date without the time and views rounded: this makes the video hard to trace, but not impossible.',
+      es: 'Título recortado a sus palabras genéricas, fecha sin hora y visitas redondeadas: así cuesta rastrear el vídeo, pero no es imposible.',
     },
+    titleLabel: { en: 'The lure’s title, cut:', es: 'Título del cebo, recortado:' },
     // What the lure does, as a sentence for a class: "If a free mod menu <comes in a locked ZIP> and <...>".
     tells: {
       archive_password: { en: 'comes in a ZIP with a password', es: 'viene en un ZIP con contraseña' },
@@ -506,10 +511,10 @@ export const C = {
     limits: [
       { en: 'Labels come from two AI models of the same family; no panel of experts has checked them.', es: 'Las etiquetas son de dos modelos de IA de la misma familia; ningún panel de expertos las ha revisado.' },
       { en: 'The full warning needs two signals that agree (one signal gets a small note). Measured on the first signal set, that missed about three lures in four: a warning you can trust, not a net that catches everything.', es: 'El aviso completo necesita dos señales que coincidan (con una sale una nota pequeña). Medido con el primer juego de señales, se escapaban unos tres de cada cuatro cebos: un aviso del que te puedes fiar, no una red que lo pilla todo.' },
-      { en: 'What runs today (v2.3, with Spanish) is not what was measured (v1), and it was tuned partly on that evaluation’s mistakes: only a new sample can measure it.', es: 'Lo que funciona hoy (v2.3, con español) no es lo que se midió (v1), y se ajustó en parte con los fallos de esa evaluación: solo una muestra nueva puede medirlo.' },
+      { en: 'What runs today (v2.4, with Spanish) is not what was measured (v1), and it was tuned partly on that evaluation’s mistakes: only a new sample can measure it.', es: 'Lo que funciona hoy (v2.4, con español) no es lo que se midió (v1), y se ajustó en parte con los fallos de esa evaluación: solo una muestra nueva puede medirlo.' },
       { en: 'The two AI annotators read descriptions that include sentences written for AI readers.', es: 'Los dos anotadores de IA leyeron descripciones con frases escritas para lectores de IA.' },
       { en: 'A lure is judged from its text; no file was ever downloaded to confirm it.', es: 'Un cebo se juzga por su texto; nunca se descargó un archivo para confirmarlo.' },
-      { en: 'Few lures are written in Spanish: the Spanish searches mostly find lures written in English.', es: 'Pocos cebos están escritos en español: las búsquedas en español encuentran sobre todo cebos escritos en inglés.' },
+      { en: 'The Spanish searches mostly found lures written in English. The language of the descriptions was not measured.', es: 'Las búsquedas en español encontraron sobre todo cebos escritos en inglés. El idioma de las descripciones no se midió.' },
       { en: 'The extension holds clicks, not the right-click menu or “copy link address”.', es: 'La extensión frena los clics, no el menú del botón derecho ni «copiar dirección del enlace».' },
     ],
     docs: { en: 'Read the full evaluation', es: 'Leer la evaluación completa' },
@@ -559,7 +564,7 @@ export const DEMO = {
   videos: {
     lure: { name: { en: 'A lure', es: 'Un cebo' }, hint: { en: 'The full warning; its links are held', es: 'El aviso completo; sus enlaces se frenan' } },
     one: { name: { en: 'One warning sign', es: 'Una señal de alarma' }, hint: { en: 'A small note; nothing is held', es: 'Una nota pequeña; no se frena nada' } },
-    fair: { name: { en: 'An honest video', es: 'Un vídeo honrado' }, hint: { en: 'No warning; its links go through', es: 'Sin aviso; sus enlaces pasan' } },
+    fair: { name: { en: 'A normal video', es: 'Un vídeo normal' }, hint: { en: 'No warning; its links go through', es: 'Sin aviso; sus enlaces pasan' } },
   },
   realTitle: { en: 'The real extension', es: 'La extensión de verdad' },
   real: {
@@ -610,9 +615,10 @@ export const WEEK = {
   },
   tutorTitle: { en: 'For tutors', es: 'Para tutores' },
   tutor: {
-    en: 'If a student has downloaded one, tell their family within the hour and send them to baitline.vercel.app/#help',
-    es: 'Si un alumno se ha descargado uno, avisa a su familia en menos de una hora y mándalos a baitline.vercel.app/#help',
+    en: 'If a student has downloaded one, tell their family within the hour. In Spain, INCIBE’s free helpline is 017. Step-by-step help: baitline.vercel.app/#help',
+    es: 'Si un alumno se ha descargado uno, avisa a su familia en menos de una hora. En España, INCIBE atiende gratis en el 017. Ayuda paso a paso: baitline.vercel.app/#help',
   },
+  notAntivirus: { en: 'Baitline is not an antivirus: keep yours on.', es: 'Baitline no es un antivirus: deja el tuyo encendido.' },
   helpLink: 'baitline.vercel.app/#help',
   share: { en: 'baitline.vercel.app/week · Free to print and share', es: 'baitline.vercel.app/week · Puedes imprimirla y compartirla' },
   back: { en: 'Back to Baitline', es: 'Volver a Baitline' },

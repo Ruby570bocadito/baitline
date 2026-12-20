@@ -17,7 +17,7 @@ export function lureCard(lang, week, example) {
   const num = (n) => (n == null ? '–' : numbers.format(n));
   const day = (iso) => new Date(iso).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const w = week?.redactedTitle ? week : null;
-  const labels = { promised: tr(S.promised), hook: tr(S.hook), say: tr(S.say), questions: tr(S.questionsTitle), glossary: tr(S.glossaryTitle) };
+  const labels = { title: tr(S.titleLabel), promised: tr(S.promised), hook: tr(S.hook), say: tr(S.say), questions: tr(S.questionsTitle), glossary: tr(S.glossaryTitle) };
   const questions = S.questions.map(tr);
   if (!w) {
     return {

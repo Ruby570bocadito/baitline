@@ -13,9 +13,13 @@ export interface Video {
   description: string;
 }
 
+/** Longest payload the bridge may send, in characters. A YouTube description holds 5,000 characters, so this leaves room
+ *  for the title, the id and JSON escaping, and no more: anything bigger is not from the bridge. */
+export const MAX_PAYLOAD = 20_000;
+
 /** The video the page bridge sends, as a JSON string. Anything malformed or oversized is ignored. */
 export function parseVideo(detail: unknown): Video | null {
-  if (typeof detail !== 'string' || detail.length > 100_000) return null;
+  if (typeof detail !== 'string' || detail.length > MAX_PAYLOAD) return null;
   try {
     const v = JSON.parse(detail);
     if (v && typeof v.id === 'string' && typeof v.title === 'string' && typeof v.description === 'string') {
@@ -93,6 +97,30 @@ export function tabState(href: string, video: Video | null, ctx: Context): TabSt
   if (!score) return { kind: 'checking', videoId: id };
   if (score.verdict === 'suspicious') return { kind: 'caution', videoId: id, signals };
   return { kind: 'clean', videoId: id, signals: [] };
+}
+
+/** The signals that mean the video offers a download: a locked archive, a file host, a shortened link, a chat download, a
+ *  link in the pinned comment, or a request to turn off the antivirus. */
+const DOWNLOAD_SIGNALS: readonly SignalId[] = ['archive_password', 'file_host', 'link_shortener', 'chat_download', 'link_in_pinned_comment', 'disable_antivirus'];
+
+/** Whether the evidence shows a download being offered. Without it (only "undetected" claims, a sentence for AI readers, or
+ *  a census listing whose text cannot be read) the warning must not say there is a download. */
+export const offersDownload = (signals: readonly SignalId[]): boolean => signals.some((s) => DOWNLOAD_SIGNALS.includes(s));
+
+/** Which title the warning, its folded line, the popup and the toolbar tooltip use: the download one only when a download
+ *  is offered, else the one about free cheats. */
+export function lureTitleKey(signals: readonly SignalId[], base: 'banner' | 'bannerCollapsed' | 'popup' | 'action'): string {
+  const dl = offersDownload(signals);
+  switch (base) {
+    case 'banner':
+      return dl ? 'bannerTitle' : 'bannerTitleCheat';
+    case 'bannerCollapsed':
+      return dl ? 'bannerCollapsed' : 'bannerCollapsedCheat';
+    case 'popup':
+      return dl ? 'popupLure' : 'popupLureCheat';
+    case 'action':
+      return dl ? 'actionTitleLure' : 'actionTitleLureCheat';
+  }
 }
 
 /** A message key with its substitutions. */
@@ -206,7 +234,7 @@ export function popupModel(state: TabState | null): PopupModel {
     case 'lure': {
       const body = line(state.signals.length > 0 ? 'popupLureBody' : 'bannerTrackedOnly');
       const items = state.signals.length > 0 ? [...labels(state.signals), ...(state.tracked ? ['trackedItem'] : [])] : [];
-      return { tone: 'lure', title: line('popupLure'), body, items, showAgain: state.dismissed };
+      return { tone: 'lure', title: line(lureTitleKey(state.signals, 'popup')), body, items, showAgain: state.dismissed };
     }
     case 'caution':
       return { ...quiet, tone: 'caution', title: line('popupCaution'), items: labels(state.signals) };

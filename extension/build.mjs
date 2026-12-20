@@ -40,6 +40,8 @@ const FONTS = [
   ['@fontsource/space-mono/LICENSE', 'LICENSE-space-mono.txt'],
 ];
 for (const [from, to] of FONTS) copyFileSync(join(root, 'node_modules', from), join(dist, 'fonts', to));
+// Baitline's own licence (MIT) travels with the code in the store zip.
+copyFileSync(join(root, 'LICENSE'), join(dist, 'LICENSE.txt'));
 
 const { version } = JSON.parse(readFileSync(join(here, 'manifest.json'), 'utf8'));
 const form = ['liveLureHashes', 'liveLureIds'].filter((k) => Array.isArray(latest[k])).join(' + ');

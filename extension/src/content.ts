@@ -12,6 +12,7 @@ import {
   choiceMessage,
   evidence,
   keepReading,
+  lureTitleKey,
   parseVideo,
   tabState,
   videoFromPage,
@@ -123,10 +124,15 @@ function mark(size: 'large' | 'small'): HTMLElement {
   return box;
 }
 
+/** Baitline's own buttons act only on a click the person made: a script on the page can dispatch a click event, but its
+ *  isTrusted is false, so it cannot fold the warning or open a held link through Baitline's buttons. */
 function button(label: string, onClick: () => void, cls = 'baitline-button'): HTMLButtonElement {
   const b = el('button', cls, label);
   b.type = 'button';
-  b.addEventListener('click', onClick);
+  b.addEventListener('click', (ev) => {
+    if (!ev.isTrusted) return;
+    onClick();
+  });
   return b;
 }
 
@@ -173,8 +179,9 @@ function buildBanner(s: LureState, rows: Evidence[]): HTMLElement {
 
   if (s.dismissed) {
     box.classList.add('baitline-collapsed');
-    box.setAttribute('aria-label', t('bannerCollapsed'));
-    box.append(mark('small'), el('span', 'baitline-collapsed-text', t('bannerCollapsed')), button(t('bannerShow'), () => setDismissed(s.videoId, false, true)));
+    const folded = t(lureTitleKey(s.signals, 'bannerCollapsed'));
+    box.setAttribute('aria-label', folded);
+    box.append(mark('small'), el('span', 'baitline-collapsed-text', folded), button(t('bannerShow'), () => setDismissed(s.videoId, false, true)));
     return box;
   }
 
@@ -184,7 +191,7 @@ function buildBanner(s: LureState, rows: Evidence[]): HTMLElement {
   alert.setAttribute('role', 'alert');
   const head = el('div', 'baitline-head');
   const titles = el('div', 'baitline-titles');
-  const title = el('strong', 'baitline-title', t('bannerTitle'));
+  const title = el('strong', 'baitline-title', t(lureTitleKey(s.signals, 'banner')));
   title.id = 'baitline-banner-title';
   titles.append(el('span', 'baitline-eyebrow', 'Baitline'), title);
   head.append(mark('large'), titles);
@@ -210,7 +217,7 @@ function buildBanner(s: LureState, rows: Evidence[]): HTMLElement {
   box.append(actions);
 
   box.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Escape') return;
+    if (ev.key !== 'Escape' || !ev.isTrusted) return;
     ev.preventDefault();
     ev.stopPropagation(); // keep YouTube from also leaving full screen or closing the mini player
     setDismissed(s.videoId, true, true);
@@ -377,6 +384,8 @@ function closeChoice(returnFocus: boolean) {
 /** Opens the link the way the student's own click would have, letting that one click through. */
 function openAnyway(link: HTMLAnchorElement, href: string) {
   closeChoice(false);
+  // The box told the student where this link goes. If the page changed the link since, it is another link now: do not open.
+  if (link.isConnected && link.getAttribute('href') !== href) return;
   if (link.isConnected) {
     passThrough = link;
     try {

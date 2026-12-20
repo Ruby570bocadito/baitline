@@ -3,6 +3,7 @@
 // makes no network requests.
 
 import { t } from './i18n.ts';
+import { lureTitleKey } from './logic.ts';
 
 declare const chrome: any;
 
@@ -15,7 +16,7 @@ chrome.runtime.onMessage.addListener((msg: any, sender: any) => {
   const kind = msg.state?.kind;
   const lure = kind === 'lure';
   chrome.action.setBadgeText({ tabId, text: lure ? '!' : '' }).catch(ignore);
-  chrome.action.setTitle({ tabId, title: t(lure ? 'actionTitleLure' : kind === 'caution' ? 'actionTitleCaution' : 'actionTitle') }).catch(ignore);
+  chrome.action.setTitle({ tabId, title: t(lure ? lureTitleKey(msg.state.signals ?? [], 'action') : kind === 'caution' ? 'actionTitleCaution' : 'actionTitle') }).catch(ignore);
   if (lure) {
     chrome.action.setBadgeBackgroundColor({ tabId, color: '#FF5A1F' }).catch(ignore);
     chrome.action.setBadgeTextColor?.({ tabId, color: '#0F0F0F' })?.catch?.(ignore);

@@ -1,10 +1,10 @@
 // Everything below the first screen: its own chunk, fetched once the first screen has arrived and rendered part by part
 // as the visitor nears it or the main thread is idle (lazy.jsx). The first screen's parts live in hero.jsx.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useT } from './i18n.jsx';
 import { C, METHOD_NAMES, SIGNAL_LABELS } from './content.js';
 import { extMsg } from './ext-copy.js';
-import { choiceMessage, evidence } from '../../extension/src/logic.ts';
+import { choiceMessage, evidence, lureTitleKey } from '../../extension/src/logic.ts';
 import { Photo, Reveal, REPO } from './ui.jsx';
 import { Banner } from './hero.jsx';
 import { Footer } from './footer.jsx';
@@ -130,14 +130,32 @@ function IceBand() {
 
 /* ------------------------------------------------------------------ the live thing: score any description */
 
+/** YouTube's own limits: 100 characters for a title (200 here, for pasted text), 5,000 for a description (10,000 here). */
+const TITLE_MAX = 200;
+const DESC_MAX = 10_000;
+/** Scoring waits until the person stops typing for this long. */
+const TYPING_PAUSE_MS = 250;
+
+/** The value as it was TYPING_PAUSE_MS ago: it only changes once the person pauses, so a long paste is scored once. */
+function useSettled(value) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setSettled(value), TYPING_PAUSE_MS);
+    return () => clearTimeout(id);
+  }, [value]);
+  return settled;
+}
+
 export function TryIt() {
   const { tr, lang } = useT();
   const label = useLabel();
   const [pick, setPick] = useState(SPECIMENS[0].id);
   const [title, setTitle] = useState(SPECIMENS[0].title);
   const [desc, setDesc] = useState(SPECIMENS[0].description);
-  const result = useMemo(() => scoreVideo(refang(title), refang(desc)), [title, desc]);
-  const pieces = useMemo(() => marks(desc, result.signals), [desc, result.signals]);
+  const typed = useMemo(() => ({ title, desc }), [title, desc]);
+  const { title: scoredTitle, desc: scoredDesc } = useSettled(typed);
+  const result = useMemo(() => scoreVideo(refang(scoredTitle), refang(scoredDesc)), [scoredTitle, scoredDesc]);
+  const pieces = useMemo(() => marks(scoredDesc, result.signals), [scoredDesc, result.signals]);
   const choose = (s) => {
     setPick(s.id);
     setTitle(s.title);
@@ -163,11 +181,11 @@ export function TryIt() {
             <p className="try-label">{tr(C.tryit.yours)}</p>
             <label className="field">
               <span>{tr(C.tryit.titleField)}</span>
-              <input value={title} onChange={(e) => { setTitle(e.target.value); setPick(''); }} />
+              <input value={title} maxLength={TITLE_MAX} onChange={(e) => { setTitle(e.target.value); setPick(''); }} />
             </label>
             <label className="field">
               <span>{tr(C.tryit.descField)}</span>
-              <textarea rows={9} value={desc} onChange={(e) => { setDesc(e.target.value); setPick(''); }} />
+              <textarea rows={9} value={desc} maxLength={DESC_MAX} onChange={(e) => { setDesc(e.target.value); setPick(''); }} />
             </label>
             <button type="button" className="btn-ghost" onClick={() => { setTitle(''); setDesc(''); setPick(''); }}>
               {tr(C.tryit.clear)}
@@ -185,7 +203,7 @@ export function TryIt() {
             ) : (
               <p className="try-none">{tr(C.tryit.none)}</p>
             )}
-            {desc && (
+            {scoredDesc && (
               <pre className="try-preview" data-ui>
                 {pieces.map((p, i) => (p.signal ? <mark key={i} data-signal={p.signal}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
               </pre>
@@ -461,7 +479,7 @@ export function BannerMock({ signals = SPECIMENS[0] }) {
   const { tr, lang } = useT();
   const first = refang(signals.description).match(/https?:\/\/\S+/)?.[0];
   const warning = useMemo(
-    () => warningModel({ scoreVideo, evidence, refang, msg: (key, ...subs) => extMsg(lang, key, ...subs) }, signals, true),
+    () => warningModel({ scoreVideo, evidence, lureTitleKey, refang, msg: (key, ...subs) => extMsg(lang, key, ...subs) }, signals, true),
     [signals, lang],
   );
   return (
@@ -497,6 +515,7 @@ export function Extension() {
             <Reveal as="ol" i={3} className="ext-steps">
               {C.extension.steps.map((p, i) => <li key={i}>{tr(p)}</li>)}
             </Reveal>
+            <Reveal as="p" i={4} className="ext-nodev">{tr(C.extension.noDev)}</Reveal>
             <Reveal i={4} className="ext-actions">
               <a className="btn" href={`${REPO}/releases/latest`} target="_blank" rel="noreferrer">{tr(C.hero.get)}</a>
               <a className="btn-ghost" href="/demo">{tr(C.extension.demo)}</a>
@@ -531,6 +550,7 @@ export function Schools() {
           </div>
           <Reveal i={1} as="article" className="lure-card" data-ui>
             <h3>{card.heading}</h3>
+            <p className="lc-label">{card.labels.title}</p>
             <p className="lc-title">{card.title}</p>
             {card.note && <p className="lc-note">{card.note}</p>}
             <dl>

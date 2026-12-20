@@ -93,7 +93,7 @@ writeFileSync(join(here, 'src', 'data', 'specimens.json'), JSON.stringify(specim
 // the page and the extension run), so the first chunk carries neither the signal rules nor the extension's messages;
 // the rest of the page reads data.json and runs the rules in its own chunk.
 const { scoreVideo } = await import('../src/signals.ts');
-const { evidence } = await import('../extension/src/logic.ts');
+const { evidence, lureTitleKey } = await import('../extension/src/logic.ts');
 const { fillMessage } = await import('./src/ext-fill.js');
 const { warningModel } = await import('./src/warning.js');
 const first = specimens[0];
@@ -103,7 +103,7 @@ const hero = {
   reputation: data.reputation && { genericHostLinks: data.reputation.genericHostLinks },
   specimen: { title: first.title, description: first.description.split('\n').slice(0, 2).join(' ') },
   warning: Object.fromEntries(
-    ['en', 'es'].map((lang) => [lang, warningModel({ scoreVideo, evidence, refang, msg: (key, ...subs) => fillMessage(LOCALES, lang, key, ...subs) }, first)]),
+    ['en', 'es'].map((lang) => [lang, warningModel({ scoreVideo, evidence, lureTitleKey, refang, msg: (key, ...subs) => fillMessage(LOCALES, lang, key, ...subs) }, first)]),
   ),
 };
 writeFileSync(join(here, 'src', 'data', 'hero.json'), JSON.stringify(hero));

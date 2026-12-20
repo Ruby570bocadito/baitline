@@ -26,7 +26,7 @@ Baitline te avisa en YouTube cuando un vídeo ofrece descargar un cheat, executo
 
 Cómo funciona
 • Lee el título y la descripción del vídeo de YouTube que abres y busca las señales de alarma que usa el censo de Baitline: una descarga metida en un ZIP con contraseña, que te pidan desactivar el antivirus, un enlace a una web para compartir archivos o escondido tras un acortador, la promesa de que el cheat es «indetectable».
-• Con dos señales o más, o si el vídeo está en la lista de vídeos cebo del censo de Baitline: un aviso encima de la descripción cita las frases del propio vídeo y explica por qué cada una lo delata, y una nota se coloca encima del comentario fijado.
+• Con dos señales o más, o si el vídeo está en la lista de vídeos cebo del censo de Baitline: un aviso encima de la descripción cita las frases del propio vídeo y explica por qué cada una lo delata, y una nota se coloca encima del comentario fijado. El aviso habla de una descarga solo cuando el vídeo ofrece alguna.
 • En esos vídeos, cada clic en un enlace que sale de YouTube desde la descripción o el comentario fijado se frena. Junto al enlace aparece adónde lleva de verdad, con un botón grande «Volver al vídeo» y uno pequeño «Abrir de todos modos». Ocultar el aviso no suelta los enlaces. Decides tú.
 • Con una sola señal: una nota ámbar más pequeña, y no se frena nada.
 • Sin señales: nada en la página. La ventana del botón de Baitline dice «No hay señales de alarma típicas. Eso no quiere decir que sea seguro.» Baitline nunca dice que un vídeo sea seguro.
@@ -42,7 +42,7 @@ Límites
 
 Privacidad
 • Solo funciona en youtube.com (Chrome te pide permiso para eso al instalarla) y no envía nada a ningún sitio. Sin cuentas, sin seguimiento, sin analíticas y sin código remoto.
-• Todo se decide en tu dispositivo. La lista del censo va dentro de la extensión como resúmenes (hashes) cortos de los identificadores de vídeo, así que no nombra ningún vídeo.
+• Todo se decide en tu dispositivo. La lista del censo va dentro de la extensión como resúmenes (hashes) cortos de los identificadores de vídeo. No es una lista de nombres, pero quien repita las mismas búsquedas públicas podría emparejar los hashes con vídeos.
 • Política de privacidad: https://baitline.vercel.app/privacy.html
 
 En inglés y en español de España, según el idioma del navegador. Gratis y de código abierto (licencia MIT): https://github.com/Ruby570bocadito/baitline

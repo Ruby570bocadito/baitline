@@ -239,6 +239,7 @@ function sheet(lang, data, example) {
   return `<article class="sheet" data-l="${lang}" lang="${lang}" aria-labelledby="sheet-${lang}">
       <div class="sheet-head"><p class="sheet-brand">Baitline</p><p>${esc(week)}</p></div>
       <h1 id="sheet-${lang}">${esc(card.heading)}</h1>
+      <p class="sheet-label">${esc(card.labels.title)}</p>
       <p class="sheet-title">${esc(card.title)}</p>
       ${card.note ? `<p class="sheet-note">${esc(card.note)}</p>` : `<p class="sheet-note">${esc(pick(WEEK.example, lang))}</p>`}
       <dl class="sheet-list">
@@ -249,7 +250,7 @@ function sheet(lang, data, example) {
         <div><dt>${esc(card.labels.glossary)}</dt><dd>${list(card.glossary)}</dd></div>
       </dl>
       <aside class="tutor" aria-labelledby="tutor-${lang}"><h2 id="tutor-${lang}">${esc(pick(WEEK.tutorTitle, lang))}</h2><p>${tutor}</p></aside>
-      <div class="sheet-foot"><p>${esc(census)}</p><p>${esc(pick(WEEK.share, lang))}</p></div>
+      <div class="sheet-foot"><p>${esc(pick(WEEK.notAntivirus, lang))}</p><p>${esc(census)}</p><p>${esc(pick(WEEK.share, lang))}</p></div>
     </article>`;
 }
 

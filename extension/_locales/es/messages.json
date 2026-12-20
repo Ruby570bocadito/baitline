@@ -7,9 +7,11 @@
   },
   "actionTitle": { "message": "Baitline: marca los vídeos de YouTube que ofrecen cheats gratis para descargar", "description": "Tooltip of the toolbar button." },
   "actionTitleLure": { "message": "Baitline: esta descarga puede robarte las cuentas", "description": "Tooltip of the toolbar button on a video with the full warning." },
+  "actionTitleLureCheat": { "message": "Baitline: los cheats gratis como este son una forma habitual de robar cuentas", "description": "Tooltip of the toolbar button on a video with the full warning but no download offered." },
   "actionTitleCaution": { "message": "Baitline: una señal de alarma en este vídeo", "description": "Tooltip of the toolbar button on a video with one warning sign." },
 
   "bannerTitle": { "message": "¡Ojo! Esta descarga puede robarte las cuentas", "description": "Title of the warning above the video description. Written for a 14-year-old gamer: no scores, no jargon." },
+  "bannerTitleCheat": { "message": "¡Ojo! Los cheats gratis como este son una forma habitual de robar cuentas", "description": "Title of the warning when the video promotes a free cheat but nothing in it offers a download. Must not say there is a download." },
   "bannerLead": {
     "message": "Los cheats gratis como este suelen esconder un programa que se lleva tus cuentas de Discord, Roblox, Epic y Steam, con todas tus skins y objetos, y las contraseñas y tarjetas guardadas en el navegador. La verificación en dos pasos no lo frena.",
     "description": "What the student can lose, in their words."
@@ -21,6 +23,7 @@
   "bannerDismiss": { "message": "Entendido, ocultar (los enlaces siguen frenados)", "description": "Button that folds the warning into one line. Esc does the same. Links stay held, and the button says so." },
   "bannerPrivacy": { "message": "Comprobado en tu dispositivo. No se ha enviado nada.", "description": "Privacy line under the warning." },
   "bannerCollapsed": { "message": "Baitline: esta descarga puede robarte las cuentas", "description": "The warning folded into one line after the student hid it." },
+  "bannerCollapsedCheat": { "message": "Baitline: los cheats gratis como este son una forma habitual de robar cuentas", "description": "The warning folded into one line, for a video that offers no download." },
   "bannerShow": { "message": "Ver el aviso", "description": "Button that unfolds the warning again." },
 
   "quote": {
@@ -40,7 +43,7 @@
 
   "cautionTitle": { "message": "Una señal de alarma. Cuidado con las descargas de este vídeo.", "description": "Title of the smaller note shown on a video with exactly one warning sign." },
 
-  "choiceTitle": { "message": "Baitline ha frenado este enlace.", "description": "First words of the choice shown next to a held link." },
+  "choiceTitle": { "message": "Baitline ha frenado este enlace. Todavía no se ha descargado nada.", "description": "First words of the choice shown next to a held link." },
   "choiceFileHost": {
     "message": "Descarga un archivo de $HOST$, una web para compartir archivos donde nadie revisa lo que se sube.",
     "description": "Where a held link to a file-sharing site really goes.",
@@ -69,6 +72,7 @@
   "noteText": { "message": "Baitline ha marcado este vídeo, y este tipo de vídeos suele poner aquí el enlace de descarga, fuera de la descripción.", "description": "Text of the note above the pinned comment." },
 
   "popupLure": { "message": "¡Ojo! Esta descarga puede robarte las cuentas", "description": "Popup title on a video with the full warning." },
+  "popupLureCheat": { "message": "¡Ojo! Los cheats gratis como este son una forma habitual de robar cuentas", "description": "Popup title on a video with the full warning but no download offered." },
   "popupLureBody": { "message": "Señales de alarma en este vídeo:", "description": "Popup line above the warning signs found." },
   "popupShowAgain": { "message": "Volver a mostrar el aviso", "description": "Popup button when the student hid the warning on the page." },
   "popupCaution": { "message": "Una señal de alarma. Cuidado con las descargas de este vídeo.", "description": "Popup title when the video has a single warning sign." },

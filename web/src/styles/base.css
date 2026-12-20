@@ -296,7 +296,10 @@ button, input, textarea { font: inherit; }
 .schools-grid > div { display: grid; gap: 22px; justify-items: start; position: sticky; top: 96px; }
 .lure-card { background: #EDEDEB; color: #141414; padding: clamp(24px, 3vw, 44px); }
 .lure-card h3 { font-size: var(--s-head); }
+.lc-label { margin-top: 12px; font-size: var(--s-small); color: #4a4a4a; }
+.lc-label + .lc-title { margin-top: 2px; }
 .lc-title { margin-top: 12px; font-weight: 700; }
+.ext-nodev { font-size: var(--s-small); color: var(--muted); }
 .lure-card dl { margin-top: 20px; display: grid; gap: 6px; }
 .lure-card dt { margin-top: 12px; font-weight: 700; color: #8A2E0A; }
 .lure-card dd { max-width: 60ch; }

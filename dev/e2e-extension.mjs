@@ -285,6 +285,20 @@ async function run(lang) {
     await click(page, '#expanded a[href*="&t="]');
     check((await log()).includes('&t=30s'), 'timestamps are never held');
 
+    // 4b. Baitline's buttons answer only to the person: a click a page script makes does nothing, and "Open anyway" opens
+    //     only the link the box described.
+    await page.evaluate(`document.querySelector('#baitline-banner .baitline-button').click()`);
+    await sleep(300);
+    check(await page.evaluate(`!document.getElementById('baitline-banner').classList.contains('baitline-collapsed')`), 'a click made by a page script cannot fold the warning (not a trusted event)');
+    await click(page, '#expanded a[href*="mediafire"]');
+    await page.evaluate(`document.querySelector('.baitline-choice-open').click()`);
+    await sleep(300);
+    check((await hasChoice()) && (await opened('www.mediafire.com')) === 1, 'a click made by a page script cannot open a held link through "Open anyway"');
+    const sameHref = await page.evaluate(`(() => { const a = document.querySelector('#expanded a[href*="mediafire"]'); const old = a.getAttribute('href'); a.setAttribute('href', 'https://example.com/changed-fixture'); return old; })()`);
+    await click(page, '.baitline-choice-open');
+    check((await opened('www.mediafire.com')) === 1 && (await opened('example.com')) === 0 && !(await hasChoice()), '"Open anyway" opens nothing when the link changed after the box described it');
+    await page.evaluate(`document.querySelector('#expanded a[href="https://example.com/changed-fixture"]').setAttribute('href', ${JSON.stringify(sameHref)})`);
+
     // 5. A middle click on a link of the pinned comment.
     await click(page, 'ytd-comment-thread-renderer #content a[href*="discord"]', 'middle');
     const inComment = await page.evaluate(`(() => { const c = document.querySelector('.baitline-choice'); const t = c && c.closest('ytd-comment-thread-renderer'); return c && { text: c.querySelector('.baitline-choice-text').textContent, pinned: !!t && !!t.querySelector('#comment[pinned]') }; })()`);
@@ -374,15 +388,31 @@ async function run(lang) {
     check(pop.info.title === msg('popupCaution') && JSON.stringify(pop.info.items) === JSON.stringify([msg('signal_file_host')]) && pop.info.tone.includes('tone-caution'), 'popup: "one warning sign, be careful with downloads here"', JSON.stringify(pop.info));
     await pop.close();
 
+    // 10b. A lure that offers no download (an "undetected" claim and a line for AI readers): the title is about the
+    //      free cheat, in the warning, folded, the tooltip and the popup. It never says "download".
+    s = await go('fixture-cheat');
+    await waitFor(page, `!!document.querySelector('#baitline-banner .baitline-quote')`, 'the warning on the lure without a download');
+    const cheat = await page.evaluate(BANNER);
+    state = await sw.evaluate(findTab);
+    check(cheat.title === msg('bannerTitleCheat') && !/download|descarga/i.test(cheat.title), 'no download offered: the title is about free cheats', cheat.title);
+    check(state?.state.kind === 'lure' && state.badge === '!' && state.title === msg('actionTitleLureCheat'), 'its toolbar tooltip does not mention a download', JSON.stringify(state));
+    await click(page, '#baitline-banner .baitline-button');
+    const cheatFolded = await page.evaluate(`document.querySelector('.baitline-collapsed-text')?.textContent ?? ''`);
+    check(cheatFolded === msg('bannerCollapsedCheat'), 'its folded line says the same', cheatFolded);
+    pop = await popup('cheat');
+    check(pop.info.title === msg('popupLureCheat'), 'its popup title says the same', JSON.stringify(pop.info));
+    await pop.close();
+    await click(page, '#baitline-banner .baitline-button');
+
     // 11. On the census list, with nothing to read: the list alone warns, in full, and holds nothing it cannot see.
     s = await go('tracked');
     await waitFor(page, `!!document.getElementById('baitline-banner')`, 'the warning on the census video');
     const listed = await page.evaluate(BANNER);
     state = await sw.evaluate(findTab);
-    check(listed.h1 === '' && listed.title === msg('bannerTitle') && listed.head === msg('bannerTrackedOnly') && listed.rows.length === 0, 'census video that cannot be read: full warning from the census list alone', JSON.stringify(listed));
+    check(listed.h1 === '' && listed.title === msg('bannerTitleCheat') && listed.head === msg('bannerTrackedOnly') && listed.rows.length === 0, 'census video that cannot be read: full warning from the census list alone', JSON.stringify(listed));
     check(state?.state.kind === 'lure' && state.state.tracked && state.badge === '!', 'state "lure, in the census" and the badge', JSON.stringify(state));
     pop = await popup('census');
-    check(pop.info.title === msg('popupLure') && pop.info.body === msg('bannerTrackedOnly') && pop.info.items.length === 0 && censusOk(pop.info.census), 'popup: on the census list, with its date', JSON.stringify(pop.info));
+    check(pop.info.title === msg('popupLureCheat') && pop.info.body === msg('bannerTrackedOnly') && pop.info.items.length === 0 && censusOk(pop.info.census), 'popup: on the census list, with its date', JSON.stringify(pop.info));
     await pop.close();
 
     // 12. A page script posing as the bridge cannot lower the verdict: neither after the real payload nor before it.
