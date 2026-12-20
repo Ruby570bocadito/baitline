@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+<title id="title">6 channels, 1 description template, 75.6 % of all the views on lures</title>
+<desc id="desc">Census of 20 Dec 2026, 15:29 UTC: 766 videos from 20 YouTube searches for free cheats, published in the 60 days before; 189 flagged as lures by Baitline (signal set v2.2). A lure pushes a free cheat download with warning signs; it is not confirmed malware. 75.6 % is the share of the views (views, not people) on those 189 lures held by the most-viewed description template shared by 2 or more channels. A template is the same description once links, numbers and passwords are removed (MinHash of 5-word shingles, similarity of 0.5 or more). Channels are never named. Source: data/public/claims.json, census.mostViewedTemplateShareOfViews.</desc>
+<rect width="1200" height="800" fill="#0b0b0b"/>
+<text x="64" y="80" font-family="'Space Mono', Consolas, 'Courier New', monospace" font-size="16" font-weight="700" letter-spacing="2" fill="#ff5a1f">WHAT THE CENSUS FOUND · 20 DEC 2026</text>
+<text x="64" y="136" font-family="Archivo, 'Archivo Variable', Arial, Helvetica, sans-serif" font-size="42" font-weight="800" letter-spacing="-1" fill="#f4f4f2" style="font-stretch:112%">One copied description holds most of the views</text>
+<path d="M128 250 C 228 250, 220 380, 324 380" fill="none" stroke="#ff5a1f" stroke-width="2" opacity="0.75"/><path d="M128 302 C 228 302, 220 380, 324 380" fill="none" stroke="#ff5a1f" stroke-width="2" opacity="0.75"/><path d="M128 354 C 228 354, 220 380, 324 380" fill="none" stroke="#ff5a1f" stroke-width="2" opacity="0.75"/><path d="M128 406 C 228 406, 220 380, 324 380" fill="none" stroke="#ff5a1f" stroke-width="2" opacity="0.75"/><path d="M128 458 C 228 458, 220 380, 324 380" fill="none" stroke="#ff5a1f" stroke-width="2" opacity="0.75"/><path d="M128 510 C 228 510, 220 380, 324 380" fill="none" stroke="#ff5a1f" stroke-width="2" opacity="0.75"/>
+<g><circle cx="108" cy="250" r="20" fill="#1a1a1a" stroke="#c6c4bf" stroke-width="1.5"/><circle cx="108" cy="245" r="6.5" fill="#6b6a66"/><path d="M97 263 a11 9 0 0 1 22 0 z" fill="#6b6a66"/></g><g><circle cx="108" cy="302" r="20" fill="#1a1a1a" stroke="#c6c4bf" stroke-width="1.5"/><circle cx="108" cy="297" r="6.5" fill="#6b6a66"/><path d="M97 315 a11 9 0 0 1 22 0 z" fill="#6b6a66"/></g><g><circle cx="108" cy="354" r="20" fill="#1a1a1a" stroke="#c6c4bf" stroke-width="1.5"/><circle cx="108" cy="349" r="6.5" fill="#6b6a66"/><path d="M97 367 a11 9 0 0 1 22 0 z" fill="#6b6a66"/></g><g><circle cx="108" cy="406" r="20" fill="#1a1a1a" stroke="#c6c4bf" stroke-width="1.5"/><circle cx="108" cy="401" r="6.5" fill="#6b6a66"/><path d="M97 419 a11 9 0 0 1 22 0 z" fill="#6b6a66"/></g><g><circle cx="108" cy="458" r="20" fill="#1a1a1a" stroke="#c6c4bf" stroke-width="1.5"/><circle cx="108" cy="453" r="6.5" fill="#6b6a66"/><path d="M97 471 a11 9 0 0 1 22 0 z" fill="#6b6a66"/></g><g><circle cx="108" cy="510" r="20" fill="#1a1a1a" stroke="#c6c4bf" stroke-width="1.5"/><circle cx="108" cy="505" r="6.5" fill="#6b6a66"/><path d="M97 523 a11 9 0 0 1 22 0 z" fill="#6b6a66"/></g>
+<rect x="330" y="262" width="330" height="236" rx="10" fill="#1a1a1a" stroke="#ff5a1f" stroke-width="2"/>
+<rect x="354" y="291" width="74" height="10" rx="2" fill="#4a4946"/><rect x="438" y="291" width="50" height="10" rx="2" fill="#4a4946"/><rect x="498" y="291" width="96" height="10" rx="2" fill="#4a4946"/><rect x="354" y="325" width="92" height="10" rx="2" fill="#4a4946"/><text x="456" y="335" font-family="'Space Mono', Consolas, 'Courier New', monospace" font-size="15" font-weight="700" fill="#ff5a1f">[link]</text><rect x="354" y="359" width="86" height="10" rx="2" fill="#4a4946"/><text x="450" y="369" font-family="'Space Mono', Consolas, 'Courier New', monospace" font-size="15" font-weight="700" fill="#ff5a1f">[password]</text><rect x="354" y="393" width="58" height="10" rx="2" fill="#4a4946"/><rect x="422" y="393" width="40" height="10" rx="2" fill="#4a4946"/><text x="472" y="403" font-family="'Space Mono', Consolas, 'Courier New', monospace" font-size="15" font-weight="700" fill="#ff5a1f">[number]</text><rect x="562" y="393" width="42" height="10" rx="2" fill="#4a4946"/><rect x="354" y="427" width="104" height="10" rx="2" fill="#4a4946"/><rect x="468" y="427" width="70" height="10" rx="2" fill="#4a4946"/><rect x="548" y="427" width="58" height="10" rx="2" fill="#4a4946"/><rect x="354" y="461" width="48" height="10" rx="2" fill="#4a4946"/><rect x="412" y="461" width="120" height="10" rx="2" fill="#4a4946"/>
+<path d="M678 380 H 716" stroke="#ff5a1f" stroke-width="3"/>
+<path d="M712 371 L 726 380 L 712 389 Z" fill="#ff5a1f"/>
+<text x="736" y="392" font-family="Archivo, 'Archivo Variable', Arial, Helvetica, sans-serif" font-size="128" font-weight="800" letter-spacing="-4" fill="#ff5a1f" style="font-stretch:112%">75.6<tspan font-size="64" dx="8">%</tspan></text>
+<rect x="742" y="420" width="394" height="18" fill="#2a2a2a"/>
+<rect x="742" y="420" width="297.9" height="18" fill="#ff5a1f"/>
+<text x="742" y="462" font-family="'Space Mono', Consolas, 'Courier New', monospace" font-size="14" fill="#c6c4bf">the whole bar: all the views on lures</text>
+<g font-family="Archivo, 'Archivo Variable', Arial, Helvetica, sans-serif" font-weight="800" font-size="30" fill="#f4f4f2">
+<text x="64" y="572">6 channels</text>
+<text x="330" y="572">1 description template</text>
+<text x="742" y="572">of all the views on lures</text>
+</g>
+<g font-family="'Space Mono', Consolas, 'Courier New', monospace" font-size="15" fill="#c6c4bf">
+<text x="64" y="602">never named</text>
+<text x="330" y="602">33 videos; only links, numbers</text>
+<text x="330" y="622">and passwords change</text>
+<text x="742" y="602">1,929,269 views on 189 lures</text>
+<text x="742" y="622">(views, not people)</text>
+</g>
+<path d="M64 644 H 1136" stroke="#2a2a2a"/>
+<g font-family="'Space Mono', Consolas, 'Courier New', monospace" font-size="14" fill="#a8a6a1">
+<text x="64" y="674">Census of 20 Dec 2026, 15:29 UTC: 766 videos from 20 YouTube searches for free cheats, published in the 60 days before; 189</text>
+<text x="64" y="694">flagged as lures by Baitline (signal set v2.2). A lure pushes a free cheat download with warning signs; it is not confirmed</text>
+<text x="64" y="714">malware. 75.6 % is the share of the views (views, not people) on those 189 lures held by the most-viewed description</text>
+<text x="64" y="734">template shared by 2 or more channels. A template is the same description once links, numbers and passwords are removed</text>
+<text x="64" y="754">(MinHash of 5-word shingles, similarity of 0.5 or more). Channels are never named. Source: data/public/claims.json,</text>
+<text x="64" y="774">census.mostViewedTemplateShareOfViews.</text>
+</g>
+</svg>

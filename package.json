@@ -21,7 +21,11 @@
     "pack:extension": "node extension/pack.mjs",
     "e2e:extension": "node dev/e2e-extension.mjs",
     "icons:extension": "node extension/icons/make-icons.mjs",
-    "claims": "node analysis/claims.ts"
+    "claims": "node analysis/claims.ts",
+    "web:preview": "node web/preview.mjs",
+    "web:check": "node web/check-pages.mjs",
+    "reports": "node --env-file-if-exists=.env analysis/reports.ts",
+    "readme:gif": "node dev/readme-gif.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
@@ -29,6 +33,7 @@
     "@types/node": "^24.19.5",
     "@vitejs/plugin-react": "^4.7.0",
     "esbuild": "^0.28.2",
+    "gifenc": "^1.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
