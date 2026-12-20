@@ -1,6 +1,7 @@
-// Signal set v2.2: Spanish descriptions and titles. The lures copy the shape and wording of Spanish lure descriptions
-// seen in the Spanish premise check of 20 Dec 2026 (research/ronda2/espanol-premisa.md), with made-up folders, ids and
-// passwords; the legitimate texts are the kinds of Spanish videos that share words with lures.
+// Signal set v2.2: Spanish descriptions and titles. The lures are made up in the shape and wording of Spanish lure
+// descriptions seen in the Spanish premise check of 20 Dec 2026 (research/ronda2/espanol-premisa.md), with made-up
+// titles, folders, ids and passwords (none copies a real title or sentence: test/signals-made-up.test.ts); the
+// legitimate texts are the kinds of Spanish videos that share words with lures.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scoreVideo, signalSpans, SIGNAL_SET, type SignalId } from '../src/signals.ts';
@@ -11,15 +12,15 @@ const has = (title: string, description: string, ...ids: SignalId[]) => {
   return s;
 };
 
-test('Spanish is read since v2.2, and by the current set, v2.4', () => {
-  assert.equal(SIGNAL_SET, 'v2.4');
+test('Spanish is read since v2.2, and by the current set, v2.5', () => {
+  assert.equal(SIGNAL_SET, 'v2.5');
 });
 
 // --- Spanish lures that must be caught ----------------------------------------------------------------------------------
 
 test('a mod-menu template: file host and "CONTRASEÑA DEL ARCHIVO"', () => {
   const s = has(
-    'TUTORIAL COMPLETO MOD MENU EN ESPAÑOL para GTA V FUNCIONANDO DICIEMBRE 2026',
+    'MOD MENU para Brickfall en español: tutorial (fixture)',
     '🌟 ¡Bienvenidos al video!\nLINK DEL MOD MENU\nhttps://www.mediafire.com/file/fx0000000/pack+mod+menu.rar/file\nCONTRASEÑA DEL ARCHIVO: 1234',
     'file_host',
     'archive_password',
@@ -29,7 +30,7 @@ test('a mod-menu template: file host and "CONTRASEÑA DEL ARCHIVO"', () => {
 
 test('an executor whose link is "en el comentario fijado", with a Spanish "undetected"', () => {
   const s = has(
-    'REAL Executor para Roblox 2026 🔥 ¿El MEJOR EJECUTOR PARA PC? TUTORIAL',
+    'Brickfall: el ejecutor que buscabas 🔥 (fixture)',
     '▬▬▬ [ ✔️ Enlaces ✔️ ] ▬▬▬\nEjecutor: en el comentario fijado\n💬 Discord: https://discord.gg/fixture\n✅ Indetectable y sin ban',
     'link_in_pinned_comment',
     'undetected_claim',
@@ -39,9 +40,9 @@ test('an executor whose link is "en el comentario fijado", with a Spanish "undet
 
 test('the antivirus warning called a "falso positivo", a line apart from the reassurance', () => {
   const s = has(
-    'Executor SIN KEY para PC GRATIS | Descarga',
-    '🔗 Descargar: https://fixture-executor.example/descarga\n⚠️ IMPORTANTE: el .exe no está firmado, así que Windows Defender o tu ' +
-      'antivirus puede avisarte. Dale "Más información" → "Ejecutar de todas formas". Es un falso positivo, el archivo es 100% seguro.',
+    'Executor gratis para Brickfall | Descarga (fixture)',
+    '🔗 Descargar: https://fixture-executor.example/descarga\n⚠️ Ojo: como el programa no lleva firma, tu antivirus o Windows Defender ' +
+      'puede saltar. Pulsa «Ejecutar igualmente»: es un falso positivo y el archivo es 100% seguro.',
     'disable_antivirus',
     'undetected_claim',
   );
@@ -101,7 +102,7 @@ test('Spanish cheat words open the title gate: ejecutor, inyector, mod menú, ha
 
 test('a Minecraft mod tutorial with official sites and the advice not to turn the antivirus off', () => {
   const s = scoreVideo(
-    'Cómo instalar mods en Minecraft 1.21 con Fabric (tutorial fácil)',
+    'Mods en Minecraft con Fabric, paso a paso (fixture)',
     'Descarga Fabric desde su web oficial: https://fabricmc.net/use/\nMods en CurseForge y Modrinth\n' +
       '⚠️ No desactives tu antivirus: descarga solo de sitios oficiales.\nPack de texturas: link en el comentario fijado',
   );

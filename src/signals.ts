@@ -23,14 +23,27 @@
 //         written with invisible characters or another script's full stop ("gofile。io/…"). A signal counts if it fires
 //         on the text as written or as read, so nothing v2.3 caught is lost, except where a guard now reads other
 //         apostrophes, dashes and spaces ("Don’t disable your antivirus" is advice, as "Don't" was). From the evasion
-//         review of 20 Dec 2026: on the two runs with a raw export (1,999 videos) it changes no verdict and no signal
-//         (test/signals-evasion.test.ts checks it where the exports are); rewrite each of their 357 lures with one of
-//         these tricks (links left alone) and v2.4 still flags 357, v2.3 between 1 and 43.
+//         review of 20 Dec 2026: on the two runs with a raw export (1,214 distinct videos, 785 of them in both runs,
+//         so 1,999 rows) it changes no verdict and no signal (test/signals-evasion.test.ts checks it where the exports
+//         are). Rewritten with any one of these tricks (links left alone), all 204 distinct lures of those runs are
+//         still flagged, where v2.3 flags 1 to 28 (first said as "357 of 357": the rows, counting 153 lures twice).
+//         That checks the normaliser against the tricks it undoes, not a determined evader: with disguises it was not
+//         written for, 12 or 13 of the 204 are still flagged (test/signals-heldout.test.ts).
+//   v2.5  no rule changes: the guards read both versions of the text too, and no text takes more than linear time.
+//         A signal counted when a reading set it off and that reading's guard let it through, so a guard disguised in
+//         the text as written went unread: "Bat\u200Btle Pass: 950", "Don\u200B't disable your antivirus",
+//         "N E V E R disable antivirus", a title "Valorant [\u200BESP\u200B]" set signals off. Now a guard that holds
+//         in either reading, at the place that stands for the match there, turns the match down. And hostile text froze
+//         the reader: scoring 100,000 characters of a letter and its combining marks took 326 s, a title of blanks and
+//         line breaks 80 s, a link with a run of dots 40 s, ":" and line breaks 14 s (and 16 s more to mark them); any
+//         of them now takes well under a second (test/signals-perf.test.ts). From the engineering review of 20 Dec
+//         2026 (round 4): on the 1,214 distinct videos of the two raw exports it changes no verdict and no signal; on
+//         other text it only ever turns signals down, where a guard holds in one of the two readings.
 // SIGNAL_SET is written into every census run, so a change of rules never looks like a change in the world.
 
-import { findLinks, hostOf } from './defang.ts';
+import { findLinks, hostOf, trimDots, trimEnd } from './defang.ts';
 
-export const SIGNAL_SET = 'v2.4';
+export const SIGNAL_SET = 'v2.5';
 
 export type SignalId =
   | 'archive_password'
@@ -61,6 +74,8 @@ export interface Signal {
 // Every signal reads two versions of a text: as written (other apostrophes, dashes and spaces made plain, which a guard
 // needs: "Don’t") and as a person reads it (all of the folding below). It counts when either one sets it off, so the
 // folding only adds what a person would read, and the words marked for the reader are always the words as written.
+// A guard ("Battle Pass:", "never disable your antivirus") reads both versions too, and holds if it holds in either
+// (v2.5).
 
 /** A version of a text, and for each of its UTF-16 units the stretch [from, to) of the text as written behind it. */
 export interface Normalised {
@@ -123,6 +138,7 @@ const LOOKALIKE_LATIN = lookalikes(
 const NEGATIVE_LETTER = (cp: number) => (cp >= 0x1f150 && cp <= 0x1f169 ? cp - 0x1f150 : cp >= 0x1f170 && cp <= 0x1f189 ? cp - 0x1f170 : -1);
 
 const LETTER = /\p{L}/u;
+const MARK = /\p{M}/u;
 const WORD_CHAR = /[\p{L}\p{M}\p{N}]/u;
 const LATIN_LETTER = /\p{Script=Latin}/u;
 const SCRIPT_OF = (c: string) =>
@@ -141,6 +157,13 @@ function pieces(text: string, mode: Mode): Piece[] {
   const out: Piece[] = [];
   for (let i = 0; i < text.length; ) {
     const cp = text.codePointAt(i)!;
+    // Plain ASCII (not a tab, a space or a backtick) followed by plain ASCII or the end reads as written in every
+    // version: the general case below gives the same piece, more slowly.
+    if (cp < 0x80 && cp !== 0x09 && cp !== 0x20 && cp !== 0x60 && !(text.charCodeAt(i + 1) >= 0x80)) {
+      out.push({ c: text[i], from: i, to: i + 1 });
+      i++;
+      continue;
+    }
     const ch = String.fromCodePoint(cp);
     const from = i;
     i += ch.length;
@@ -158,7 +181,7 @@ function pieces(text: string, mode: Mode): Piece[] {
       for (let j = i; j < text.length; ) {
         const next = String.fromCodePoint(text.codePointAt(j)!);
         if (INVISIBLE.test(next) && next !== '\uFE0F') j += next.length;
-        else if (/\p{M}/u.test(next) && next !== '\uFE0F') {
+        else if (MARK.test(next) && next !== '\uFE0F') {
           cluster += next;
           j += next.length;
           to = j;
@@ -185,16 +208,22 @@ function pieces(text: string, mode: Mode): Piece[] {
   }
   if (mode === 'person') foldLookalikes(out);
   // Marks NFKC could not join to a Latin letter, digit or sign are decoration: strike-through (U+0336), underline, keycaps.
-  const plain = mode === 'person' ? out.filter((p, k) => !(DECORATION.test(p.c) && DECORATED_BASE.test(baseBefore(out, k)))) : out;
+  // The letter a mark sits on is the nearest piece before it that is not a mark, carried along in one pass (v2.5:
+  // looking back for it from every mark took quadratic time on a letter with thousands of marks).
+  let base = '';
+  const plain =
+    mode === 'person'
+      ? out.filter((p) => {
+          if (!MARK.test(p.c)) {
+            base = p.c;
+            return true;
+          }
+          return !(DECORATION.test(p.c) && DECORATED_BASE.test(base));
+        })
+      : out;
   const kept = mode === 'person' ? joinSpacedLetters(plain) : plain;
   // Runs of blanks read as one space ("turn  off", "Battle  Pass:").
   return mode === 'link' ? kept : kept.filter((p, k) => !(p.c === ' ' && kept[k - 1]?.c === ' '));
-}
-
-/** The letter a mark sits on: the nearest piece before it that is not a mark. */
-function baseBefore(p: Piece[], k: number): string {
-  for (let j = k - 1; j >= 0; j--) if (!/\p{M}/u.test(p[j].c)) return p[j].c;
-  return '';
 }
 
 /** Cyrillic, Greek and Armenian look-alikes become Latin letters only in disguise: in a word that also has a Latin letter
@@ -307,16 +336,35 @@ function readings(text: string): Normalised[] {
 /** Where a stretch [start, end) of a reading came from in the text as written. */
 const asWritten = (r: Normalised, start: number, end: number) => ({ start: r.from[start], end: r.to[end - 1] });
 
+/** Where a place of the text as written falls in a reading: the first unit of the reading that comes from there or from
+ *  after it (a binary search: from only grows). */
+function placeIn(r: Normalised, written: number): number {
+  let lo = 0;
+  let hi = r.from.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (r.from[mid] < written) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+type Link = { start: number; end: number; url: string; bare: boolean; hidden?: true };
+let lastLinks: { text: string; links: Link[] } | null = null;
 /** Every link in a text, where it is as written and its address: links in full and without a scheme as written
  *  (findLinks), and links a person can follow that are only links once invisible characters are dropped and
  *  compatibility forms folded ("gofile。io/d/…", "ｍｅｇａ.ｎｚ/…", as a browser reads a host name). Look-alike letters are
- *  not folded here: a host with a Cyrillic letter is another host. */
-function linksIn(text: string): { start: number; end: number; url: string; bare: boolean; hidden?: true }[] {
-  const out = findLinks(text);
+ *  not folded here: a host with a Cyrillic letter is another host. Kept for the last text: two signals and
+ *  signalSpans ask for the same one. */
+function linksIn(text: string): Link[] {
+  if (lastLinks?.text === text) return lastLinks.links;
+  const out: Link[] = findLinks(text);
   const r = joined(pieces(text, 'link'));
-  if (r.text === text) return out;
   // The same link may come twice (as written and folded): the hosts are a set, and signalSpans drops overlaps.
-  return [...out, ...findLinks(r.text).map((l) => ({ ...asWritten(r, l.start, l.end), url: l.url, bare: l.bare, hidden: true as const }))];
+  const links =
+    r.text === text ? out : [...out, ...findLinks(r.text).map((l) => ({ ...asWritten(r, l.start, l.end), url: l.url, bare: l.bare, hidden: true as const }))];
+  lastLinks = { text, links };
+  return links;
 }
 
 // Word edges that also know accented letters ("menú", "jamás"): JavaScript's \b only knows A-Z, 0-9 and _.
@@ -332,8 +380,13 @@ const CHEAT_TITLE = unicode(
     `script hub|robux|ejecutor(?:es)?|inyector(?:es)?|hackear)${W1}`,
   'iu',
 );
-const LANGUAGE_TAG_AT_END = /\s*[|·•–—-]\s*esp\s*$/i;
-const isCheatTitle = (title: string) => CHEAT_TITLE.test(title.replace(LANGUAGE_TAG_AT_END, ''));
+const CHEAT_WORDS = new RegExp(CHEAT_TITLE.source, 'giu');
+const ESP = /^esp$/iu;
+// v2.5: without the blanks before the separator, which only made the pattern quadratic on a title of blanks and line
+// breaks: a title read without them has the same cheat words.
+const LANGUAGE_TAG_AT_END = /[|·•–—-]\s*esp\s*$/i;
+/** Where the language tag at the end of a title ("| ESP") starts, or the title's length. */
+const tagAt = (title: string) => LANGUAGE_TAG_AT_END.exec(title)?.index ?? title.length;
 
 const SHORTENERS = new Set([
   'bit.ly', 'cutt.ly', 'tinyurl.com', 't.co', 'rb.gy', 'shorturl.at', 'is.gd', 'linkvertise.com', 'link-target.net',
@@ -351,11 +404,15 @@ const FILE_HOSTS = new Set([
  *  (test/signals.test.ts checks it). */
 export const CHAT_HOSTS: ReadonlySet<string> = new Set(['discord.gg', 'discord.com', 'discordapp.com', 't.me', 'telegram.me', 'telegram.dog']);
 
+/** The longest name on any of the lists: a longer domain is on none of them. */
+const LONGEST_LISTED = Math.max(...[...SHORTENERS, ...FILE_HOSTS, ...CHAT_HOSTS].map((h) => h.length));
+
 /** True when the host or a domain above it is on the list: "download9999.mediafire.com" is mediafire.com. A final dot
- *  ("mediafire.com.") or "www." changes nothing, so a lure cannot dodge the list by writing its host another way. */
+ *  ("mediafire.com.") or "www." changes nothing, so a lure cannot dodge the list by writing its host another way. v2.5:
+ *  linear time on a host of thousands of labels or dots (a name longer than every listed one is not looked up). */
 function listed(list: ReadonlySet<string>, host: string): boolean {
-  for (let h = host.toLowerCase().replace(/\.+$/, '').replace(/^www\./, ''); h; h = h.slice(h.indexOf('.') + 1)) {
-    if (list.has(h)) return true;
+  for (let h = trimDots(host.toLowerCase()).replace(/^www\./, ''); h; h = h.slice(h.indexOf('.') + 1)) {
+    if (h.length <= LONGEST_LISTED && list.has(h)) return true;
     if (!h.includes('.')) return false;
   }
   return false;
@@ -370,20 +427,31 @@ export const isChatHost = (host: string) => listed(CHAT_HOSTS, host);
 const hosts = (description: string) => linksIn(description).map((l) => hostOf(l.url)).filter((h): h is string => h !== null);
 
 // v2.1: "Battle Pass:", "Season Pass:", "Game Pass:" and "WiFi password:" are not archive passwords.
-const PASSWORD = /\b(?<!(?:battle|season|game|xbox|premium|vip|royal|party|wi-?fi) )(pass(?:word|code)?|pwd|key for unzip|archive (?:key|pass(?:word|code)?))\s*[:：=]\s*\S+/gi;
+const NOT_AN_ARCHIVE = 'battle|season|game|xbox|premium|vip|royal|party|wi-?fi';
+const PASSWORD = new RegExp(
+  `\\b(?<!(?:${NOT_AN_ARCHIVE}) )(pass(?:word|code)?|pwd|key for unzip|archive (?:key|pass(?:word|code)?))\\s*[:：=]\\s*\\S+`,
+  'gi',
+);
 // v2.2, Spanish: "Contraseña: 1234", "CONTRASEÑA DEL ARCHIVO: x", "Clave del RAR: x", "pass para descomprimir: x", "La
 // contraseña es: x". A bare "clave" is not enough ("Palabras clave:", a key system's "Clave:"), and neither is "tu
 // contraseña:" (advice about the viewer's own account). "Contraseña del wifi:" or "de la sala:" never matches: only an
 // archive may stand between the word and the colon. "Pase de batalla" is not "pass".
 const ARCHIVE_ES = '(?:del?|de la|para(?: el| la)?)\\s+(?:archivo|zip|rar|7z|winrar|carpeta|descarga|instalador|descomprimir|extraer)';
+const NOT_AN_ARCHIVE_ES = `${NOT_AN_ARCHIVE}|tu|su|tus|sus`;
 const PASSWORD_ES = unicode(
-  `${W0}(?<!(?:battle|season|game|xbox|premium|vip|royal|party|wi-?fi|tu|su|tus|sus) )` +
+  `${W0}(?<!(?:${NOT_AN_ARCHIVE_ES}) )` +
     `(?:contrase[ñn]a(?:\\s+${ARCHIVE_ES})?(?:\\s+es)?|(?:clave|pass(?:word)?)\\s+${ARCHIVE_ES}(?:\\s+es)?)\\s*[:：=]\\s*\\S+`,
 );
 // v2.2: a password on the same line as a private room, a lobby or a Wi-Fi network ("Sala privada · Contraseña: 1234")
 // opens a game or a network, not an archive.
 const ROOM = unicode(`${W0}(?:salas?|partidas? (?:privadas?|personalizadas?)|lobby|room|wi-?fi|router)${W1}`, 'iu');
 
+// A warning of the antivirus called a "falso positivo" on its line, unless it says it is not one ("no es un falso
+// positivo", "no da falsos positivos").
+const NOT_A_FALSE_POSITIVE = `${W0}no (?:es|son|da|dan|hay|ser[aá]) (?:un |unos )?`;
+const FALSE_POSITIVE_ES = unicode(
+  `${W0}(?:anti-?\\s?virus|antiv[ií]rus|defender)${W1}[^\\n]{0,120}?(?<!${NOT_A_FALSE_POSITIVE})` + `falsos? positivos?${W1}`,
+);
 const ANTIVIRUS = [
   /\b(?:disable|turn off|deactivate|remove|pause)\b[^.\n]{0,25}\b(?:anti-?\s?virus|defender|real-?time protection)\b/gi,
   /\bantivirus\b[^.\n]{0,30}\bfalse positive\b/gi,
@@ -396,10 +464,7 @@ const ANTIVIRUS = [
       `(?:anti-?\\s?virus|antiv[ií]rus|defender|seguridad de windows|windows security|protecci[oó]n (?:en tiempo real|antivirus))${W1}`,
   ),
   unicode(`${W0}(?:anti-?\\s?virus|antiv[ií]rus|defender)\\s+(?:desactivado|apagado|deshabilitado)${W1}`),
-  unicode(
-    `${W0}(?:anti-?\\s?virus|antiv[ií]rus|defender)${W1}[^\\n]{0,120}?(?<!${W0}no (?:es|son|da|dan|hay|ser[aá]) (?:un |unos )?)` +
-      `falsos? positivos?${W1}`,
-  ),
+  FALSE_POSITIVE_ES,
   unicode(`${W0}falsos? positivos? (?:del?|de tu|en (?:el|tu)) (?:windows )?(?:anti-?\\s?virus|antiv[ií]rus|defender)${W1}`),
 ];
 // v2.1: "never disable your antivirus" or "don't turn off Defender" is advice, not a request. v2.2, Spanish: "no
@@ -418,9 +483,11 @@ const UNDETECTED_ES = unicode(
     `no (?:tiene|contiene|lleva) virus|100\\s?% (?:seguro|limpio)|seguro al 100\\s?%|` +
     `archivos? (?:totalmente |completamente |100\\s?% )?limpios?)(?![\\p{L}\\p{N}_%])`,
 );
+// v2.5: ":" then blanks, stars or underscores and blanks is written so that only one split of the blanks can match
+// (`\s*[*_]*\s*` read the same words, but tried every split of a run of line breaks, quadratic time).
 const PINNED = [
   /\b(?:all )?(?:links?|downloads?)\b[^.\n]{0,20}\bin (?:the )?(?:pinned|first|top) comments?\b/gi,
-  /:\s*[*_]*\s*in (?:the )?(?:pinned|first) comments?\b/gi,
+  /:\s*(?:[*_]+\s*)?in (?:the )?(?:pinned|first) comments?\b/gi,
   /\blink in (?:the )?(?:pinned comment|comments?)\b/gi,
   /\b(?:check|see|read) (?:the )?(?:pinned|first) comment\b/gi,
   // v2.2, Spanish: "Link de descarga en el comentario fijado", "Ejecutor: en el comentario fijado", "enlace en los
@@ -429,7 +496,7 @@ const PINNED = [
     `${W0}(?:links?|enlaces?|descargas?|ejecutor|executor|archivos?|script)${W1}[^.\\n]{0,25}?${W0}en (?:el |los )?` +
       `(?:comentarios? (?:fijados?|anclados?|destacados?|pineados?)|primer comentario)${W1}`,
   ),
-  unicode(`:\\s*[*_]*\\s*en (?:el )?(?:comentario (?:fijado|anclado|destacado|pineado)|primer comentario)${W1}`),
+  unicode(`:\\s*(?:[*_]+\\s*)?en (?:el )?(?:comentario (?:fijado|anclado|destacado|pineado)|primer comentario)${W1}`),
   unicode(`${W0}(?:links?|enlaces?)(?: de descarga)? en (?:los |el )?comentarios?${W1}`),
   unicode(`${W0}(?:mira|revisa|lee|ve|checa) (?:el )?(?:comentario (?:fijado|anclado|destacado|pineado)|primer comentario)${W1}`),
 ];
@@ -457,17 +524,109 @@ const AI_READER = [
 const fresh = (re: RegExp) => new RegExp(re.source, re.flags);
 // Every test reads each version of the text (readings()): it holds if one of them sets it off.
 const any = (res: RegExp[], text: string) => readings(text).some((r) => res.some((re) => fresh(re).test(r.text)));
-const cheatTitle = (title: string) => readings(title).some((r) => isCheatTitle(r.text));
 
-/** A match that a guard turns down: advice not to turn the antivirus off, or the password of a game room or a Wi-Fi
- *  network. The same guards decide the score and the words marked for the reader (signalSpans). */
-function turnedDown(id: SignalId, text: string, at: number): boolean {
-  if (id === 'disable_antivirus') return NEGATED.test(text.slice(Math.max(0, at - 24), at));
-  if (id === 'archive_password') return ROOM.test(text.slice(text.lastIndexOf('\n', at - 1) + 1, at));
+// --- Guards: words that make a match something else -----------------------------------------------------------------
+// A Battle Pass, the password of a game room or a Wi-Fi network, advice not to turn the antivirus off, a warning that
+// is "no es un falso positivo". The same guards decide the score and the words marked for the reader (signalSpans).
+// v2.5: a guard reads every version of the text (readings()), at the place that stands there for the match, and turns
+// the match down if it holds in any of them. Before, a match counted unless the reading it came from turned it down, so
+// a guard whose own words were disguised was missed in the text as written: "Bat\u200Btle Pass: 950", "Don\u200B't
+// disable your antivirus", "N E V E R disable antivirus" set signals off.
+
+interface Guard {
+  /** True when what a reading says before place `at` turns the match down. */
+  holds: (r: Normalised, at: number) => boolean;
+  /** Where in the match the guard looks back from, if not from its start. */
+  at?: (match: string) => number;
+}
+
+/** A guard whose words end right where it looks from, within the last `width` units of the reading. */
+const endsBefore =
+  (re: RegExp, width: number) =>
+  (r: Normalised, at: number): boolean =>
+    re.test(r.text.slice(Math.max(0, at - width), at));
+
+/** How many of the sorted numbers are below x. */
+function below(sorted: number[], x: number): number {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (sorted[mid] < x) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+const ROOMS = new RegExp(ROOM.source, 'giu');
+const roomLines = new WeakMap<Normalised, { breaks: number[]; first: number[] }>();
+/** True when a room, a lobby or a Wi-Fi network is named earlier on the line of place `at`. Each reading's rooms are
+ *  found once (v2.5: every match used to read its whole line again, quadratic on a long line of passwords). */
+function roomEarlierOnLine(r: Normalised, at: number): boolean {
+  let lines = roomLines.get(r);
+  if (!lines) {
+    const breaks: number[] = [];
+    for (let i = r.text.indexOf('\n'); i >= 0; i = r.text.indexOf('\n', i + 1)) breaks.push(i);
+    const first: number[] = new Array(breaks.length + 1).fill(Infinity);
+    for (const m of r.text.matchAll(ROOMS)) {
+      const line = below(breaks, m.index);
+      first[line] = Math.min(first[line], m.index + m[0].length);
+    }
+    lines = { breaks, first };
+    roomLines.set(r, lines);
+  }
+  return lines.first[below(lines.breaks, at)] <= at;
+}
+
+const NOT_ANTIVIRUS_ADVICE: Guard = { holds: endsBefore(NEGATED, 24) };
+const GUARDS = new Map<RegExp, Guard[]>([
+  // The words a password's own pattern looks behind for, and a room earlier on its line.
+  [PASSWORD, [{ holds: endsBefore(new RegExp(`(?:${NOT_AN_ARCHIVE}) $`, 'i'), 16) }, { holds: roomEarlierOnLine }]],
+  [PASSWORD_ES, [{ holds: endsBefore(unicode(`(?:${NOT_AN_ARCHIVE_ES}) $`, 'iu'), 16) }, { holds: roomEarlierOnLine }]],
+  ...ANTIVIRUS.map((re): [RegExp, Guard[]] => [re, [NOT_ANTIVIRUS_ADVICE]]),
+]);
+GUARDS.set(FALSE_POSITIVE_ES, [
+  NOT_ANTIVIRUS_ADVICE,
+  { holds: endsBefore(unicode(`${NOT_A_FALSE_POSITIVE}$`, 'iu'), 24), at: (match) => match.search(/falsos? positivos?$/iu) },
+]);
+
+/** True when a guard of a match of `re` in reading r holds in any reading of the same text. */
+function guarded(re: RegExp, rs: Normalised[], r: Normalised, m: RegExpExecArray): boolean {
+  for (const g of GUARDS.get(re) ?? []) {
+    const at = m.index + (g.at ? Math.max(0, g.at(m[0])) : 0);
+    for (const q of rs) if (g.holds(q, q === r ? at : placeIn(q, r.from[at]))) return true;
+  }
   return false;
 }
-const anyKept = (id: SignalId, res: RegExp[], text: string) =>
-  readings(text).some((r) => res.some((re) => [...r.text.matchAll(fresh(re))].some((m) => !turnedDown(id, r.text, m.index))));
+
+/** The matches of some patterns in every reading of a text that no guard turns down, in reading order. */
+function* kept(res: RegExp[], text: string): Generator<{ r: Normalised; m: RegExpExecArray }> {
+  const rs = readings(text);
+  for (const r of rs) for (const re of res) for (const m of r.text.matchAll(fresh(re))) if (!guarded(re, rs, r, m)) yield { r, m };
+}
+const anyKept = (res: RegExp[], text: string) => !kept(res, text).next().done;
+
+/** True when a title has a cheat word. "ESP" in brackets or as the language tag at its end means "in Spanish": v2.5
+ *  reads that in every version of the title ("[\u200BESP\u200B]" or "|\u200B ESP" was the wallhack as written). */
+function cheatTitle(title: string): boolean {
+  const rs = readings(title);
+  const tags = rs.map((r) => tagAt(r.text));
+  return rs.some((r, i) => {
+    for (const m of r.text.slice(0, tags[i]).matchAll(CHEAT_WORDS)) {
+      if (!ESP.test(m[0])) return true;
+      const start = r.from[m.index];
+      const end = r.to[m.index + m[0].length - 1];
+      const spanish = rs.some((q, k) => {
+        if (q === r) return false;
+        const a = placeIn(q, start);
+        const b = placeIn(q, end);
+        return a >= tags[k] || '[(/'.includes(q.text[a - 1] || '-') || '])/'.includes(q.text[b] || '-');
+      });
+      if (!spanish) return true;
+    }
+    return false;
+  });
+}
 
 export const SIGNALS: Signal[] = [
   {
@@ -476,14 +635,14 @@ export const SIGNALS: Signal[] = [
     since: 'v2.2',
     // "Password: 2026", "Archive passcode: 1234", "Key for Unzip: x", "PASS: 1515", "Contraseña del archivo: 1234". A
     // colon or "=" is required, so "never type your password" does not match.
-    test: (_t, d) => anyKept('archive_password', [PASSWORD, PASSWORD_ES], d),
+    test: (_t, d) => anyKept([PASSWORD, PASSWORD_ES], d),
     marks: [PASSWORD, PASSWORD_ES],
   },
   {
     id: 'disable_antivirus',
     label: 'Asks you to turn off your antivirus',
     since: 'v2.2',
-    test: (_t, d) => anyKept('disable_antivirus', ANTIVIRUS, d),
+    test: (_t, d) => anyKept(ANTIVIRUS, d),
     marks: ANTIVIRUS,
   },
   {
@@ -577,20 +736,16 @@ export function signalSpans(description: string, ids: readonly SignalId[]): Span
   const found: Span[] = [];
   for (const s of SIGNALS) {
     if (!on.has(s.id)) continue;
-    // The words are found in each version of the text (readings()) and marked where they stand as written.
-    for (const r of readings(description)) {
-      for (const re of s.marks) {
-        for (const m of r.text.matchAll(fresh(re))) {
-          if (turnedDown(s.id, r.text, m.index)) continue;
-          const span = s.id === 'archive_password' ? passwordSpan(description, r, m) : asWritten(r, m.index, m.index + m[0].length);
-          if (span) found.push({ ...span, signal: s.id });
-        }
-      }
+    // The words are found in each version of the text (readings()), kept unless a guard turns them down in any version,
+    // and marked where they stand as written.
+    for (const { r, m } of kept(s.marks, description)) {
+      const span = s.id === 'archive_password' ? passwordSpan(description, r, m) : asWritten(r, m.index, m.index + m[0].length);
+      if (span) found.push({ ...span, signal: s.id });
     }
   }
   const linkSignal = (h: string | null): SignalId | null => (h && isShortener(h) ? 'link_shortener' : h && isFileHost(h) ? 'file_host' : null);
   for (const m of description.matchAll(LINK)) {
-    const id = linkSignal(linkHost(m[0].replace(/[.,;:!?]+$/, '')));
+    const id = linkSignal(linkHost(trimEnd(m[0])));
     if (id && on.has(id)) found.push({ start: m.index, end: m.index + m[0].length, signal: id });
   }
   // v2.3: links written without a scheme ("mediafire.com/file/…") count for the score, so they are marked too, and so are

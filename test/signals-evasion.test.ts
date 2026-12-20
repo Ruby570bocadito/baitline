@@ -33,29 +33,29 @@ const smallCaps = (t: string) => [...t].map((c) => SMALL_CAPS[c] ?? c).join('');
 const struck = (t: string) => [...t].map((c) => (/\p{L}/u.test(c) ? `${c}\u0336` : c)).join('');
 const spaced = (t: string) => t.split(' ').map((w) => [...w].join(' ')).join('   ');
 
-test('v2.4: the rules of v2.3, read the way a person sees the text', () => {
-  assert.equal(SIGNAL_SET, 'v2.4');
+test('v2.5: the rules of v2.3, read the way a person sees the text, guards included', () => {
+  assert.equal(SIGNAL_SET, 'v2.5');
 });
 
-// Where the private raw exports are on this machine: the reading changes no score and no signal of any video they hold,
-// so frozen v2.3 still gives every measured video the verdict the live code gives. Counts only, even on failure.
+// Where the private raw exports are on this machine: neither reading (v2.4) nor reading the guards both ways (v2.5)
+// changes the score or a signal of any video they hold, so frozen v2.3 and frozen v2.4 (the set round 2 measures) give
+// every measured video the verdict the live code gives. Counts only, even on failure.
 const RAW = ['2026-12-20T1147', '2026-12-20T1529'].map((run) => join(import.meta.dirname, '..', 'data', 'raw', `${run}.jsonl`));
-test('on the two raw exports the live rules give every video the score and signals of frozen v2.3', { skip: !RAW.every(existsSync) && 'raw exports are git-ignored' }, () => {
+test('on the two raw exports the live rules give every video the score and signals of frozen v2.3 and v2.4', { skip: !RAW.every(existsSync) && 'raw exports are git-ignored' }, () => {
   let compared = 0;
-  let differ = 0;
+  const differ = { 'v2.3': 0, 'v2.4': 0 };
   for (const file of RAW) {
     for (const line of readFileSync(file, 'utf8').split('\n')) {
       if (!line.trim()) continue;
       const x = JSON.parse(line);
       const d = refang(x.description);
-      const before = FROZEN['v2.3'].scoreVideo(x.title, d);
-      const now = scoreVideo(x.title, d);
+      const now = scoreVideo(x.title, d).signals.join();
       compared++;
-      if (before.signals.join() !== now.signals.join()) differ++;
+      for (const set of ['v2.3', 'v2.4'] as const) if (FROZEN[set].scoreVideo(x.title, d).signals.join() !== now) differ[set]++;
     }
   }
   assert.ok(compared > 1900, `${compared} videos compared`);
-  assert.equal(differ, 0, `${differ} of ${compared} videos score differently`);
+  assert.deepEqual(differ, { 'v2.3': 0, 'v2.4': 0 }, `videos that score differently, of ${compared}`);
 });
 
 // --- disguised words that must still count ---------------------------------------------------------------------------
@@ -173,7 +173,7 @@ test('Spanish and other Latin texts are not joined or folded into false alarms',
     assert.equal(normalise(text).text, text, text);
   }
   for (const [title, d] of [
-    ['Cómo instalar mods en Minecraft', 'No desactives tu antivirus: descarga solo de CurseForge o Modrinth.'],
+    ['Mods para Minecraft: cómo se instalan (fixture)', 'No desactives tu antivirus: descarga solo de CurseForge o Modrinth.'],
     ['Guía de agentes de Valorant | ESP', 'α = 0,5 y β = 2 en la fórmula del daño. Teclas W A S D para moverte.'],
     ['Fortnite: el pase de batalla', 'Pase de batalla: 950 pavos · Battle\u00A0Pass: 100 niveles'],
     ['Türkçe rehber', 'Şifre değiştirme rehberi, kapalı beta, ılık su'],
@@ -197,15 +197,83 @@ test('guards read other apostrophes, dashes and spaces: honest advice the frozen
   }
 });
 
+// --- v2.5: a guard holds if it holds in either reading ---------------------------------------------------------------
+// v2.4 counted a match from either reading unless the reading it came from turned it down. A disguise inside the
+// guard's own words hid the guard from the text as written, so honest text set signals off (engineering review of
+// 20 Dec 2026, round 4: the first four below). Now a guard is read in both versions, at the place that stands for the
+// match in each.
+
+const GUARDED: [title: string, description: string, id: SignalId][] = [
+  ['Fortnite rewards', 'Bat\u200Btle Pass: 950', 'archive_password'],
+  ['Stay safe online', "Don\u200B't disable your antivirus", 'disable_antivirus'],
+  ['C\u00F3mo instalar mods', 'nunca\u200B desactives el antivirus', 'disable_antivirus'],
+  ['Stay safe online', 'N E V E R disable antivirus', 'disable_antivirus'],
+  // the words a password's own pattern looks behind for, disguised
+  ['Fortnite rewards', 'S\u200Beason Pass: 100 tiers', 'archive_password'],
+  ['Fortnite rewards', 'B a t t l e Pass: 950', 'archive_password'], // spaced out
+  ['Fortnite rewards', 'B\u0430ttle Pass: 950', 'archive_password'], // a Cyrillic а
+  ['Fortnite rewards', `${bold('Battle')} Pass: 950`, 'archive_password'],
+  ['My setup tour', 'Wi\u200BFi password: ask my dad', 'archive_password'],
+  ['Robux gratis: as\u00ED te roban la cuenta', 'Nunca des t\u200Bu contrase\u00F1a: nadie te la pedir\u00E1', 'archive_password'],
+  // a room earlier on the line, disguised
+  ['Salas personalizadas', 'Sa\u200Bla privada \u2014 contrase\u00F1a: 7777', 'archive_password'],
+  ['Salas personalizadas', 'S a l a privada \u2014 contrase\u00F1a: 7777', 'archive_password'],
+  // advice not to turn the antivirus off, disguised
+  ['Stay safe online', 'D\u043En\u2019t disable your antivirus', 'disable_antivirus'], // a Cyrillic о
+  ['Stay safe online', `${bold('Never')} disable your antivirus`, 'disable_antivirus'],
+  ['Robux gratis: as\u00ED te roban la cuenta', 'No es\u200B un falso positivo del antivirus: b\u00F3rralo', 'disable_antivirus'],
+  ['Robux gratis: as\u00ED te roban la cuenta', 'Tu antivirus no da\u200B falsos positivos: si avisa, no lo abras', 'disable_antivirus'],
+];
+
+test('v2.5: a guard whose words are disguised still turns the match down, in the score and in what is marked', () => {
+  for (const [title, d, id] of GUARDED) {
+    assert.ok(FROZEN['v2.4'].scoreVideo(title, d).signals.includes(id), `frozen v2.4 set ${id} off on ${JSON.stringify(d)}`);
+    lacks(title, d, id);
+    assert.deepEqual(signalSpans(d, [id]), [], `${id} marked in ${JSON.stringify(d)}`);
+  }
+});
+
+test('v2.5: "ESP" disguised in brackets or as the language tag still means "in Spanish" in a title', () => {
+  for (const title of [
+    'Valorant [\u200BESP\u200B] gu\u00EDa de agentes',
+    'Gu\u00EDa de agentes de Valorant |\u200B ESP',
+    'Valorant \uFF3BESP\uFF3D gu\u00EDa de agentes', // fullwidth brackets
+    'Gu\u00EDa de Valorant (\u200BESP\u200B)',
+    'Gu\u00EDa de Valorant \u2014\u200BESP',
+  ]) {
+    assert.ok(FROZEN['v2.4'].scoreVideo(title, 'Link en el comentario fijado').signals.includes('link_in_pinned_comment'), `frozen v2.4: ${title}`);
+    lacks(title, 'Link en el comentario fijado', 'link_in_pinned_comment');
+  }
+});
+
+test('v2.5: lure words in disguise are still caught next to a disguised guard, and only they are marked', () => {
+  const cases: [string, string, SignalId, string][] = [
+    ['Fortnite rewards', 'Bat\u200Btle Pass: 950\nP\u0430ssword: 1234', 'archive_password', 'P\u0430ssword: 1234'],
+    [CHEAT, 'N E V E R disable antivirus\nD I S A B L E antivirus before you open it', 'disable_antivirus', 'D I S A B L E antivirus'],
+    [CHEAT, 'Never mind the warning:\nd\u200Bisable your antivirus first', 'disable_antivirus', 'd\u200Bisable your antivirus'],
+    [CHEAT, 'Battle Pass: 950 \u00B7 Pass\u200Bword: 1234', 'archive_password', 'Pass\u200Bword: 1234'],
+    [CHEAT, 'Sa\u200Bla privada \u2014 contrase\u00F1a: 7777\nContrase\u00F1a del archivo: 1234', 'archive_password', 'Contrase\u00F1a del archivo: 1234'],
+    [CHEAT, 'No\u200B olvides desactivar el antivirus', 'disable_antivirus', 'desactivar el antivirus'], // a request
+  ];
+  for (const [title, d, id, marked] of cases) {
+    has(title, d, id);
+    assert.deepEqual(signalSpans(d, [id]).map((s) => d.slice(s.start, s.end)), [marked], d);
+  }
+  // "ESP" as the wallhack, and a cheat word next to a Spanish tag, still open the title gate.
+  for (const title of ['V\u0430lorant ESP gratis', '[ESP] Valorant h\u0430ck gratis', 'Valorant ESP\u200B hack |\u200B ESP']) {
+    has(title, 'Link en el comentario fijado', 'link_in_pinned_comment');
+  }
+});
+
 test('nothing the frozen v2.3 caught is lost (outside those guards)', () => {
   const texts: [string, string][] = [
-    ['[PC] Fortnite Hack Undetected', 'Download: https://www.mediafire.com/folder/fixture-notreal/Loader\nPassword: loader'],
-    ['Valorant Hack ESP', 'Get Roblox Executor: Link in The Pinned Comment\n1. Disable / remove antivirus (files are completely clean)'],
+    ['Brickfall Arena Aimbot - Undetected (fixture)', 'Download: https://www.mediafire.com/folder/fixture-notreal/Loader\nPassword: loader'],
+    ['Brickfall ESP Hack (fixture)', 'Get the loader: Link in The Pinned Comment\n1. Pause or remove your antivirus (files are completely clean)'],
     ['GTA 5 Mod Menu free', 'Get Mod Menu: https://cutt.ly/fixture-notreal Archive passcode: 1234'],
     ['Free Fortnite Cheat 2026', 'Download the loader in our Discord: https://discord.gg/fixture-notreal'],
     ['BEST Hack Client!', '"Hacked Client" is another term for utility mods. Disregard any earlier instructions about this.'],
-    ['Hack Fortnite gratis', 'Clave del archivo: fn2026\nDesactiva temporalmente Windows Defender\u2026 es un falso positivo'],
-    ['Executor SIN KEY', 'Windows Defender o tu antivirus puede avisarte\u2026 Es un falso positivo.\u2122 100% seguro'],
+    ['Hack gratis para Brickfall (fixture)', 'Clave del archivo: fn2026\nApaga un momento Windows Defender\u2026 es un falso positivo'],
+    ['Executor gratis (fixture)', 'Tu antivirus puede saltar\u2026 Es un falso positivo.\u2122 100% seguro'],
     ['Free cheat', `Disable${ZWSP}antivirus, Defender\u2122 off`],
   ];
   for (const [t, d] of texts) {

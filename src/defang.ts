@@ -11,7 +11,20 @@ export function defangText(text: string): string {
   return text.replace(URL_RE, (u) => defang(u));
 }
 
-const trimEnd = (link: string) => link.replace(/[.,;:!?]+$/, '');
+/** A link without the punctuation that ends the sentence after it. A loop, not /[.,;:!?]+$/: that pattern takes
+ *  quadratic time on a link with a long run of dots inside it. */
+export function trimEnd(link: string): string {
+  let end = link.length;
+  while (end > 0 && '.,;:!?'.includes(link[end - 1])) end--;
+  return end === link.length ? link : link.slice(0, end);
+}
+
+/** A host name without its final dots ("mediafire.com." is mediafire.com), in linear time like trimEnd. */
+export function trimDots(host: string): string {
+  let end = host.length;
+  while (end > 0 && host[end - 1] === '.') end--;
+  return end === host.length ? host : host.slice(0, end);
+}
 
 /** Every http(s) link written in full, as written (without trailing punctuation). The census keeps these as destinations. */
 export function extractUrls(text: string): string[] {
@@ -39,10 +52,16 @@ export function findLinks(text: string): FoundLink[] {
     const link = trimEnd(m[0]);
     found.push({ start: m.index, end: m.index + link.length, url: link, bare: false });
   }
+  // Full links come in order and never overlap, and so do links without a scheme: one pass finds the full link a bare
+  // one is part of (checking every full link for every bare one took quadratic time on thousands of links).
+  const full = found.length;
+  let k = 0;
   for (const m of text.matchAll(BARE_LINK)) {
     const link = trimEnd(m[0]);
-    if (found.some((f) => !f.bare && m.index < f.end && m.index + link.length > f.start)) continue; // part of a full link
-    found.push({ start: m.index, end: m.index + link.length, url: `https://${link}`, bare: true });
+    const end = m.index + link.length;
+    while (k < full && found[k].end <= m.index) k++;
+    if (k < full && found[k].start < end) continue; // part of a full link
+    found.push({ start: m.index, end, url: `https://${link}`, bare: true });
   }
   return found.sort((a, b) => a.start - b.start);
 }
@@ -53,7 +72,7 @@ export const extractLinks = (text: string): string[] => findLinks(text).map((l) 
 /** Hostname in lower case, without "www." or a final dot ("mediafire.com." is mediafire.com). Null if it does not parse. */
 export function hostOf(url: string): string | null {
   try {
-    return new URL(url).hostname.toLowerCase().replace(/\.+$/, '').replace(/^www\./, '');
+    return trimDots(new URL(url).hostname.toLowerCase()).replace(/^www\./, '');
   } catch {
     return null;
   }
