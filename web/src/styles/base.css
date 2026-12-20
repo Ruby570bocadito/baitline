@@ -151,6 +151,16 @@ button, input, textarea { font: inherit; }
 .tile-stats li:first-child b { color: var(--accent); }
 .tile-when { color: var(--muted); font-size: var(--s-small); }
 
+/* who it is for (pages.jsx): the heading beside four short lines, two by two */
+.who-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap); align-items: start; }
+.who-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(30px, 3.2vw, 52px) var(--gap); }
+.who-list li { display: grid; gap: 10px; align-content: start; }
+.who-list p { color: var(--muted); max-width: 40ch; }
+.who-list a { color: var(--ink); text-decoration-color: var(--accent); text-decoration-thickness: 2px; transition: color 0.2s; }
+.who-list a:hover { color: var(--accent); }
+@media (max-width: 1000px) { .who-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .who-list { grid-template-columns: minmax(0, 1fr); } }
+
 /* sections */
 .sec { padding-top: var(--sec); }
 .sec-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: end; margin-bottom: clamp(40px, 5vw, 80px); }
@@ -249,6 +259,7 @@ button, input, textarea { font: inherit; }
 .ext-promises { display: grid; gap: 10px; font-size: var(--s-lead); line-height: 1.35; }
 .ext-steps { display: grid; gap: 10px; list-style: decimal; padding-left: 1.2em; }
 .ext-steps li::marker { color: var(--accent); font-weight: 700; }
+.ext-actions, .schools-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
 .mock { background: #0f0f0f; color: #f1f1f1; padding: clamp(18px, 2.4vw, 32px); }
 .mock-title { font-size: 20px; font-weight: 700; line-height: 1.3; }
 .mock-desc { margin-top: 12px; padding: 12px; background: #272727; border-radius: 12px; font-size: 14px; color: #f1f1f1; }

@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const ARCHIVO = /(^|\/)archivo-latin-standard-normal-[\w-]+\.woff2$/;
@@ -22,6 +22,22 @@ function notFoundPage() {
       if (!css || !font) throw new Error('404 page: the site stylesheet or the Archivo font is missing from the build');
       const html = readFileSync(here('./site/not-found.html'), 'utf8').replace('"%CSS%"', `"/${css}"`).replace('"%FONT%"', `"/${font}"`);
       writeFileSync(join(options.dir, '404.html'), html);
+    },
+  };
+}
+
+// The two pages beside the site, /demo (the extension's real scripts on a page that imitates a YouTube video) and /week
+// (the lure of the week as an A4 sheet): web/pages.mjs writes them into dist once the site is there, with the site's
+// Archivo file by its hashed name. Loaded by Node itself (not bundled into this config), as web/sync-data.mjs is.
+function extraPages() {
+  return {
+    name: 'baitline-pages',
+    apply: 'build',
+    async writeBundle(options, bundle) {
+      const font = Object.keys(bundle).find((f) => ARCHIVO.test(f));
+      if (!font) throw new Error('/demo and /week: the Archivo font is missing from the build');
+      const { buildPages } = await import(pathToFileURL(here('./pages.mjs')).href);
+      await buildPages(options.dir, { font: `/${font}` });
     },
   };
 }
@@ -48,7 +64,7 @@ export default defineConfig({
   root: here('./site'),
   base: './',
   publicDir: here('./public'),
-  plugins: [react(), preloadFirstFont(), notFoundPage()],
+  plugins: [react(), preloadFirstFont(), notFoundPage(), extraPages()],
   server: { port: 5191, fs: { allow: [here('..')] } },
   build: {
     outDir: here('./dist'),

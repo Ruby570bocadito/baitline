@@ -1,30 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { pickLang, rememberLang } from './lang-pick.js';
 
 // The browser's first language decides on the first visit (Spanish for es-*, English otherwise); ?lang= or the EN | ES
-// switch changes it, and the choice is remembered.
+// switch changes it, and the choice is remembered (lang-pick.js, shared with /demo and /week).
 const Ctx = createContext(null);
 
-function firstLang() {
-  try {
-    const q = new URLSearchParams(location.search).get('lang');
-    if (q === 'es' || q === 'en') return q;
-    const saved = localStorage.getItem('baitline-lang');
-    if (saved === 'es' || saved === 'en') return saved;
-    return /^es\b/i.test(navigator.languages?.[0] ?? navigator.language ?? '') ? 'es' : 'en';
-  } catch {
-    return 'en';
-  }
-}
-
 export function LangProvider({ children }) {
-  const [lang, setLang] = useState(firstLang);
+  const [lang, setLang] = useState(pickLang);
   useEffect(() => {
     document.documentElement.lang = lang;
-    try {
-      localStorage.setItem('baitline-lang', lang);
-    } catch {
-      /* no storage */
-    }
+    rememberLang(lang);
   }, [lang]);
   const value = useMemo(() => {
     const numbers = new Intl.NumberFormat(lang === 'es' ? 'es-ES' : 'en-US'); // one formatter per language, not per number

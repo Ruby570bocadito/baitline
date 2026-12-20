@@ -11,6 +11,7 @@ import { Footer } from './footer.jsx';
 import { warningModel } from './warning.js';
 import { refang } from './specimens.js';
 import { marks } from './marks.js';
+import { lureCard } from './week/card.js';
 import { SIGNALS, scoreVideo } from '../../src/signals.ts';
 import data from './data/data.json';
 // specimens.js without emoji (web/sync-data.mjs), so the page never compiles the emoji pattern.
@@ -496,8 +497,9 @@ export function Extension() {
             <Reveal as="ol" i={3} className="ext-steps">
               {C.extension.steps.map((p, i) => <li key={i}>{tr(p)}</li>)}
             </Reveal>
-            <Reveal i={4}>
+            <Reveal i={4} className="ext-actions">
               <a className="btn" href={`${REPO}/releases/latest`} target="_blank" rel="noreferrer">{tr(C.hero.get)}</a>
+              <a className="btn-ghost" href="/demo">{tr(C.extension.demo)}</a>
             </Reveal>
           </div>
         </div>
@@ -509,15 +511,9 @@ export function Extension() {
 /* ------------------------------------------------------------------ schools */
 
 export function Schools() {
-  const { tr, lang, num } = useT();
-  const label = useLabel();
-  const w = D.week;
-  const fallback = SPECIMENS[0];
-  const promise = w && (C.schools.promiseWords[w.promise] ? tr(C.schools.promiseWords[w.promise]) : w.promise);
-  const when = (iso) => new Date(iso).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const tells = (w?.signals ?? []).map((id) => C.schools.tells[id]).filter(Boolean).slice(0, 2).map(tr);
-  const say = w && tells.length ? C.schools.sayFor[lang](promise, tells.join(` ${tr(C.schools.and)} `)) : tr(C.schools.sayText);
-  const glossary = [C.schools.glossary.infostealer, w && C.schools.glossary[w.promise]].filter(Boolean);
+  const { tr, lang } = useT();
+  // The same words as the printable sheet at /week (web/src/week/card.js).
+  const card = useMemo(() => lureCard(lang, D.week, SPECIMENS[0]), [lang]);
   return (
     <section className="sec schools" id="schools" aria-labelledby="sch-h">
       <div className="wrap">
@@ -525,41 +521,38 @@ export function Schools() {
         <div className="schools-grid">
           <div>
             <Reveal as="p" i={1} className="lead">{tr(C.schools.lead)}</Reveal>
-            <Reveal i={2}>
+            <Reveal i={2} className="schools-actions">
               <button type="button" className="btn" onClick={() => window.print()}>{tr(C.schools.print)}</button>
+              <a className="btn-ghost" href="/week">{tr(C.schools.weekLink)}</a>
             </Reveal>
             <Reveal i={3} as="figure" className="schools-photo">
               <Photo src="img/4-hooked-fishing-bait-lures-viz-jig.jpg" alt={tr(C.hero.photoAlt)} w="1920" h="780" />
             </Reveal>
           </div>
           <Reveal i={1} as="article" className="lure-card" data-ui>
-            <h3>{tr(C.schools.cardTitle)}</h3>
-            <p className="lc-title">{w ? w.redactedTitle : fallback.title}</p>
-            {w && <p className="lc-note">{tr(C.schools.titleNote)}</p>}
+            <h3>{card.heading}</h3>
+            <p className="lc-title">{card.title}</p>
+            {card.note && <p className="lc-note">{card.note}</p>}
             <dl>
-              <dt>{tr(C.schools.promised)}</dt>
+              <dt>{card.labels.promised}</dt>
+              <dd>{card.promised}</dd>
+              <dt>{card.labels.hook}</dt>
               <dd>
-                {w
-                  ? C.schools.promiseText[lang](promise, w.game ?? 'games', num(w.views), when(w.published))
-                  : tr({ en: 'A free Fortnite aimbot and wallhack.', es: 'Un aimbot y un wallhack gratis para Fortnite.' })}
-              </dd>
-              <dt>{tr(C.schools.hook)}</dt>
-              <dd>
-                {w ? (
+                {card.hookLead ? (
                   <>
-                    {tr(C.schools.hookLead)}
-                    <ul className="lc-signals">{w.signals.map((id) => <li key={id}>{label(id)}</li>)}</ul>
+                    {card.hookLead}
+                    <ul className="lc-signals">{card.signs.map((s) => <li key={s}>{s}</li>)}</ul>
                   </>
                 ) : (
-                  tr({ en: 'A locked ZIP on MediaFire, the password in the description, and “disable / remove antivirus (files are completely clean)”.', es: 'Un ZIP con contraseña en MediaFire, la contraseña en la descripción y «desactiva o quita el antivirus (los archivos están limpios)».' })
+                  card.hookText
                 )}
               </dd>
-              <dt>{tr(C.schools.say)}</dt>
-              <dd>{say}</dd>
-              <dt>{tr(C.schools.questionsTitle)}</dt>
-              <dd><ul className="lc-questions">{C.schools.questions.map((q, i) => <li key={i}>{tr(q)}</li>)}</ul></dd>
-              <dt>{tr(C.schools.glossaryTitle)}</dt>
-              <dd><ul className="lc-glossary">{glossary.map((g, i) => <li key={i}>{tr(g)}</li>)}</ul></dd>
+              <dt>{card.labels.say}</dt>
+              <dd>{card.say}</dd>
+              <dt>{card.labels.questions}</dt>
+              <dd><ul className="lc-questions">{card.questions.map((q) => <li key={q}>{q}</li>)}</ul></dd>
+              <dt>{card.labels.glossary}</dt>
+              <dd><ul className="lc-glossary">{card.glossary.map((g) => <li key={g}>{g}</li>)}</ul></dd>
             </dl>
           </Reveal>
         </div>

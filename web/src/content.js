@@ -46,6 +46,8 @@ export const C = {
     get: { en: 'Get the extension', es: 'Instala la extensión' },
     try: { en: 'Try it on a description', es: 'Pruébalo con una descripción' },
     downloaded: { en: 'Downloaded something? Start here', es: '¿Lo has descargado? Empieza aquí' },
+    // The link to /demo, the extension's own code on a page that imitates a YouTube video.
+    demo: { en: 'Try it without installing', es: 'Pruébala sin instalar' },
     figure: {
       en: (n, views) => `${n} videos flagged as lures in the last census, with ${views} views`,
       es: (n, views) => `${n} vídeos marcados como cebo en el último censo, con ${views} visitas`,
@@ -83,6 +85,39 @@ export const C = {
       en: 'Four fishing lures on a rock by a lake: a rubber jig, a red and silver spoon, a plug and an orange spinner, each with its hook',
       es: 'Cuatro señuelos de pesca sobre una roca junto a un lago: un vinilo, una cucharilla roja y plateada, un pez artificial y una cucharilla naranja, cada uno con su anzuelo',
     },
+  },
+  // Who it is for (pages.jsx): four kinds of reader, each with the part of Baitline that fits them. Each line is
+  // before + link + after; DATA stands for the description of the census data on GitHub (docs/DATA.md).
+  who: {
+    title: { en: 'Who it is for', es: 'Para quién es' },
+    items: [
+      {
+        who: { en: 'Families with a shared PC', es: 'Familias con un PC compartido' },
+        link: { en: 'The extension', es: 'La extensión' },
+        after: { en: ' warns on the video page, before the click.', es: ' avisa en la página del vídeo, antes del clic.' },
+        href: '#extension',
+      },
+      {
+        who: { en: 'Schools', es: 'Centros educativos' },
+        before: { en: 'A sheet to print with the lure of the week, at ', es: 'Una hoja para imprimir con el cebo de la semana, en ' },
+        link: { en: 'baitline.vercel.app/week', es: 'baitline.vercel.app/week' },
+        after: { en: '.', es: '.' },
+        href: '/week',
+      },
+      {
+        who: { en: 'Anyone on a phone', es: 'Cualquiera con el móvil' },
+        before: { en: 'Paste a video’s description into ', es: 'Pega la descripción de un vídeo en ' },
+        link: { en: 'the checker on this page', es: 'el comprobador de esta página' },
+        after: { en: '. Nothing is sent.', es: '. No se envía nada.' },
+        href: '#try',
+      },
+      {
+        who: { en: 'Platforms', es: 'Plataformas' },
+        link: { en: 'The census data', es: 'Los datos del censo' },
+        after: { en: ', open and without names, to measure these lures and catch them sooner.', es: ', abiertos y sin nombres, para medir estos cebos y pillarlos antes.' },
+        href: 'DATA',
+      },
+    ],
   },
   chain: {
     title: { en: 'How a lure takes an account', es: 'Así te roba la cuenta un vídeo cebo' },
@@ -246,6 +281,7 @@ export const C = {
       { en: 'It only runs on youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere. English and Spanish, light and dark.', es: 'Solo funciona en youtube.com (Chrome te pide permiso para eso al instalarla) y no envía nada a ningún sitio. Inglés y español, claro y oscuro.' },
     ],
     install: { en: 'Install it in three steps (Chrome on a computer)', es: 'Instálala en tres pasos (Chrome en el ordenador)' },
+    demo: { en: 'Try it first on a test page', es: 'Pruébala antes en una página de prueba' },
     steps: [
       { en: 'Download the zip from the latest release on GitHub and unzip it into a folder.', es: 'Descarga el zip de la última versión en GitHub y descomprímelo en una carpeta.' },
       { en: 'Open chrome://extensions and turn on Developer mode.', es: 'Abre chrome://extensions y activa el modo desarrollador.' },
@@ -319,6 +355,15 @@ export const C = {
       es: 'Si un cheat gratis necesita una contraseña para descomprimirlo y te pide desactivar el antivirus, no es un cheat: es un anzuelo. Nadie regala un aimbot que funcione.',
     },
     print: { en: 'Print one A4 page', es: 'Imprimir una hoja A4' },
+    // The sheet's own page, /week (web/pages.mjs writes it from the same card as this section: web/src/week/card.js).
+    weekLink: { en: 'The sheet’s own page: baitline.vercel.app/week', es: 'La hoja en su propia página: baitline.vercel.app/week' },
+    // When the census has no lure of the week, the card shows the first specimen with these words.
+    anyGame: { en: 'games', es: 'juegos' },
+    examplePromised: { en: 'A free Fortnite aimbot and wallhack.', es: 'Un aimbot y un wallhack gratis para Fortnite.' },
+    exampleHook: {
+      en: 'A locked ZIP on MediaFire, the password in the description, and “disable / remove antivirus (files are completely clean)”.',
+      es: 'Un ZIP con contraseña en MediaFire, la contraseña en la descripción y «desactiva o quita el antivirus (los archivos están limpios)».',
+    },
   },
   help: {
     title: { en: 'Downloaded one?', es: '¿Lo has descargado?' },
@@ -482,4 +527,93 @@ export const C = {
     photos: { en: 'Photographs', es: 'Fotografías' },
     license: { en: 'MIT licence', es: 'Licencia MIT' },
   },
+};
+
+// The test page at /demo (web/pages.mjs writes it; web/src/demo/demo.js runs it). A separate export, so the page's
+// script carries these words and not the whole site's. The extension's own words come from extension/_locales.
+export const DEMO = {
+  docTitle: { en: 'Try the Baitline extension on a test page · Baitline', es: 'Prueba la extensión Baitline en una página de prueba · Baitline' },
+  description: {
+    en: 'A page that imitates a YouTube video and runs the real code of the Baitline extension: click the fake download link and see the warning and the held link. Every link is fake.',
+    es: 'Una página que imita un vídeo de YouTube y ejecuta el código real de la extensión Baitline: pulsa el enlace de descarga falso y mira el aviso y el enlace frenado. Todos los enlaces son falsos.',
+  },
+  h1: { en: 'Test page that imitates a YouTube video.', es: 'Página de prueba que imita un vídeo de YouTube.' },
+  h1Fake: { en: 'Every link is fake.', es: 'Todos los enlaces son falsos.' },
+  lead: {
+    en: 'It runs the real code of the Baitline extension on a made-up video. Click the download link in the description and see what happens.',
+    es: 'Ejecuta el código real de la extensión Baitline sobre un vídeo inventado. Pulsa el enlace de descarga de la descripción y mira qué pasa.',
+  },
+  phone: {
+    en: 'On a phone? The real extension is for Chrome on a computer. This page works here too, so you can see what it does.',
+    es: '¿Estás en el móvil? La extensión de verdad es para Chrome en el ordenador. Esta página funciona también aquí, así que puedes ver lo que hace.',
+  },
+  stage: { en: 'Imitation of a YouTube video page, with a made-up video', es: 'Imitación de una página de vídeo de YouTube, con un vídeo inventado' },
+  stepsTitle: { en: 'Try it in a minute', es: 'Pruébalo en un minuto' },
+  steps: [
+    { en: 'The warning appears above the description, quoting the lines that give the lure away.', es: 'El aviso aparece encima de la descripción y cita las frases que delatan el cebo.' },
+    { en: 'Click the download link in the description, or a link in the pinned comment.', es: 'Pulsa el enlace de descarga de la descripción, o un enlace del comentario fijado.' },
+    { en: 'Choose “Take me back”. “Open anyway” is harmless here: no link leads anywhere.', es: 'Elige «Volver al vídeo». «Abrir de todos modos» aquí no hace daño: ningún enlace lleva a ningún sitio.' },
+  ],
+  done: { en: 'done', es: 'hecho' },
+  videosTitle: { en: 'Videos on this test page', es: 'Vídeos de esta página de prueba' },
+  videos: {
+    lure: { name: { en: 'A lure', es: 'Un cebo' }, hint: { en: 'The full warning; its links are held', es: 'El aviso completo; sus enlaces se frenan' } },
+    one: { name: { en: 'One warning sign', es: 'Una señal de alarma' }, hint: { en: 'A small note; nothing is held', es: 'Una nota pequeña; no se frena nada' } },
+    fair: { name: { en: 'An honest video', es: 'Un vídeo honrado' }, hint: { en: 'No warning; its links go through', es: 'Sin aviso; sus enlaces pasan' } },
+  },
+  realTitle: { en: 'The real extension', es: 'La extensión de verdad' },
+  real: {
+    en: 'It is for Chrome on a computer, runs only on youtube.com and sends nothing anywhere.',
+    es: 'Es para Chrome en el ordenador, solo funciona en youtube.com y no envía nada a ningún sitio.',
+  },
+  install: { en: 'How to install it', es: 'Cómo instalarla' },
+  back: { en: 'Back to Baitline', es: 'Volver a Baitline' },
+  toast: {
+    open: {
+      en: 'You chose “Open anyway”. On YouTube the link would open now; on this test page it leads nowhere.',
+      es: 'Has elegido «Abrir de todos modos». En YouTube el enlace se abriría ahora; en esta página de prueba no lleva a ningún sitio.',
+    },
+    pass: {
+      en: 'Baitline let this click through: this video is not flagged as a lure. On this test page the link leads nowhere.',
+      es: 'Baitline ha dejado pasar este clic: este vídeo no está marcado como cebo. En esta página de prueba el enlace no lleva a ningún sitio.',
+    },
+    other: { en: 'On this test page no link leads anywhere.', es: 'En esta página de prueba ningún enlace lleva a ningún sitio.' },
+  },
+  close: { en: 'Close this message', es: 'Cerrar este mensaje' },
+  noscript: {
+    en: 'This test page needs JavaScript: it runs the code of the Baitline extension.',
+    es: 'Esta página de prueba necesita JavaScript: ejecuta el código de la extensión Baitline.',
+  },
+  photo: { en: 'Photograph in the player', es: 'Fotografía del reproductor' },
+  // YouTube's own words around the video, as YouTube writes them in each language.
+  yt: {
+    subscribe: { en: 'Subscribe', es: 'Suscribirse' },
+    more: { en: '…more', es: '...más' },
+    less: { en: 'Show less', es: 'Mostrar menos' },
+    comments: { en: (n) => `${n} Comments`, es: (n) => `${n} comentarios` },
+    pinned: { en: (who) => `Pinned by ${who}`, es: (who) => `Fijado por ${who}` },
+  },
+};
+
+// The printable sheet at /week (web/pages.mjs writes it from the lure-of-the-week card, web/src/week/card.js).
+export const WEEK = {
+  docTitle: { en: 'Lure of the week, an A4 sheet for class · Baitline', es: 'Cebo de la semana, una hoja A4 para clase · Baitline' },
+  description: {
+    en: 'The most-watched lure of the week on one A4 sheet for class: what it promised, how it hooks, what to say in one minute and two questions.',
+    es: 'El cebo más visto de la semana en una hoja A4 para clase: qué prometía, cómo engancha, qué decir en un minuto y dos preguntas.',
+  },
+  week: { en: (range) => `Week: ${range}`, es: (range) => `Semana: ${range}` },
+  census: { en: (day) => `From the Baitline census of ${day}.`, es: (day) => `Del censo de Baitline del ${day}.` },
+  example: {
+    en: 'The last census has no lure of the week, so this sheet shows an example adapted from an earlier one.',
+    es: 'El último censo no tiene cebo de la semana, así que esta hoja muestra un ejemplo adaptado de uno anterior.',
+  },
+  tutorTitle: { en: 'For tutors', es: 'Para tutores' },
+  tutor: {
+    en: 'If a student has downloaded one, tell their family within the hour and send them to baitline.vercel.app/#help',
+    es: 'Si un alumno se ha descargado uno, avisa a su familia en menos de una hora y mándalos a baitline.vercel.app/#help',
+  },
+  helpLink: 'baitline.vercel.app/#help',
+  share: { en: 'baitline.vercel.app/week · Free to print and share', es: 'baitline.vercel.app/week · Puedes imprimirla y compartirla' },
+  back: { en: 'Back to Baitline', es: 'Volver a Baitline' },
 };

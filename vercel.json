@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run web:build",
   "outputDirectory": "web/dist",
+  "rewrites": [
+    { "source": "/demo", "destination": "/demo/index.html" },
+    { "source": "/demo/", "destination": "/demo/index.html" },
+    { "source": "/week", "destination": "/week/index.html" },
+    { "source": "/week/", "destination": "/week/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

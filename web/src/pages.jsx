@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { useT } from './i18n.jsx';
 import { C } from './content.js';
-import { Header, Rise } from './ui.jsx';
+import { Header, Reveal, Rise, REPO } from './ui.jsx';
 import { TextField } from './ascii.jsx';
 import { CensusTile, HD, YouTubeMock } from './hero.jsx';
 import { useLazyParts } from './lazy.jsx';
@@ -11,6 +11,7 @@ function Actions() {
   return (
     <div className="hero-actions">
       <a className="btn" href="#extension">{tr(C.hero.get)}</a>
+      <a className="btn-ghost" href="/demo">{tr(C.hero.demo)}</a>
       <a className="btn-ghost" href="#help">{tr(C.hero.downloaded)}</a>
       <p className="hero-note">{tr(C.hero.chromeNote)}</p>
     </div>
@@ -44,10 +45,42 @@ const Hero = memo(function Hero() {
   );
 });
 
+// Who it is for: four lines right under the first screen, each pointing at the part of Baitline that fits its reader
+// (the extension, the sheet at /week, the checker, the census data). Small and static, so it travels with the first
+// screen instead of waiting for the lazy parts.
+const WHERE = { DATA: `${REPO}/blob/main/docs/DATA.md` };
+const Who = memo(function Who() {
+  const { tr } = useT();
+  return (
+    <section className="sec who" id="who" aria-labelledby="who-h">
+      <div className="wrap who-grid">
+        <Reveal as="h2" id="who-h">{tr(C.who.title)}</Reveal>
+        <ul className="who-list">
+          {C.who.items.map((it, i) => {
+            const href = WHERE[it.href] ?? it.href;
+            const away = /^https?:/.test(href);
+            return (
+              <Reveal as="li" i={i} key={it.href}>
+                <h3>{tr(it.who)}</h3>
+                <p>
+                  {tr(it.before)}
+                  <a href={href} {...(away ? { target: '_blank', rel: 'noreferrer' } : {})}>{tr(it.link)}</a>
+                  {tr(it.after)}
+                </p>
+              </Reveal>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+});
+
 const Top = memo(Header);
 
 /* A · Buoy (the published site): the headline, then the product at work on a YouTube page next to the live census.
-   Everything after the first screen comes from sections.jsx, part by part, as the visitor nears it (lazy.jsx). */
+   Everything after the first screen and "Who it is for" comes from sections.jsx, part by part, as the visitor nears it
+   (lazy.jsx). */
 export function Buoy() {
   const rest = useLazyParts();
   return (
@@ -55,6 +88,7 @@ export function Buoy() {
       <Top />
       <main>
         <Hero />
+        <Who />
         {rest.main}
       </main>
       {rest.foot}

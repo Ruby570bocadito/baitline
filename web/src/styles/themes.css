@@ -20,6 +20,9 @@
 .v-buoy .hero { padding-top: clamp(28px, 4vw, 64px); }
 .v-buoy .hero-row { margin-top: clamp(18px, 2vw, 32px); display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--gap); align-items: end; }
 .v-buoy .hero-actions { justify-content: flex-end; }
+/* Three actions do not fit on one line: the button and "Try it without installing" first, then "Downloaded something?",
+   then the note, all against the right margin. */
+.v-buoy .hero-note { text-align: right; }
 .v-buoy .hero-stage { margin-top: clamp(22px, 2.4vw, 36px); display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: stretch; }
 .v-buoy .hero-census { display: grid; }
 .v-buoy .hero-field { background: #121212; height: 100%; }
@@ -37,6 +40,7 @@
   .v-buoy .hero-field { height: 240px; }
   .v-buoy .hero-photo { height: 260px; }
   .v-buoy .hero-actions { justify-content: flex-start; }
+  .v-buoy .hero-note { text-align: left; }
 }
 @media (max-width: 520px) {
   .v-buoy .hero h1 { font-size: 31px; font-stretch: 112%; font-variation-settings: 'wdth' 112; }
