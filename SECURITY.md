@@ -4,7 +4,14 @@ Baitline studies malware lures, so it is built not to touch them:
 
 - The census reads public YouTube metadata only. It never visits, resolves, downloads or runs a link or file from a
   video description. Reputation checks are lookups (URLhaus, VirusTotal).
-- Published data contains no clickable link: links are defanged or hashed, and a test fails if one slips through.
+- Published data contains no clickable link and no bare domain: links are defanged or hashed, every host-like word in a
+  title is defanged, and a test fails if one slips through. It names no channel and no exact lure title, and lists the
+  live lures for the extension only as hashes (details in [docs/DATA.md](docs/DATA.md)).
+- The per-video census files are never committed: they stay in a git-ignored folder (and the GitHub Actions cache) for
+  30 days and hold no description, raw link or channel id. Raw exports with live links stay on the author's machine
+  (`data/raw/`, git-ignored).
+- The local preview server (`dev/serve.mjs`) listens on 127.0.0.1 only, answers only requests addressed to localhost,
+  and refuses `data/raw/`, the private run files, `.env` files and `.git`.
 - The browser extension makes no network requests and sends nothing anywhere.
 - The website has no accounts, no analytics and no cookies.
 

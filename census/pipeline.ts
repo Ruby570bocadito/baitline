@@ -1,29 +1,33 @@
-// One census pass, with the API client and the output folder passed in (tests use a fake client and a temp folder).
+// One census pass, with the API client and the output folders passed in (tests use a fake client and temp folders).
 //
 // All or nothing: every API call happens first, and the files are written only after the last call succeeded, all in
-// one atomic step. A quota error, a network failure that outlasts the retries, or a suspicious answer leaves
-// runs/, tracker.json and latest.json exactly as they were.
+// one atomic step. A quota error, a network failure that outlasts the retries, or a suspicious answer leaves the run
+// files, tracker.json and latest.json exactly as they were.
 
+import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DAY,
   WINDOW_DAYS,
   addLures,
-  applyAliveCheck,
+  applyRefresh,
   buildRow,
+  channelKeyer,
   chunks,
+  compactTracker,
   mergeSearch,
-  openLureIds,
+  normalizeTracker,
   rawLine,
+  refreshPlan,
   runFile,
   runName,
   summarize,
+  type RefreshChunk,
   type SearchResult,
   type Summary,
   type Tracker,
   type YtChannel,
-  type YtStatus,
   type YtVideo,
 } from './lib.ts';
 import { writeFilesAtomic, type PendingFile } from './files.ts';
@@ -37,8 +41,10 @@ export interface CensusOptions {
   client: ApiClient;
   queries: string[];
   controlQueries: string[];
-  /** data/public */
+  /** data/public: tracker.json and latest.json. */
   outDir: string;
+  /** data/runs-private: the run file with every video of this pass (git-ignored, never published). */
+  runsDir: string;
   /** data/raw, only when BAITLINE_RAW=1: descriptions and raw links for labelling, git-ignored, never published. */
   rawDir?: string | null;
   now?: Date;
@@ -91,7 +97,8 @@ export async function runCensus(o: CensusOptions): Promise<CensusResult> {
     throw new SuspiciousAnswerError('every census search came back empty; refusing to publish an empty census');
   }
 
-  // 2. Video and channel details.
+  // 2. Video and channel details. Channel ids are only used here, to fetch the channel and to key it: the run keeps an
+  //    HMAC of each id under a salt made for this run and forgotten when it ends.
   const videos: YtVideo[] = [];
   for (const ids of chunks([...found.keys()], 50)) {
     videos.push(...items(await o.client.call('videos', { part: 'snippet,statistics', id: ids.join(',') })).filter((v) => v?.id && v?.snippet));
@@ -100,30 +107,47 @@ export async function runCensus(o: CensusOptions): Promise<CensusResult> {
   for (const ids of chunks([...new Set(videos.map((v) => v.snippet.channelId))], 50)) {
     for (const c of items(await o.client.call('channels', { part: 'snippet,statistics', id: ids.join(',') }))) channels.set(c.id, c);
   }
+  const keyOf = channelKeyer(randomBytes(32));
   const groupOf = (id: string) => (controlOnly.has(id) ? 'control' : 'census') as 'census' | 'control';
   const rows = videos.map((v) =>
-    buildRow(v, channels.get(v.snippet.channelId), { now: now.getTime(), group: groupOf(v.id), queries: found.get(v.id) ?? [] }),
+    buildRow(v, channels.get(v.snippet.channelId), {
+      now: now.getTime(),
+      group: groupOf(v.id),
+      queries: found.get(v.id) ?? [],
+      channelKey: keyOf(v.snippet.channelId),
+    }),
   );
 
-  // 3. Tracker: add new lures, then ask YouTube which tracked lures it still serves.
+  // 3. Tracker, from this pass's own rows: the videos the search found are public now (a removed lure found again is
+  //    re-opened, one that is no longer a lure is closed as cleaned), and new census lures join.
   const trackerPath = join(o.outDir, 'tracker.json');
-  const previous: Tracker = existsSync(trackerPath) ? JSON.parse(readFileSync(trackerPath, 'utf8')).videos : {};
+  const previous: Tracker = normalizeTracker(existsSync(trackerPath) ? JSON.parse(readFileSync(trackerPath, 'utf8')).videos ?? {} : {});
   let tracker = addLures(previous, rows, stamp);
-  const open = openLureIds(tracker);
-  const answer: YtStatus[] = [];
-  for (const ids of chunks(open, 50)) {
-    answer.push(...items(await o.client.call('videos', { part: 'status,statistics', id: ids.join(',') })));
-  }
-  if (open.length >= MIN_OPEN_FOR_GLITCH && answer.length === 0) {
-    throw new SuspiciousAnswerError(`YouTube returned none of the ${open.length} tracked lures; refusing to mark them all removed`);
-  }
-  tracker = applyAliveCheck(tracker, open, answer, stamp);
 
-  // 4. Summary, then every file in one atomic step.
+  // 4. The tracked lures the search did not find: one videos.list call per 50 ids (1 quota unit) with snippet, status
+  //    and statistics, so every one is re-scored with the current signals. Lures removed in the last 30 days are asked
+  //    again in their own chunks, so one that came back is re-opened.
+  const plan = refreshPlan(tracker, new Set(rows.map((r) => r.id)), now.getTime());
+  const answers: RefreshChunk[] = [];
+  for (const [list, recheck] of [[plan.open, false], [plan.removed, true]] as const) {
+    for (const ids of chunks(list, 50)) {
+      const r = await o.client.call('videos', { part: 'snippet,status,statistics', id: ids.join(',') });
+      answers.push({ ids, recheck, items: Array.isArray(r?.items) ? r.items.filter((v: any) => typeof v?.id === 'string') : null });
+    }
+  }
+  // A video this pass's own search returned was public minutes ago: never mark it removed.
+  const refreshed = applyRefresh(tracker, answers, { stamp, protect: new Set(found.keys()) });
+  const openChunks = answers.filter((a) => !a.recheck).length;
+  if (plan.open.length >= MIN_OPEN_FOR_GLITCH && openChunks > 0 && refreshed.untrustedChunks === openChunks) {
+    throw new SuspiciousAnswerError(`YouTube answered none of the ${plan.open.length} tracked lures; refusing to mark them all removed`);
+  }
+  tracker = compactTracker(refreshed.tracker, now.getTime()).tracker;
+
+  // 5. Summary, then every file in one atomic step.
   const run = runName(stamp);
-  const summary = summarize({ rows, tracker, stamp, run, queries: o.queries.length });
+  const summary = summarize({ rows, tracker, stamp, run, queries: o.queries.length, check: refreshed.stats });
   const files: PendingFile[] = [
-    { path: join(o.outDir, 'runs', `${run}.json`), data: JSON.stringify(runFile({ stamp, queries: o.queries, controlQueries: o.controlQueries, rows })) },
+    { path: join(o.runsDir, `${run}.json`), data: JSON.stringify(runFile({ stamp, queries: o.queries, controlQueries: o.controlQueries, rows })) },
     { path: trackerPath, data: JSON.stringify({ updatedAt: stamp, videos: tracker }, null, 1) },
     { path: join(o.outDir, 'latest.json'), data: JSON.stringify(summary, null, 1) },
   ];

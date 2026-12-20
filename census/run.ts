@@ -5,10 +5,10 @@
 // Safety: reads public metadata through the YouTube Data API only. It never visits, resolves or downloads any link
 // found in a description. Links are reduced to a defanged host and a short hash before anything is written.
 //
-// Writes, under data/public/ (all at once, only if every API call succeeded):
-//   runs/<stamp>.json   every video seen in this pass, with its defanged title, signals and score
-//   tracker.json        every lure ever seen, when it was first seen and when YouTube stopped serving it
-//   latest.json         a small summary for the web page and the browser extension
+// Writes (all at once, only if every API call succeeded):
+//   data/runs-private/<stamp>.json   every video seen in this pass (git-ignored, never published, kept 30 days)
+//   data/public/tracker.json         every lure ever seen: when it was first seen, removed, re-opened or cleaned
+//   data/public/latest.json          a small summary for the web page and the browser extension
 //
 // Exit codes: 0 done · 1 failed, nothing written · 2 YouTube API quota exhausted, nothing written.
 // The logic lives in census/lib.ts (pure), census/youtube.ts (API client) and census/pipeline.ts (one pass).
@@ -39,23 +39,30 @@ async function main(): Promise<number> {
       queries,
       controlQueries,
       outDir: join(ROOT, 'data', 'public'),
+      runsDir: join(ROOT, 'data', 'runs-private'),
       rawDir: process.env.BAITLINE_RAW === '1' ? join(ROOT, 'data', 'raw') : null,
     });
+    const c = s.trackerCheck;
     console.log(
-      `run ${run} · seen ${s.videosSeen} (+${s.control.videos} control, ${s.control.flaggedAsLure} flagged) · lures ${s.lures} (${s.viewsOnLures} views)` +
-        ` · suspicious ${s.suspicious} · tracked ${s.tracked}, removed ${s.trackedRemoved} · shared destinations ${s.sharedDestinations.length}` +
-        ` · ${client.stats.requests} requests, ~${client.stats.units} quota units`,
+      `run ${run} (signals ${s.signalSet}) · seen ${s.videosSeen} (+${s.control.videos} control, ${s.control.flaggedAsLure} flagged)` +
+        ` · lures ${s.lures} (${s.viewsOnLures} views) · suspicious ${s.suspicious}` +
+        ` · tracked ${s.tracked}: removed ${s.trackedRemoved}, cleaned ${s.trackedCleaned}, re-opened ${s.trackedReopened}` +
+        (c ? ` · check: ${c.asked} asked, ${c.alive} up, ${c.removed} removed, ${c.cleaned} cleaned, ${c.reopened} back, ${c.unchecked} unchecked` : '') +
+        ` · shared destinations ${s.sharedDestinations.length} · ${client.stats.requests} requests, ~${client.stats.units} quota units`,
     );
+    if (c && c.unchecked > 0) {
+      console.warn(`warning: ${c.unchecked} tracked lure(s) were left unchecked (a broken answer, or found by this run's own search); they are asked again next run`);
+    }
     return 0;
   } catch (err: any) {
     const spent = `${client.stats.requests} requests, ~${client.stats.units} quota units spent`;
     if (err instanceof QuotaExceededError) {
       console.error(
-        `census stopped: ${err.message}. Nothing was written: latest.json, tracker.json and runs/ are unchanged (${spent}).` +
+        `census stopped: ${err.message}. Nothing was written: latest.json, tracker.json and the run files are unchanged (${spent}).` +
           ' The daily quota resets at midnight Pacific time.',
       );
     } else {
-      const written = err instanceof CensusWriteError ? 'Check data/public before the next run' : 'Nothing was written';
+      const written = err instanceof CensusWriteError ? 'Check data/public and data/runs-private before the next run' : 'Nothing was written';
       console.error(`census failed: ${err?.message ?? err}. ${written} (${spent}).`);
     }
     return exitCodeFor(err);

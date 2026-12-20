@@ -3,19 +3,31 @@
 //
 // Safety: nothing here visits, resolves or downloads a link. A description is read to score it and to reduce each
 // link to a defanged host plus a short hash; the description itself never leaves this module.
+//
+// Minimisation: a run row carries a channel key, never a channel id. The key is an HMAC of the channel id under a
+// random salt made for that run and never stored, so it groups one channel's videos inside one run (shared links, the
+// network) but cannot be reversed or matched across runs. The tracker keeps no channel at all.
 
-import { createHash } from 'node:crypto';
-import { SIGNALS, scoreVideo, type SignalId, type Verdict } from '../src/signals.ts';
+import { createHash, createHmac } from 'node:crypto';
+import { SIGNALS, SIGNAL_SET, scoreVideo, type SignalId, type Verdict } from '../src/signals.ts';
 import { defang, defangText, extractUrls, hostOf } from '../src/defang.ts';
 
 export const WINDOW_DAYS = 60;
 export const DAY = 864e5;
-/** Signals active in this version of src/signals.ts. Stored in every run file, so a later reader knows which signal
- *  set produced its verdicts (a lure is 2 or more of them). */
-export const SIGNAL_SET: SignalId[] = SIGNALS.map((s) => s.id);
+/** YouTube API Services terms: API data that is not refreshed is not kept longer than this. */
+export const RETENTION_DAYS = 30;
+/** Version of the signal rules in src/signals.ts ("v2.1"): written into every run file, tracker entry and history line,
+ *  so a change of rules is never read as a change in the world. */
+export { SIGNAL_SET };
+/** Runs and tracker entries from before the set was recorded (20 Dec 2026) were all scored with set v1. */
+export const LEGACY_SIGNAL_SET = 'v1';
+/** Ids of the signals active in this version of src/signals.ts (a lure is 2 or more of them). */
+export const SIGNAL_IDS: SignalId[] = SIGNALS.map((s) => s.id);
 /** Links to these hosts are social profiles or official sites, not downloads, so they are not kept as destinations. */
 export const SOCIAL =
   /(^|\.)(youtube\.com|youtu\.be|discord\.gg|discord\.com|twitter\.com|x\.com|instagram\.com|tiktok\.com|fortnite\.com|roblox\.com|t\.me|whatsapp\.com|facebook\.com|twitch\.tv|patreon\.com|paypal\.me|linktr\.ee)$/;
+/** An alive check that returns nothing for a chunk of at least this many open lures is a glitch, not a mass removal. */
+export const MIN_CHUNK_FOR_GLITCH = 10;
 
 export type Group = 'census' | 'control';
 
@@ -28,12 +40,13 @@ export interface Destination {
 
 export interface VideoRow {
   id: string;
-  /** Defanged title (public; needed for the lure of the week). The description is never stored. */
+  /** Defanged title (kept in the private run file for the lure of the week; never published as is). */
   title: string;
   group: Group;
   published: string;
   views: number;
-  channelId: string;
+  /** HMAC of the channel id under this run's random salt: the same channel has the same key within this run only. */
+  channelKey: string;
   channelAgeDays: number | null;
   channelVideos: number | null;
   /** Channel older than 5 years with 20 videos or fewer: a pattern of bought or hijacked channels. Context only. */
@@ -45,14 +58,27 @@ export interface VideoRow {
   destinations: Destination[];
 }
 
+/** One tracked lure in the public tracker.json, keyed by video id. No channel and no title, ever. */
 export interface Tracked {
-  published?: string;
+  /** First census that flagged it as a lure. */
   firstSeen: string;
+  /** Last census that found it public. */
   lastAlive: string;
+  /** First census that found it gone (deleted, private, unlisted, or channel removed); null while it is public. */
   removedAt: string | null;
-  views: number;
-  channelId: string;
+  /** Last census that found a removed or cleaned lure public and a lure again. */
+  reopenedAt?: string;
+  /** First census that found it public but no longer a lure; it is not followed after that. */
+  cleanedAt?: string;
+  /** Signal set that judged it no longer a lure. If it differs from signalSet, the rules may have changed, not the video. */
+  cleanedSet?: string;
+  published?: string;
+  /** Views at lastAlive. Dropped once lastAlive is more than RETENTION_DAYS old (API data that can no longer be refreshed). */
+  views?: number;
+  /** Signals at first sight, under signalSet. */
   signals: SignalId[];
+  /** Signal set that flagged it. */
+  signalSet: string;
 }
 
 export type Tracker = Record<string, Tracked>;
@@ -70,14 +96,17 @@ export interface YtVideo {
   id: string;
   snippet: { title: string; description?: string; publishedAt: string; channelId: string };
   statistics?: { viewCount?: string | number };
+  status?: { privacyStatus?: string };
 }
 export interface YtChannel {
   id: string;
   snippet?: { publishedAt?: string };
   statistics?: { videoCount?: string | number };
 }
-export interface YtStatus {
+/** A videos.list item of the tracker refresh (part=snippet,status,statistics); any part may be missing. */
+export interface YtRefreshed {
   id: string;
+  snippet?: { title?: string; description?: string; publishedAt?: string };
   status?: { privacyStatus?: string };
   statistics?: { viewCount?: string | number };
 }
@@ -92,13 +121,73 @@ export function count(value: unknown, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-/** Destinations become a defanged host plus a hash of the full link: enough to see that 14 channels share one
+const sha256hex = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+
+/** The key of a video id as latest.json (liveLureHashes) and week.json (idHash) publish it and the extension computes
+ *  it: the first 16 hex characters of the SHA-256 of the id in UTF-8. */
+export const lureHash = (id: string): string => sha256hex(id).slice(0, 16);
+
+/** Channel keys for one run: HMAC-SHA-256 of the channel id under `salt`, first 16 hex characters. The pipeline makes
+ *  a new random salt for every run and never writes it anywhere. */
+export function channelKeyer(salt: Uint8Array): (channelId: string) => string {
+  return (channelId) => createHmac('sha256', salt).update(channelId, 'utf8').digest('hex').slice(0, 16);
+}
+
+/** The grouping key of a run row: its channelKey, or the channelId of run files written before 20 Dec 2026 (those are
+ *  local only; the value is only compared, never written out). */
+export const channelOf = (row: { channelKey?: string; channelId?: string }): string => row.channelKey ?? row.channelId ?? '';
+
+/** Query parameters that carry the file, folder or target of a link: Google Drive's id, OneDrive's cid/resid/authkey,
+ *  Dropbox's rlkey, a redirector's url/u/q, a lure site's post p, a key-system link's l. Every other parameter
+ *  (tracking, download tokens such as MediaFire's dkey, dl=1, usp=sharing...) is dropped, so it does not split one link
+ *  into several keys. */
+const ID_PARAMS = new Set([
+  'id', 'ids', 'fid', 'file', 'fileid', 'file_id', 'folder', 'folderid', 'folder_id', 'resid', 'cid', 'authkey', 'rlkey',
+  'p', 'l', 'u', 'url', 'q', 'link', 'target', 'dest', 'destination', 'redirect', 'redir', 'to', 'go', 'out',
+]);
+
+/** The part of a link that names what it points to: host without www, path without trailing slashes, the query
+ *  parameters that carry an id (sorted, so their order does not matter), a bare query (mediafire.com/?abc123,
+ *  loot-link.com/s?abc) and a hash-route fragment (mega.nz/#!id!key, #F!id, #/s/id). Lower case. */
+export function normalizeLink(url: string): string | null {
+  const host = hostOf(url);
+  if (!host) return null;
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  const path = u.pathname.replace(/\/+$/, '');
+  const query = u.search
+    .slice(1)
+    .split('&')
+    .filter(Boolean)
+    .filter((part) => {
+      const eq = part.indexOf('=');
+      return eq < 0 || ID_PARAMS.has(decodeSafe(part.slice(0, eq)).toLowerCase());
+    })
+    .sort();
+  const fragment = /^#(?:\/|[a-z]?!)/i.test(u.hash) ? u.hash : '';
+  return `${host}${path}${query.length ? `?${query.join('&')}` : ''}${fragment}`.toLowerCase();
+}
+
+function decodeSafe(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/** Destinations become a defanged host plus a hash of the normalised link: enough to see that 14 channels share one
  *  folder, without ever publishing the folder. Social profiles and official sites return null. */
 export function destination(url: string): Destination | null {
   const host = hostOf(url);
   if (!host || SOCIAL.test(host)) return null;
-  const normalized = url.replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase();
-  return { host: defang(host), key: createHash('sha256').update(normalized).digest('hex').slice(0, 16) };
+  const normalized = normalizeLink(url);
+  if (!normalized) return null;
+  return { host: defang(host), key: sha256hex(normalized).slice(0, 16) };
 }
 
 /** Every distinct download destination in a description, in order of first appearance. */
@@ -111,14 +200,32 @@ export function destinationsOf(description: string): Destination[] {
   return [...out.values()];
 }
 
-// Bare domains ("get it at krnl.gg") are not live links for the published-data test, but chat apps and some
-// renderers still turn them into links, so titles get their dots defanged too.
-const BARE_DOMAIN =
-  /\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|net|org|gg|io|to|lol|xyz|me|cc|ru|su|site|online|app|dev|pro|club|top|link|win|vip|fun|shop|store|co|tk|ml|ga|cf|gq|pw|biz|info|ly|gl|sh|so|ws|zip|mov|cloud|tech|live|space|website|ink|bz|ai|tv|nz|ee|ms|fr|de|es|uk|ac|cx|wtf|rip|exe)\b/gi;
+// Bare domains ("get it at krnl.gg") are not caught by the http(s) check, but chat apps and many renderers still turn
+// them into links. Any dotted host-like token is defanged, whatever its ending: labels of letters, digits and hyphens
+// joined by a dot, or by one of the look-alike dots that browsers accept in host names (。．｡), ending in a label of 2 or
+// more letters (every top-level domain is alphabetic, or punycode xn--). A list of endings would always miss the next
+// one (.click, .lat, .cfd, .sbs...). The price is that "ft.Broke" also becomes "ft[.]Broke", which is harmless.
+const DOTS = '.\u3002\uFF0E\uFF61';
+const LABEL = '[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,61}[\\p{L}\\p{N}])?';
+const BARE_HOST = new RegExp(
+  `(?<![\\p{L}\\p{N}_-])(?:${LABEL}[${DOTS}])+(?:\\p{L}{2,63}|xn--[a-z0-9-]{1,59})(?![\\p{L}\\p{N}_-])`,
+  'giu',
+);
+// Bare IPv4 addresses (45.12.3.4/x.exe) too.
+const IPV4 = /(?<![\p{L}\p{N}.])(?:\d{1,3}\.){3}\d{1,3}(?![\p{L}\p{N}]|\.\d)/gu;
+const ANY_DOT = /[.\u3002\uFF0E\uFF61]/g;
 
-/** A title safe to publish: full links defanged by src/defang.ts, then bare domains defanged as well. */
+/** Every bare host-like token (or IPv4 address) in a text, as written, with where it starts. The tests use it to prove
+ *  that nothing published contains one. */
+export function findBareHosts(text: string): { host: string; at: number }[] {
+  return [...text.matchAll(BARE_HOST), ...text.matchAll(IPV4)].map((m) => ({ host: m[0], at: m.index }));
+}
+
+/** A title safe to publish: full links defanged by src/defang.ts, then every bare host-like token and IP address. */
 export function defangTitle(title: string): string {
-  return defangText(title).replace(BARE_DOMAIN, (d) => d.replace(/\./g, '[.]'));
+  return defangText(title)
+    .replace(BARE_HOST, (d) => d.replace(ANY_DOT, '[.]'))
+    .replace(IPV4, (ip) => ip.replace(ANY_DOT, '[.]'));
 }
 
 export interface SearchResult {
@@ -142,8 +249,12 @@ export function mergeSearch(results: SearchResult[]): { found: Map<string, strin
   return { found, controlOnly };
 }
 
-/** One published row per video: scores and context, a defanged title, and no description. */
-export function buildRow(v: YtVideo, ch: YtChannel | undefined, ctx: { now: number; group: Group; queries: string[] }): VideoRow {
+/** One run row per video: scores and context, a defanged title, a salted channel key, and no description. */
+export function buildRow(
+  v: YtVideo,
+  ch: YtChannel | undefined,
+  ctx: { now: number; group: Group; queries: string[]; channelKey: string },
+): VideoRow {
   const description = v.snippet.description ?? '';
   const s = scoreVideo(v.snippet.title, description);
   const created = ch?.snippet?.publishedAt ? Date.parse(ch.snippet.publishedAt) : NaN;
@@ -155,7 +266,7 @@ export function buildRow(v: YtVideo, ch: YtChannel | undefined, ctx: { now: numb
     group: ctx.group,
     published: v.snippet.publishedAt,
     views: count(v.statistics?.viewCount, 0),
-    channelId: v.snippet.channelId,
+    channelKey: ctx.channelKey,
     channelAgeDays,
     channelVideos,
     oldQuietChannel: channelAgeDays !== null && channelVideos !== null && channelAgeDays > 5 * 365 && channelVideos <= 20,
@@ -167,40 +278,189 @@ export function buildRow(v: YtVideo, ch: YtChannel | undefined, ctx: { now: numb
   };
 }
 
-/** Census lures of this pass join the tracker (first sight keeps its date); views are updated for all of them. */
+// --- tracker ----------------------------------------------------------------------------------------------------------
+
+const isOpen = (t: Tracked) => !t.removedAt && !t.cleanedAt;
+
+/** A tracker entry in its current, minimal form, fields in a fixed order. Entries from before 20 Dec 2026 lose their
+ *  channelId and get signal set v1; unknown fields are dropped. */
+export function normalizeTracked(t: any): Tracked {
+  const out: Tracked = { firstSeen: t.firstSeen, lastAlive: t.lastAlive ?? t.firstSeen, removedAt: t.removedAt ?? null } as Tracked;
+  if (t.reopenedAt) out.reopenedAt = t.reopenedAt;
+  if (t.cleanedAt) {
+    out.cleanedAt = t.cleanedAt;
+    out.cleanedSet = typeof t.cleanedSet === 'string' ? t.cleanedSet : 'unknown';
+  }
+  if (t.published) out.published = t.published;
+  if (typeof t.views === 'number') out.views = t.views;
+  out.signals = Array.isArray(t.signals) ? [...t.signals] : [];
+  out.signalSet = typeof t.signalSet === 'string' ? t.signalSet : LEGACY_SIGNAL_SET;
+  return out;
+}
+
+export function normalizeTracker(videos: Record<string, any>): Tracker {
+  const out: Tracker = {};
+  for (const [id, t] of Object.entries(videos ?? {})) out[id] = normalizeTracked(t);
+  return out;
+}
+
+/** Applies this pass's rows to the tracker. A tracked video the search found is public now: lastAlive, views and a
+ *  missing publication date are refreshed, a removed one is re-opened (reopenedAt), and one that is no longer a lure
+ *  is closed as cleaned (re-opened if it is a lure again later). New census lures join with their first sight.
+ *  Control-group videos are never added. The input tracker is not modified. */
 export function addLures(tracker: Tracker, rows: VideoRow[], stamp: string): Tracker {
-  const next = structuredClone(tracker);
+  const next = normalizeTracker(structuredClone(tracker));
   for (const r of rows) {
-    if (r.group !== 'census' || r.verdict !== 'lure') continue;
-    next[r.id] ??= { firstSeen: stamp, lastAlive: stamp, removedAt: null, views: r.views, channelId: r.channelId, signals: r.signals };
-    next[r.id].views = r.views;
-    next[r.id].published ??= r.published;
+    const t = next[r.id];
+    if (!t) continue;
+    t.lastAlive = stamp;
+    t.views = r.views;
+    t.published ??= r.published;
+    if (r.verdict === 'lure') {
+      if (t.removedAt || t.cleanedAt) {
+        t.removedAt = null;
+        delete t.cleanedAt;
+        delete t.cleanedSet;
+        t.reopenedAt = stamp;
+      }
+    } else {
+      t.removedAt = null;
+      if (!t.cleanedAt) {
+        t.cleanedAt = stamp;
+        t.cleanedSet = SIGNAL_SET;
+      }
+    }
+    next[r.id] = normalizeTracked(t);
+  }
+  for (const r of rows) {
+    if (r.group !== 'census' || r.verdict !== 'lure' || next[r.id]) continue;
+    next[r.id] = normalizeTracked({ firstSeen: stamp, lastAlive: stamp, removedAt: null, published: r.published, views: r.views, signals: r.signals, signalSet: SIGNAL_SET });
   }
   return next;
 }
 
-/** Tracked lures that were still up at the last check: the ones to ask YouTube about. */
-export const openLureIds = (tracker: Tracker): string[] => Object.keys(tracker).filter((id) => !tracker[id].removedAt);
+/** Tracked lures still followed: not removed and not cleaned. */
+export const openLureIds = (tracker: Tracker): string[] => Object.keys(tracker).filter((id) => isOpen(tracker[id]));
 
-/** Applies YouTube's answer for the open lures: public ones are alive (views refreshed); any open lure YouTube did not
- *  return as public was deleted, made private or unlisted, or lost its channel, and is marked removed now. */
-export function applyAliveCheck(tracker: Tracker, open: string[], answer: YtStatus[], stamp: string): Tracker {
+export interface RefreshPlan {
+  /** Open lures this pass did not find: are they still up, and still lures? */
+  open: string[];
+  /** Lures marked removed in the last RETENTION_DAYS that this pass did not find: has one come back? */
+  removed: string[];
+}
+
+/** The tracked lures to ask YouTube about. Lures the search found this pass are already refreshed by their row. */
+export function refreshPlan(tracker: Tracker, seen: Set<string>, now: number, days = RETENTION_DAYS): RefreshPlan {
+  const open: string[] = [];
+  const removed: string[] = [];
+  for (const [id, t] of Object.entries(tracker)) {
+    if (seen.has(id) || t.cleanedAt) continue;
+    if (!t.removedAt) open.push(id);
+    else if (now - Date.parse(t.removedAt) <= days * DAY) removed.push(id);
+  }
+  return { open, removed };
+}
+
+/** One videos.list answer of the refresh. items is null when the answer was not a list at all. */
+export interface RefreshChunk {
+  ids: string[];
+  items: YtRefreshed[] | null;
+  /** A chunk of removed lures asked again: an empty answer is the normal case there, not a glitch. */
+  recheck: boolean;
+}
+
+export interface CheckStats {
+  /** Open lures asked (the ones this pass's search did not find). */
+  asked: number;
+  /** Of those, public at this census. */
+  alive: number;
+  /** Marked removed at this census. */
+  removed: number;
+  /** Closed as cleaned at this census (public, no longer a lure under the current signals). */
+  cleaned: number;
+  /** Removed lures found public and a lure again. */
+  reopened: number;
+  /** Open lures left as they were: their chunk looked broken, or this pass's own search had just returned them. */
+  unchecked: number;
+  /** Removed lures asked again. */
+  rechecked: number;
+}
+
+/** Applies YouTube's answers to the tracker. Each chunk is judged on its own: a chunk that is not a list, or an empty
+ *  list for MIN_CHUNK_FOR_GLITCH or more open lures, is a glitch and marks nothing removed. A video the search of this
+ *  very pass returned is never marked removed (it was public minutes ago). A public video is re-scored with the
+ *  current signals from its title and description: still a lure, it stays open (or is re-opened); not a lure any
+ *  more, it is closed as cleaned. A missing publication date is filled from the same answer. */
+export function applyRefresh(
+  tracker: Tracker,
+  answers: RefreshChunk[],
+  ctx: { stamp: string; protect: Set<string> },
+): { tracker: Tracker; stats: CheckStats; untrustedChunks: number } {
   const next = structuredClone(tracker);
-  const alive = new Set<string>();
-  for (const v of answer) {
-    if (!next[v.id] || v.status?.privacyStatus !== 'public') continue;
-    alive.add(v.id);
-    next[v.id].views = count(v.statistics?.viewCount, next[v.id].views);
+  const stats: CheckStats = { asked: 0, alive: 0, removed: 0, cleaned: 0, reopened: 0, unchecked: 0, rechecked: 0 };
+  let untrustedChunks = 0;
+  for (const chunk of answers) {
+    const trusted = chunk.items !== null && !(chunk.items.length === 0 && chunk.ids.length >= MIN_CHUNK_FOR_GLITCH);
+    if (!chunk.recheck && !trusted) untrustedChunks++;
+    const byId = new Map((chunk.items ?? []).map((v) => [v.id, v]));
+    for (const id of chunk.ids) {
+      const t = next[id];
+      if (!t) continue;
+      if (chunk.recheck) stats.rechecked++;
+      else stats.asked++;
+      const item = byId.get(id);
+      const privacy = item?.status?.privacyStatus;
+      if (item && privacy === 'public') {
+        if (!chunk.recheck) stats.alive++;
+        t.lastAlive = ctx.stamp;
+        t.views = count(item.statistics?.viewCount, t.views ?? 0);
+        if (!t.published && item.snippet?.publishedAt) t.published = item.snippet.publishedAt;
+        const s = typeof item.snippet?.title === 'string' ? scoreVideo(item.snippet.title, item.snippet.description ?? '') : null;
+        if (s && s.verdict !== 'lure') {
+          t.removedAt = null;
+          t.cleanedAt = ctx.stamp;
+          t.cleanedSet = SIGNAL_SET;
+          stats.cleaned++;
+        } else if (t.removedAt) {
+          t.removedAt = null;
+          t.reopenedAt = ctx.stamp;
+          stats.reopened++;
+        }
+        next[id] = normalizeTracked(t);
+        continue;
+      }
+      if (chunk.recheck) continue; // still gone or not public: it stays removed
+      if (ctx.protect.has(id) || !trusted || (item && privacy === undefined)) {
+        stats.unchecked++;
+        continue;
+      }
+      t.removedAt = ctx.stamp;
+      stats.removed++;
+    }
   }
-  for (const id of open) {
-    if (!next[id]) continue;
-    if (alive.has(id)) next[id].lastAlive = stamp;
-    else next[id].removedAt = stamp;
-  }
-  return next;
+  return { tracker: next, stats, untrustedChunks };
 }
 
-const isCensusLure = (r: Pick<VideoRow, 'group' | 'verdict'>) => r.group !== 'control' && r.verdict === 'lure';
+/** Retention of the tracker: an entry whose lastAlive is more than `days` old can no longer be refreshed, so its views
+ *  are dropped; id, dates and signals stay (the survival analysis needs them). Also brings every entry to the minimal
+ *  form. Returns how many entries lost their views. */
+export function compactTracker(tracker: Tracker, now: number, days = RETENTION_DAYS): { tracker: Tracker; dropped: number } {
+  const next: Tracker = {};
+  let dropped = 0;
+  for (const [id, entry] of Object.entries(tracker)) {
+    const t = normalizeTracked(entry);
+    if (t.views !== undefined && now - Date.parse(t.lastAlive) > days * DAY) {
+      delete t.views;
+      dropped++;
+    }
+    next[id] = t;
+  }
+  return { tracker: next, dropped };
+}
+
+// --- summaries ----------------------------------------------------------------------------------------------------------
+
+const isCensusLure = (r: { group?: string; verdict: string }) => r.group !== 'control' && r.verdict === 'lure';
 
 /** The same hidden link used by 2 or more channels among this pass's census lures, most channels first. */
 export function sharedDestinations(rows: VideoRow[]): SharedDestination[] {
@@ -208,7 +468,7 @@ export function sharedDestinations(rows: VideoRow[]): SharedDestination[] {
   for (const r of rows.filter(isCensusLure)) {
     for (const d of r.destinations) {
       const e = shared.get(d.key) ?? { host: d.host, channels: new Set<string>(), videos: new Set<string>(), views: 0 };
-      e.channels.add(r.channelId);
+      e.channels.add(channelOf(r));
       e.videos.add(r.id);
       e.views += r.views;
       shared.set(d.key, e);
@@ -220,40 +480,62 @@ export function sharedDestinations(rows: VideoRow[]): SharedDestination[] {
     .map(([key, e]) => ({ key, host: e.host, channels: e.channels.size, videos: e.videos.size, views: e.views }));
 }
 
-/** latest.json: the summary read by the web page (web/sync-data.mjs) and the extension (liveLureIds). Fields are only
- *  ever added, never renamed or removed. */
-export function summarize(input: { rows: VideoRow[]; tracker: Tracker; stamp: string; run: string; queries: number }) {
+/** latest.json: the summary read by the web page (web/sync-data.mjs) and the extension (liveLureHashes). */
+export function summarize(input: { rows: VideoRow[]; tracker: Tracker; stamp: string; run: string; queries: number; check?: CheckStats | null }) {
   const { rows, tracker, stamp } = input;
   const census = rows.filter((r) => r.group === 'census');
   const lures = census.filter((r) => r.verdict === 'lure');
   const control = rows.filter((r) => r.group === 'control');
   const talking = census.filter((r) => r.signals.includes('talks_to_ai'));
+  const entries = Object.values(tracker);
   return {
     generatedAt: stamp,
     run: input.run,
+    signalSet: SIGNAL_SET,
     windowDays: WINDOW_DAYS,
     queries: input.queries,
     videosSeen: census.length,
     lures: lures.length,
     suspicious: census.filter((r) => r.verdict === 'suspicious').length,
-    lureChannelsOldQuiet: new Set(lures.filter((r) => r.oldQuietChannel).map((r) => r.channelId)).size,
-    lureChannels: new Set(lures.map((r) => r.channelId)).size,
+    lureChannelsOldQuiet: new Set(lures.filter((r) => r.oldQuietChannel).map(channelOf)).size,
+    lureChannels: new Set(lures.map(channelOf)).size,
     control: { videos: control.length, flaggedAsLure: control.filter((r) => r.verdict === 'lure').length },
-    talksToAi: { videos: talking.length, channels: new Set(talking.map((r) => r.channelId)).size },
+    talksToAi: { videos: talking.length, channels: new Set(talking.map(channelOf)).size },
     viewsOnLures: lures.reduce((a, r) => a + r.views, 0),
-    tracked: Object.keys(tracker).length,
-    trackedRemoved: Object.values(tracker).filter((t) => t.removedAt).length,
-    liveLureIds: openLureIds(tracker),
+    tracked: entries.length,
+    trackedRemoved: entries.filter((t) => t.removedAt).length,
+    trackedCleaned: entries.filter((t) => t.cleanedAt).length,
+    trackedReopened: entries.filter((t) => t.reopenedAt).length,
+    trackerCheck: input.check ?? null,
+    liveLureHashes: openLureIds(tracker).map(lureHash).sort(),
     sharedDestinations: sharedDestinations(rows),
   };
 }
 
 export type Summary = ReturnType<typeof summarize>;
 
+/** latest.json written before 20 Dec 2026 listed the live lures by plain id (liveLureIds) and had no signal set:
+ *  replaces the list by liveLureHashes and records set v1. Returns true if anything changed. */
+export function upgradeLatest(latest: Record<string, any>): boolean {
+  let changed = false;
+  if (Array.isArray(latest.liveLureIds)) {
+    const hashes = new Set<string>(Array.isArray(latest.liveLureHashes) ? latest.liveLureHashes : []);
+    for (const id of latest.liveLureIds) if (typeof id === 'string') hashes.add(lureHash(id));
+    delete latest.liveLureIds;
+    latest.liveLureHashes = [...hashes].sort();
+    changed = true;
+  }
+  if (typeof latest.signalSet !== 'string' && typeof latest.generatedAt === 'string') {
+    latest.signalSet = LEGACY_SIGNAL_SET;
+    changed = true;
+  }
+  return changed;
+}
+
 /** File name of a run: 2026-12-20T15:30:12.345Z → 2026-12-20T1530. */
 export const runName = (stamp: string): string => stamp.replace(/[:]/g, '').slice(0, 15);
 
-/** runs/<name>.json: every video seen in this pass. Compact JSON (it is the largest file). */
+/** <runs-private>/<name>.json: every video seen in this pass. Compact JSON (it is the largest file). */
 export function runFile(input: { stamp: string; queries: string[]; controlQueries: string[]; rows: VideoRow[] }) {
   return {
     generatedAt: input.stamp,
@@ -261,9 +543,108 @@ export function runFile(input: { stamp: string; queries: string[]; controlQuerie
     controlQueries: input.controlQueries,
     windowDays: WINDOW_DAYS,
     signalSet: SIGNAL_SET,
+    signalIds: SIGNAL_IDS,
     videos: input.rows,
   };
 }
+
+// --- network ------------------------------------------------------------------------------------------------------------
+
+export interface NetworkRow {
+  id: string;
+  group?: string;
+  verdict: string;
+  views: number;
+  channelKey?: string;
+  channelId?: string;
+  oldQuietChannel?: boolean;
+  destinations?: Destination[];
+}
+
+/** The lure network of one run: channels (by their run key) tied by a download link that 2 or more of them hand out,
+ *  and the connected clusters. Rows of runs from before 20 Dec 2026 carry a channelId instead of a key: it is keyed
+ *  here under `legacySalt` (random, never stored), so no channel id or plain hash of one is ever written. */
+export function buildNetwork(rows: NetworkRow[], meta: { run: string | null; generatedAt: string | null; legacySalt: Uint8Array }) {
+  const legacy = channelKeyer(meta.legacySalt);
+  const keyOf = (r: NetworkRow) => r.channelKey ?? legacy(r.channelId ?? `video:${r.id}`);
+  const videos = new Map<string, NetworkRow>();
+  for (const r of rows) if (isCensusLure(r)) videos.set(r.id, r);
+
+  const dest = new Map<string, { host: string; channels: Set<string>; videos: Set<string>; views: number }>();
+  const channelInfo = new Map<string, { videos: number; views: number; oldQuiet: boolean }>();
+  for (const v of videos.values()) {
+    const ch = keyOf(v);
+    const c = channelInfo.get(ch) ?? { videos: 0, views: 0, oldQuiet: false };
+    c.videos++;
+    c.views += v.views;
+    c.oldQuiet ||= Boolean(v.oldQuietChannel);
+    channelInfo.set(ch, c);
+    for (const d of v.destinations ?? []) {
+      const e = dest.get(d.key) ?? { host: d.host, channels: new Set<string>(), videos: new Set<string>(), views: 0 };
+      e.channels.add(ch);
+      e.videos.add(v.id);
+      e.views += v.views;
+      dest.set(d.key, e);
+    }
+  }
+
+  // Destinations shared by 2+ channels: the links that tie channels together.
+  const shared = [...dest.entries()]
+    .filter(([, e]) => e.channels.size >= 2)
+    .sort((a, b) => b[1].channels.size - a[1].channels.size || a[0].localeCompare(b[0]));
+  const nodes: any[] = [];
+  const links: { source: string; target: string }[] = [];
+  const used = new Set<string>();
+  for (const [key, e] of shared) {
+    nodes.push({ id: `d:${key}`, kind: 'destination', host: e.host, channels: e.channels.size, videos: e.videos.size, views: e.views });
+    for (const c of [...e.channels].sort()) {
+      used.add(c);
+      links.push({ source: `c:${c}`, target: `d:${key}` });
+    }
+  }
+  for (const c of [...used].sort()) {
+    const i = channelInfo.get(c)!;
+    nodes.push({ id: `c:${c}`, kind: 'channel', videos: i.videos, views: i.views, oldQuiet: i.oldQuiet });
+  }
+
+  // Connected clusters (union-find).
+  const parent = new Map<string, string>();
+  const find = (x: string): string => {
+    while (parent.get(x) !== x) {
+      parent.set(x, parent.get(parent.get(x)!)!);
+      x = parent.get(x)!;
+    }
+    return x;
+  };
+  for (const n of nodes) parent.set(n.id, n.id);
+  for (const l of links) parent.set(find(l.source), find(l.target));
+  const clusters = new Map<string, { channels: number; destinations: number; views: number }>();
+  for (const n of nodes) {
+    const root = find(n.id);
+    const c = clusters.get(root) ?? { channels: 0, destinations: 0, views: 0 };
+    if (n.kind === 'channel') {
+      c.channels++;
+      c.views += n.views;
+    } else c.destinations++;
+    clusters.set(root, c);
+  }
+  const sorted = [...clusters.values()].sort((a, b) => b.channels - a.channels || b.views - a.views);
+
+  return {
+    run: meta.run,
+    generatedAt: meta.generatedAt,
+    lureVideos: videos.size,
+    lureChannels: channelInfo.size,
+    channelsInSharedClusters: used.size,
+    sharedDestinations: shared.length,
+    largestCluster: sorted[0] ?? null,
+    clusters: sorted,
+    nodes,
+    links,
+  };
+}
+
+export type Network = ReturnType<typeof buildNetwork>;
 
 /** One line of the git-ignored raw export (BAITLINE_RAW=1): defanged description and the raw links, never published. */
 export function rawLine(v: YtVideo, group: Group): string {

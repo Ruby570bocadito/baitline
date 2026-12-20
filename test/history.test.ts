@@ -1,21 +1,35 @@
-// History lines and the 30-day retention of run files (analysis/history-lib.ts), in temp folders.
+// History lines, signal sets and the 30-day retention of the private run files (analysis/history-lib.ts), in temp
+// folders.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { aggregateRun, expiredRuns, fillPublished, formatHistory, mergeHistory, runTime, updateHistory, type RunAggregate } from '../analysis/history-lib.ts';
+import {
+  aggregateRun,
+  expiredRuns,
+  fillPublished,
+  formatHistory,
+  mergeHistory,
+  runTime,
+  signalSetChanges,
+  updateHistory,
+  type RunAggregate,
+} from '../analysis/history-lib.ts';
+import { lureHash } from '../census/lib.ts';
 
+const ROOT = join(import.meta.dirname, '..');
 const FIXTURE = join(import.meta.dirname, 'fixtures', 'run-2026-12-20T1147.pseudo.json');
 const DAY = 864e5;
 const NOW = Date.parse('2027-01-25T12:00:00Z');
 
-test('the aggregate of the 20 Dec 2026 run matches its published summary', () => {
+test('the aggregate of the 20 Dec 2026 run matches its published summary, and that run was scored with set v1', () => {
   const a = aggregateRun('2026-12-20T1147', JSON.parse(readFileSync(FIXTURE, 'utf8')));
   assert.deepEqual(a, {
     run: '2026-12-20T1147',
     date: '2026-12-20T11:47:33.015Z',
+    signalSet: 'v1',
     queries: 15,
     videosSeen: 651,
     lures: 139,
@@ -42,9 +56,25 @@ test('runs from before the control group count every row as census and have no c
   assert.equal(a.control, null);
 });
 
-const line = (run: string, lures = 1): RunAggregate => ({
+test('a run counts channels by their run key, and records the signal set it was scored with', () => {
+  const a = aggregateRun('r', {
+    generatedAt: 'g',
+    signalSet: 'v2.1',
+    videos: [
+      { group: 'census', verdict: 'lure', views: 1, channelKey: 'k1', destinations: [{ key: 'd' }] },
+      { group: 'census', verdict: 'lure', views: 1, channelKey: 'k1', destinations: [{ key: 'd' }] },
+      { group: 'census', verdict: 'lure', views: 1, channelKey: 'k2', destinations: [{ key: 'd' }] },
+    ],
+  });
+  assert.equal(a.signalSet, 'v2.1');
+  assert.equal(a.lureChannels, 2);
+  assert.equal(a.sharedDestinations, 1);
+});
+
+const line = (run: string, lures = 1, signalSet = 'v1'): RunAggregate => ({
   run,
   date: `${run.slice(0, 10)}T${run.slice(11, 13)}:${run.slice(13, 15)}:00.000Z`,
+  signalSet,
   queries: 1,
   videosSeen: 10,
   lures,
@@ -55,9 +85,18 @@ const line = (run: string, lures = 1): RunAggregate => ({
   control: null,
 });
 
-test('merging keeps lines of deleted runs and recomputes the others, in run order', () => {
-  const merged = mergeHistory([line('2026-11-01T0617', 5), line('2026-12-01T0617', 1)], [line('2026-12-01T0617', 2), line('2026-11-20T0617')]);
-  assert.deepEqual(merged.map((a) => [a.run, a.lures]), [['2026-11-01T0617', 5], ['2026-11-20T0617', 1], ['2026-12-01T0617', 2]]);
+test('merging keeps lines of deleted runs and recomputes the others, in run order; old lines without a set are v1', () => {
+  const old = { ...line('2026-11-01T0617', 5) } as Partial<RunAggregate>;
+  delete old.signalSet;
+  const merged = mergeHistory([old, line('2026-12-01T0617', 1)], [line('2026-12-01T0617', 2), line('2026-11-20T0617')]);
+  assert.deepEqual(merged.map((a) => [a.run, a.lures, a.signalSet]), [['2026-11-01T0617', 5, 'v1'], ['2026-11-20T0617', 1, 'v1'], ['2026-12-01T0617', 2, 'v1']]);
+  assert.deepEqual(Object.keys(merged[0]), Object.keys(line('x')), 'fields in a fixed order');
+});
+
+test('a change of signal set is marked where it happens, so it is never drawn as a trend', () => {
+  const runs = [line('2026-12-20T1147', 139, 'v1'), line('2026-12-20T1817', 180, 'v2.1'), line('2026-12-21T0617', 181, 'v2.1')];
+  assert.deepEqual(signalSetChanges(runs), [{ run: '2026-12-20T1817', date: runs[1].date, from: 'v1', to: 'v2.1' }]);
+  assert.deepEqual(signalSetChanges(runs.slice(1)), []);
 });
 
 test('a run expires after 30 days, and never while its line is missing from the history', () => {
@@ -69,59 +108,96 @@ test('a run expires after 30 days, and never while its line is missing from the 
   assert.deepEqual(expiredRuns([{ run: 'x', date: new Date(NOW - 30 * DAY).toISOString() }], [line('x')], NOW), []);
 });
 
-test('the history file is valid JSON with one run per line', () => {
-  const text = formatHistory({ updatedAt: 'u', retentionDays: 30, note: 'n', runs: [line('2026-12-20T1135'), line('2026-12-20T1147')] });
+test('the history file is valid JSON with one run per line and the list of signal set changes', () => {
+  const runs = [line('2026-12-20T1135'), line('2026-12-20T1147', 1, 'v2.1')];
+  const text = formatHistory({ updatedAt: 'u', retentionDays: 30, note: 'n', signalSetChanges: signalSetChanges(runs), runs });
   const parsed = JSON.parse(text);
   assert.equal(parsed.runs.length, 2);
+  assert.equal(parsed.signalSetChanges[0].to, 'v2.1');
   assert.equal(text.trim().split('\n').length, 4);
 });
 
 function folder(runs: { name: string; ageDays: number }[]) {
   const dir = mkdtempSync(join(tmpdir(), 'baitline-history-'));
-  mkdirSync(join(dir, 'runs'));
+  const pub = join(dir, 'public');
+  const priv = join(dir, 'runs-private');
+  mkdirSync(pub);
+  mkdirSync(priv);
   for (const r of runs) {
     const generatedAt = new Date(NOW - r.ageDays * DAY).toISOString();
-    const videos = [{ group: 'census', verdict: 'lure', views: r.ageDays, channelId: 'c', destinations: [] }];
-    writeFileSync(join(dir, 'runs', `${r.name}.json`), JSON.stringify({ generatedAt, queries: ['q'], controlQueries: [], videos }));
+    const videos = [{ group: 'census', verdict: 'lure', views: r.ageDays, channelKey: 'c', destinations: [] }];
+    writeFileSync(join(priv, `${r.name}.json`), JSON.stringify({ generatedAt, queries: ['q'], controlQueries: [], signalSet: 'v2.1', videos }));
   }
-  writeFileSync(join(dir, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - DAY).toISOString(), videos: {} }));
-  return dir;
+  writeFileSync(join(pub, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - DAY).toISOString(), videos: {} }));
+  return { dir, pub, priv };
 }
 
-test('retention deletes old run files only after their line is in history.json, and running it again changes nothing', () => {
-  const dir = folder([
+test('retention deletes old private run files only after their line is in history.json, and running it again changes nothing', () => {
+  const { dir, pub, priv } = folder([
     { name: '2026-12-10T0617', ageDays: 46 },
     { name: '2026-12-24T0617', ageDays: 32 },
     { name: '2027-01-24T0617', ageDays: 1 },
   ]);
   try {
-    const first = updateHistory({ dir, now: NOW });
+    const first = updateHistory({ dir: pub, runsDir: priv, now: NOW });
     assert.deepEqual(first.deleted, ['2026-12-10T0617', '2026-12-24T0617']);
-    assert.deepEqual(readdirSync(join(dir, 'runs')), ['2027-01-24T0617.json']);
-    const h1 = readFileSync(join(dir, 'history.json'), 'utf8');
-    assert.deepEqual(JSON.parse(h1).runs.map((a: RunAggregate) => [a.run, a.viewsOnLures]), [
-      ['2026-12-10T0617', 46],
-      ['2026-12-24T0617', 32],
-      ['2027-01-24T0617', 1],
+    assert.deepEqual(readdirSync(priv), ['2027-01-24T0617.json']);
+    const h1 = readFileSync(join(pub, 'history.json'), 'utf8');
+    assert.deepEqual(JSON.parse(h1).runs.map((a: RunAggregate) => [a.run, a.viewsOnLures, a.signalSet]), [
+      ['2026-12-10T0617', 46, 'v2.1'],
+      ['2026-12-24T0617', 32, 'v2.1'],
+      ['2027-01-24T0617', 1, 'v2.1'],
     ]);
     assert.equal(first.staleTrackerDays, null);
 
-    const second = updateHistory({ dir, now: NOW });
+    const second = updateHistory({ dir: pub, runsDir: priv, now: NOW });
     assert.deepEqual(second.deleted, []);
-    assert.equal(readFileSync(join(dir, 'history.json'), 'utf8'), h1);
+    assert.equal(readFileSync(join(pub, 'history.json'), 'utf8'), h1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a missing or empty run folder is fine: the history keeps its lines', () => {
+  const { dir, pub } = folder([]);
+  try {
+    writeFileSync(join(pub, 'history.json'), formatHistory({ updatedAt: 'u', retentionDays: 30, note: 'n', signalSetChanges: [], runs: [line('2026-12-20T1147', 139)] }));
+    const r = updateHistory({ dir: pub, runsDir: join(dir, 'does-not-exist'), now: NOW });
+    assert.deepEqual(r.history.runs.map((a) => a.run), ['2026-12-20T1147']);
+    assert.deepEqual(r.deleted, []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
 test('a dry run writes the history but deletes nothing; a stale tracker is reported', () => {
-  const dir = folder([{ name: '2026-12-10T0617', ageDays: 46 }]);
+  const { dir, pub, priv } = folder([{ name: '2026-12-10T0617', ageDays: 46 }]);
   try {
-    writeFileSync(join(dir, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - 40 * DAY).toISOString(), videos: {} }));
-    const r = updateHistory({ dir, now: NOW, dryRun: true });
+    writeFileSync(join(pub, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - 40 * DAY).toISOString(), videos: {} }));
+    const r = updateHistory({ dir: pub, runsDir: priv, now: NOW, dryRun: true });
     assert.deepEqual(r.deleted, ['2026-12-10T0617']);
-    assert.deepEqual(readdirSync(join(dir, 'runs')), ['2026-12-10T0617.json']);
+    assert.deepEqual(readdirSync(priv), ['2026-12-10T0617.json']);
     assert.equal(r.staleTrackerDays, 40);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the tracker loses channel ids, and the views of lures not seen public for 30 days; latest.json loses its plain ids', () => {
+  const { dir, pub, priv } = folder([]);
+  try {
+    const old = { firstSeen: 'f', lastAlive: new Date(NOW - 31 * DAY).toISOString(), removedAt: new Date(NOW - 30.5 * DAY).toISOString(), views: 9, channelId: 'UCfixture', signals: ['file_host'] };
+    const up = { firstSeen: 'f', lastAlive: new Date(NOW - DAY).toISOString(), removedAt: null, views: 7, channelId: 'UCfixture', signals: ['file_host'] };
+    writeFileSync(join(pub, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - DAY).toISOString(), videos: { old, up } }, null, 1));
+    writeFileSync(join(pub, 'latest.json'), JSON.stringify({ generatedAt: 'g', liveLureIds: ['up'] }, null, 1));
+    const r = updateHistory({ dir: pub, runsDir: priv, now: NOW });
+    assert.equal(r.droppedViews, 1);
+    assert.equal(r.latestUpgraded, true);
+    const t = JSON.parse(readFileSync(join(pub, 'tracker.json'), 'utf8')).videos;
+    assert.deepEqual(t.old, { firstSeen: 'f', lastAlive: old.lastAlive, removedAt: old.removedAt, signals: ['file_host'], signalSet: 'v1' });
+    assert.equal(t.up.views, 7);
+    assert.ok(!('channelId' in t.up));
+    assert.deepEqual(JSON.parse(readFileSync(join(pub, 'latest.json'), 'utf8')), { generatedAt: 'g', liveLureHashes: [lureHash('up')], signalSet: 'v1' });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -137,21 +213,41 @@ test('publication dates move into the tracker before the run files that held the
   const dir = mkdtempSync(join(tmpdir(), 'baitline-history-'));
   try {
     const pub = join(dir, 'data', 'public');
-    mkdirSync(join(pub, 'runs'), { recursive: true });
+    const priv = join(dir, 'data', 'runs-private');
+    mkdirSync(pub, { recursive: true });
+    mkdirSync(priv, { recursive: true });
     const seen = new Date(NOW - 40 * DAY).toISOString();
-    const row = { id: 'fxLure00001', group: 'census', verdict: 'lure', views: 9, channelId: 'c', published: new Date(NOW - 50 * DAY).toISOString(), destinations: [] };
-    writeFileSync(join(pub, 'runs', '2026-12-16T1200.json'), JSON.stringify({ generatedAt: seen, queries: ['q'], videos: [row] }));
-    const lure = { firstSeen: seen, lastAlive: seen, removedAt: new Date(NOW - 2 * DAY).toISOString(), views: 9, channelId: 'c', signals: [] };
+    const row = { id: 'fxLure00001', group: 'census', verdict: 'lure', views: 9, channelKey: 'c', published: new Date(NOW - 50 * DAY).toISOString(), destinations: [] };
+    writeFileSync(join(priv, '2026-12-16T1200.json'), JSON.stringify({ generatedAt: seen, queries: ['q'], videos: [row] }));
+    const lure = { firstSeen: seen, lastAlive: seen, removedAt: new Date(NOW - 2 * DAY).toISOString(), views: 9, signals: [] };
     writeFileSync(join(pub, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - DAY).toISOString(), videos: { fxLure00001: lure } }));
 
-    const r = updateHistory({ dir: pub, now: NOW });
+    const r = updateHistory({ dir: pub, runsDir: priv, now: NOW });
     assert.equal(r.filledPublished, 1);
     assert.deepEqual(r.deleted, ['2026-12-16T1200']);
-    const survival = spawnSync(process.execPath, [join(import.meta.dirname, '..', 'analysis', 'survival.ts')], { cwd: dir, encoding: 'utf8' });
+    const survival = spawnSync(process.execPath, [join(ROOT, 'analysis', 'survival.ts')], { cwd: dir, encoding: 'utf8' });
     assert.equal(survival.status, 0, survival.stderr);
     const out = JSON.parse(readFileSync(join(pub, 'survival.json'), 'utf8'));
     assert.equal(out.missingPublishDate, 0);
     assert.equal(out.removed, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the analysis scripts run on a fresh checkout with no run file at all', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'baitline-fresh-'));
+  try {
+    const pub = join(dir, 'data', 'public');
+    mkdirSync(pub, { recursive: true });
+    writeFileSync(join(pub, 'tracker.json'), JSON.stringify({ updatedAt: new Date().toISOString(), videos: {} }));
+    for (const script of ['history.ts', 'survival.ts', 'network.ts', 'week.ts']) {
+      const r = spawnSync(process.execPath, [join(ROOT, 'analysis', script)], { cwd: dir, encoding: 'utf8' });
+      assert.equal(r.status, 0, `${script}: ${r.stderr}`);
+    }
+    assert.ok(existsSync(join(pub, 'history.json')));
+    assert.equal(JSON.parse(readFileSync(join(pub, 'network.json'), 'utf8')).lureVideos, 0);
+    assert.equal(JSON.parse(readFileSync(join(pub, 'week.json'), 'utf8')).lure, null);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

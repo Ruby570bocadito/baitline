@@ -13,6 +13,11 @@ build/
 # raw census data (may contain live malicious links; only defanged aggregates are published)
 data/raw/
 
+# per-video run files: kept 30 days, never published (the GitHub Action keeps them in its cache, see docs/DATA.md).
+# data/public/runs/ is where they lived before 20 Dec 2026; it stays ignored so none is ever committed again.
+data/runs-private/
+data/public/runs/
+
 # OS / editor
 .DS_Store
 Thumbs.db

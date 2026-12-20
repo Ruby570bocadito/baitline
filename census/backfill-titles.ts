@@ -1,7 +1,7 @@
 // Adds the defanged title to the rows of a run file written before titles were stored, from the git-ignored raw
 // export of the same run (BAITLINE_RAW=1). Only titles are copied: never a description, never a link.
 //
-//   node census/backfill-titles.ts data/public/runs/<run>.json data/raw/<run>.jsonl
+//   node census/backfill-titles.ts data/runs-private/<run>.json data/raw/<run>.jsonl
 //
 // Rows that already have a title are left alone, so running it twice changes nothing.
 

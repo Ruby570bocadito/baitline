@@ -1,20 +1,25 @@
-// Lure of the week: writes data/public/week.json from the tracker and the run files (logic in analysis/week-lib.ts).
+// Lure of the week: writes data/public/week.json from the tracker and the run files in data/runs-private (logic and
+// the full rule in analysis/week-lib.ts).
 //
 //   node analysis/week.ts
 //
-// The lure is the census lure first seen in the 7 days before the last census with the most views (if there is none,
-// the most viewed lure of the last census), with its defanged title, signals, the game it targets, what it promises
-// and whether other channels hand out the same download link. No description and no link is ever written.
+// The lure is the most viewed census lure first seen in the 7 days before the last census among those published in
+// the 14 days before it, with fallbacks that week.json names. It is described by a hash of its id, a redacted title
+// (its shape, not its searchable words), its signals, the game it targets, what it promises and whether other channels
+// hand out the same download link. Never the exact title, the id, a description or a link.
 
 import { join } from 'node:path';
+import { RUNS_DIR, runNames } from '../census/runs.ts';
 import { writeWeek } from './week-lib.ts';
 
-const week = writeWeek({ dir: join('data', 'public') });
+if (runNames(RUNS_DIR).length === 0) console.warn(`note: no run file in ${RUNS_DIR}; week.json is kept if it is less than 30 days old`);
+const week = writeWeek({ dir: join('data', 'public'), runsDir: RUNS_DIR });
 const l = week.lure;
 console.log(
   l
-    ? `lure of the week${week.fallback ? ' (fallback: most viewed lure of the last census)' : ''}: ${l.id} · ${l.views} views · ` +
-        `${l.game ?? 'game unknown'} / ${l.promise ?? 'promise unknown'} · signals ${l.signals.join(', ')}` +
-        ` · link shared with ${l.downloadLink.otherChannels} other channel(s) · from ${week.candidates} candidate(s)`
+    ? `lure of the week (${week.basis}${week.fallback ? `, fallback: ${week.fallbackReason}` : ''}): ${l.idHash} · "${l.redactedTitle ?? '?'}" · ` +
+        `${l.views} views · published ${l.published?.slice(0, 10) ?? '?'} · ${l.game ?? 'game unknown'} / ${l.promise ?? 'promise unknown'}` +
+        ` · signals ${l.signals.join(', ')} · link shared with ${l.downloadLink.otherChannels} other channel(s)` +
+        ` · ${week.candidates} candidate(s), ${week.firstSeenThisWeek} first seen this week`
     : 'lure of the week: none (no lure in the tracker or the runs)',
 );

@@ -1,14 +1,28 @@
-// "Lure of the week", the logic behind analysis/week.ts: the census lure first seen in the 7 days before the last
-// census with the most views, described for a class: what game it targets, what it promises, which signals give it
-// away, and whether its download link is shared by other channels. Only published data is used (tracker and runs):
-// a defanged title, never a description or a link.
+// "Lure of the week", the logic behind analysis/week.ts.
+//
+// Which lure: the census lure with the most views among those that the census first saw in the 7 days before the last
+// census (in any run, whatever their verdict then) and that were published in the 14 days before it. A video that has
+// been up for six weeks is not "new this week" because the census only started, or a rule change only flagged it, this
+// week. If there is none: the most viewed lure of the last census published in those 14 days; if there is none either,
+// the most viewed lure of the last census, whatever its age. `basis` and `fallbackReason` say which rule picked it.
+//
+// What is published about it: the game, the promise words, the signals, views and dates, a hash of its id, and a
+// redacted title that keeps the shape of the bait but none of its searchable words. Never the exact title (typed into
+// YouTube it leads a student straight to the video), the id, a description or a link.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SIGNALS } from '../src/signals.ts';
 import { writeFileAtomic } from '../census/files.ts';
+import { RETENTION_DAYS, channelOf, lureHash } from '../census/lib.ts';
+import { readRun, runNames } from '../census/runs.ts';
+import { runTime } from './history-lib.ts';
 
 export const WEEK_DAYS = 7;
+/** A lure of the week must have been published this recently (unless the fallback says otherwise). */
+export const RECENT_DAYS = 14;
+/** Most words a redacted title keeps (years are kept on top). */
+export const TITLE_WORDS = 5;
 const DAY = 864e5;
 
 interface Rule {
@@ -72,12 +86,76 @@ export function gamesIn(title: string): string[] {
 
 export const promisesIn = (title: string): string[] => PROMISES.filter((p) => p.re.test(title)).map((p) => p.name);
 
-interface Tracked {
+// --- redacted titles ------------------------------------------------------------------------------------------------
+
+/** Words that nearly every lure title uses: games and platforms, what is promised, and hype. Searching for them finds
+ *  hundreds of videos (they are the census queries), never one in particular. No executor or tool brand, no channel
+ *  tag, no number but a year: those are what make a title point at one video. */
+export const GENERIC_WORDS = new Set([
+  // games, currencies and platforms
+  'roblox', 'robux', 'rbx', 'blox', 'fruits', 'fortnite', 'fornite', 'v-bucks', 'vbucks', 'minecraft', 'mcpe', 'valorant',
+  'valo', 'cs2', 'csgo', 'counter', 'strike', 'gta', 'fivem', 'apex', 'legends', 'warzone', 'cod', 'pubg', 'overwatch',
+  'tarkov', 'rust', 'fire', 'pc', 'mobile', 'android', 'ios', 'iphone', 'windows', 'mac', 'xbox', 'ps4', 'ps5', 'console',
+  // what is promised
+  'executor', 'executors', 'exploit', 'exploits', 'injector', 'script', 'scripts', 'hub', 'scripthub', 'keyless', 'key',
+  'aimbot', 'aim', 'assist', 'triggerbot', 'esp', 'wallhack', 'wallhacks', 'hack', 'hacks', 'hacked', 'hacking', 'cheat',
+  'cheats', 'cheating', 'mod', 'mods', 'menu', 'modmenu', 'client', 'generator', 'gen', 'skins', 'skin', 'changer', 'unlock',
+  'unlocker', 'unlocked', 'all', 'spoofer', 'apk', 'money', 'glitch', 'unlimited', 'auto', 'farm', 'autofarm', 'silent',
+  'god', 'mode', 'fly', 'speed', 'infinite',
+  // hype and filler
+  'free', 'best', 'new', 'newest', 'latest', 'working', 'works', 'work', 'updated', 'update', 'undetected', 'safe', 'legit',
+  'op', 'easy', 'fast', 'insane', 'top', 'ultimate', 'premium', 'pro', 'download', 'no', 'ban', 'virus', 'how', 'to', 'get',
+  'got', 'the', 'a', 'an', 'in', 'on', 'for', 'with', 'and', 'or', 'of', 'at', 'you', 'your', 'my', 'this', 'is', 'it',
+  'now', 'still', 'today', 'tutorial', 'guide', 'showcase', 'review', 'tested', 'every', 'i', 'we', 'me', 'out', 'here', 'real',
+]);
+
+export const ELLIPSIS = '…';
+// A link or a defanged host (hxxps://x[.]y/z, krnl[.]gg) is dropped whole, whatever it contains.
+const LINKISH = /\S*(?:\[\.\]|:\/\/)\S*/gu;
+// A word: letters or digits, with inner dots (also look-alike dots), hyphens, underscores or apostrophes, so a host
+// written without a link ("ft.Broke", "krnl.gg") is one word and never a kept word.
+const WORD = /[\p{L}\p{N}]+(?:(?:['’_.\u3002\uFF0E\uFF61-]|\[\.\])[\p{L}\p{N}]+)*/gu;
+const YEAR = /^(?:19|20)\d{2}$/;
+// Control and format characters (bidirectional overrides, zero-width joiners...) are removed.
+const HIDDEN = /[\p{Cc}\p{Cf}]/gu;
+
+/** The shape of a title without its searchable words. Kept: a year, and the first TITLE_WORDS words that are in
+ *  GENERIC_WORDS, each once; punctuation, brackets and emoji stay where they were. Every other word, number, link or
+ *  host becomes "…", and a run of them one "…". "Roblox Executor — The BEST FREE Working Roblox Script Executor in
+ *  2026!" becomes "Roblox Executor — The BEST FREE … 2026!". Redacting a redacted title changes nothing. */
+export function redactTitle(title: string): string {
+  const seen = new Set<string>();
+  let kept = 0;
+  return title
+    .replace(HIDDEN, '')
+    .replace(LINKISH, ELLIPSIS)
+    .replace(WORD, (w) => {
+      const k = w.toLowerCase();
+      if (seen.has(k)) return ELLIPSIS;
+      if (YEAR.test(k)) {
+        seen.add(k);
+        return w;
+      }
+      if (kept < TITLE_WORDS && GENERIC_WORDS.has(k)) {
+        seen.add(k);
+        kept++;
+        return w;
+      }
+      return ELLIPSIS;
+    })
+    .replace(/…(?:\s*…)+/g, ELLIPSIS)
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// --- the pick -------------------------------------------------------------------------------------------------------
+
+interface TrackedLike {
   firstSeen: string;
   removedAt: string | null;
-  views: number;
-  channelId: string;
-  signals: string[];
+  cleanedAt?: string;
+  views?: number;
+  signals?: string[];
   published?: string;
 }
 
@@ -87,7 +165,8 @@ interface Row {
   group?: string;
   verdict: string;
   views: number;
-  channelId: string;
+  channelKey?: string;
+  channelId?: string;
   published?: string;
   signals: string[];
   destinations?: { host: string; key: string }[];
@@ -100,11 +179,15 @@ export interface RunInput {
 }
 
 export interface WeekLure {
-  id: string;
-  title: string | null;
+  /** First 16 hex characters of the SHA-256 of the video id, as in latest.json liveLureHashes. Not the id. */
+  idHash: string;
+  /** The title with its searchable words replaced by "…" (redactTitle). Never the exact title. */
+  redactedTitle: string | null;
   views: number;
   published: string | null;
+  /** First time any census run saw the video, whatever its verdict then. */
   firstSeen: string | null;
+  /** Still online and still a lure at the last census. */
   stillUp: boolean;
   signals: string[];
   /** Plain-English label of each signal, as the extension shows them. */
@@ -117,88 +200,132 @@ export interface WeekLure {
     /** The description had a download link (a file host, a shortener or a site; social profiles do not count). */
     present: boolean;
     hosts: string[];
-    /** The same link was handed out by other channels' lure videos. */
+    /** Lure videos of other channels handed out the same link, in the run that last saw this one. */
     sharedWithOtherChannels: boolean;
     otherChannels: number;
   };
 }
 
+export type Basis = 'new' | 'recent' | 'top';
+
 export interface Week {
   generatedAt: string;
   windowDays: number;
+  recentDays: number;
   weekFrom: string;
   weekTo: string;
   rule: string;
-  /** True when no lure was first seen in the window and the most viewed lure of the latest run is shown instead. */
+  titleRule: string;
+  /** new: first seen this week and published recently; recent: published recently, seen before this week (fallback);
+   *  top: the most viewed lure of the last census, whatever its age (fallback). null when there is no lure at all. */
+  basis: Basis | null;
+  /** True when the pick did not come from the first rule. */
   fallback: boolean;
+  /** Why the first rule found nothing, in plain words; null when it did. */
+  fallbackReason: string | null;
+  /** Lures first seen this week and published in the last recentDays days. */
   candidates: number;
+  /** Lures first seen this week, whatever their publication date. */
+  firstSeenThisWeek: number;
   lure: WeekLure | null;
 }
 
 const LABEL = new Map<string, string>(SIGNALS.map((s) => [s.id, s.label]));
 
 /** Picks and describes the lure of the week. `now` defaults to the last census (tracker.updatedAt). */
-export function buildWeek(input: { tracker: { updatedAt?: string; videos: Record<string, Tracked> }; runs: RunInput[]; now?: number; days?: number }): Week {
+export function buildWeek(input: {
+  tracker: { updatedAt?: string; videos: Record<string, TrackedLike> };
+  runs: RunInput[];
+  now?: number;
+  days?: number;
+  recentDays?: number;
+}): Week {
   const days = input.days ?? WEEK_DAYS;
+  const recentDays = input.recentDays ?? RECENT_DAYS;
   const runs = [...input.runs].sort((a, b) => a.run.localeCompare(b.run));
   const lastRun = runs.at(-1);
-  const ref = input.now ?? (Date.parse(input.tracker.updatedAt ?? '') || (lastRun ? Date.parse(lastRun.generatedAt) : Date.now()));
+  const tracked = input.tracker.videos ?? {};
+  const ref = input.now ?? (Date.parse(input.tracker.updatedAt ?? '') || (lastRun ? runTime(lastRun.run, lastRun.generatedAt) : NaN) || Date.now());
   const from = ref - days * DAY;
+  const recentFrom = ref - recentDays * DAY;
 
-  // Newest row and newest title of every video in the runs still on disk (the last 30 days).
-  const row = new Map<string, Row>();
-  const title = new Map<string, string>();
+  // The newest row of every video in the runs on disk (with the run it came from), its newest title, and the first
+  // time any run saw it.
+  const latest = new Map<string, { row: Row; run: RunInput }>();
+  const titles = new Map<string, string>();
+  const first = new Map<string, number>();
   for (const r of runs) {
-    for (const v of r.videos) {
-      row.set(v.id, v);
-      if (typeof v.title === 'string') title.set(v.id, v.title);
+    const at = runTime(r.run, r.generatedAt);
+    for (const v of r.videos ?? []) {
+      latest.set(v.id, { row: v, run: r });
+      if (typeof v.title === 'string') titles.set(v.id, v.title);
+      if (Number.isFinite(at) && !((first.get(v.id) ?? Infinity) <= at)) first.set(v.id, at);
     }
   }
-  // Every channel that used each download link in a census lure.
-  const channelsByLink = new Map<string, Set<string>>();
-  for (const r of runs) {
-    for (const v of r.videos) {
-      if (v.group === 'control' || v.verdict !== 'lure') continue;
-      for (const d of v.destinations ?? []) channelsByLink.set(d.key, (channelsByLink.get(d.key) ?? new Set()).add(v.channelId));
+  const firstSeen = (id: string) => Math.min(first.get(id) ?? Infinity, Date.parse(tracked[id]?.firstSeen ?? '') || Infinity);
+  const publishedOf = (id: string) => latest.get(id)?.row.published ?? tracked[id]?.published ?? null;
+  const viewsOf = (id: string) => tracked[id]?.views ?? latest.get(id)?.row.views ?? 0;
+  const recent = (id: string) => {
+    const p = Date.parse(publishedOf(id) ?? '');
+    return p > recentFrom && p <= ref;
+  };
+  const byViews = (a: string, b: string) => viewsOf(b) - viewsOf(a) || firstSeen(a) - firstSeen(b) || a.localeCompare(b);
+
+  // Tracked census lures, not closed as cleaned, that a run on disk describes.
+  const pool = Object.keys(tracked).filter((id) => latest.has(id) && !tracked[id].cleanedAt);
+  const thisWeek = pool.filter((id) => {
+    const f = firstSeen(id);
+    return f > from && f <= ref;
+  });
+  const candidates = thisWeek.filter(recent).sort(byViews);
+  const lastLures = (lastRun?.videos ?? []).filter((v) => v.group !== 'control' && v.verdict === 'lure').map((v) => v.id);
+
+  let pick: string | undefined = candidates[0];
+  let basis: Basis | null = pick ? 'new' : null;
+  let fallbackReason: string | null = null;
+  if (!pick) {
+    const recentLast = lastLures.filter(recent).sort(byViews);
+    if (recentLast.length) {
+      pick = recentLast[0];
+      basis = 'recent';
+      fallbackReason =
+        `No lure published in the last ${recentDays} days was first seen in the ${days} days before the last census: ` +
+        `this is the most viewed lure of the last census published in the last ${recentDays} days.`;
+    } else {
+      pick = [...lastLures].sort(byViews)[0];
+      if (pick) {
+        basis = 'top';
+        fallbackReason =
+          `No lure of the last census was published in the last ${recentDays} days: this is its most viewed lure, ` +
+          `whatever its age (published ${publishedOf(pick)?.slice(0, 10) ?? 'on an unknown date'}).`;
+      }
     }
-  }
-
-  const tracked = input.tracker.videos;
-  const byViews = (a: { id: string; views: number; firstSeen: string }, b: typeof a) =>
-    b.views - a.views || a.firstSeen.localeCompare(b.firstSeen) || a.id.localeCompare(b.id);
-  const candidates = Object.entries(tracked)
-    .filter(([id, t]) => row.has(id) && Date.parse(t.firstSeen) > from && Date.parse(t.firstSeen) <= ref)
-    .map(([id, t]) => ({ id, views: t.views, firstSeen: t.firstSeen }))
-    .sort(byViews);
-
-  let pick = candidates[0]?.id;
-  let fallback = false;
-  if (!pick && lastRun) {
-    const best = lastRun.videos
-      .filter((v) => v.group !== 'control' && v.verdict === 'lure')
-      .map((v) => ({ id: v.id, views: v.views, firstSeen: tracked[v.id]?.firstSeen ?? '' }))
-      .sort(byViews)[0];
-    pick = best?.id;
-    fallback = Boolean(pick);
   }
 
   const describe = (id: string): WeekLure => {
-    const v = row.get(id)!;
+    const { row, run } = latest.get(id)!;
     const t = tracked[id];
-    const name = title.get(id) ?? null;
-    const signals = v.signals ?? t?.signals ?? [];
-    const games = name ? gamesIn(name) : [];
-    const promises = name ? promisesIn(name) : [];
-    const links = v.destinations ?? [];
+    const title = titles.get(id) ?? null;
+    const signals = row.signals ?? t?.signals ?? [];
+    const games = title ? gamesIn(title) : [];
+    const promises = title ? promisesIn(title) : [];
+    const links = row.destinations ?? [];
+    // Channel keys are salted per run, so "the same link from other channels" is judged inside the run that last saw it.
+    const me = channelOf(row);
+    const keys = new Set(links.map((d) => d.key));
     const others = new Set<string>();
-    for (const d of links) for (const c of channelsByLink.get(d.key) ?? []) if (c !== v.channelId) others.add(c);
+    for (const v of run.videos ?? []) {
+      if (v.group === 'control' || v.verdict !== 'lure' || channelOf(v) === me) continue;
+      if ((v.destinations ?? []).some((d) => keys.has(d.key))) others.add(channelOf(v));
+    }
+    const seen = firstSeen(id);
     return {
-      id,
-      title: name,
-      views: t?.views ?? v.views,
-      published: v.published ?? t?.published ?? null,
-      firstSeen: t?.firstSeen ?? null,
-      stillUp: t ? !t.removedAt : true,
+      idHash: lureHash(id),
+      redactedTitle: title ? redactTitle(title) : null,
+      views: viewsOf(id),
+      published: publishedOf(id),
+      firstSeen: Number.isFinite(seen) ? new Date(seen).toISOString() : null,
+      stillUp: t ? !t.removedAt && !t.cleanedAt : true,
       signals,
       signalLabels: signals.map((s) => LABEL.get(s) ?? s),
       game: games[0] ?? null,
@@ -217,25 +344,45 @@ export function buildWeek(input: { tracker: { updatedAt?: string; videos: Record
   return {
     generatedAt: new Date(ref).toISOString(),
     windowDays: days,
+    recentDays,
     weekFrom: new Date(from).toISOString(),
     weekTo: new Date(ref).toISOString(),
-    rule: `The census lure first seen in the ${days} days before the last census with the most views; if there is none, the most viewed lure of the last census.`,
-    fallback,
+    rule:
+      `The census lure with the most views among those first seen by the census (in any run) in the ${days} days before ` +
+      `the last census and published in the ${recentDays} days before it. If there is none: the most viewed lure of the ` +
+      `last census published in those ${recentDays} days; if there is none either: the most viewed lure of the last census.`,
+    titleRule:
+      `Only a year and the first ${TITLE_WORDS} generic lure words (game, promise, hype) are kept, each once; every other ` +
+      `word, number, link or host is replaced by "${ELLIPSIS}". The exact title is never published.`,
+    basis,
+    fallback: basis === 'recent' || basis === 'top',
+    fallbackReason,
     candidates: candidates.length,
+    firstSeenThisWeek: thisWeek.length,
     lure: pick ? describe(pick) : null,
   };
 }
 
-/** Reads <dir>/tracker.json and <dir>/runs/*.json, writes <dir>/week.json. */
-export function writeWeek(opts: { dir: string; now?: number }): Week {
+/** A week.json in the current form: its lure, if any, carries no exact title and no video id. */
+const currentForm = (w: any) => w && typeof w === 'object' && (!w.lure || (!('title' in w.lure) && !('id' in w.lure)));
+
+/** Reads <dir>/tracker.json and the run files in <runsDir>, writes <dir>/week.json. With no run file on disk (a fresh
+ *  checkout, an evicted cache), a week.json less than 30 days old is kept as it is rather than emptied. */
+export function writeWeek(opts: { dir: string; runsDir: string; now?: number }): Week {
   const trackerPath = join(opts.dir, 'tracker.json');
+  const weekPath = join(opts.dir, 'week.json');
   const tracker = existsSync(trackerPath) ? JSON.parse(readFileSync(trackerPath, 'utf8')) : { videos: {} };
-  const runsDir = join(opts.dir, 'runs');
-  const runs: RunInput[] = (existsSync(runsDir) ? readdirSync(runsDir).filter((f) => /^[^.].*\.json$/.test(f)) : []).map((f) => {
-    const content = JSON.parse(readFileSync(join(runsDir, f), 'utf8'));
-    return { run: f.replace(/\.json$/, ''), generatedAt: content.generatedAt, videos: content.videos };
+  const names = runNames(opts.runsDir);
+  if (names.length === 0 && existsSync(weekPath)) {
+    const existing = JSON.parse(readFileSync(weekPath, 'utf8'));
+    const age = (opts.now ?? Date.now()) - Date.parse(existing?.generatedAt ?? '');
+    if (currentForm(existing) && age <= RETENTION_DAYS * DAY) return existing;
+  }
+  const runs: RunInput[] = names.map((run) => {
+    const content = readRun(opts.runsDir, run);
+    return { run, generatedAt: content.generatedAt, videos: content.videos ?? [] };
   });
   const week = buildWeek({ tracker, runs, now: opts.now });
-  writeFileAtomic(join(opts.dir, 'week.json'), `${JSON.stringify(week, null, 1)}\n`);
+  writeFileAtomic(weekPath, `${JSON.stringify(week, null, 1)}\n`);
   return week;
 }
