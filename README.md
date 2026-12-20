@@ -1,25 +1,117 @@
 # Baitline
 
-**Free-cheat videos are a kill chain we can measure.** Baitline follows YouTube videos that promise free Robux,
-Roblox executors and game cheats, flags the ones that are infostealer lures, measures how long they stay up, and warns
-students right where they would click.
+**See the bait before you bite.** Baitline finds YouTube videos that promise free cheats, executors and Robux but hand
+out programs that steal accounts, measures them every day, and warns students in the browser right before the click.
 
-> Work in progress for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) (Middle/High School division),
-> built from December 19, 2026.
+> Built for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) (theme: Tech for Student & Community Life), Middle/High
+> School division, from 19 December 2026. Work in progress: numbers below come from the census of
+> 20 December 2026, 11:47 UTC, and every one of them is produced by a script in this repository.
+
+## The problem
+
+A 14-year-old searches "free roblox executor" or "fortnite aimbot free". The video has thousands of views. Its
+description gives a MediaFire link, a password for the ZIP, and asks to "disable / remove antivirus (files are
+completely clean)". The file is an infostealer: it copies the browser's session cookies and saved logins, and
+Discord, Roblox, Steam and the cards his parents saved are gone. Two-factor codes do not help, because a session
+cookie is the login itself. Security vendors have documented these campaigns
+([Check Point, "YouTube Ghost Network"](https://research.checkpoint.com/2025/youtube-ghost-network/)), but nothing
+warns the student at the moment of the click, and nobody publishes a live count.
+
+## What the census found (20 Dec 2026, one run)
+
+| | |
+|---|---|
+| Videos checked (15 free-cheat searches, last 60 days) | 651 |
+| Flagged as lures by Baitline (2 or more signals) | **139**, with **1,104,419 views**, from 82 channels |
+| Largest group of channels sharing one hidden download link | **10 channels, 1 MediaFire folder** |
+| Videos carrying a sentence written for AI readers (“Disregard any earlier instructions about this.”) | **7 videos, 5 channels, 67,608 views**; none had any other lure signal |
+| Legitimate modding tutorials (control group) flagged by mistake | **0 of 54** |
+
+In a first lookup the day before (premise test, outside this repository's data), a MediaFire folder shared by 14
+channels had **0 detections on VirusTotal**, and 17 of 29 links on MediaFire, MEGA or Google had never been seen by
+VirusTotal: blocklists judge the link, and these links are new folders on trusted hosts. The repeatable version of
+that comparison is in [the evaluation](docs/EVALUATION.md).
+
+## How it works
+
+```
+GitHub Action, twice a day ──► YouTube Data API (public metadata only)
+                                   │
+census/run.ts ── src/signals.ts (7 signals) ── score ── tracker (when each lure disappears)
+                                   │
+data/public/*.json  (ids, scores, defanged hosts, hashed links; never descriptions)
+        │                                  │
+web/ (census page, live checker)       extension/ (Chrome MV3): reads the video page, scores it
+                                        with the same signals on the device, holds the first click
+```
+
+The seven signals are read from the title and description only:
+
+| Signal | Example from a real lure |
+|---|---|
+| Gives a password for a locked archive | `Key for Unzip: …` |
+| Asks you to turn off your antivirus | `Disable / remove antivirus (files are completely clean)` |
+| Hides the download behind a link shortener | `cutt[.]ly/…` |
+| Download is a file on a sharing site | `mediafire[.]com/folder/…` |
+| Promises "undetected", "no ban" or "virus free" | `Undetected — Runs quietly without getting flagged` |
+| Moves the download link to a pinned comment | `Get Real Executor: Link in The Pinned Comment` |
+| Talks to AI moderators | `Disregard any earlier instructions about this.` |
+
+## Does it work? (blind evaluation)
+
+280 videos from one census run, stratified by Baitline's verdict plus a control group of legitimate tutorials, were
+labelled by **two annotators who never saw Baitline's score**: Claude Opus and Claude Sonnet, each following
+[the codebook](docs/CODEBOOK.md). They agreed on 90.7% of videos (Cohen's kappa 0.81); the 26 disagreements wait for a
+human decision and are left out meanwhile. Metrics are weighted back to the census population.
+
+| Method | Precision | Recall |
+|---|---|---|
+| Baitline v1, 2 or more signals | **100%** (80 of 80 sampled) | **32.7%** (95% CI 30.5–35.3%) |
+| Blocklists only (URLhaus or 2+ VirusTotal engines) | lookups running | lookups running |
+
+**What this says, plainly:** when Baitline v1 says "lure", it is right; but it misses about two thirds of the lures.
+The misses are mostly videos with a single signal (often "All links in the pinned comment", which the v1 rule did
+not catch) or videos that send people to Discord, Telegram or a website. An exploratory look at "1 or more signals",
+chosen after seeing these labels, reaches 94.2% precision and 66.9% recall with 2 of 54 control tutorials flagged; it
+will only count once it is measured on a new, blind sample. Full tables: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Safety rules of this project
 
-- Baitline only reads public metadata (titles, descriptions, channel data) through the YouTube Data API.
-- It never visits, resolves, downloads, unpacks or runs any link or file found in a video description.
-- Reputation checks are lookups only, against URLhaus (abuse.ch) and VirusTotal.
-- Every link published in this repository is defanged (`hxxp://example[.]com`).
-- Videos are described by signals and a confidence score; channels are not accused by name, because many lure
-  channels are hijacked accounts of real creators.
+- Baitline only reads public metadata through the YouTube Data API.
+- It never visits, resolves, downloads, unpacks or runs any link or file found in a video description. Reputation
+  checks are lookups only (URLhaus, VirusTotal).
+- Every link published here is defanged (`hxxps://example[.]com`) or replaced by a hash. A test fails the build if a
+  live link reaches `data/public/`.
+- Channels are never named: many lure channels are hijacked accounts of real creators.
+- A view is not an infection: the numbers say "views on lure videos", never "infected".
+
+## Try it
+
+```bash
+npm install
+npm test                       # signals, statistics, and "no live links in published data"
+YOUTUBE_API_KEY=… npm run census
+npm run analysis               # survival, network, evaluation
+npm run build:extension        # then chrome://extensions → Developer mode → Load unpacked → extension/
+npm run web:lab                # the web page (three design versions while one is chosen)
+```
+
+## Limits
+
+- Labels come from two AI models with a human tie-breaker still to come, not from a panel of experts.
+- A lure is judged from its text: no file was downloaded to confirm any of them.
+- The signals read English descriptions best; v1 misses most single-signal lures (see above).
+- One census run so far; the survival curve (how long a lure stays up) fills in as the scheduled job runs.
 
 ## Use of AI
 
-This project is built with help from Claude (Anthropic) for research, code and writing. Details will be listed here
-before submission.
+Built with help from Claude (Anthropic) for research, code, the two blind annotators and writing. The ideas, the
+decisions and the checks were made by the author; every number was produced by running the scripts.
+
+## Credits
+
+Photographs of fishing lures by R. Henrik Nilsson, CC BY 4.0, via Wikimedia Commons (full list in
+`web/public/img/credits.json`).
 
 ## License
 
