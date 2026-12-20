@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The site's pages. The Spanish page is the same address (the language is chosen in the page), so it is not listed. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://baitline.vercel.app/</loc>
+  </url>
+  <url>
+    <loc>https://baitline.vercel.app/privacy.html</loc>
+  </url>
+</urlset>

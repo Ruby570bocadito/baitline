@@ -1,15 +1,20 @@
+// Everything below the first screen: its own chunk, fetched once the first screen has arrived and rendered part by part
+// as the visitor nears it or the main thread is idle (lazy.jsx). The first screen's parts live in hero.jsx.
 import { useMemo, useState } from 'react';
 import { useT } from './i18n.jsx';
 import { C, METHOD_NAMES, SIGNAL_LABELS } from './content.js';
 import { extMsg } from './ext-copy.js';
 import { choiceMessage, evidence } from '../../extension/src/logic.ts';
 import { Photo, Reveal, REPO } from './ui.jsx';
-import { SPECIMENS as RAW_SPECIMENS, refang, noEmoji } from './specimens.js';
-
-const SPECIMENS = RAW_SPECIMENS.map((s) => ({ ...s, title: noEmoji(s.title), description: noEmoji(s.description) }));
+import { Banner } from './hero.jsx';
+import { Footer } from './footer.jsx';
+import { warningModel } from './warning.js';
+import { refang } from './specimens.js';
 import { marks } from './marks.js';
 import { SIGNALS, scoreVideo } from '../../src/signals.ts';
 import data from './data/data.json';
+// specimens.js without emoji (web/sync-data.mjs), so the page never compiles the emoji pattern.
+import SPECIMENS from './data/specimens.json';
 
 export const D = data;
 const LABEL = new Map(SIGNALS.map((s) => [s.id, s.label]));
@@ -48,49 +53,7 @@ export function Specimen({ s, className = '' }) {
   );
 }
 
-/* ------------------------------------------------------------------ the product, on a YouTube page */
-
-/* The extension's warning, drawn with its own words (extension/_locales) and its own choice of quotes
-   (extension/src/logic.ts), so the picture on this site is what a student sees on YouTube. */
-function Warning({ s, lead = false }) {
-  const { lang } = useT();
-  const title = refang(s.title);
-  const description = refang(s.description);
-  const { signals } = scoreVideo(title, description);
-  const lines = evidence({ id: s.id, title, description }, signals).slice(0, 3);
-  return (
-    <section className="baitline-banner">
-      <div className="baitline-head">
-        <img className="baitline-mark" src="favicon.svg" alt="" width="26" height="26" />
-        <strong className="baitline-title">{extMsg(lang, 'bannerTitle')}</strong>
-      </div>
-      {lead && (
-        <p className="baitline-lead">
-          {extMsg(lang, 'bannerLead')} <strong>{extMsg(lang, 'bannerSpread')}</strong>
-        </p>
-      )}
-      <p className="baitline-count">{extMsg(lang, 'bannerEvidence')}</p>
-      <ul className="baitline-evidence">
-        {lines.map((e) => (
-          <li key={e.signal}>
-            {e.quote ? (
-              <>
-                <span className="baitline-quote">{extMsg(lang, 'quote', e.quote)}</span>
-                <span className="baitline-reason"><span className="baitline-arrow" aria-hidden="true">→</span>{extMsg(lang, e.text)}</span>
-              </>
-            ) : (
-              <span className="baitline-reason">{extMsg(lang, e.text)}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      <div className="baitline-actions">
-        <span className="baitline-dismiss">{extMsg(lang, 'bannerDismiss')}</span>
-        <span className="baitline-privacy">{extMsg(lang, 'bannerPrivacy')}</span>
-      </div>
-    </section>
-  );
-}
+/* ------------------------------------------------------------------ the extension's held-link box */
 
 /* The box the extension opens next to a held link: the real host, what kind of place it is, and the two choices. */
 function Choice({ href }) {
@@ -106,45 +69,6 @@ function Choice({ href }) {
           <span className="baitline-choice-open">{extMsg(lang, 'choiceOpen')}</span>
         </div>
       </div>
-    </div>
-  );
-}
-
-export function YouTubeMock({ s = SPECIMENS[0] }) {
-  const { tr } = useT();
-  return (
-    <figure className="yt" data-ui aria-label={tr(C.hero.mockLabel)} role="img">
-      <div className="yt-video">
-        <Photo src="img/bluefox-vibrotail-jig-fishing-lure-29-gr.jpg" alt="" w="1920" h="767" sizes="(max-width: 1000px) 100vw, 55vw" eager />
-        <span className="yt-progress" aria-hidden="true" />
-      </div>
-      <p className="yt-title">{s.title}</p>
-      <div className="yt-channel">
-        <span className="yt-avatar" aria-hidden="true" />
-        <span>{tr(C.hero.mockChannel)}</span>
-        <span className="yt-views">{tr(C.hero.mockViews)}</span>
-      </div>
-      <Warning s={s} />
-      <p className="yt-desc">{s.description.split('\n').slice(0, 2).join(' ')}</p>
-    </figure>
-  );
-}
-
-export function CensusTile({ children }) {
-  const { tr, num, lang } = useT();
-  const k = D.claims?.census;
-  const g = D.reputation?.genericHostLinks;
-  if (!k) return null;
-  const when = new Date(k.date).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  return (
-    <div className="tile">
-      <div className="tile-field">{children}</div>
-      <ul className="tile-stats">
-        <li><b>{num(k.lures.value)}</b> {C.hero.tileLures[lang](num(k.lures.of))}</li>
-        <li><b>{num(k.viewsOnLures.value)}</b> {C.hero.tileViews[lang](num(k.luresHoldingHalfOfViews?.value))}</li>
-        {g && <li><b>{num(g.flagged)}</b> {C.hero.tileBlock[lang](num(g.checked))}</li>}
-      </ul>
-      <p className="tile-when">{tr(C.hero.tileTitle)}: {when}</p>
     </div>
   );
 }
@@ -187,6 +111,19 @@ export function Band({ src, alt, w, h, caption }) {
       <Photo src={src} alt={alt} w={w} h={h} sizes="100vw" />
       {caption && <figcaption>{caption}</figcaption>}
     </Reveal>
+  );
+}
+
+// The band between "how it works" and "try it" (it was written out in pages.jsx).
+function IceBand() {
+  const { lang } = useT();
+  return (
+    <Band
+      src="img/horisontally-balanced-ice-fishing-lure-made-in.jpg"
+      alt={lang === 'es' ? 'Un señuelo de pesca en el hielo, colgado en horizontal de su sedal, con un anzuelo en cada punta' : 'An ice-fishing lure hanging level from its line, with a hook at each end'}
+      w="1920"
+      h="891"
+    />
   );
 }
 
@@ -511,12 +448,16 @@ export function Census({ photo = 'img/selection-of-mormyshka-fishing-lures-for-i
 /* ------------------------------------------------------------------ the extension */
 
 export function BannerMock({ signals = SPECIMENS[0] }) {
-  const { tr } = useT();
+  const { tr, lang } = useT();
   const first = refang(signals.description).match(/https?:\/\/\S+/)?.[0];
+  const warning = useMemo(
+    () => warningModel({ scoreVideo, evidence, refang, msg: (key, ...subs) => extMsg(lang, key, ...subs) }, signals, true),
+    [signals, lang],
+  );
   return (
     <div className="mock" data-ui role="img" aria-label={tr(C.extension.mockLabel)}>
       <p className="mock-title">{signals.title}</p>
-      <Warning s={signals} lead />
+      <Banner w={warning} />
       <div className="mock-desc">
         <p>{signals.description.split('\n').slice(0, 2).join(' ')}</p>
         {first && <Choice href={first} />}
@@ -727,3 +668,20 @@ export function Method() {
     </section>
   );
 }
+
+/* ------------------------------------------------------------------ the parts lazy.jsx renders, by key */
+
+// lazy.jsx keeps the order (it lays out a placeholder for each part before this chunk arrives).
+export const PARTS = {
+  how: Chain,
+  band: IceBand,
+  try: TryIt,
+  blocklists: Blocklists,
+  census: Census,
+  extension: Extension,
+  help: Help,
+  schools: Schools,
+  method: Method,
+  faq: Faq,
+  foot: Footer,
+};

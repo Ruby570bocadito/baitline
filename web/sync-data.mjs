@@ -79,6 +79,32 @@ const slim = (lang) =>
       m.placeholders ? { message: m.message, placeholders: Object.fromEntries(Object.entries(m.placeholders).map(([p, v]) => [p, { content: v.content }])) } : { message: m.message },
     ]),
   );
-writeFileSync(join(here, 'src', 'data', 'ext-messages.json'), JSON.stringify({ en: slim('en'), es: slim('es') }));
+const LOCALES = { en: slim('en'), es: slim('es') };
+writeFileSync(join(here, 'src', 'data', 'ext-messages.json'), JSON.stringify(LOCALES));
 writeFileSync(join(here, 'src', 'data', 'data.json'), JSON.stringify(data, null, 1));
+
+// The specimens as the page shows them (without emoji), so the page never compiles the emoji pattern.
+const { SPECIMENS, noEmoji, refang } = await import('./src/specimens.js');
+const specimens = SPECIMENS.map((s) => ({ ...s, title: noEmoji(s.title), description: noEmoji(s.description) }));
+writeFileSync(join(here, 'src', 'data', 'specimens.json'), JSON.stringify(specimens));
+
+// What the first screen shows (web/src/hero.jsx): a few census figures, the first specimen, and the extension's warning
+// about it in both languages. The warning is worked out here with the extension's own code and words (the functions
+// the page and the extension run), so the first chunk carries neither the signal rules nor the extension's messages;
+// the rest of the page reads data.json and runs the rules in its own chunk.
+const { scoreVideo } = await import('../src/signals.ts');
+const { evidence } = await import('../extension/src/logic.ts');
+const { fillMessage } = await import('./src/ext-fill.js');
+const { warningModel } = await import('./src/warning.js');
+const first = specimens[0];
+const hero = {
+  census: data.census && { lures: data.census.lures },
+  claims: data.claims && { census: data.claims.census ?? null },
+  reputation: data.reputation && { genericHostLinks: data.reputation.genericHostLinks },
+  specimen: { title: first.title, description: first.description.split('\n').slice(0, 2).join(' ') },
+  warning: Object.fromEntries(
+    ['en', 'es'].map((lang) => [lang, warningModel({ scoreVideo, evidence, refang, msg: (key, ...subs) => fillMessage(LOCALES, lang, key, ...subs) }, first)]),
+  ),
+};
+writeFileSync(join(here, 'src', 'data', 'hero.json'), JSON.stringify(hero));
 console.log(`web data: census ${data.census?.generatedAt ?? 'missing'} · evaluation ${data.evaluation ? 'yes' : 'not yet'}`);

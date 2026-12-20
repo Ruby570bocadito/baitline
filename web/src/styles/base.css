@@ -61,6 +61,50 @@ button, input, textarea { font: inherit; }
 .reveal.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 @media print { .reveal { opacity: 1; transform: none; } }
+/* the same entrance on the first screen (Rise in ui.jsx), started by the first paint instead of an observer */
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@media (prefers-reduced-motion: no-preference) { .rise { animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) both; } }
+@media print { .rise { animation: none; } }
+
+/* the place of a part below the first screen until it renders (lazy.jsx): about its height, measured at 390, 768,
+   1024 and 1440 px in both languages, so the page keeps its length and the anchors land near the right place */
+.lazy-ph { display: block; height: var(--ph, 1200px); }
+.ph-how { --ph: 1060px; }
+.ph-band { --ph: calc(var(--sec) + clamp(220px, 28vw, 440px)); } /* exact: the band's margin and photo */
+.ph-try { --ph: 1200px; }
+.ph-blocklists { --ph: 1400px; }
+.ph-census { --ph: 870px; }
+.ph-extension { --ph: 1200px; }
+.ph-help { --ph: 1220px; }
+.ph-schools { --ph: 1200px; }
+.ph-method { --ph: 1300px; }
+.ph-faq { --ph: 630px; }
+.ph-foot { --ph: 555px; }
+@media (max-width: 1000px) {
+  .ph-how { --ph: 1280px; }
+  .ph-try { --ph: 1585px; }
+  .ph-blocklists { --ph: 1900px; }
+  .ph-census { --ph: 1490px; }
+  .ph-extension { --ph: 1495px; }
+  .ph-help { --ph: 1315px; }
+  .ph-schools { --ph: 1515px; }
+  .ph-method { --ph: 1960px; }
+  .ph-faq { --ph: 615px; }
+  .ph-foot { --ph: 625px; }
+}
+@media (max-width: 520px) {
+  .ph-how { --ph: 1520px; }
+  .ph-try { --ph: 1760px; }
+  .ph-blocklists { --ph: 1690px; }
+  .ph-census { --ph: 1280px; }
+  .ph-extension { --ph: 2140px; }
+  .ph-help { --ph: 1570px; }
+  .ph-schools { --ph: 1640px; }
+  .ph-method { --ph: 2500px; }
+  .ph-faq { --ph: 660px; }
+  .ph-foot { --ph: 745px; }
+}
+@media print { .lazy-ph { display: none; } }
 
 /* hero (common parts) */
 .hero h1 { font-family: var(--font-display); font-weight: var(--display-weight, 700); font-size: var(--s-display); line-height: 0.92; letter-spacing: -0.035em; text-wrap: balance; }

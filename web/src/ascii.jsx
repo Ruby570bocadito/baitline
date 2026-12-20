@@ -1,7 +1,9 @@
 // The ASCII signature, adapted from Rafa's design kit (rby_skill_desing): a textmode field with the census number
-// inside. It stops off screen and respects reduced motion.
+// inside. It stops off screen and respects reduced motion. It is not part of the first paint: it starts once the main
+// thread is idle and the field is on screen, with the number's face in (Archivo, preloaded), and fetches the
+// characters' face (Space Mono) only then, drawing again when it arrives.
 import { useEffect, useRef } from 'react';
-import { useReducedMotion, useVisible } from './ui.jsx';
+import { useReducedMotion, useVisible, whenIdle } from './ui.jsx';
 
 /* ---------------------------------------------------------------- textmode field with a number in it */
 
@@ -51,6 +53,7 @@ export function TextField({ word, ink = '#4a4744', accent = '#FF5A1F', font = '"
       s.mask = new Float32Array(s.cols * s.rows).map((_, i) => md[i * 4 + 3] / 255);
     };
     const draw = (t) => {
+      s.t = t;
       const time = t / 1000;
       ctx.clearRect(0, 0, s.w, s.h);
       ctx.font = `500 15px ${font}`;
@@ -72,15 +75,51 @@ export function TextField({ word, ink = '#4a4744', accent = '#FF5A1F', font = '"
       ctx.fillStyle = accent;
       for (const [ch, x, y] of hot) ctx.fillText(ch, x * CW, y * CH);
     };
+    let started = false;
+    let idle = false;
+    let near = false;
+    let gone = false;
     const start = () => {
-      fit();
-      s.draw = draw;
-      draw(0);
+      if (started || gone || !idle || !near) return;
+      started = true;
+      const f = document.fonts;
+      // The number's face first, or it is measured in a fallback face (Archivo is preloaded, so this is quick)...
+      const number = f?.load ? f.load(`800 40px ${maskFont}`).catch(() => {}) : Promise.resolve();
+      number.then(() => {
+        if (gone) return;
+        fit();
+        s.draw = draw;
+        draw(0);
+      });
+      // ...and the characters' face is asked for now and drawn with when it comes (with motion the loop redraws
+      // anyway; without, this is the one redraw, of the same frame).
+      f?.load?.(`500 15px ${font}`).then(
+        () => {
+          if (!gone && s.draw) draw(s.t ?? 0);
+        },
+        () => {},
+      );
     };
-    // Wait for the web fonts, or the number is measured in a fallback face.
-    if (document.fonts?.ready) document.fonts.ready.then(start);
-    else start();
+    const cancelIdle = whenIdle(() => {
+      idle = true;
+      start();
+    }, 1200);
+    const io =
+      typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(
+            ([e]) => {
+              if (!e.isIntersecting) return;
+              near = true;
+              io.disconnect();
+              start();
+            },
+            { rootMargin: '0px 0px 40px 0px' },
+          )
+        : null;
+    if (io) io.observe(canvas);
+    else near = true;
     const ro = new ResizeObserver(() => {
+      if (!s.draw) return;
       fit();
       draw(performance.now());
     });
@@ -92,6 +131,10 @@ export function TextField({ word, ink = '#4a4744', accent = '#FF5A1F', font = '"
     };
     addEventListener('pointermove', onMove, { passive: true });
     return () => {
+      gone = true;
+      s.draw = null;
+      cancelIdle();
+      io?.disconnect();
       ro.disconnect();
       removeEventListener('pointermove', onMove);
     };

@@ -1,0 +1,5 @@
+# Baitline: everything on this site is public.
+User-agent: *
+Allow: /
+
+Sitemap: https://baitline.vercel.app/sitemap.xml

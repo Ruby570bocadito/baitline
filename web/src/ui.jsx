@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from './i18n.jsx';
 import { C } from './content.js';
-import credits from '../public/img/credits.json';
 
 export const REPO = 'https://github.com/Ruby570bocadito/baitline';
 
@@ -85,8 +84,20 @@ export function Reveal({ as = 'div', i = 0, className = '', style, children, ...
   );
 }
 
+// The same entrance for the first screen, which is on screen by definition: a CSS animation (.rise in base.css) that
+// starts with the first paint, without waiting for an observer and a second render. Same rise, fade, curve and stagger.
+export function Rise({ as = 'div', i = 0, className = '', style, children, ...rest }) {
+  const Tag = as;
+  return (
+    <Tag className={`rise${className ? ` ${className}` : ''}`} style={{ ...style, '--d': `${i * 80}ms` }} {...rest}>
+      {children}
+    </Tag>
+  );
+}
+
 const SIZES = [640, 1024, 1600];
-// A photo from web/public/img served at the right size (copies made by web/scripts/resize-images.ps1).
+// A photo from web/public/img served at the right size (copies made by web/scripts/resize-images.ps1). The eager one
+// (the first screen's) is also fetched first; every other photo waits until it is near the screen.
 export function Photo({ src, alt, w, h, sizes = '(max-width: 1000px) 100vw, 50vw', eager = false, className }) {
   const base = src.replace(/\.jpg$/, '');
   const set = SIZES.filter((s) => s <= Number(w)).map((s) => `${base}-${s}.jpg ${s}w`);
@@ -100,6 +111,7 @@ export function Photo({ src, alt, w, h, sizes = '(max-width: 1000px) 100vw, 50vw
       width={w}
       height={h}
       loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : undefined}
       decoding="async"
     />
   );
@@ -110,6 +122,10 @@ export function useVisible(ref, margin = '200px') {
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
+    if (typeof IntersectionObserver !== 'function') {
+      setVisible(true);
+      return undefined;
+    }
     const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: margin });
     io.observe(el);
     return () => io.disconnect();
@@ -117,32 +133,31 @@ export function useVisible(ref, margin = '200px') {
   return visible;
 }
 
-export function Footer() {
-  const { tr } = useT();
-  const photos = Object.values(credits.assets ?? credits).filter((c) => c && c.credit);
-  return (
-    <footer className="foot">
-      <div className="wrap">
-        <p className="foot-name">Baitline</p>
-        <div className="foot-grid">
-          <p>{tr(C.footer.made)}</p>
-          <p>{tr(C.footer.ai)}</p>
-          <p>
-            <a href={REPO} target="_blank" rel="noreferrer">github.com/Ruby570bocadito/baitline</a>
-            {' · '}
-            <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">{tr(C.footer.license)}</a>
-          </p>
-        </div>
-        <p className="foot-credits">
-          {tr(C.footer.photos)}:{' '}
-          {photos.map((c, i) => (
-            <span key={c.page ?? i}>
-              {i > 0 && ' · '}
-              <a href={c.page} target="_blank" rel="noreferrer">{c.credit}</a>
-            </span>
-          ))}
-        </p>
-      </div>
-    </footer>
-  );
+/** Runs fn when the main thread is idle (or after `timeout` ms at the latest); returns a cancel function. */
+export function whenIdle(fn, timeout = 1500) {
+  if (typeof requestIdleCallback === 'function') {
+    const id = requestIdleCallback(fn, { timeout });
+    return () => cancelIdleCallback(id);
+  }
+  const id = setTimeout(fn, 1);
+  return () => clearTimeout(id);
+}
+
+// The first screen's entrance (Rise, i = 0 to 4) is over 4 × 80 + 700 ms after the first paint. Work the first screen
+// does not need waits for it and then for an idle moment, so it takes neither frames nor bandwidth from the entrance.
+// With reduced motion there is no entrance to wait for. Returns a cancel function.
+const ENTRANCE_MS = 4 * 80 + 700;
+export function afterEntrance(fn) {
+  let cancel = () => {};
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const raf = requestAnimationFrame(() => {
+    const t = setTimeout(() => {
+      cancel = whenIdle(fn);
+    }, reduce ? 0 : ENTRANCE_MS);
+    cancel = () => clearTimeout(t);
+  });
+  return () => {
+    cancelAnimationFrame(raf);
+    cancel();
+  };
 }

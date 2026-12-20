@@ -26,16 +26,16 @@ export function LangProvider({ children }) {
       /* no storage */
     }
   }, [lang]);
-  const value = useMemo(
-    () => ({
+  const value = useMemo(() => {
+    const numbers = new Intl.NumberFormat(lang === 'es' ? 'es-ES' : 'en-US'); // one formatter per language, not per number
+    return {
       lang,
       setLang,
       // tr({ en, es }) → the string, or the function for this language
       tr: (v) => (v == null ? '' : typeof v === 'string' ? v : (v[lang] ?? v.en)),
-      num: (n) => (n == null ? '–' : new Intl.NumberFormat(lang === 'es' ? 'es-ES' : 'en-US').format(n)),
-    }),
-    [lang],
-  );
+      num: (n) => (n == null ? '–' : numbers.format(n)),
+    };
+  }, [lang]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
