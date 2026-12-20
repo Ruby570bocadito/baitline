@@ -128,7 +128,7 @@ function folder(runs: { name: string; ageDays: number }[]) {
     const videos = [{ group: 'census', verdict: 'lure', views: r.ageDays, channelKey: 'c', destinations: [] }];
     writeFileSync(join(priv, `${r.name}.json`), JSON.stringify({ generatedAt, queries: ['q'], controlQueries: [], signalSet: 'v2.1', videos }));
   }
-  writeFileSync(join(pub, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - DAY).toISOString(), videos: {} }));
+  writeFileSync(join(priv, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - DAY).toISOString(), videos: {} }));
   return { dir, pub, priv };
 }
 
@@ -141,7 +141,7 @@ test('retention deletes old private run files only after their line is in histor
   try {
     const first = updateHistory({ dir: pub, runsDir: priv, now: NOW });
     assert.deepEqual(first.deleted, ['2026-12-10T0617', '2026-12-24T0617']);
-    assert.deepEqual(readdirSync(priv), ['2027-01-24T0617.json']);
+    assert.deepEqual(readdirSync(priv).sort(), ['2027-01-24T0617.json', 'tracker.json'], 'the tracker beside the runs is never taken for one');
     const h1 = readFileSync(join(pub, 'history.json'), 'utf8');
     assert.deepEqual(JSON.parse(h1).runs.map((a: RunAggregate) => [a.run, a.viewsOnLures, a.signalSet]), [
       ['2026-12-10T0617', 46, 'v2.1'],
@@ -173,10 +173,10 @@ test('a missing or empty run folder is fine: the history keeps its lines', () =>
 test('a dry run writes the history but deletes nothing; a stale tracker is reported', () => {
   const { dir, pub, priv } = folder([{ name: '2026-12-10T0617', ageDays: 46 }]);
   try {
-    writeFileSync(join(pub, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - 40 * DAY).toISOString(), videos: {} }));
+    writeFileSync(join(priv, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - 40 * DAY).toISOString(), videos: {} }));
     const r = updateHistory({ dir: pub, runsDir: priv, now: NOW, dryRun: true });
     assert.deepEqual(r.deleted, ['2026-12-10T0617']);
-    assert.deepEqual(readdirSync(priv), ['2026-12-10T0617.json']);
+    assert.deepEqual(readdirSync(priv).sort(), ['2026-12-10T0617.json', 'tracker.json']);
     assert.equal(r.staleTrackerDays, 40);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -188,12 +188,12 @@ test('the tracker loses channel ids, and the views of lures not seen public for 
   try {
     const old = { firstSeen: 'f', lastAlive: new Date(NOW - 31 * DAY).toISOString(), removedAt: new Date(NOW - 30.5 * DAY).toISOString(), views: 9, channelId: 'UCfixture', signals: ['file_host'] };
     const up = { firstSeen: 'f', lastAlive: new Date(NOW - DAY).toISOString(), removedAt: null, views: 7, channelId: 'UCfixture', signals: ['file_host'] };
-    writeFileSync(join(pub, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - DAY).toISOString(), videos: { old, up } }, null, 1));
+    writeFileSync(join(priv, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - DAY).toISOString(), videos: { old, up } }, null, 1));
     writeFileSync(join(pub, 'latest.json'), JSON.stringify({ generatedAt: 'g', liveLureIds: ['up'] }, null, 1));
     const r = updateHistory({ dir: pub, runsDir: priv, now: NOW });
     assert.equal(r.droppedViews, 1);
     assert.equal(r.latestUpgraded, true);
-    const t = JSON.parse(readFileSync(join(pub, 'tracker.json'), 'utf8')).videos;
+    const t = JSON.parse(readFileSync(join(priv, 'tracker.json'), 'utf8')).videos;
     assert.deepEqual(t.old, { firstSeen: 'f', lastAlive: old.lastAlive, removedAt: old.removedAt, signals: ['file_host'], signalSet: 'v1' });
     assert.equal(t.up.views, 7);
     assert.ok(!('channelId' in t.up));
@@ -220,7 +220,7 @@ test('publication dates move into the tracker before the run files that held the
     const row = { id: 'fxLure00001', group: 'census', verdict: 'lure', views: 9, channelKey: 'c', published: new Date(NOW - 50 * DAY).toISOString(), destinations: [] };
     writeFileSync(join(priv, '2026-12-16T1200.json'), JSON.stringify({ generatedAt: seen, queries: ['q'], videos: [row] }));
     const lure = { firstSeen: seen, lastAlive: seen, removedAt: new Date(NOW - 2 * DAY).toISOString(), views: 9, signals: [] };
-    writeFileSync(join(pub, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - DAY).toISOString(), videos: { fxLure00001: lure } }));
+    writeFileSync(join(priv, 'tracker.json'), JSON.stringify({ updatedAt: new Date(NOW - DAY).toISOString(), videos: { fxLure00001: lure } }));
 
     const r = updateHistory({ dir: pub, runsDir: priv, now: NOW });
     assert.equal(r.filledPublished, 1);
@@ -240,14 +240,18 @@ test('the analysis scripts run on a fresh checkout with no run file at all', () 
   try {
     const pub = join(dir, 'data', 'public');
     mkdirSync(pub, { recursive: true });
-    writeFileSync(join(pub, 'tracker.json'), JSON.stringify({ updatedAt: new Date().toISOString(), videos: {} }));
-    for (const script of ['history.ts', 'survival.ts', 'network.ts', 'week.ts']) {
+    // No tracker and no run file: both are private, so a fresh checkout (or a lost cache) has neither.
+    for (const script of ['history.ts', 'survival.ts', 'network.ts', 'week.ts', 'claims.ts']) {
       const r = spawnSync(process.execPath, [join(ROOT, 'analysis', script)], { cwd: dir, encoding: 'utf8' });
       assert.equal(r.status, 0, `${script}: ${r.stderr}`);
     }
     assert.ok(existsSync(join(pub, 'history.json')));
     assert.equal(JSON.parse(readFileSync(join(pub, 'network.json'), 'utf8')).lureVideos, 0);
     assert.equal(JSON.parse(readFileSync(join(pub, 'week.json'), 'utf8')).lure, null);
+    const survival = JSON.parse(readFileSync(join(pub, 'survival.json'), 'utf8'));
+    assert.deepEqual([survival.tracked, survival.trackingSince], [0, null]);
+    assert.ok(existsSync(join(pub, 'claims.json')));
+    assert.ok(!existsSync(join(pub, 'tracker.json')), 'nothing writes a tracker into data/public');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

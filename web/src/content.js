@@ -211,6 +211,10 @@ export const C = {
       es: (d) => `La mitad de los cebos seguía publicada a los ${d} días.`,
     },
     updated: { en: 'Last census', es: 'Último censo' },
+    trackingSince: {
+      en: (d) => `Lures followed since ${d}; if the private tracker is ever lost, the count starts again from that day.`,
+      es: (d) => `Cebos seguidos desde el ${d}; si alguna vez se pierde el registro privado, la cuenta vuelve a empezar ese día.`,
+    },
     photoAlt: {
       en: 'A tackle box of small ice-fishing lures pinned in rows on foam, each next to its hook',
       es: 'Una caja de pesca con pequeños señuelos clavados en filas sobre espuma, cada uno junto a su anzuelo',

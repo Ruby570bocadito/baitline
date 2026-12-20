@@ -39,6 +39,7 @@ const data = {
     stillUp: survival.stillUp,
     medianDaysUp: survival.medianDaysUp,
     observedDays: survival.observedDays,
+    trackingSince: survival.trackingSince ?? null,
     steps: survival.steps,
   },
   network: network && {

@@ -2,10 +2,13 @@
 //
 // All or nothing: every API call happens first, and the files are written only after the last call succeeded, all in
 // one atomic step. A quota error, a network failure that outlasts the retries, or a suspicious answer leaves the run
-// files, tracker.json and latest.json exactly as they were.
+// files, the tracker and latest.json exactly as they were.
+//
+// The tracker lives with the run files in the private folder (data/runs-private/tracker.json): its video ids say where
+// the live lures are, so it is never published. Without one (first run, or the Action's cache was lost), this pass
+// starts a new tracker and records when (startedAt).
 
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DAY,
@@ -31,6 +34,7 @@ import {
   type YtVideo,
 } from './lib.ts';
 import { writeFilesAtomic, type PendingFile } from './files.ts';
+import { readTracker, trackerPathIn, trackingSince } from './runs.ts';
 import { QuotaExceededError } from './youtube.ts';
 
 export interface ApiClient {
@@ -41,9 +45,9 @@ export interface CensusOptions {
   client: ApiClient;
   queries: string[];
   controlQueries: string[];
-  /** data/public: tracker.json and latest.json. */
+  /** data/public: latest.json. */
   outDir: string;
-  /** data/runs-private: the run file with every video of this pass (git-ignored, never published). */
+  /** data/runs-private: the run file with every video of this pass, and tracker.json (git-ignored, never published). */
   runsDir: string;
   /** data/raw, only when BAITLINE_RAW=1: descriptions and raw links for labelling, git-ignored, never published. */
   rawDir?: string | null;
@@ -120,8 +124,10 @@ export async function runCensus(o: CensusOptions): Promise<CensusResult> {
 
   // 3. Tracker, from this pass's own rows: the videos the search found are public now (a removed lure found again is
   //    re-opened, one that is no longer a lure is closed as cleaned), and new census lures join.
-  const trackerPath = join(o.outDir, 'tracker.json');
-  const previous: Tracker = normalizeTracker(existsSync(trackerPath) ? JSON.parse(readFileSync(trackerPath, 'utf8')).videos ?? {} : {});
+  const trackerPath = trackerPathIn(o.runsDir);
+  const file = readTracker(o.runsDir);
+  const startedAt = trackingSince(file) ?? stamp;
+  const previous: Tracker = normalizeTracker(file?.videos ?? {});
   let tracker = addLures(previous, rows, stamp);
 
   // 4. The tracked lures the search did not find: one videos.list call per 50 ids (1 quota unit) with snippet, status
@@ -145,10 +151,10 @@ export async function runCensus(o: CensusOptions): Promise<CensusResult> {
 
   // 5. Summary, then every file in one atomic step.
   const run = runName(stamp);
-  const summary = summarize({ rows, tracker, stamp, run, queries: o.queries.length, check: refreshed.stats });
+  const summary = summarize({ rows, tracker, stamp, run, queries: o.queries.length, check: refreshed.stats, trackingSince: startedAt });
   const files: PendingFile[] = [
     { path: join(o.runsDir, `${run}.json`), data: JSON.stringify(runFile({ stamp, queries: o.queries, controlQueries: o.controlQueries, rows })) },
-    { path: trackerPath, data: JSON.stringify({ updatedAt: stamp, videos: tracker }, null, 1) },
+    { path: trackerPath, data: JSON.stringify({ startedAt, updatedAt: stamp, videos: tracker }, null, 1) },
     { path: join(o.outDir, 'latest.json'), data: JSON.stringify(summary, null, 1) },
   ];
   if (o.rawDir) files.push({ path: join(o.rawDir, `${run}.jsonl`), data: videos.map((v) => rawLine(v, groupOf(v.id))).join('\n') });

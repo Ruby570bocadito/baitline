@@ -5,9 +5,9 @@
 // Run files live in data/runs-private/ (git-ignored, never published). One is deleted only when the run is more than
 // 30 days old (YouTube API Services terms: API data is not kept more than 30 days unless refreshed), and only after its
 // line is safely written to history.json and the publication dates the tracker still lacks are copied from it into
-// tracker.json (survival.ts needs them). The tracker also loses the views of lures it could not refresh for 30 days,
-// and an older latest.json its plain list of live lure ids. A missing or empty run folder is fine. The logic is in
-// analysis/history-lib.ts; docs/DATA.md describes the files.
+// the tracker (data/runs-private/tracker.json; survival.ts needs them). The tracker also loses the views of lures it
+// could not refresh for 30 days, and an older latest.json its plain list of live lure ids. A missing or empty private
+// folder is fine. The logic is in analysis/history-lib.ts; docs/DATA.md describes the files.
 
 import { join } from 'node:path';
 import { RUNS_DIR } from '../census/runs.ts';
@@ -31,7 +31,7 @@ console.log(
 );
 if (staleTrackerDays !== null) {
   console.warn(
-    `warning: tracker.json was last refreshed ${staleTrackerDays} days ago. The census has not run for more than ` +
+    `warning: the tracker was last refreshed ${staleTrackerDays} days ago. The census has not run for more than ` +
       `${history.retentionDays} days; refresh it (run the census) or remove the API data it holds.`,
   );
 }

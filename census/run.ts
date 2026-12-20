@@ -7,8 +7,9 @@
 //
 // Writes (all at once, only if every API call succeeded):
 //   data/runs-private/<stamp>.json   every video seen in this pass (git-ignored, never published, kept 30 days)
-//   data/public/tracker.json         every lure ever seen: when it was first seen, removed, re-opened or cleaned
-//   data/public/latest.json          a small summary for the web page and the browser extension
+//   data/runs-private/tracker.json   every lure followed, by video id: first seen, removed, re-opened or cleaned
+//                                    (git-ignored, never published: its ids say where the live lures are)
+//   data/public/latest.json          a small summary for the web page and the browser extension (counts and hashes)
 //
 // Exit codes: 0 done · 1 failed, nothing written · 2 YouTube API quota exhausted, nothing written.
 // The logic lives in census/lib.ts (pure), census/youtube.ts (API client) and census/pipeline.ts (one pass).
@@ -58,7 +59,7 @@ async function main(): Promise<number> {
     const spent = `${client.stats.requests} requests, ~${client.stats.units} quota units spent`;
     if (err instanceof QuotaExceededError) {
       console.error(
-        `census stopped: ${err.message}. Nothing was written: latest.json, tracker.json and the run files are unchanged (${spent}).` +
+        `census stopped: ${err.message}. Nothing was written: latest.json, the tracker and the run files are unchanged (${spent}).` +
           ' The daily quota resets at midnight Pacific time.',
       );
     } else {

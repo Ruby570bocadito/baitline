@@ -1,11 +1,12 @@
 // Everything under data/public/ is public. It must never hold a clickable link, a bare domain, a raw description, a
-// channel id or a plain list of live lure ids, and the per-video run files are not published at all (they live in the
-// git-ignored data/runs-private). See docs/DATA.md.
+// channel id, or the video id of any census video (lures appear only as hashes). The per-video run files and the
+// tracker are not published at all: they live in the git-ignored data/runs-private. See docs/DATA.md.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { RETENTION_DAYS, findBareHosts } from '../census/lib.ts';
+import { readRun, readTracker, runNames } from '../census/runs.ts';
 import { redactTitle } from '../analysis/week-lib.ts';
 
 const DIR = join(import.meta.dirname, '..', 'data', 'public');
@@ -87,10 +88,51 @@ test('latest.json lists the live lures only as hashes of their ids', () => {
   for (const h of latest.liveLureHashes) assert.match(h, /^[0-9a-f]{16}$/);
 });
 
-test('tracker.json keeps the minimum: no channel or title, a signal set, and no views once a lure was last seen 30 days before', () => {
-  const tracker = readJson('tracker.json');
+// The census's own data, when this machine has it: the author's machine, or the Action once it restored its cache.
+const PRIVATE = join(import.meta.dirname, '..', 'data', 'runs-private');
+const VIDEO_ID = /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{11}(?![A-Za-z0-9_-])/g;
+
+/** Every video id the census knows: the run files and the tracker in data/runs-private (none if it is absent). */
+function censusIds(): Set<string> {
+  const ids = new Set<string>();
+  for (const run of runNames(PRIVATE)) for (const v of readRun(PRIVATE, run).videos ?? []) if (typeof v?.id === 'string') ids.add(v.id);
+  for (const id of Object.keys(readTracker(PRIVATE)?.videos ?? {})) ids.add(id);
+  return ids;
+}
+
+/** Paths of every "videos" map (an object, not a list) keyed by 11-character, video-id-shaped keys. */
+function videoMaps(value: unknown, path = ''): string[] {
+  if (Array.isArray(value)) return value.flatMap((x, i) => videoMaps(x, `${path}[${i}]`));
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([k, x]) => {
+    const here = k === 'videos' && x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).some((key) => /^[A-Za-z0-9_-]{11}$/.test(key));
+    return [...(here ? [`${path}.${k}`] : []), ...videoMaps(x, `${path}.${k}`)];
+  });
+}
+
+test('no tracker is published: its video ids say where the live lures are, so it stays in data/runs-private', () => {
+  assert.ok(!existsSync(join(DIR, 'tracker.json')), 'data/public/tracker.json lists the lures by video id');
+});
+
+test('no published file contains the video id of a census video', (t) => {
+  const ids = censusIds();
+  if (ids.size === 0) t.diagnostic('no data/runs-private on this machine: the id check has nothing to compare against');
+  for (const f of files(DIR)) {
+    const named = [...new Set(readFileSync(f, 'utf8').match(VIDEO_ID) ?? [])].filter((x) => ids.has(x));
+    assert.deepEqual(named, [], `${f} names census videos`);
+  }
+});
+
+test('no published file has a "videos" map keyed by video ids', () => {
+  assert.deepEqual(videoMaps({ updatedAt: 'x', videos: { bltTestLure: { firstSeen: 'x' } } }), ['.videos'], 'the check itself works');
+  assert.deepEqual(videoMaps({ videos: [{ id: 'bltTestLure' }], lures: { videos: 3 } }), []);
+  for (const f of files(DIR).filter((f) => f.endsWith('.json'))) assert.deepEqual(videoMaps(JSON.parse(readFileSync(f, 'utf8'))), [], f);
+});
+
+test('the private tracker, when present, keeps the minimum: no channel or title, a signal set, no stale views', () => {
+  const tracker = readTracker(PRIVATE);
   if (!tracker) return;
-  const at = Date.parse(tracker.updatedAt);
+  const at = Date.parse(tracker.updatedAt ?? '');
   for (const [id, t] of Object.entries<any>(tracker.videos)) {
     assert.ok(!('channelId' in t) && !('title' in t), id);
     assert.equal(typeof t.signalSet, 'string', `${id} has no signal set`);

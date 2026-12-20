@@ -124,12 +124,15 @@ test('survival: removals with fewer than 10 lures at risk stay off the curve, an
   assert.equal(s.curveFrom, 4);
 });
 
-test('survival.ts runs without any run folder', () => {
+test('survival.ts runs with the private tracker and no run file', () => {
   const dir = mkdtempSync(join(tmpdir(), 'baitline-survival-'));
   try {
     const pub = join(dir, 'data', 'public');
+    const priv = join(dir, 'data', 'runs-private');
     mkdirSync(pub, { recursive: true });
-    writeFileSync(join(pub, 'tracker.json'), JSON.stringify({ updatedAt: at(1), videos: { a: { firstSeen: at(0), lastAlive: at(1), removedAt: null, published: at(-2) } } }));
+    mkdirSync(priv, { recursive: true });
+    // The tracker is private (data/runs-private); this checkout has no run file at all.
+    writeFileSync(join(priv, 'tracker.json'), JSON.stringify({ updatedAt: at(1), videos: { a: { firstSeen: at(0), lastAlive: at(1), removedAt: null, published: at(-2) } } }));
     const r = spawnSync(process.execPath, [join(ROOT, 'analysis', 'survival.ts')], { cwd: dir, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(readFileSync(join(pub, 'survival.json'), 'utf8'));

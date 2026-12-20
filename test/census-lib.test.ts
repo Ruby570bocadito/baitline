@@ -395,7 +395,7 @@ test('latest.json lists the live lures as hashes of their ids, never the ids, an
   const tracker: Tracker = { up1: entry(), up2: entry(), gone: entry({ removedAt: 'r' }), clean: entry({ cleanedAt: 'c', cleanedSet: 'v2.1' }) };
   const s = summarize({ rows: [row('v1')], tracker, stamp: 's', run: 'r', queries: 1 });
   for (const k of ['generatedAt', 'signalSet', 'windowDays', 'queries', 'videosSeen', 'lures', 'suspicious', 'lureChannelsOldQuiet', 'lureChannels',
-    'control', 'viewsOnLures', 'tracked', 'trackedRemoved', 'trackedCleaned', 'trackedReopened', 'liveLureHashes', 'sharedDestinations']) {
+    'control', 'viewsOnLures', 'trackingSince', 'tracked', 'trackedRemoved', 'trackedCleaned', 'trackedReopened', 'liveLureHashes', 'sharedDestinations']) {
     assert.ok(k in s, `latest.json lost ${k}`);
   }
   assert.ok(!('liveLureIds' in s));

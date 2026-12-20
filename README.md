@@ -44,7 +44,7 @@ looked up by exact address, **none** was flagged and **23 had never been seen by
 ```
 GitHub Action, twice a day ──► YouTube Data API (public metadata only)
                                    │
-census/run.ts ── src/signals.ts (8 signals) ── score ── tracker (when each lure disappears)
+census/run.ts ── src/signals.ts (8 signals) ── score ── private tracker (when each lure disappears)
                                    │
 data/public/*.json  (aggregates, hashes, defanged hosts: never a description, a channel or a plain list of lure ids)
         │                                  │

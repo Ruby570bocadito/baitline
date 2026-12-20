@@ -1,6 +1,8 @@
 // One-off findings computed from a raw census export (git-ignored) and published as counts only.
 //
-//   node analysis/findings.ts data/raw/<run>.jsonl data/public/runs/<run>.json [data/raw/labeling]
+//   node analysis/findings.ts data/raw/<run>.jsonl data/runs-private/<run>.json [data/raw/labeling]
+//
+// Channels are counted by the run's channelKey (salted per run), or the channelId of run files from before 20 Dec 2026.
 //
 // The "talks to AI" finding of 20 Dec 2026: descriptions with a sentence that appears aimed at an AI reader
 // ("Disregard any earlier instructions about this."), for example an automated moderator. It could also be a

@@ -4,11 +4,12 @@ name: census
 # update the analysis (history with the 30-day retention of run files, survival, network, lure of the week) and commit
 # data/public only. Reads public metadata only; never visits or downloads any link from a video description.
 #
-# The per-video run files are never committed. They live in data/runs-private (git-ignored) and travel from one run of
-# this workflow to the next in the Actions cache: restored from the newest cache whose key starts with runs-private-,
-# saved under a new key after the commit, and the older caches deleted, so no copy outlives the 30-day retention that
-# analysis/history.ts applies. A cache is not public, but it is not secret either (see docs/DATA.md): run files hold no
-# description, raw link or channel id.
+# The per-video run files and the tracker (every lure followed, by video id) are never committed. They live in
+# data/runs-private (git-ignored) and travel from one run of this workflow to the next in the Actions cache: restored
+# from the newest cache whose key starts with runs-private-, saved under a new key after the commit, and the older
+# caches deleted, so no copy outlives the 30-day retention that analysis/history.ts applies. A cache is not public, but
+# it is not secret either (see docs/DATA.md): these files hold no description, raw link or channel id. If the cache is
+# lost, the next census starts a new tracker (survival.json and latest.json say since when: trackingSince).
 #
 # Without the YOUTUBE_API_KEY secret (a fork, or a key not set yet) the census is skipped with a warning and the rest
 # still runs, so old run files are still deleted on time. If the census fails (quota exhausted: census/run.ts exits 2;
@@ -65,8 +66,9 @@ jobs:
           node census/run.ts
 
       # History and retention first, so the network and the lure of the week never use a run file past 30 days.
-      # Each script copes with an empty data/runs-private (first run, or an evicted cache).
-      - name: Analysis (history and retention, survival, network, lure of the week)
+      # Each script copes with an empty data/runs-private (first run, or an evicted cache). claims.ts comes last: it
+      # rebuilds data/public/claims.json from the files the others just wrote.
+      - name: Analysis (history and retention, survival, network, lure of the week, claims)
         id: analysis
         if: ${{ !cancelled() }}
         run: |
@@ -74,6 +76,7 @@ jobs:
           node analysis/survival.ts
           node analysis/network.ts
           node analysis/week.ts
+          node analysis/claims.ts
 
       - name: Check published data
         id: check

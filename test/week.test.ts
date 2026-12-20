@@ -194,7 +194,7 @@ test('no lures at all gives an empty week, and the file is written from the data
     const runsDir = join(dir, 'runs-private');
     mkdirSync(runsDir);
     writeFileSync(join(runsDir, '2026-12-27T0617.json'), JSON.stringify({ generatedAt: day(0), videos: [lure('a')] }));
-    writeFileSync(join(dir, 'tracker.json'), JSON.stringify({ updatedAt: day(0), videos: { a: tracked(1, 10) } }));
+    writeFileSync(join(runsDir, 'tracker.json'), JSON.stringify({ updatedAt: day(0), videos: { a: tracked(1, 10) } }));
     const week = writeWeek({ dir, runsDir });
     assert.deepEqual(JSON.parse(readFileSync(join(dir, 'week.json'), 'utf8')), JSON.parse(JSON.stringify(week)));
     assert.equal(week.generatedAt, day(0), 'the week is anchored to the last census, not to the clock');

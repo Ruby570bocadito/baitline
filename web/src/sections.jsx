@@ -493,6 +493,11 @@ export function Census({ photo = 'img/selection-of-mormyshka-fishing-lures-for-i
             </div>
             {D.history?.length > 1 && new Set(D.history.map((r) => r.date.slice(0, 10))).size > 1 && <HistoryChart runs={D.history} />}
             <p className="census-when">{tr(C.census.updated)}: {when} UTC</p>
+            {s?.trackingSince && (
+              <p className="census-when">
+                {C.census.trackingSince[lang](new Date(s.trackingSince).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }))}
+              </p>
+            )}
           </Reveal>
           <Reveal i={1} as="figure" className="census-photo">
             <Photo src={photo} alt={tr(C.census.photoAlt)} w="1920" h="1698" sizes="(max-width: 1000px) 100vw, 40vw" />

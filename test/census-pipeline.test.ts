@@ -115,7 +115,7 @@ function setup() {
   const runs = join(dir, 'runs-private');
   mkdirSync(out, { recursive: true });
   mkdirSync(runs, { recursive: true });
-  writeFileSync(join(out, 'tracker.json'), JSON.stringify(earlierTracker, null, 1));
+  writeFileSync(join(runs, 'tracker.json'), JSON.stringify(earlierTracker, null, 1));
   writeFileSync(join(out, 'latest.json'), JSON.stringify({ generatedAt: earlierTracker.updatedAt, lures: 2 }, null, 1));
   writeFileSync(join(runs, '2026-12-20T0617.json'), '{"generatedAt":"2026-12-20T06:17:00.000Z","videos":[]}');
   return { dir, out, runs, raw: join(dir, 'raw') };
@@ -169,8 +169,9 @@ test('a full pass writes the private run, the minimal tracker and the summary: d
     const { run, summary } = await result;
     assert.equal(run, '2026-12-20T1817');
 
-    // The run file goes to the private folder, never to the public one.
-    assert.deepEqual(readdirSync(out).sort(), ['latest.json', 'tracker.json']);
+    // The run file and the tracker go to the private folder; the public one gets only the summary.
+    assert.deepEqual(readdirSync(out).sort(), ['latest.json']);
+    assert.deepEqual(readdirSync(runs).sort(), ['2026-12-20T0617.json', `${run}.json`, 'tracker.json']);
     const runFile = JSON.parse(readFileSync(join(runs, `${run}.json`), 'utf8'));
     const byId = new Map<string, any>(runFile.videos.map((v: any) => [v.id, v]));
     assert.equal(runFile.videos.length, 6);
@@ -197,9 +198,12 @@ test('a full pass writes the private run, the minimal tracker and the summary: d
     assert.equal(summary.trackedCleaned, 1);
     assert.deepEqual(summary.trackerCheck, { asked: 3, alive: 2, removed: 1, cleaned: 1, reopened: 1, unchecked: 0, rechecked: 2 });
 
-    const tracker = JSON.parse(readFileSync(join(out, 'tracker.json'), 'utf8'));
+    const tracker = JSON.parse(readFileSync(join(runs, 'tracker.json'), 'utf8'));
     const t = tracker.videos;
     assert.equal(tracker.updatedAt, NOW.toISOString());
+    // An older tracker without startedAt began with its earliest first sight; latest.json says so.
+    assert.equal(tracker.startedAt, '2026-12-01T06:17:00.000Z');
+    assert.equal(summary.trackingSince, '2026-12-01T06:17:00.000Z');
     assert.equal(t.fxOldUp0001.lastAlive, NOW.toISOString());
     assert.equal(t.fxOldUp0001.views, 999);
     assert.equal(t.fxOldUp0001.published, '2026-11-01T00:00:00Z', 'a missing publication date comes from the refresh');
@@ -236,14 +240,40 @@ test('a full pass writes the private run, the minimal tracker and the summary: d
   }
 });
 
+test('after the cache is lost (no tracker, no run file) the census starts a new tracker and says since when', async () => {
+  const { dir, out, runs } = setup();
+  try {
+    rmSync(runs, { recursive: true, force: true });
+    const { summary, run } = await pass({ out, runs }, null).result;
+    const tracker = JSON.parse(readFileSync(join(runs, 'tracker.json'), 'utf8'));
+    assert.equal(tracker.startedAt, NOW.toISOString());
+    assert.equal(summary.trackingSince, NOW.toISOString());
+    assert.deepEqual(Object.keys(tracker.videos).sort(), ['fxLureA0001', 'fxLureB0001']);
+    for (const t of Object.values<any>(tracker.videos)) assert.equal(t.firstSeen, NOW.toISOString());
+    assert.equal(summary.tracked, 2);
+    assert.deepEqual(summary.trackerCheck, { asked: 0, alive: 0, removed: 0, cleaned: 0, reopened: 0, unchecked: 0, rechecked: 0 });
+    assert.deepEqual(readdirSync(runs).sort(), [`${run}.json`, 'tracker.json']);
+
+    // The next census keeps the start of this tracker.
+    const later = new Date(NOW.getTime() + 12 * 36e5);
+    const w = world();
+    const yt = fakeYouTube(w, refreshFrom(w));
+    const client = createYouTubeClient({ key: 'fixture-key', fetch: yt.fetch, sleep: async () => {}, random: () => 0 });
+    const next = await runCensus({ client, queries: QUERIES, controlQueries: CONTROL, outDir: out, runsDir: runs, now: later });
+    assert.equal(next.summary.trackingSince, NOW.toISOString());
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('a lure marked removed that the search finds again is re-opened from its row', async () => {
   const { dir, out, runs } = setup();
   try {
     const tracker = structuredClone(earlierTracker) as any;
     tracker.videos.fxLureA0001 = lure({ removedAt: '2026-12-20T06:17:00.000Z' });
-    writeFileSync(join(out, 'tracker.json'), JSON.stringify(tracker, null, 1));
+    writeFileSync(join(runs, 'tracker.json'), JSON.stringify(tracker, null, 1));
     const { summary } = await pass({ out, runs }, null).result;
-    const t = JSON.parse(readFileSync(join(out, 'tracker.json'), 'utf8')).videos.fxLureA0001;
+    const t = JSON.parse(readFileSync(join(runs, 'tracker.json'), 'utf8')).videos.fxLureA0001;
     assert.equal(t.removedAt, null);
     assert.equal(t.reopenedAt, NOW.toISOString());
     assert.equal(t.firstSeen, '2026-12-19T06:17:00.000Z', 'first sight is kept');
@@ -265,7 +295,7 @@ test('a broken refresh chunk does not mark its lures removed, and the rest of th
       tracker.videos[id] = lure();
       w.videos.push({ id, title: 'Roblox Executor', description: 'Password: 1 https://www.mediafire.com/file/fxmany', publishedAt: '2026-11-05T00:00:00Z', channelId: 'UCfxChannelA000000000000', views: 5 });
     }
-    writeFileSync(join(out, 'tracker.json'), JSON.stringify(tracker, null, 1));
+    writeFileSync(join(runs, 'tracker.json'), JSON.stringify(tracker, null, 1));
     let first = true;
     const hook: Hook = (c) => {
       if (c.endpoint === 'videos' && c.params.part === REFRESH && first) {
@@ -275,7 +305,7 @@ test('a broken refresh chunk does not mark its lures removed, and the rest of th
       return undefined;
     };
     const { summary } = await pass({ out, runs }, null, hook, w).result;
-    const t = JSON.parse(readFileSync(join(out, 'tracker.json'), 'utf8')).videos;
+    const t = JSON.parse(readFileSync(join(runs, 'tracker.json'), 'utf8')).videos;
     // The broken chunk: nothing removed, nothing seen alive either.
     for (const id of ['fxOldUp0001', 'fxOldGone01', 'fxCleaned01', 'fxMany00000', 'fxMany00046']) {
       assert.equal(t[id].removedAt, null, id);
@@ -304,7 +334,7 @@ test('a lure that this pass\'s own search returned is never marked removed, even
       }
       return undefined;
     }, w).result;
-    const t = JSON.parse(readFileSync(join(out, 'tracker.json'), 'utf8')).videos;
+    const t = JSON.parse(readFileSync(join(runs, 'tracker.json'), 'utf8')).videos;
     assert.equal(t.fxOldUp0001.removedAt, null);
     assert.equal(summary.trackerCheck!.unchecked, 1);
   } finally {
@@ -358,7 +388,7 @@ test('a refresh that answers none of many tracked lures is refused, not written 
   try {
     const many = structuredClone(earlierTracker) as any;
     for (let i = 0; i < 12; i++) many.videos[`fxMany${String(i).padStart(5, '0')}`] = lure();
-    writeFileSync(join(out, 'tracker.json'), JSON.stringify(many, null, 1));
+    writeFileSync(join(runs, 'tracker.json'), JSON.stringify(many, null, 1));
     const before = snapshot(dir);
     const { result } = pass({ out, runs }, null, (c) => (c.endpoint === 'videos' && c.params.part === REFRESH ? json({ items: [] }) : undefined));
     await assert.rejects(result, SuspiciousAnswerError);

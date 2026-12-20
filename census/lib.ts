@@ -58,7 +58,8 @@ export interface VideoRow {
   destinations: Destination[];
 }
 
-/** One tracked lure in the public tracker.json, keyed by video id. No channel and no title, ever. */
+/** One tracked lure in the private tracker (data/runs-private/tracker.json), keyed by video id. No channel and no
+ *  title, ever, since the file travels in the Actions cache. */
 export interface Tracked {
   /** First census that flagged it as a lure. */
   firstSeen: string;
@@ -480,8 +481,18 @@ export function sharedDestinations(rows: VideoRow[]): SharedDestination[] {
     .map(([key, e]) => ({ key, host: e.host, channels: e.channels.size, videos: e.videos.size, views: e.views }));
 }
 
-/** latest.json: the summary read by the web page (web/sync-data.mjs) and the extension (liveLureHashes). */
-export function summarize(input: { rows: VideoRow[]; tracker: Tracker; stamp: string; run: string; queries: number; check?: CheckStats | null }) {
+/** latest.json: the summary read by the web page (web/sync-data.mjs) and the extension (liveLureHashes). Only counts,
+ *  hashes and defanged hosts: the tracker itself, with its video ids, stays private. */
+export function summarize(input: {
+  rows: VideoRow[];
+  tracker: Tracker;
+  stamp: string;
+  run: string;
+  queries: number;
+  check?: CheckStats | null;
+  /** When the tracker behind the tracked counts began (a lost cache starts a new one). */
+  trackingSince?: string | null;
+}) {
   const { rows, tracker, stamp } = input;
   const census = rows.filter((r) => r.group === 'census');
   const lures = census.filter((r) => r.verdict === 'lure');
@@ -502,6 +513,7 @@ export function summarize(input: { rows: VideoRow[]; tracker: Tracker; stamp: st
     control: { videos: control.length, flaggedAsLure: control.filter((r) => r.verdict === 'lure').length },
     talksToAi: { videos: talking.length, channels: new Set(talking.map(channelOf)).size },
     viewsOnLures: lures.reduce((a, r) => a + r.views, 0),
+    trackingSince: input.trackingSince ?? null,
     tracked: entries.length,
     trackedRemoved: entries.filter((t) => t.removedAt).length,
     trackedCleaned: entries.filter((t) => t.cleanedAt).length,

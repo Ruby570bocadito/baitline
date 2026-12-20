@@ -5,14 +5,15 @@
 // history.json as one aggregate line (counts and sums, no video, channel or title), which is what lets the census
 // show a trend over months. Each line records the signal set that scored the run: counts are only comparable within
 // one set, and history.json lists where the set changed, so a change of rules is never drawn as a trend.
-// tracker.json is rewritten by every census; here it gets the publication dates it still lacks and loses the views of
-// lures that could not be refreshed for 30 days. latest.json loses the plain list of live lure ids of older versions.
+// The tracker (data/runs-private/tracker.json, private) is rewritten by every census; here it gets the publication dates
+// it still lacks and loses the views of lures that could not be refreshed for 30 days. latest.json loses the plain list
+// of live lure ids of older versions.
 
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
 import { LEGACY_SIGNAL_SET, RETENTION_DAYS, channelOf, compactTracker, normalizeTracker, upgradeLatest } from '../census/lib.ts';
-import { readRun, runNames } from '../census/runs.ts';
+import { readRun, runNames, trackerPathIn } from '../census/runs.ts';
 
 export { RETENTION_DAYS };
 const DAY = 864e5;
@@ -188,13 +189,13 @@ export interface HistoryResult {
   staleTrackerDays: number | null;
 }
 
-/** Updates <dir>/history.json from every run file in <runsDir>, brings <dir>/tracker.json and <dir>/latest.json to
+/** Updates <dir>/history.json from every run file in <runsDir>, brings <runsDir>/tracker.json and <dir>/latest.json to
  *  their minimal form, then deletes the expired run files. A dry run writes only history.json and deletes nothing. */
 export function updateHistory(opts: { dir: string; runsDir: string; now?: number; days?: number; dryRun?: boolean }): HistoryResult {
   const now = opts.now ?? Date.now();
   const days = opts.days ?? RETENTION_DAYS;
   const historyPath = join(opts.dir, 'history.json');
-  const trackerPath = join(opts.dir, 'tracker.json');
+  const trackerPath = trackerPathIn(opts.runsDir);
   const latestPath = join(opts.dir, 'latest.json');
 
   const files = runNames(opts.runsDir).map((run) => {

@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { SIGNALS } from '../src/signals.ts';
 import { writeFileAtomic } from '../census/files.ts';
 import { RETENTION_DAYS, channelOf, lureHash } from '../census/lib.ts';
-import { readRun, runNames } from '../census/runs.ts';
+import { readRun, readTracker, runNames } from '../census/runs.ts';
 import { runTime } from './history-lib.ts';
 
 export const WEEK_DAYS = 7;
@@ -366,12 +366,11 @@ export function buildWeek(input: {
 /** A week.json in the current form: its lure, if any, carries no exact title and no video id. */
 const currentForm = (w: any) => w && typeof w === 'object' && (!w.lure || (!('title' in w.lure) && !('id' in w.lure)));
 
-/** Reads <dir>/tracker.json and the run files in <runsDir>, writes <dir>/week.json. With no run file on disk (a fresh
- *  checkout, an evicted cache), a week.json less than 30 days old is kept as it is rather than emptied. */
+/** Reads the tracker and the run files in <runsDir> (data/runs-private), writes <dir>/week.json. With no run file on
+ *  disk (a fresh checkout, an evicted cache), a week.json less than 30 days old is kept as it is rather than emptied. */
 export function writeWeek(opts: { dir: string; runsDir: string; now?: number }): Week {
-  const trackerPath = join(opts.dir, 'tracker.json');
   const weekPath = join(opts.dir, 'week.json');
-  const tracker = existsSync(trackerPath) ? JSON.parse(readFileSync(trackerPath, 'utf8')) : { videos: {} };
+  const tracker = readTracker(opts.runsDir) ?? { videos: {} };
   const names = runNames(opts.runsDir);
   if (names.length === 0 && existsSync(weekPath)) {
     const existing = JSON.parse(readFileSync(weekPath, 'utf8'));

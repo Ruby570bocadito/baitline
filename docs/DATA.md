@@ -21,8 +21,10 @@ what every field means, and what is never published. Everything here is produced
   `data/runs-private/` (see "Where the data lives").
 - **No exact title.** The only title published is the lure of the week's `redactedTitle`, which keeps the shape of the
   bait but none of its searchable words: an exact title typed into YouTube leads a student straight to the video.
-- **Live lures by hash, not by id**, in `latest.json` (`liveLureHashes`). `tracker.json` still lists the ids of the
-  lures it follows: the census needs them to ask YouTube which lures are still up.
+- **No video id of a census video.** Lures appear only as hashes (`liveLureHashes` in `latest.json`, `idHash` in
+  `week.json`). The tracker, which follows every lure by its video id (the census needs the ids to ask YouTube which
+  lures are still up), is a list of where the live lures are: it stays in the git-ignored `data/runs-private/`, and
+  `data/public/` gets only its aggregates (`latest.json`, `survival.json`).
 - **Every number says which rules produced it.** Run files, tracker entries, history lines and `latest.json` record the
   signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`). Data from before 20 Dec 2026 (runs
   `2026-12-20T1135` and `2026-12-20T1147`, the tracker entries of that day, and `latest.json` of `2026-12-20T1147`)
@@ -30,22 +32,24 @@ what every field means, and what is never published. Everything here is produced
 - **Fields are added, not renamed.** On 20 Dec 2026 some were removed or replaced for privacy; they are listed in
   "Changes of 20 Dec 2026" below. `web/sync-data.mjs` and `extension/build.mjs` read these files.
 - **Atomic writes**: each file is written to a temporary file and renamed into place, so nobody reads half a file.
-  A census writes its run file, `tracker.json` and `latest.json` only after every API call succeeded; a failed run
+  A census writes its run file, the tracker and `latest.json` only after every API call succeeded; a failed run
   changes nothing.
 
 `test/published-data.test.ts` fails the build if a file in `data/public/` holds an `http(s)://` link, a bare domain (a
 dotted host-like token with any ending; the only exceptions are the repository's own file names such as
 `2026-12-20T1147.json`, paths such as `docs/CODEBOOK.md`, and references to fields of its own data such as
-`evaluation.precision`), a `description` or `channelId` field, anything shaped like a channel id, a run file, a plain list
-of live lure ids, a tracker entry without a signal set or with views it could no longer refresh, a lure of the week with
-an exact title or a video id, or a history line without a signal set.
+`evaluation.precision`), a `description` or `channelId` field, anything shaped like a channel id, a run file, a
+`tracker.json`, the video id of any video in the run files or the tracker of `data/runs-private/` (checked whenever that
+folder is on the machine), a `videos` map keyed by video ids, a plain list of live lure ids, a lure of the week with an
+exact title or a video id, or a history line without a signal set. It also checks that the private tracker, when
+present, holds no channel or title and no views it could no longer refresh.
 
 ## Where the data lives
 
 | Place | In git | Published | Holds | Kept |
 |---|---|---|---|---|
-| `data/public/` | yes | yes (repository and website) | aggregates, the tracker, the files below | for good; the tracker drops views after 30 days without refresh |
-| `data/runs-private/` | no (git-ignored) | no | one run file per census: every video it saw | 30 days after the run |
+| `data/public/` | yes | yes (repository and website) | aggregates and the other files below; no video id of a census video | for good |
+| `data/runs-private/` | no (git-ignored) | no | one run file per census (every video it saw) and `tracker.json` (every lure followed, by video id) | run files 30 days after the run; the tracker as long as the cache lives, its views dropped after 30 days without refresh |
 | GitHub Actions cache `runs-private-<run id>-<attempt>` | no | no | a copy of `data/runs-private/`, carried from one Action run to the next | replaced by every run, older caches deleted |
 | `data/raw/` | no (git-ignored) | no | raw exports (`BAITLINE_RAW=1`) with defanged descriptions and the raw links; the labelling rounds | see Retention |
 
@@ -53,25 +57,28 @@ an exact title or a video id, or a history line without a signal set.
 again, and the files and their history were removed from the repository; the two runs of 20 Dec 2026 were moved,
 unchanged, to `data/runs-private/` on the author's machine.
 
+`data/public/tracker.json` was published until 20 Dec 2026; it moved to `data/runs-private/tracker.json` because its
+ids, with `removedAt: null`, listed where the live lures were.
+
 A cache is not published, but it is not secret either: any workflow of this repository can restore it, including a
-pull request from a fork once a maintainer lets its workflows run. That is why run files hold no description, no raw
-link and no channel id, only what the analysis needs: defanged titles, signals and scores, views and dates, channel
-keys salted per run, and hashed links.
+pull request from a fork once a maintainer lets its workflows run. That is why run files and the tracker hold no
+description, no raw link and no channel id, only what the analysis needs: defanged titles, signals and scores, views
+and dates, channel keys salted per run, and hashed links.
 
 ## Who writes what
 
 | File | Written by | When |
 |---|---|---|
 | `data/runs-private/<stamp>.json` | `census/run.ts` | every census (GitHub Action, 06:17 and 18:17 UTC) |
-| `tracker.json`, `latest.json` | `census/run.ts`; `analysis/history.ts` brings an older file to the current form and applies the retention | every census |
+| `data/runs-private/tracker.json` (private), `latest.json` | `census/run.ts`; `analysis/history.ts` brings an older file to the current form and applies the retention | every census |
 | `survival.json` | `analysis/survival.ts` | after every census |
 | `network.json` | `analysis/network.ts` | after every census |
-| `history.json` (+ retention of run files; fills missing `published` in `tracker.json`) | `analysis/history.ts` | after every census, also when the census is skipped |
+| `history.json` (+ retention of run files; fills missing `published` in the tracker) | `analysis/history.ts` | after every census, also when the census is skipped |
 | `week.json` | `analysis/week.ts` | after every census |
 | `evaluation.json`, `evaluation-round-<n>.json` | `analysis/evaluate.ts` | by hand, after a labelling round |
 | `reputation.json`, `reputation-round-<n>.json` | `analysis/reputation.ts` | by hand (URLhaus and VirusTotal lookups) |
 | `findings.json` | `analysis/findings.ts` | by hand |
-| `claims.json` | `analysis/claims.ts` (see below) | after the files it reads change |
+| `claims.json` | `analysis/claims.ts` (see below) | after every census (last step of the analysis), and after the files it reads change |
 
 `census/run.ts` exits with **0** when done, **1** when it failed and wrote nothing, and **2** when the YouTube API
 quota ran out (nothing written; the quota resets at midnight Pacific time). Network errors, timeouts, rate limits and
@@ -82,9 +89,11 @@ warning and still runs the analysis and the retention.
 
 `.github/workflows/census.yml`, twice a day, never two at once (`concurrency`):
 
-1. Restores `data/runs-private/` from the newest cache whose key starts with `runs-private-` (none on the first run).
+1. Restores `data/runs-private/` (run files and tracker) from the newest cache whose key starts with `runs-private-`
+   (none on the first run).
 2. Runs the census (skipped without the API key), then `history.ts` (history lines and the 30-day retention first),
-   `survival.ts`, `network.ts` and `week.ts`. Each copes with an empty or missing `data/runs-private/`.
+   `survival.ts`, `network.ts`, `week.ts`, and last `claims.ts`, which rebuilds `claims.json` from the files the others
+   just wrote. Each copes with an empty or missing `data/runs-private/` and with missing files.
 3. `npm test`. Nothing is installed: the census, the analysis and the tests use only Node's standard library and the
    repository's own files.
 4. Commits `data/public/` only.
@@ -92,9 +101,14 @@ warning and still runs the analysis and the retention.
    keys cannot be overwritten), then deletes every older `runs-private-` cache, so no copy of an expired run file
    outlives the retention (GitHub would otherwise keep an unused cache for 7 days). This needs `actions: write`.
 
-If the cache is lost (evicted, deleted by hand), nothing public is lost: `history.json` keeps its lines and
-`tracker.json` its state. `network.json` and `week.json` are kept as they are while less than 30 days old, then
-emptied, until the next census writes a run file again.
+**If the cache is lost** (evicted after 7 days unused, or deleted by hand), the run files and the tracker are gone:
+
+- The next census starts a new tracker and records when (`startedAt`). Every lure it finds is first seen again then,
+  and lures removed meanwhile are never known. `latest.json` and `survival.json` say since when the tracker behind
+  their numbers has been tracking (`trackingSince`); the survival curve starts again from that date.
+- `history.json` keeps every line: it holds only aggregates and lives in git.
+- Until a census runs again, `survival.json`, and `network.json` and `week.json` while less than 30 days old, are kept
+  as they are (then the last two are emptied), and `claims.json` is rebuilt from what is there.
 
 ## Files and fields
 
@@ -131,9 +145,11 @@ unchanged; the scripts only compare it, never write it out), no `signalSet` (the
 older way (query and fragment dropped, scheme and `www.` kept). Keys are only compared within one run, so the two ways
 never meet.
 
-### `tracker.json` — every lure ever seen, and what became of it
+### `data/runs-private/tracker.json` — every lure followed, and what became of it (not published)
 
-`updatedAt` (last census) and `videos`, keyed by video id. Only census lures are tracked, never control videos.
+`startedAt` (the census that began this tracker; a lost cache starts a new one), `updatedAt` (last census) and
+`videos`, keyed by video id. Only census lures are tracked, never control videos. It is not published because its ids,
+with `removedAt: null`, list where the live lures are; `latest.json` and `survival.json` publish its aggregates.
 
 | Field | Meaning |
 |---|---|
@@ -161,13 +177,15 @@ How every census updates it:
   the next census. If every chunk of 10 or more open lures fails, the census refuses to write anything.
 - Lures marked removed in the last 30 days are asked again, in chunks of their own; one that is public and a lure again
   is re-opened (this also undoes a wrong removal).
-- Entries written before 20 Dec 2026 lose their `channelId` and get `signalSet` v1.
+- Entries written before 20 Dec 2026 lose their `channelId` and get `signalSet` v1. A tracker without `startedAt`
+  began with its earliest `firstSeen`; the next census writes that as its `startedAt`.
 
 ### `latest.json` — the summary of the last census
 
 `generatedAt`, `run` (name of the run file), `signalSet`, `windowDays`, `queries` (number of census searches),
 `videosSeen`, `lures`, `suspicious`, `lureChannels`, `lureChannelsOldQuiet`, `control` (`videos`, `flaggedAsLure`),
-`talksToAi` (`videos`, `channels` with the "talks to AI" signal), `viewsOnLures`, `tracked`, `trackedRemoved`,
+`talksToAi` (`videos`, `channels` with the "talks to AI" signal), `viewsOnLures`, `trackingSince` (when the tracker
+behind the next counts began; see "If the cache is lost"), `tracked`, `trackedRemoved`,
 `trackedCleaned`, `trackedReopened`, `trackerCheck` (what this census's refresh did: `asked` open lures, `alive`,
 `removed`, `cleaned`, `reopened`, `unchecked`, `rechecked` removed lures; `null` when unknown), `liveLureHashes`, and
 `sharedDestinations[]` (`key`, `host`, `channels`, `videos`, `views` for each link used by 2 or more lure channels in
@@ -178,7 +196,7 @@ cleaned), the first 16 hex characters of the SHA-256 of its video id in UTF-8, s
 the open video the same way and looks it up, so its bundled list names no video. It replaces `liveLureIds`.
 
 The file of run `2026-12-20T1147` was brought to this form without a new census: `liveLureHashes` and `signalSet` v1;
-`trackedCleaned`, `trackedReopened` and `trackerCheck` appear with the next census.
+`trackingSince`, `trackedCleaned`, `trackedReopened` and `trackerCheck` appear with the next census.
 
 ### `history.json` — one line per census, kept for good
 
@@ -214,7 +232,7 @@ picked.
 
 The lure: `idHash` (same key as `liveLureHashes`; never the id), `redactedTitle`, `views`, `published`, `firstSeen`
 (first time any census run saw it), `stillUp` (online and still a lure at the last census), `signals` and
-`signalLabels` (the plain-English labels the extension shows), `game` and `games` (Roblox, Fortnite, Minecraft,
+`signalLabels` (the plain-English labels of src/signals.ts; the extension words them as warnings of its own), `game` and `games` (Roblox, Fortnite, Minecraft,
 Valorant, CS2, GTA...; executors count as Roblox), `promise` and `promises` (Robux generator, executor, aimbot, ESP /
 wallhack, mod menu, hack client...; most specific first), and `downloadLink`: `present`, `hosts` (defanged),
 `sharedWithOtherChannels` and `otherChannels` (other channels whose lure videos hand out the same link, in the run that
@@ -243,9 +261,11 @@ made at each execution and never stored, so those node ids change every time. Wi
 
 ### Analysis files
 
-- `survival.json`: Kaplan–Meier on the tracker, in days since publication with delayed entry (`tracked`,
+- `survival.json`: Kaplan–Meier on the private tracker, in days since publication with delayed entry (`tracked`,
   `missingPublishDate`, `removed`, `stillUp`, `medianDaysUp`, `steps[]` of `day`, `survival`, `atRisk`, `removed`,
-  `observedDays`); see the section below for its later fields.
+  `observedDays`), and `trackingSince`: when the tracker behind it began (a lost cache starts a new tracker, and the
+  curve starts again from that date). Aggregates only, no video id. Without any tracker the file is left as it was.
+  See the section below for its other later fields.
 - `evaluation.json`: round 1 of the blind evaluation (method in [EVALUATION.md](EVALUATION.md)); later rounds go to
   `evaluation-round-<n>.json` with the same fields.
 - `reputation.json`: blocklist lookups for round 1 (no link). A later round writes `reputation-round-<n>.json`, so round
@@ -258,9 +278,9 @@ made at each execution and never stored, so those node ids change every time. Wi
 - Channel ids, names or plain hashes of them, and the per-run salts of channel keys (never stored anywhere).
 - The per-video run files (titles, views, scores of every video of a census).
 - Exact titles: only the redacted title of the lure of the week.
-- Plain video ids of live lures in `latest.json` or `week.json` (hashes only). `tracker.json` does list the ids of
-  tracked lures, because the census must ask YouTube about each of them, and `reputation*.json` and the labelling
-  outputs may name sampled ids.
+- The video id of any census video, and so the tracker (`data/runs-private/tracker.json`), which lists the lures it
+  follows by id: lures appear only as hashes (`liveLureHashes`, `idHash`). The labelling outputs in `data/raw/` name
+  sampled ids, and stay there.
 - The raw exports and labelling rounds in `data/raw/`, and the API keys.
 
 ## Retention (YouTube API Services terms)
@@ -268,16 +288,16 @@ made at each execution and never stored, so those node ids change every time. Wi
 The terms do not allow keeping API data for more than 30 days without refreshing it.
 
 - **Run files** (`data/runs-private/`) are snapshots that are never refreshed. `analysis/history.ts` first writes their
-  line into `history.json` and copies into `tracker.json` the publication dates it still lacks (the survival analysis
+  line into `history.json` and copies into the tracker the publication dates it still lacks (the survival analysis
   needs them), then deletes every run file whose run is more than 30 days old. A run file whose line is not in
   `history.json` is never deleted. `node analysis/history.ts --dry-run` shows what it would delete (and changes neither
   the tracker nor `latest.json`). The Action's cache follows: each run saves what is left under a new key and deletes
   the older caches. The two runs of 20 Dec 2026 expire on 19 Jan 2027 like any other.
-- **`tracker.json`** is rewritten by every census, which refreshes every lure still followed and asks again about lures
-  removed in the last 30 days. Views are API data: once a lure has not been seen public for 30 days (removed, cleaned
-  and no longer found, or the census stopped) its `views` are dropped; its id, dates and signals stay, since the
-  survival analysis needs them. If the census stops for more than 30 days, `analysis/history.ts` warns that the tracker
-  is stale.
+- **The tracker** (`data/runs-private/tracker.json`, private) is rewritten by every census, which refreshes every lure
+  still followed and asks again about lures removed in the last 30 days. Views are API data: once a lure has not been
+  seen public for 30 days (removed, cleaned and no longer found, or the census stopped) its `views` are dropped; its
+  id, dates and signals stay, since the survival analysis needs them. If the census stops for more than 30 days,
+  `analysis/history.ts` warns that the tracker is stale. It lives as long as the Action's cache: a lost cache ends it.
 - **`latest.json`** is rewritten by every census.
 - **`week.json`, `survival.json`, `network.json`** are rebuilt from the files above after every census.
 - **`history.json`** holds only aggregates (counts and sums per run), no API data about any single video.
@@ -287,8 +307,8 @@ The terms do not allow keeping API data for more than 30 days without refreshing
   the sampled ids, copied from the run so a round can be re-evaluated after its run file is gone) are enough to
   re-evaluate a round.
 - **Test fixtures** (`test/fixtures/`) are pseudonymised: the shape and numbers of the run of 20 Dec 2026 with made-up
-  video and channel ids, no titles and no descriptions (`test/fixtures/build.ts`, which read the run from its old
-  place, `data/public/runs/`; it now lives in `data/runs-private/`).
+  video and channel ids, no titles and no descriptions (`test/fixtures/build.ts` reads the run from
+  `data/runs-private/`, or from `data/public/runs/` in checkouts from before 20 Dec 2026).
 
 ## Labelling rounds (data/raw/labeling, git-ignored)
 
@@ -318,11 +338,13 @@ For the website, the extension and anyone reading these files:
 
 - **Run files** moved from `data/public/runs/` to the git-ignored `data/runs-private/`; they gained `signalSet` (now a
   version string, `v2.1`) and `signalIds`; rows have `channelKey` instead of `channelId`.
-- **`latest.json`**: `liveLureIds` removed, replaced by `liveLureHashes`; added `signalSet`, `trackedCleaned`,
-  `trackedReopened`, `trackerCheck`.
-- **`tracker.json`**: `channelId` removed; added `signalSet`, `reopenedAt`, `cleanedAt`, `cleanedSet`; `views` can be
-  absent (dropped after 30 days without refresh); a removed lure found public again is re-opened (`removedAt` back to
-  `null`).
+- **`latest.json`**: `liveLureIds` removed, replaced by `liveLureHashes`; added `signalSet`, `trackingSince`,
+  `trackedCleaned`, `trackedReopened`, `trackerCheck`.
+- **`tracker.json`** is no longer published: it moved to `data/runs-private/tracker.json` (git-ignored, carried in the
+  Actions cache) and gained `startedAt`. Its entries lost `channelId` and gained `signalSet`, `reopenedAt`, `cleanedAt`,
+  `cleanedSet`; `views` can be absent (dropped after 30 days without refresh); a removed lure found public again is
+  re-opened (`removedAt` back to `null`).
+- **`survival.json`**: added `trackingSince`; it reads the tracker from `data/runs-private/`.
 - **`week.json`**: `lure.id` and `lure.title` removed, replaced by `lure.idHash` and `lure.redactedTitle`;
   `lure.firstSeen` now means the first time any run saw the video; added `recentDays`, `titleRule`, `basis`,
   `fallbackReason`, `firstSeenThisWeek`; `candidates` now counts lures first seen this week and published in the last
