@@ -37,7 +37,7 @@ test('game and promise from title shapes of real lures', () => {
 
 test('a redacted title keeps the shape of the bait and none of its searchable words', () => {
   const cases: [string, string][] = [
-    ['Roblox Executor — The FREE BEST Script Executor That Works in 2026!', 'Roblox Executor — The BEST FREE … 2026!'],
+    ['Roblox Executor — The FREE BEST Script Executor That Works in 2026!', 'Roblox Executor — The FREE BEST … 2026!'],
     ['Working Nova Executor 2026 / ScriptHub + Keyless + Free / PC', 'Working … Executor 2026 / ScriptHub + Keyless + Free / …'],
     ['Solara Executor V3.1 | krnl[.]gg', '… Executor … | …'],
     ['Get it at hxxps://bait[.]site/x (works 2026)', 'Get it at … (works 2026)'],
