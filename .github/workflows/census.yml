@@ -89,6 +89,12 @@ jobs:
         env:
           CENSUS_RAN: ${{ steps.census.outputs.ran == 'true' && steps.census.outcome == 'success' }}
         run: |
+          # Without a census there is nothing new to publish: an analysis run on no fresh data must never overwrite
+          # the published numbers (it would lose figures that only a run file can give).
+          if [ "$CENSUS_RAN" != "true" ]; then
+            echo "No census ran in this job: nothing is committed."
+            exit 0
+          fi
           git config user.name "baitline-census[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A data/public
