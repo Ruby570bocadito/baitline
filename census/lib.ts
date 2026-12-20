@@ -9,15 +9,16 @@
 // network) but cannot be reversed or matched across runs. The tracker keeps no channel at all.
 
 import { createHash, createHmac } from 'node:crypto';
-import { SIGNALS, SIGNAL_SET, scoreVideo, type SignalId, type Verdict } from '../src/signals.ts';
-import { defang, defangText, extractUrls, hostOf } from '../src/defang.ts';
+import { SIGNALS, SIGNAL_SET, isChatHost, isFileHost, isShortener, scoreVideo, type SignalId, type Verdict } from '../src/signals.ts';
+import { defang, defangText, extractUrls, findLinks, hostOf } from '../src/defang.ts';
 import { querySetOf } from './query-set.ts';
+import { TEMPLATE_METHOD, TEMPLATE_THRESHOLD, templateFingerprint, templateGroups } from './templates.ts';
 
 export const WINDOW_DAYS = 60;
 export const DAY = 864e5;
 /** YouTube API Services terms: API data that is not refreshed is not kept longer than this. */
 export const RETENTION_DAYS = 30;
-/** Version of the signal rules in src/signals.ts ("v2.2"): written into every run file, tracker entry and history line,
+/** Version of the signal rules in src/signals.ts ("v2.3"): written into every run file, tracker entry and history line,
  *  so a change of rules is never read as a change in the world. The searches have their own version, the query set
  *  (census/query-set.ts), written into every run file, latest.json and history line for the same reason. */
 export { SIGNAL_SET };
@@ -58,6 +59,9 @@ export interface VideoRow {
   verdict: Verdict;
   queries: string[];
   destinations: Destination[];
+  /** Fingerprint of the description's template (census/templates.ts), or null for a description under 10 words. Kept in
+   *  the private run file only; public files get template cluster sizes. */
+  template: string | null;
 }
 
 /** One tracked lure in the private tracker (data/runs-private/tracker.json), keyed by video id. No channel and no
@@ -86,11 +90,13 @@ export interface Tracked {
 
 export type Tracker = Record<string, Tracked>;
 
+/** A download link that 2 or more lure channels of one run hand out, as latest.json publishes it: no key (a hash of a
+ *  vendor's own page could be guessed), the host only when it is generic, views rounded. */
 export interface SharedDestination {
-  key: string;
   host: string;
   channels: number;
   videos: number;
+  /** Rounded to two significant figures. */
   views: number;
 }
 
@@ -196,11 +202,49 @@ export function destination(url: string): Destination | null {
 /** Every distinct download destination in a description, in order of first appearance. */
 export function destinationsOf(description: string): Destination[] {
   const out = new Map<string, Destination>();
-  for (const u of extractUrls(description)) {
-    const d = destination(u);
+  for (const l of findLinks(description)) {
+    // a link written without "https://" counts only on a generic host ("Node.js/React" is not a download)
+    if (l.bare && !isGenericHost(hostOf(l.url) ?? '')) continue;
+    const d = destination(l.url);
     if (d) out.set(d.key, d);
   }
   return [...out.values()];
+}
+
+// --- what public files may say about a destination and about views ----------------------------------------------------
+
+/** How a download host appears in public files when it is not a generic one. */
+export const OTHER_SITE = 'other site';
+
+const plainHost = (host: string) => host.replaceAll('[.]', '.').toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
+const genericKind = (h: string) => isFileHost(h) || isShortener(h) || isChatHost(h);
+
+/** A generic host: a file host, a link shortener or locker, or a chat that src/signals.ts names (MediaFire, MEGA, cutt.ly,
+ *  Linkvertise, Discord...), or a subdomain of one. Takes a host as written, defanged or not, with or without www. */
+export const isGenericHost = (host: string): boolean => genericKind(plainHost(host));
+
+/** The host as public files may name it: the generic host it belongs to (download9999.mediafire.com is mediafire[.]com),
+ *  defanged; any other host as "other site", so the data never advertises a cheat vendor's own domain. */
+export function publicHost(host: string): string {
+  const h = plainHost(host);
+  if (!genericKind(h)) return OTHER_SITE;
+  const labels = h.split('.');
+  let base = h;
+  for (let i = 1; i < labels.length - 1; i++) {
+    const suffix = labels.slice(i).join('.');
+    if (genericKind(suffix)) base = suffix;
+  }
+  return defang(base);
+}
+
+/** How published views are rounded, stated in every file that rounds them. */
+export const VIEWS_ROUNDING = 'two significant figures';
+
+/** Views rounded to two significant figures (16,008 → 16,000; 1,417 → 1,400; under 100 they stay as they are): an exact
+ *  count is a fingerprint of one video or one channel. */
+export function roundViews(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.abs(n) < 100 ? Math.round(n) : Number(Math.round(n).toPrecision(2));
 }
 
 // Bare domains ("get it at krnl.gg") are not caught by the http(s) check, but chat apps and many renderers still turn
@@ -278,6 +322,7 @@ export function buildRow(
     verdict: s.verdict,
     queries: ctx.queries,
     destinations: destinationsOf(description),
+    template: templateFingerprint(description),
   };
 }
 
@@ -466,7 +511,7 @@ export function compactTracker(tracker: Tracker, now: number, days = RETENTION_D
 const isCensusLure = (r: { group?: string; verdict: string }) => r.group !== 'control' && r.verdict === 'lure';
 
 /** The same hidden link used by 2 or more channels among this pass's census lures, most channels first. */
-export function sharedDestinations(rows: VideoRow[]): SharedDestination[] {
+export function sharedDestinations(rows: { id: string; group?: string; verdict: string; views: number; channelKey?: string; channelId?: string; destinations: Destination[] }[]): SharedDestination[] {
   const shared = new Map<string, { host: string; channels: Set<string>; videos: Set<string>; views: number }>();
   for (const r of rows.filter(isCensusLure)) {
     for (const d of r.destinations) {
@@ -477,10 +522,10 @@ export function sharedDestinations(rows: VideoRow[]): SharedDestination[] {
       shared.set(d.key, e);
     }
   }
-  return [...shared.entries()]
-    .filter(([, e]) => e.channels.size >= 2)
-    .sort((a, b) => b[1].channels.size - a[1].channels.size)
-    .map(([key, e]) => ({ key, host: e.host, channels: e.channels.size, videos: e.videos.size, views: e.views }));
+  return [...shared.values()]
+    .filter((e) => e.channels.size >= 2)
+    .sort((a, b) => b.channels.size - a.channels.size || b.videos.size - a.videos.size || b.views - a.views)
+    .map((e) => ({ host: publicHost(e.host), channels: e.channels.size, videos: e.videos.size, views: roundViews(e.views) }));
 }
 
 /** latest.json: the summary read by the web page (web/sync-data.mjs) and the extension (liveLureHashes). Only counts,
@@ -526,13 +571,15 @@ export function summarize(input: {
     trackerCheck: input.check ?? null,
     liveLureHashes: openLureIds(tracker).map(lureHash).sort(),
     sharedDestinations: sharedDestinations(rows),
+    rounding: { 'sharedDestinations[].views': VIEWS_ROUNDING },
   };
 }
 
 export type Summary = ReturnType<typeof summarize>;
 
-/** latest.json written before 20 Dec 2026 listed the live lures by plain id (liveLureIds) and had no signal set:
- *  replaces the list by liveLureHashes and records set v1. Returns true if anything changed. */
+/** Brings a latest.json written by an older census to the current public form: live lures as hashes instead of plain ids
+ *  (liveLureIds), signal set v1 when none is recorded, and shared links without their key, with generic hosts only and
+ *  rounded views. Returns true if anything changed. */
 export function upgradeLatest(latest: Record<string, any>): boolean {
   let changed = false;
   if (Array.isArray(latest.liveLureIds)) {
@@ -545,6 +592,18 @@ export function upgradeLatest(latest: Record<string, any>): boolean {
   if (typeof latest.signalSet !== 'string' && typeof latest.generatedAt === 'string') {
     latest.signalSet = LEGACY_SIGNAL_SET;
     changed = true;
+  }
+  // Before the review of 20 Dec 2026, shared links carried their key, any host and exact views.
+  if (Array.isArray(latest.sharedDestinations)) {
+    const upgraded = latest.sharedDestinations.map((d: any) => ({ host: publicHost(String(d.host ?? '')), channels: d.channels, videos: d.videos, views: roundViews(Number(d.views ?? 0)) }));
+    if (JSON.stringify(upgraded) !== JSON.stringify(latest.sharedDestinations)) {
+      latest.sharedDestinations = upgraded;
+      changed = true;
+    }
+    if (!latest.rounding) {
+      latest.rounding = { 'sharedDestinations[].views': VIEWS_ROUNDING };
+      changed = true;
+    }
   }
   return changed;
 }
@@ -578,25 +637,37 @@ export interface NetworkRow {
   channelId?: string;
   oldQuietChannel?: boolean;
   destinations?: Destination[];
+  template?: string | null;
 }
 
-/** The lure network of one run: channels (by their run key) tied by a download link that 2 or more of them hand out,
- *  and the connected clusters. Rows of runs from before 20 Dec 2026 carry a channelId instead of a key: it is keyed
- *  here under `legacySalt` (random, never stored), so no channel id or plain hash of one is ever written. */
+/** The lure network of one run, as network.json publishes it.
+ *
+ *  - Link clusters: channels tied by a download link that 2 or more of them hand out (same destination key).
+ *  - Template clusters: lures whose descriptions share one template (census/templates.ts), used by 2 or more channels.
+ *    They see the campaigns whose link lives in a pinned comment, which link clusters cannot.
+ *  - Coordination: channels joined by either, so the size of the largest group is not limited to what one link shows.
+ *
+ *  Public ids are ordinals (d:1, c:1, t1) in an order that depends on no salt, so the file is the same every time it is
+ *  rebuilt from the same run and says nothing about any link or channel. Hosts other than generic ones become "other
+ *  site"; views are rounded to two significant figures; channel nodes carry no views or video counts. Rows of runs from
+ *  before 20 Dec 2026 carry a channelId instead of a key: it is keyed here under `legacySalt` (random, never stored),
+ *  only to group, never written. */
 export function buildNetwork(rows: NetworkRow[], meta: { run: string | null; generatedAt: string | null; legacySalt: Uint8Array }) {
   const legacy = channelKeyer(meta.legacySalt);
   const keyOf = (r: NetworkRow) => r.channelKey ?? legacy(r.channelId ?? `video:${r.id}`);
   const videos = new Map<string, NetworkRow>();
   for (const r of rows) if (isCensusLure(r)) videos.set(r.id, r);
 
+  // Per channel: its lure videos and views, and its smallest video id (a stable order that depends on no salt).
+  const channelInfo = new Map<string, { videos: number; views: number; oldQuiet: boolean; first: string }>();
   const dest = new Map<string, { host: string; channels: Set<string>; videos: Set<string>; views: number }>();
-  const channelInfo = new Map<string, { videos: number; views: number; oldQuiet: boolean }>();
   for (const v of videos.values()) {
     const ch = keyOf(v);
-    const c = channelInfo.get(ch) ?? { videos: 0, views: 0, oldQuiet: false };
+    const c = channelInfo.get(ch) ?? { videos: 0, views: 0, oldQuiet: false, first: v.id };
     c.videos++;
     c.views += v.views;
     c.oldQuiet ||= Boolean(v.oldQuietChannel);
+    if (v.id < c.first) c.first = v.id;
     channelInfo.set(ch, c);
     for (const d of v.destinations ?? []) {
       const e = dest.get(d.key) ?? { host: d.host, channels: new Set<string>(), videos: new Set<string>(), views: 0 };
@@ -606,27 +677,26 @@ export function buildNetwork(rows: NetworkRow[], meta: { run: string | null; gen
       dest.set(d.key, e);
     }
   }
+  const byFirst = (a: string, b: string) => channelInfo.get(a)!.first.localeCompare(channelInfo.get(b)!.first);
 
-  // Destinations shared by 2+ channels: the links that tie channels together.
+  // Link clusters: destinations shared by 2+ channels, most channels first.
   const shared = [...dest.entries()]
     .filter(([, e]) => e.channels.size >= 2)
-    .sort((a, b) => b[1].channels.size - a[1].channels.size || a[0].localeCompare(b[0]));
+    .sort(([ka, a], [kb, b]) => b.channels.size - a.channels.size || b.videos.size - a.videos.size || b.views - a.views || ka.localeCompare(kb));
+  const channelId = new Map<string, string>();
   const nodes: any[] = [];
   const links: { source: string; target: string }[] = [];
-  const used = new Set<string>();
-  for (const [key, e] of shared) {
-    nodes.push({ id: `d:${key}`, kind: 'destination', host: e.host, channels: e.channels.size, videos: e.videos.size, views: e.views });
-    for (const c of [...e.channels].sort()) {
-      used.add(c);
-      links.push({ source: `c:${c}`, target: `d:${key}` });
+  shared.forEach(([, e], i) => {
+    const id = `d:${i + 1}`;
+    nodes.push({ id, kind: 'destination', host: publicHost(e.host), channels: e.channels.size, videos: e.videos.size, views: roundViews(e.views) });
+    for (const c of [...e.channels].sort(byFirst)) {
+      if (!channelId.has(c)) channelId.set(c, `c:${channelId.size + 1}`);
+      links.push({ source: channelId.get(c)!, target: id });
     }
-  }
-  for (const c of [...used].sort()) {
-    const i = channelInfo.get(c)!;
-    nodes.push({ id: `c:${c}`, kind: 'channel', videos: i.videos, views: i.views, oldQuiet: i.oldQuiet });
-  }
+  });
+  for (const [c, id] of channelId) nodes.push({ id, kind: 'channel', oldQuiet: channelInfo.get(c)!.oldQuiet });
 
-  // Connected clusters (union-find).
+  // Connected clusters (union-find over the graph's nodes).
   const parent = new Map<string, string>();
   const find = (x: string): string => {
     while (parent.get(x) !== x) {
@@ -637,29 +707,89 @@ export function buildNetwork(rows: NetworkRow[], meta: { run: string | null; gen
   };
   for (const n of nodes) parent.set(n.id, n.id);
   for (const l of links) parent.set(find(l.source), find(l.target));
-  const clusters = new Map<string, { channels: number; destinations: number; views: number }>();
+  const keyByNode = new Map([...channelId].map(([k, id]) => [id, k]));
+  const linkClusters = new Map<string, { channels: number; destinations: number; views: number }>();
   for (const n of nodes) {
     const root = find(n.id);
-    const c = clusters.get(root) ?? { channels: 0, destinations: 0, views: 0 };
+    const c = linkClusters.get(root) ?? { channels: 0, destinations: 0, views: 0 };
     if (n.kind === 'channel') {
       c.channels++;
-      c.views += n.views;
+      c.views += channelInfo.get(keyByNode.get(n.id)!)!.views;
     } else c.destinations++;
-    clusters.set(root, c);
+    linkClusters.set(root, c);
   }
-  const sorted = [...clusters.values()].sort((a, b) => b.channels - a.channels || b.views - a.views);
+  const clusters = [...linkClusters.values()]
+    .sort((a, b) => b.channels - a.channels || b.destinations - a.destinations || b.views - a.views)
+    .map((c) => ({ ...c, views: roundViews(c.views) }));
+
+  // Template clusters: lures that share a description template, kept when 2 or more channels use it.
+  const lures = [...videos.values()];
+  const templateClusters = templateGroups(lures.map((v) => ({ key: v.id, template: v.template })))
+    .map((ids) => ({ channels: new Set(ids.map((id) => keyOf(videos.get(id)!))), videos: ids.length, views: ids.reduce((a, id) => a + videos.get(id)!.views, 0) }))
+    .filter((t) => t.channels.size >= 2)
+    .sort((a, b) => b.channels.size - a.channels.size || b.videos - a.videos || b.views - a.views);
+  const templates = templateClusters.map((t, i) => ({ id: `t${i + 1}`, channels: t.channels.size, videos: t.videos, views: roundViews(t.views) }));
+
+  // Coordination: channels joined by a shared link or a shared template.
+  const group = new Map<string, string>();
+  const root = (x: string): string => {
+    while (group.get(x) !== x) {
+      group.set(x, group.get(group.get(x)!)!);
+      x = group.get(x)!;
+    }
+    return x;
+  };
+  const join = (members: Iterable<string>) => {
+    let first: string | null = null;
+    for (const m of members) {
+      if (!group.has(m)) group.set(m, m);
+      if (first === null) first = m;
+      else group.set(root(m), root(first));
+    }
+  };
+  for (const [, e] of shared) join(e.channels);
+  for (const t of templateClusters) join(t.channels);
+  const groups = new Map<string, string[]>();
+  for (const m of group.keys()) groups.set(root(m), [...(groups.get(root(m)) ?? []), m]);
+  const coordinated = [...groups.values()]
+    .map((members) => ({
+      channels: members.length,
+      videos: members.reduce((a, m) => a + channelInfo.get(m)!.videos, 0),
+      views: members.reduce((a, m) => a + channelInfo.get(m)!.views, 0),
+    }))
+    .sort((a, b) => b.channels - a.channels || b.videos - a.videos || b.views - a.views);
 
   return {
     run: meta.run,
     generatedAt: meta.generatedAt,
     lureVideos: videos.size,
     lureChannels: channelInfo.size,
-    channelsInSharedClusters: used.size,
+    channelsInSharedClusters: channelId.size,
     sharedDestinations: shared.length,
-    largestCluster: sorted[0] ?? null,
-    clusters: sorted,
+    largestCluster: clusters[0] ?? null,
+    clusters,
     nodes,
     links,
+    templates: {
+      method: TEMPLATE_METHOD,
+      threshold: TEMPLATE_THRESHOLD,
+      /** Census lures of the run with a fingerprint (runs before fingerprints were kept have none). */
+      luresWithTemplate: lures.filter((v) => v.template).length,
+      sharedTemplates: templates.length,
+      channelsInSharedTemplates: new Set(templateClusters.flatMap((t) => [...t.channels])).size,
+      largest: templates[0] ?? null,
+      /** The template with the most views: often few channels, most of the views on lures. */
+      mostViewed: templates.length ? templates[templateClusters.reduce((best, t, i) => (t.views > templateClusters[best].views ? i : best), 0)] : null,
+      clusters: templates,
+    },
+    coordination: {
+      rule: 'channels joined by a download link or a description template that 2 or more of them share',
+      channels: group.size,
+      groups: coordinated.length,
+      largest: coordinated[0] ? { ...coordinated[0], views: roundViews(coordinated[0].views) } : null,
+    },
+    hostRule: `generic hosts are named (the file hosts, link shorteners and lockers of src/signals.ts); any other site is "${OTHER_SITE}"`,
+    rounding: { views: VIEWS_ROUNDING },
   };
 }
 

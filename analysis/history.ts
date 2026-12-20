@@ -29,7 +29,7 @@ console.log(
     (deleted.length ? ` (${deleted.join(', ')})` : '') +
     (filledPublished ? ` · publication date copied into the tracker for ${filledPublished} lure(s)` : '') +
     (droppedViews ? ` · views dropped for ${droppedViews} lure(s) not refreshed for ${history.retentionDays} days` : '') +
-    (latestUpgraded ? ' · latest.json: plain live lure ids replaced by hashes' : ''),
+    (latestUpgraded ? ' · latest.json brought to its current public form' : ''),
 );
 if (staleTrackerDays !== null) {
   console.warn(

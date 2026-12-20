@@ -187,6 +187,9 @@ test('a full pass writes the private run, the minimal tracker and the summary: d
     assert.equal(byId.get('fxSusp00001').channelKey, byId.get('fxLureB0001').channelKey);
     assert.notEqual(byId.get('fxLureA0001').channelKey, byId.get('fxLureB0001').channelKey);
     assert.doesNotMatch(JSON.stringify(runFile), /UCfx|channelId/);
+    // Every row carries its template fingerprint (null under 10 words); the summary's shared links carry no key.
+    for (const v of runFile.videos) assert.ok(v.template === null || typeof v.template === 'string', v.id);
+    assert.deepEqual(Object.keys(summary.sharedDestinations[0]).sort(), ['channels', 'host', 'videos', 'views']);
 
     assert.equal(summary.signalSet, SIGNAL_SET);
     assert.equal(summary.querySet, runFile.querySet);

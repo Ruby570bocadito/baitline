@@ -6,15 +6,18 @@
 // week. If there is none: the most viewed lure of the last census published in those 14 days; if there is none either,
 // the most viewed lure of the last census, whatever its age. `basis` and `fallbackReason` say which rule picked it.
 //
-// What is published about it: the game, the promise words, the signals, views and dates, a hash of its id, and a
-// redacted title that keeps the shape of the bait but none of its searchable words. Never the exact title (typed into
-// YouTube it leads a student straight to the video), the id, a description or a link.
+// What is published about it: the game, the promise words, the signals, views rounded to two significant figures, the
+// publication day, generic download hosts (any other site as "other site"), and a redacted title that keeps the shape of
+// the bait but none of its searchable words. Never the exact title (typed into YouTube it leads a student straight to
+// the video), the id or a hash of it, the time to the second, exact views, a vendor's domain, a description or a link.
+// Together these still narrow a search ("GTA mod menu", one day, about 16,000 views): the card is hard to trace, not
+// impossible to trace.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SIGNALS } from '../src/signals.ts';
 import { writeFileAtomic } from '../census/files.ts';
-import { RETENTION_DAYS, channelOf, lureHash } from '../census/lib.ts';
+import { RETENTION_DAYS, VIEWS_ROUNDING, channelOf, publicHost, roundViews } from '../census/lib.ts';
 import { readRun, readTracker, runNames } from '../census/runs.ts';
 import { runTime } from './history-lib.ts';
 
@@ -107,6 +110,13 @@ export const GENERIC_WORDS = new Set([
   'op', 'easy', 'fast', 'insane', 'top', 'ultimate', 'premium', 'pro', 'download', 'no', 'ban', 'virus', 'how', 'to', 'get',
   'got', 'the', 'a', 'an', 'in', 'on', 'for', 'with', 'and', 'or', 'of', 'at', 'you', 'your', 'my', 'this', 'is', 'it',
   'now', 'still', 'today', 'tutorial', 'guide', 'showcase', 'review', 'tested', 'every', 'i', 'we', 'me', 'out', 'here', 'real',
+  // Spanish: the same kinds of words, as the Spanish census searches and lure titles use them
+  'pavos', 'celular', 'móvil', 'movil', 'ejecutor', 'ejecutores', 'inyector', 'inyectores', 'menú', 'truco', 'trucos',
+  'hackear', 'hackeo', 'generador', 'dinero', 'ilimitado', 'ilimitados', 'ilimitada', 'gratis', 'descargar', 'descarga',
+  'mejor', 'mejores', 'nuevo', 'nueva', 'nuevos', 'actualizado', 'actualizada', 'funciona', 'funcionando', 'sin', 'baneo',
+  'baneos', 'seguro', 'segura', 'fácil', 'facil', 'rápido', 'rapido', 'cómo', 'como', 'tener', 'conseguir', 'el', 'la',
+  'los', 'las', 'un', 'una', 'de', 'del', 'para', 'con', 'en', 'y', 'o', 'mi', 'tu', 'hoy', 'todo', 'todos', 'aquí', 'aqui',
+  'guía', 'guia', 'español', 'indetectable', 'clave', 'enlace', 'link',
 ]);
 
 export const ELLIPSIS = '…';
@@ -179,13 +189,13 @@ export interface RunInput {
 }
 
 export interface WeekLure {
-  /** First 16 hex characters of the SHA-256 of the video id, as in latest.json liveLureHashes. Not the id. */
-  idHash: string;
   /** The title with its searchable words replaced by "…" (redactTitle). Never the exact title. */
   redactedTitle: string | null;
+  /** Views, rounded to two significant figures (an exact count is a fingerprint of the video). */
   views: number;
+  /** Publication day (UTC), YYYY-MM-DD: the time to the second is unique to one video. */
   published: string | null;
-  /** First time any census run saw the video, whatever its verdict then. */
+  /** Day (UTC) any census run first saw the video, whatever its verdict then. */
   firstSeen: string | null;
   /** Still online and still a lure at the last census. */
   stillUp: boolean;
@@ -199,6 +209,7 @@ export interface WeekLure {
   downloadLink: {
     /** The description had a download link (a file host, a shortener or a site; social profiles do not count). */
     present: boolean;
+    /** Generic hosts by name (defanged); any other site as "other site". */
     hosts: string[];
     /** Lure videos of other channels handed out the same link, in the run that last saw this one. */
     sharedWithOtherChannels: boolean;
@@ -228,18 +239,22 @@ export interface Week {
   /** Lures first seen this week, whatever their publication date. */
   firstSeenThisWeek: number;
   lure: WeekLure | null;
+  /** What is rounded or cut, so nobody reads the lure's numbers as exact. */
+  rounding: { 'lure.views': string; 'lure.published': string; 'lure.firstSeen': string };
 }
 
 const LABEL = new Map<string, string>(SIGNALS.map((s) => [s.id, s.label]));
 
-/** Picks and describes the lure of the week. `now` defaults to the last census (tracker.updatedAt). */
-export function buildWeek(input: {
+export interface WeekInput {
   tracker: { updatedAt?: string; videos: Record<string, TrackedLike> };
   runs: RunInput[];
   now?: number;
   days?: number;
   recentDays?: number;
-}): Week {
+}
+
+/** The pick and everything needed to describe it. `now` defaults to the last census (tracker.updatedAt). */
+function prepare(input: WeekInput) {
   const days = input.days ?? WEEK_DAYS;
   const recentDays = input.recentDays ?? RECENT_DAYS;
   const runs = [...input.runs].sort((a, b) => a.run.localeCompare(b.run));
@@ -302,6 +317,25 @@ export function buildWeek(input: {
     }
   }
 
+  return { days, recentDays, ref, from, latest, titles, tracked, firstSeen, publishedOf, viewsOf, pick, basis, fallbackReason, candidates, thisWeek };
+}
+
+/** Which video is the lure of the week (its id is never published: tests and local tools use this). */
+export function pickLure(input: WeekInput): { id: string | null; basis: Basis | null; fallbackReason: string | null } {
+  const c = prepare(input);
+  return { id: c.pick ?? null, basis: c.basis, fallbackReason: c.fallbackReason };
+}
+
+/** The UTC day of a date, YYYY-MM-DD, or null. */
+const dayOf = (date: string | number | null | undefined): string | null => {
+  const t = typeof date === 'number' ? date : Date.parse(date ?? '');
+  return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : null;
+};
+
+/** Picks and describes the lure of the week, as week.json publishes it. */
+export function buildWeek(input: WeekInput): Week {
+  const { days, recentDays, ref, from, latest, titles, tracked, firstSeen, publishedOf, viewsOf, pick, basis, fallbackReason, candidates, thisWeek } =
+    prepare(input);
   const describe = (id: string): WeekLure => {
     const { row, run } = latest.get(id)!;
     const t = tracked[id];
@@ -318,13 +352,11 @@ export function buildWeek(input: {
       if (v.group === 'control' || v.verdict !== 'lure' || channelOf(v) === me) continue;
       if ((v.destinations ?? []).some((d) => keys.has(d.key))) others.add(channelOf(v));
     }
-    const seen = firstSeen(id);
     return {
-      idHash: lureHash(id),
       redactedTitle: title ? redactTitle(title) : null,
-      views: viewsOf(id),
-      published: publishedOf(id),
-      firstSeen: Number.isFinite(seen) ? new Date(seen).toISOString() : null,
+      views: roundViews(viewsOf(id)),
+      published: dayOf(publishedOf(id)),
+      firstSeen: dayOf(firstSeen(id)),
       stillUp: t ? !t.removedAt && !t.cleanedAt : true,
       signals,
       signalLabels: signals.map((s) => LABEL.get(s) ?? s),
@@ -334,7 +366,7 @@ export function buildWeek(input: {
       promises,
       downloadLink: {
         present: links.length > 0,
-        hosts: [...new Set(links.map((d) => d.host))],
+        hosts: [...new Set(links.map((d) => publicHost(d.host)))],
         sharedWithOtherChannels: others.size > 0,
         otherChannels: others.size,
       },
@@ -360,11 +392,13 @@ export function buildWeek(input: {
     candidates: candidates.length,
     firstSeenThisWeek: thisWeek.length,
     lure: pick ? describe(pick) : null,
+    rounding: { 'lure.views': VIEWS_ROUNDING, 'lure.published': 'day (UTC)', 'lure.firstSeen': 'day (UTC)' },
   };
 }
 
-/** A week.json in the current form: its lure, if any, carries no exact title and no video id. */
-const currentForm = (w: any) => w && typeof w === 'object' && (!w.lure || (!('title' in w.lure) && !('id' in w.lure)));
+/** A week.json in the current form: rounded, and its lure, if any, carries no exact title, no video id and no hash of one. */
+const currentForm = (w: any) =>
+  w && typeof w === 'object' && w.rounding && (!w.lure || (!('title' in w.lure) && !('id' in w.lure) && !('idHash' in w.lure)));
 
 /** Reads the tracker and the run files in <runsDir> (data/runs-private), writes <dir>/week.json. With no run file on
  *  disk (a fresh checkout, an evicted cache), a week.json less than 30 days old is kept as it is rather than emptied. */

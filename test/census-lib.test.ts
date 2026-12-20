@@ -17,13 +17,17 @@ import {
   defangTitle,
   destination,
   destinationsOf,
+  OTHER_SITE,
   findBareHosts,
+  isGenericHost,
   lureHash,
   mergeSearch,
   normalizeTracker,
   openLureIds,
+  publicHost,
   rawLine,
   refreshPlan,
+  roundViews,
   runFile,
   runName,
   sharedDestinations,
@@ -36,6 +40,7 @@ import {
   type YtVideo,
 } from '../census/lib.ts';
 import { QUERY_SET } from '../census/query-set.ts';
+import { templateFingerprint } from '../census/templates.ts';
 
 const FIXTURE = join(import.meta.dirname, 'fixtures', 'run-2026-12-20T1147.pseudo.json');
 const QUERIES: string[] = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'census', 'queries.json'), 'utf8'));
@@ -201,6 +206,7 @@ const row = (id: string, over: Partial<VideoRow> = {}): VideoRow => ({
   verdict: 'lure',
   queries: [],
   destinations: [],
+  template: null,
   ...over,
 });
 
@@ -353,7 +359,7 @@ test('shared destinations: two channels on one link count, one channel on its ow
     row('v4', { channelKey: 'C', destinations: [d('k2')], verdict: 'suspicious', score: 1 }),
     row('v5', { channelKey: 'C', destinations: [d('k2')], group: 'control' }),
   ];
-  assert.deepEqual(sharedDestinations(rows), [{ key: 'k1', host: 'mediafire[.]com', channels: 2, videos: 2, views: 30 }]);
+  assert.deepEqual(sharedDestinations(rows), [{ host: 'mediafire[.]com', channels: 2, videos: 2, views: 30 }]);
 });
 
 test('run names and run files carry the signal set and the query set', () => {
@@ -361,7 +367,7 @@ test('run names and run files carry the signal set and the query set', () => {
   const f = runFile({ stamp: 's', queries: ['q'], controlQueries: ['c'], rows: [row('v1')] });
   assert.deepEqual(Object.keys(f), ['generatedAt', 'queries', 'controlQueries', 'querySet', 'windowDays', 'signalSet', 'signalIds', 'videos']);
   assert.equal(f.signalSet, SIGNAL_SET);
-  assert.equal(f.signalSet, 'v2.2');
+  assert.equal(f.signalSet, SIGNAL_SET);
   assert.ok(f.signalIds.includes('archive_password'));
   assert.deepEqual(f.signalIds, SIGNAL_IDS);
   // Lists that no query set names are recorded by their fingerprint, never under a name they do not have.
@@ -390,15 +396,43 @@ test('the summary of the 20 Dec 2026 run is reproduced from its rows', () => {
   assert.equal(s.lureChannels, 82);
   assert.equal(s.lureChannelsOldQuiet, 8);
   assert.deepEqual(s.control, { videos: 247, flaggedAsLure: 2 });
-  assert.equal(s.viewsOnLures, 1104419);
+  // The fixture's views are rounded per video (two significant figures); its documented exact total is the published one.
+  assert.equal(run.viewsOnLures, 1104419);
+  assert.ok(Math.abs(s.viewsOnLures - run.viewsOnLures) / run.viewsOnLures < 0.005, `${s.viewsOnLures}`);
+  // Who shares a link is exact; hosts are generic or "other site", views rounded; no link key is published.
   assert.deepEqual(s.sharedDestinations, [
-    { key: '6c38c8838c3f7f51', host: 'mediafire[.]com', channels: 8, videos: 8, views: 1417 },
-    { key: '137b8f36902dee7e', host: 'divinex[.]to', channels: 6, videos: 13, views: 12203 },
-    { key: '1afea6cd7748ca02', host: 'mediafire[.]com', channels: 4, videos: 4, views: 7560 },
-    { key: '37d17ec3df933957', host: 'mediafire[.]com', channels: 3, videos: 3, views: 7177 },
-    { key: 'f75e4678a3a934c0', host: 'spaceware[.]to', channels: 2, videos: 3, views: 8612 },
-    { key: '5a04b477d196d8d5', host: 'blood-soft[.]com', channels: 2, videos: 2, views: 2839 },
+    { host: 'mediafire[.]com', channels: 8, videos: 8, views: 1400 },
+    { host: OTHER_SITE, channels: 6, videos: 13, views: 12000 },
+    { host: 'mediafire[.]com', channels: 4, videos: 4, views: 7700 },
+    { host: 'mediafire[.]com', channels: 3, videos: 3, views: 7200 },
+    { host: OTHER_SITE, channels: 2, videos: 3, views: 8600 },
+    { host: OTHER_SITE, channels: 2, videos: 2, views: 2900 },
   ]);
+});
+
+test('public hosts: generic file hosts and shorteners by name, any other site as "other site"; views to two figures', () => {
+  for (const h of ['mediafire[.]com', 'www.mediafire.com', 'mega[.]nz', 'cutt[.]ly', 'linkvertise.com', 'loot-link[.]com', 'drive.google.com']) {
+    assert.ok(isGenericHost(h), h);
+  }
+  assert.equal(publicHost('mediafire.com'), 'mediafire[.]com');
+  assert.equal(publicHost('cutt[.]ly'), 'cutt[.]ly');
+  // A subdomain of a generic host is published as that host; chat invites count as generic too.
+  assert.equal(publicHost('download9999.mediafire.com'), 'mediafire[.]com');
+  assert.equal(publicHost('discordapp[.]com'), 'discordapp[.]com');
+  for (const h of ['cheat-vendor[.]example', 'scripts.example.xyz', 'sites.google.com', 'github.com']) assert.equal(publicHost(h), OTHER_SITE, h);
+  assert.deepEqual([16008, 1417, 13897, 1104419, 999, 95, 7, 0].map(roundViews), [16000, 1400, 14000, 1100000, 1000, 95, 7, 0]);
+});
+
+test('every row carries its template fingerprint, never its words', () => {
+  const r = buildRow(video({ description: 'Get Real Executor: link in the pinned comment. Features: keyless, undetected, auto farm, fly, speed, infinite jump, updated daily.' }), undefined, {
+    now: NOW,
+    group: 'census',
+    queries: [],
+    channelKey: 'k',
+  });
+  assert.equal(typeof r.template, 'string');
+  assert.equal(buildRow(video({ description: 'short' }), undefined, { now: NOW, group: 'census', queries: [], channelKey: 'k' }).template, null);
+  assert.doesNotMatch(JSON.stringify(r), /Real Executor|pinned comment|keyless/);
 });
 
 test('latest.json lists the live lures as hashes of their ids, never the ids, and keeps the fields the web page reads', () => {
@@ -425,12 +459,12 @@ test('an older latest.json with plain live lure ids is upgraded to hashes', () =
 
 // --- network --------------------------------------------------------------------------------------------------------
 
-test('the network of one run links channels by shared links, and publishes no channel id', () => {
-  const d = (key: string) => ({ host: 'mediafire[.]com', key });
+test('the network of one run links channels by shared links, with ordinal ids, generic hosts and rounded views', () => {
+  const d = (key: string, host = 'mediafire[.]com') => ({ host, key });
   const rows = [
-    row('v1', { channelKey: 'kA', destinations: [d('k1')] }),
-    row('v2', { channelKey: 'kB', destinations: [d('k1'), d('k2')] }),
-    row('v3', { channelKey: 'kC', destinations: [d('k2')] }),
+    row('v1', { channelKey: 'kA', destinations: [d('k1')], views: 12_345 }),
+    row('v2', { channelKey: 'kB', destinations: [d('k1'), d('k2', 'cheat-vendor[.]example')] }),
+    row('v3', { channelKey: 'kC', destinations: [d('k2', 'cheat-vendor[.]example')] }),
     row('v4', { channelKey: 'kD', destinations: [d('k9')] }),
     row('v5', { channelKey: 'kE', destinations: [d('k9')], group: 'control' }),
   ];
@@ -438,14 +472,73 @@ test('the network of one run links channels by shared links, and publishes no ch
   assert.equal(n.lureChannels, 4);
   assert.equal(n.channelsInSharedClusters, 3);
   assert.equal(n.sharedDestinations, 2);
-  assert.deepEqual(n.largestCluster, { channels: 3, destinations: 2, views: 300 });
-  assert.deepEqual(n.nodes.filter((x) => x.kind === 'channel').map((x) => x.id), ['c:kA', 'c:kB', 'c:kC']);
+  assert.deepEqual(n.largestCluster, { channels: 3, destinations: 2, views: 13_000 });
+  assert.deepEqual(
+    n.nodes.filter((x) => x.kind === 'destination'),
+    [
+      { id: 'd:1', kind: 'destination', host: 'mediafire[.]com', channels: 2, videos: 2, views: 12_000 },
+      { id: 'd:2', kind: 'destination', host: OTHER_SITE, channels: 2, videos: 2, views: 200 },
+    ],
+  );
+  assert.deepEqual(n.nodes.filter((x) => x.kind === 'channel'), [
+    { id: 'c:1', kind: 'channel', oldQuiet: false },
+    { id: 'c:2', kind: 'channel', oldQuiet: false },
+    { id: 'c:3', kind: 'channel', oldQuiet: false },
+  ]);
+  assert.deepEqual(n.links, [
+    { source: 'c:1', target: 'd:1' },
+    { source: 'c:2', target: 'd:1' },
+    { source: 'c:2', target: 'd:2' },
+    { source: 'c:3', target: 'd:2' },
+  ]);
+  assert.equal(n.rounding.views, 'two significant figures');
+  assert.doesNotMatch(JSON.stringify(n), /kA|kB|k1|k2|cheat-vendor/);
 
-  // Rows from before 20 Dec 2026 carry a channelId: it is keyed under the random salt, never written as is.
+  // Rows from before 20 Dec 2026 carry a channelId: it is keyed under a random salt only to group, and the published
+  // network does not depend on that salt at all.
   const legacy = rows.map(({ channelKey, ...r }) => ({ ...r, channelId: `UCfixture${channelKey}000000000000000` }));
   const one = buildNetwork(legacy, { run: 'r', generatedAt: 'g', legacySalt: new Uint8Array(32).fill(7) });
   const two = buildNetwork(legacy, { run: 'r', generatedAt: 'g', legacySalt: new Uint8Array(32).fill(8) });
   assert.doesNotMatch(JSON.stringify(one), /UCfixture/);
+  assert.deepEqual(one, two);
   assert.deepEqual(one.clusters, n.clusters);
-  assert.notDeepEqual(one.nodes, two.nodes, 'another salt, other keys');
 });
+
+// A made-up lure template: what differs from copy to copy is the link and the password.
+const templated = (link: string, password: string) =>
+  `Get Real Executor: Link in The Pinned Comment ${link}\nPassword: ${password}\nFeatures: works on every game, keyless and undetected, ` +
+  'auto farm, fly, speed and infinite jump, updated daily for the newest version, no virus and the files are clean';
+
+test('template clusters see channels that share a description and no link; coordination joins both pictures', () => {
+  const t = (link: string, password: string) => templateFingerprint(templated(link, password));
+  const rows = [
+    // Three channels, one template, three different links (or none): no link cluster can see them.
+    row('t1', { channelKey: 'kA', views: 50_000, template: t('https://cutt.ly/a', 'p1'), destinations: [] }),
+    row('t2', { channelKey: 'kB', views: 40_000, template: t('https://mega.nz/file/b', 'p2'), destinations: [{ host: 'mega[.]nz', key: 'kb' }] }),
+    row('t3', { channelKey: 'kC', views: 30_000, template: t('', 'p3'), destinations: [{ host: 'mediafire[.]com', key: 'shared' }] }),
+    // One more channel shares a link with kC (a link cluster), and an unrelated template.
+    row('u1', { channelKey: 'kD', views: 10, template: templateFingerprint('Minecraft Fabric tutorial: we add the loader, copy the mod into the folder, pick the version and launch the game to test.'), destinations: [{ host: 'mediafire[.]com', key: 'shared' }] }),
+    // A template used by one channel only (twice) is not coordination.
+    row('s1', { channelKey: 'kE', views: 7, template: templateFingerprint(`${other} 1`), destinations: [] }),
+    row('s2', { channelKey: 'kE', views: 8, template: templateFingerprint(`${other} 2`), destinations: [] }),
+    // Control videos are never in the network.
+    row('c1', { channelKey: 'kF', group: 'control', template: t('https://cutt.ly/f', 'y') }),
+  ];
+  const n = buildNetwork(rows, { run: 'r', generatedAt: 'g', legacySalt: new Uint8Array(32) });
+  assert.equal(n.templates.luresWithTemplate, 6);
+  assert.deepEqual(n.templates.clusters, [{ id: 't1', channels: 3, videos: 3, views: 120_000 }]);
+  assert.equal(n.templates.sharedTemplates, 1);
+  assert.equal(n.templates.channelsInSharedTemplates, 3);
+  assert.deepEqual(n.templates.largest, n.templates.clusters[0]);
+  assert.equal(n.templates.threshold, 0.5);
+  assert.deepEqual(n.templates.mostViewed, n.templates.clusters[0]);
+  // The link cluster alone has 2 channels; joined by template and by link, 4 channels coordinate.
+  assert.equal(n.largestCluster!.channels, 2);
+  assert.deepEqual(n.coordination.largest, { channels: 4, videos: 4, views: 120_000 });
+  assert.equal(n.coordination.channels, 4);
+  assert.doesNotMatch(JSON.stringify(n), /Executor|Pinned|aimbot|kA|kB/);
+});
+
+const other =
+  'Fortnite aimbot and wallhack menu, download from my discord server, undetected for the new season, read the rules ' +
+  'before you ask for help in the chat';

@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { lureHash } from '../census/lib.ts';
-import { GENERIC_WORDS, TITLE_WORDS, buildWeek, gamesIn, promisesIn, redactTitle, writeWeek, type RunInput } from '../analysis/week-lib.ts';
+import { OTHER_SITE } from '../census/lib.ts';
+import { GENERIC_WORDS, TITLE_WORDS, buildWeek, gamesIn, pickLure, promisesIn, redactTitle, writeWeek, type RunInput, type WeekInput } from '../analysis/week-lib.ts';
 
 test('game and promise from title shapes of real lures', () => {
   const cases: [string, string | null, string | null][] = [
@@ -105,36 +105,47 @@ test('the pick is the most viewed lure first seen this week and published in the
       run: '2026-12-27T0617',
       generatedAt: day(0),
       videos: [
-        lure('fxNewLure01', { title: 'Roblox Executor free | krnl[.]gg', channelKey: 'A' }),
+        lure('fxNewLure01', {
+          title: 'Roblox Executor free | krnl[.]gg',
+          channelKey: 'A',
+          views: 16_008,
+          published: '2026-12-22T17:33:06Z',
+          destinations: [{ host: 'mediafire[.]com', key: 'k-new' }, { host: 'cheat-vendor[.]example', key: 'k-shop' }],
+        }),
         lure('mate', { channelKey: 'B', destinations: [{ host: 'mediafire[.]com', key: 'k-new' }] }),
         lure('small'),
         lure('ctl', { group: 'control' }),
       ],
     },
   ];
-  const week = buildWeek({
+  const input: WeekInput = {
     tracker: {
       updatedAt: day(0),
-      videos: { old: tracked(12, 9_999), fxNewLure01: tracked(2, 500, { removedAt: day(0) }), small: tracked(1, 50), mate: tracked(2, 1) },
+      videos: { old: tracked(12, 9_999), fxNewLure01: tracked(2, 16_008, { removedAt: day(0) }), small: tracked(1, 50), mate: tracked(2, 1) },
     },
-    runs: runs.map((r) => ({ ...r, videos: r.videos.map((v) => (v.id === 'fxNewLure01' ? { ...v, destinations: [{ host: 'mediafire[.]com', key: 'k-new' }] } : v)) })),
-  });
+    runs,
+  };
+  assert.equal(pickLure(input).id, 'fxNewLure01');
+  const week = buildWeek(input);
   assert.equal(week.basis, 'new');
   assert.equal(week.fallback, false);
   assert.equal(week.fallbackReason, null);
   assert.equal(week.candidates, 3);
   const l = week.lure!;
-  assert.equal(l.idHash, lureHash('fxNewLure01'));
   assert.equal(l.redactedTitle, 'Roblox Executor free | …');
-  assert.equal(l.views, 500);
+  // Rounded views, the publication day only, generic hosts by name and a vendor's site as "other site".
+  assert.equal(l.views, 16_000);
+  assert.equal(l.published, '2026-12-22');
+  assert.equal(l.firstSeen, day(2).slice(0, 10));
+  assert.deepEqual(week.rounding, { 'lure.views': 'two significant figures', 'lure.published': 'day (UTC)', 'lure.firstSeen': 'day (UTC)' });
   assert.equal(l.stillUp, false);
   assert.equal(l.game, 'Roblox');
   assert.equal(l.promise, 'executor');
   assert.deepEqual(l.signalLabels, ['Gives a password for a locked archive', 'Download is a file on a sharing site']);
-  assert.deepEqual(l.downloadLink, { present: true, hosts: ['mediafire[.]com'], sharedWithOtherChannels: true, otherChannels: 1 });
-  // Never the exact title, the id, a description or a link.
-  assert.ok(!('title' in l) && !('id' in l));
-  assert.doesNotMatch(JSON.stringify(week), /https?:\/\/|"description"|krnl|fxNewLure01/);
+  assert.deepEqual(l.downloadLink, { present: true, hosts: ['mediafire[.]com', OTHER_SITE], sharedWithOtherChannels: true, otherChannels: 1 });
+  // Never the exact title, the id or a hash of it, a description, a link or a vendor.
+  assert.ok(!('title' in l) && !('id' in l) && !('idHash' in l));
+  assert.doesNotMatch(JSON.stringify(week), /https?:\/\/|"description"|krnl|fxNewLure01|cheat-vendor|16008|17:33/);
 });
 
 test('a video counts as new from its first appearance in any run, not from the run that first flagged it', () => {
@@ -143,9 +154,9 @@ test('a video counts as new from its first appearance in any run, not from the r
     { run: '2026-12-15T0617', generatedAt: day(12), videos: [lure('late', { verdict: 'suspicious' })] },
     { run: '2026-12-27T0617', generatedAt: day(0), videos: [lure('late', { views: 9_000 }), lure('fresh', { views: 40 })] },
   ];
-  const week = buildWeek({ tracker: { updatedAt: day(0), videos: { late: tracked(0, 9_000), fresh: tracked(1, 40) } }, runs });
-  assert.equal(week.lure!.idHash, lureHash('fresh'));
-  assert.equal(week.firstSeenThisWeek, 1);
+  const input: WeekInput = { tracker: { updatedAt: day(0), videos: { late: tracked(0, 9_000), fresh: tracked(1, 40) } }, runs };
+  assert.equal(pickLure(input).id, 'fresh');
+  assert.equal(buildWeek(input).firstSeenThisWeek, 1);
 });
 
 test('on the first week a six-week-old video is not "new this week": a recently published lure is preferred, and the fallback says so', () => {
@@ -153,19 +164,19 @@ test('on the first week a six-week-old video is not "new this week": a recently 
   const runs: RunInput[] = [
     { run: '2026-12-27T0617', generatedAt: day(0), videos: [lure('ancient', { views: 100_000, published: day(42) }), lure('fresh', { views: 30, published: day(3) })] },
   ];
-  const tracker = { updatedAt: day(0), videos: { ancient: tracked(0, 100_000), fresh: tracked(0, 30) } };
-  const week = buildWeek({ tracker, runs });
-  assert.equal(week.basis, 'new');
-  assert.equal(week.lure!.idHash, lureHash('fresh'));
+  const input: WeekInput = { tracker: { updatedAt: day(0), videos: { ancient: tracked(0, 100_000), fresh: tracked(0, 30) } }, runs };
+  assert.deepEqual(pickLure(input), { id: 'fresh', basis: 'new', fallbackReason: null });
+  const week = buildWeek(input);
   assert.equal(week.firstSeenThisWeek, 2);
   assert.equal(week.candidates, 1);
 
   // Nothing recent at all: the most viewed lure of the last census, and the reason is written down.
-  const old = buildWeek({ tracker: { updatedAt: day(0), videos: { ancient: tracked(0, 100_000) } }, runs: [{ ...runs[0], videos: [runs[0].videos[0]] }] });
+  const oldInput: WeekInput = { tracker: { updatedAt: day(0), videos: { ancient: tracked(0, 100_000) } }, runs: [{ ...runs[0], videos: [runs[0].videos[0]] }] };
+  const old = buildWeek(oldInput);
   assert.equal(old.basis, 'top');
   assert.equal(old.fallback, true);
   assert.match(old.fallbackReason!, /No lure of the last census was published in the last 14 days.*published 2026-11-15/);
-  assert.equal(old.lure!.idHash, lureHash('ancient'));
+  assert.equal(pickLure(oldInput).id, 'ancient');
 });
 
 test('a recent lure seen before this week is the first fallback', () => {
@@ -173,18 +184,18 @@ test('a recent lure seen before this week is the first fallback', () => {
     { run: '2026-12-17T0617', generatedAt: day(10), videos: [lure('a', { published: day(12) })] },
     { run: '2026-12-27T0617', generatedAt: day(0), videos: [lure('a', { published: day(12), views: 80 }), lure('b', { views: 900, published: day(30) }), lure('c', { group: 'control', views: 9_999 })] },
   ];
-  const week = buildWeek({ tracker: { updatedAt: day(0), videos: { a: tracked(10, 80), b: tracked(10, 900) } }, runs });
+  const input: WeekInput = { tracker: { updatedAt: day(0), videos: { a: tracked(10, 80), b: tracked(10, 900) } }, runs };
+  const week = buildWeek(input);
   assert.equal(week.basis, 'recent');
   assert.equal(week.fallback, true);
   assert.match(week.fallbackReason!, /first seen in the 7 days/);
-  assert.equal(week.lure!.idHash, lureHash('a'));
+  assert.equal(pickLure(input).id, 'a');
   assert.equal(week.lure!.downloadLink.sharedWithOtherChannels, false);
 });
 
 test('a lure closed as cleaned is not the lure of the week', () => {
   const runs: RunInput[] = [{ run: '2026-12-27T0617', generatedAt: day(0), videos: [lure('a', { views: 900 }), lure('b', { views: 5 })] }];
-  const week = buildWeek({ tracker: { updatedAt: day(0), videos: { a: tracked(1, 900, { cleanedAt: day(0) }), b: tracked(1, 5) } }, runs });
-  assert.equal(week.lure!.idHash, lureHash('b'));
+  assert.equal(pickLure({ tracker: { updatedAt: day(0), videos: { a: tracked(1, 900, { cleanedAt: day(0) }), b: tracked(1, 5) } }, runs }).id, 'b');
 });
 
 test('no lures at all gives an empty week, and the file is written from the data and private run folders', () => {
@@ -199,12 +210,21 @@ test('no lures at all gives an empty week, and the file is written from the data
     assert.deepEqual(JSON.parse(readFileSync(join(dir, 'week.json'), 'utf8')), JSON.parse(JSON.stringify(week)));
     assert.equal(week.generatedAt, day(0), 'the week is anchored to the last census, not to the clock');
 
-    // With no run file on disk, a recent week.json is kept rather than emptied...
-    const kept = writeWeek({ dir, runsDir: join(dir, 'missing'), now: T0 + 864e5 });
-    assert.equal(kept.lure!.idHash, lureHash('a'));
-    // ...but not one older than 30 days.
+    // With no run file on disk, a recent week.json in the current form is kept rather than emptied...
+    assert.deepEqual(writeWeek({ dir, runsDir: join(dir, 'missing'), now: T0 + 864e5 }), JSON.parse(JSON.stringify(week)));
+    // ...but not one older than 30 days...
     assert.equal(writeWeek({ dir, runsDir: join(dir, 'missing'), now: T0 + 31 * 864e5 }).lure, null);
+    // ...nor one in an older form (with a hash of the video id).
+    writeFileSync(join(dir, 'week.json'), JSON.stringify({ ...week, lure: { ...week.lure, idHash: '0123456789abcdef' } }));
+    assert.equal(writeWeek({ dir, runsDir: join(dir, 'missing'), now: T0 + 864e5 }).lure, null);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('Spanish lure titles keep their generic words', () => {
+  assert.equal(redactTitle('EXECUTOR ROBLOX GRATIS 2026 | Sin Key y Sin Baneo (Nuevo Método) | Xeno'), 'EXECUTOR ROBLOX GRATIS 2026 | Sin Key … (…) | …');
+  assert.equal(redactTitle('Cómo tener ROBUX GRATIS en 2026 🔥 Generador Real de Pablito'), 'Cómo tener ROBUX GRATIS en 2026 🔥 …');
+  assert.equal(redactTitle('Mod Menú GTA 5 gratis para PC - Dinero ilimitado'), 'Mod Menú GTA … gratis para … - …');
+  for (const w of ['gratis', 'descargar', 'ejecutor', 'menú', 'pavos', 'sin', 'para']) assert.ok(GENERIC_WORDS.has(w), w);
 });

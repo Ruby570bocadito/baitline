@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { RETENTION_DAYS, findBareHosts } from '../census/lib.ts';
+import { OTHER_SITE, RETENTION_DAYS, VIEWS_ROUNDING, findBareHosts, isGenericHost, roundViews } from '../census/lib.ts';
 import { readRun, readTracker, runNames } from '../census/runs.ts';
 import { redactTitle } from '../analysis/week-lib.ts';
 
@@ -140,14 +140,61 @@ test('the private tracker, when present, keeps the minimum: no channel or title,
   }
 });
 
-test('the lure of the week has no exact title, no video id and no link: only a redacted title', () => {
+test('the lure of the week has no exact title, no id or hash of it, no exact views or time: a redacted title, a day, rounded views', () => {
   const week = readJson('week.json');
   if (!week?.lure) return;
-  assert.ok(!('title' in week.lure), 'week.json publishes the exact title');
-  assert.ok(!('id' in week.lure), 'week.json publishes the video id');
-  assert.match(week.lure.idHash, /^[0-9a-f]{16}$/);
-  if (week.lure.redactedTitle !== null) assert.equal(redactTitle(week.lure.redactedTitle), week.lure.redactedTitle, 'the title is not redacted');
-  for (const h of week.lure.downloadLink?.hosts ?? []) assert.ok(!h.replaceAll('[.]', '').includes('.'), `${h} is not defanged`);
+  const l = week.lure;
+  assert.ok(!('title' in l), 'week.json publishes the exact title');
+  assert.ok(!('id' in l) && !('idHash' in l), 'week.json publishes the video id or a hash of it');
+  if (l.redactedTitle !== null) assert.equal(redactTitle(l.redactedTitle), l.redactedTitle, 'the title is not redacted');
+  assert.equal(l.views, roundViews(l.views), 'views are not rounded');
+  for (const d of [l.published, l.firstSeen]) if (d !== null) assert.match(d, /^\d{4}-\d{2}-\d{2}$/, 'a date finer than the day');
+  assert.equal(week.rounding?.['lure.views'], VIEWS_ROUNDING);
+  for (const h of l.downloadLink?.hosts ?? []) assert.ok(!h.replaceAll('[.]', '').includes('.'), `${h} is not defanged`);
+});
+
+/** Every host a public file names: "host" fields, "hosts" lists, and any defanged host written in a text. */
+function namedHosts(text: string): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown, key = '') => {
+    if (Array.isArray(v)) v.forEach((x) => walk(x, key));
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
+    else if (typeof v === 'string' && (key === 'host' || key === 'hosts')) out.push(v);
+  };
+  walk(JSON.parse(text));
+  for (const m of text.matchAll(/[\p{L}\p{N}-]+(?:\[\.\][\p{L}\p{N}-]+)+/gu)) out.push(m[0]);
+  return out;
+}
+
+test('a download site is named only when it is a generic file host or shortener; any other is "other site"', () => {
+  assert.deepEqual(namedHosts('{"host":"cheat-vendor[.]example","note":"see mediafire[.]com"}'), ['cheat-vendor[.]example', 'cheat-vendor[.]example', 'mediafire[.]com']);
+  for (const f of files(DIR).filter((f) => f.endsWith('.json'))) {
+    for (const h of namedHosts(readFileSync(f, 'utf8'))) assert.ok(h === OTHER_SITE || isGenericHost(h), `${f} names ${h}, which is not a generic host`);
+  }
+});
+
+test('network.json: ordinal ids, channel nodes with nothing to re-identify, rounded views, template clusters by size only', () => {
+  const n = readJson('network.json');
+  if (!n) return;
+  for (const node of n.nodes) {
+    assert.match(node.id, /^[cd]:\d+$/, `${node.id} is not an ordinal id`);
+    if (node.kind === 'channel') assert.deepEqual(Object.keys(node).sort(), ['id', 'kind', 'oldQuiet'], `${node.id} carries more than the site draws`);
+    if (typeof node.views === 'number') assert.equal(node.views, roundViews(node.views), `${node.id} has exact views`);
+  }
+  for (const c of [...n.clusters, ...(n.templates?.clusters ?? []), n.largestCluster, n.templates?.largest, n.templates?.mostViewed, n.coordination?.largest].filter(Boolean)) {
+    assert.equal(c.views, roundViews(c.views), 'a cluster has exact views');
+  }
+  for (const t of n.templates?.clusters ?? []) assert.deepEqual(Object.keys(t).sort(), ['channels', 'id', 'videos', 'views']);
+  assert.equal(n.rounding?.views, VIEWS_ROUNDING);
+});
+
+test('latest.json: shared links with no key, a generic host or "other site", and rounded views', () => {
+  const latest = readJson('latest.json');
+  if (!latest) return;
+  for (const d of latest.sharedDestinations ?? []) {
+    assert.deepEqual(Object.keys(d).sort(), ['channels', 'host', 'videos', 'views']);
+    assert.equal(d.views, roundViews(d.views));
+  }
 });
 
 test('every history line says which signal set scored it, and every change of set is listed', () => {

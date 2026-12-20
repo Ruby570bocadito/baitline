@@ -1,0 +1,48 @@
+{
+ "generatedAt": "2026-12-20T15:29:04.649Z",
+ "windowDays": 7,
+ "recentDays": 14,
+ "weekFrom": "2026-12-13T15:29:04.649Z",
+ "weekTo": "2026-12-20T15:29:04.649Z",
+ "rule": "The census lure with the most views among those first seen by the census (in any run) in the 7 days before the last census and published in the 14 days before it. If there is none: the most viewed lure of the last census published in those 14 days; if there is none either: the most viewed lure of the last census.",
+ "titleRule": "Only a year and the first 5 generic lure words (game, promise, hype) are kept, each once; every other word, number, link or host is replaced by \"…\". The exact title is never published.",
+ "basis": "new",
+ "fallback": false,
+ "fallbackReason": null,
+ "candidates": 50,
+ "firstSeenThisWeek": 199,
+ "lure": {
+  "redactedTitle": "Roblox Executor — The BEST FREE … (2026)",
+  "views": 52000,
+  "published": "2026-12-09",
+  "firstSeen": "2026-12-20",
+  "stillUp": true,
+  "signals": [
+   "undetected_claim",
+   "link_in_pinned_comment"
+  ],
+  "signalLabels": [
+   "Promises \"undetected\", \"no ban\" or \"virus free\"",
+   "Moves the download link to a pinned comment"
+  ],
+  "game": "Roblox",
+  "games": [
+   "Roblox"
+  ],
+  "promise": "executor",
+  "promises": [
+   "executor"
+  ],
+  "downloadLink": {
+   "present": false,
+   "hosts": [],
+   "sharedWithOtherChannels": false,
+   "otherChannels": 0
+  }
+ },
+ "rounding": {
+  "lure.views": "two significant figures",
+  "lure.published": "day (UTC)",
+  "lure.firstSeen": "day (UTC)"
+ }
+}

@@ -209,7 +209,7 @@ export interface HistoryResult {
   filledPublished: number;
   /** Tracker entries whose views were dropped because they could not be refreshed for the retention period. */
   droppedViews: number;
-  /** latest.json still listed live lures by plain id and now lists their hashes. */
+  /** latest.json was in an older form (plain lure ids, link keys, vendor hosts or exact views) and was brought up to date. */
   latestUpgraded: boolean;
   /** Days since tracker.json was last refreshed, when it is older than the retention period. */
   staleTrackerDays: number | null;

@@ -26,8 +26,11 @@ const DAY = 864e5;
 const NOW = Date.parse('2027-01-25T12:00:00Z');
 
 test('the aggregate of the 20 Dec 2026 run matches its published summary, and that run was scored with set v1 and searched with q1.1', () => {
-  const a = aggregateRun('2026-12-20T1147', JSON.parse(readFileSync(FIXTURE, 'utf8')));
-  assert.deepEqual(a, {
+  const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8'));
+  const a = aggregateRun('2026-12-20T1147', fixture);
+  // The fixture rounds each video's views (two significant figures) and documents the exact total of the run.
+  assert.ok(Math.abs(a.viewsOnLures - fixture.viewsOnLures) / fixture.viewsOnLures < 0.005, `${a.viewsOnLures}`);
+  assert.deepEqual({ ...a, viewsOnLures: fixture.viewsOnLures }, {
     run: '2026-12-20T1147',
     date: '2026-12-20T11:47:33.015Z',
     signalSet: 'v1',
@@ -163,7 +166,7 @@ test('a run expires after 30 days, and never while its line is missing from the 
 
 test('the history file is valid JSON with one run per line and the list of signal set changes', () => {
   const runs = [line('2026-12-20T1135'), line('2026-12-20T1147', 1, 'v2.1')];
-  const text = formatHistory({ updatedAt: 'u', retentionDays: 30, note: 'n', signalSetChanges: signalSetChanges(runs), runs });
+  const text = formatHistory({ updatedAt: 'u', retentionDays: 30, note: 'n', signalSetChanges: signalSetChanges(runs), querySetChanges: [], runs });
   const parsed = JSON.parse(text);
   assert.equal(parsed.runs.length, 2);
   assert.equal(parsed.signalSetChanges[0].to, 'v2.1');
@@ -214,7 +217,7 @@ test('retention deletes old private run files only after their line is in histor
 test('a missing or empty run folder is fine: the history keeps its lines', () => {
   const { dir, pub } = folder([]);
   try {
-    writeFileSync(join(pub, 'history.json'), formatHistory({ updatedAt: 'u', retentionDays: 30, note: 'n', signalSetChanges: [], runs: [line('2026-12-20T1147', 139)] }));
+    writeFileSync(join(pub, 'history.json'), formatHistory({ updatedAt: 'u', retentionDays: 30, note: 'n', signalSetChanges: [], querySetChanges: [], runs: [line('2026-12-20T1147', 139)] }));
     const r = updateHistory({ dir: pub, runsDir: join(dir, 'does-not-exist'), now: NOW });
     assert.deepEqual(r.history.runs.map((a) => a.run), ['2026-12-20T1147']);
     assert.deepEqual(r.deleted, []);

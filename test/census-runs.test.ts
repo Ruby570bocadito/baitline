@@ -72,12 +72,23 @@ test('after a lost cache (no tracker, no run file) survival.json and network.jso
   try {
     rmSync(priv, { recursive: true, force: true });
     const survival = JSON.stringify({ generatedAt: at(3), trackingSince: at(0), tracked: 5 }, null, 1);
-    const network = JSON.stringify({ run: '2026-12-03T0617', generatedAt: new Date().toISOString(), lureVideos: 3, nodes: [], links: [] }, null, 1);
+    const network = JSON.stringify(
+      { run: '2026-12-03T0617', generatedAt: new Date().toISOString(), lureVideos: 3, nodes: [], links: [], templates: { clusters: [] }, rounding: { views: 'two significant figures' } },
+      null,
+      1,
+    );
     writeFileSync(join(pub, 'survival.json'), survival);
     writeFileSync(join(pub, 'network.json'), network);
     for (const script of ['survival.ts', 'network.ts']) assert.equal(run(script, dir).status, 0, script);
     assert.equal(readFileSync(join(pub, 'survival.json'), 'utf8'), survival);
     assert.equal(readFileSync(join(pub, 'network.json'), 'utf8'), network);
+
+    // A network.json in the older form (exact views, vendor hosts) is not kept: it is rebuilt empty.
+    writeFileSync(join(pub, 'network.json'), JSON.stringify({ run: '2026-12-03T0617', generatedAt: new Date().toISOString(), nodes: [{ host: 'vendor[.]example', views: 12345 }] }));
+    assert.equal(run('network.ts', dir).status, 0);
+    const rebuilt = JSON.parse(readFileSync(join(pub, 'network.json'), 'utf8'));
+    assert.equal(rebuilt.run, null);
+    assert.deepEqual(rebuilt.nodes, []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
