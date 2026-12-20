@@ -117,6 +117,7 @@ button, input, textarea { font: inherit; }
 .bar-row dd { display: flex; align-items: center; gap: 12px; }
 .bar { display: block; height: 14px; width: var(--w); min-width: 4px; background: var(--accent); }
 .bl-rep { font-size: var(--s-lead); line-height: 1.4; }
+.bl-note { margin-top: 16px; font-size: var(--s-lead); line-height: 1.4; }
 .network { background: var(--surface); padding: clamp(16px, 2vw, 28px); }
 .network svg { width: 100%; height: auto; }
 .net-edge { stroke: var(--muted); stroke-opacity: 0.35; stroke-width: 1.2; }

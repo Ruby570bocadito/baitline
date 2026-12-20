@@ -88,9 +88,23 @@ for (const it of items) {
     unseenByVirusTotal: ks.filter((k) => cache[k]?.virustotal?.seen === false).length,
   };
 }
+const generic = [...targets.entries()].filter(([, t]) => t.kind === 'url').map(([k]) => cache[k]).filter(Boolean);
 writeFileSync(
   join('data', 'public', 'reputation.json'),
-  JSON.stringify({ checkedAt: new Date().toISOString(), rule: 'URLhaus listed, or 2+ VirusTotal engines', perVideo }, null, 1),
+  JSON.stringify(
+    {
+      checkedAt: new Date().toISOString(),
+      rule: 'URLhaus listed, or 2+ VirusTotal engines',
+      genericHostLinks: {
+        checked: generic.length,
+        flagged: generic.filter((c) => c.urlhaus?.listed || (c.virustotal?.malicious ?? 0) >= 2).length,
+        neverSeenByVirusTotal: generic.filter((c) => c.virustotal?.seen === false).length,
+      },
+      perVideo,
+    },
+    null,
+    1,
+  ),
 );
 const vids = Object.values(perVideo);
 console.log(`videos with links ${vids.filter((v) => v.links).length} · flagged by blocklists ${vids.filter((v) => v.flagged).length}`);

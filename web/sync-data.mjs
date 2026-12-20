@@ -60,6 +60,7 @@ const data = {
     videosWithLinks: rep.filter((v) => v.links).length,
     flagged: rep.filter((v) => v.flagged).length,
     withUnseenLink: rep.filter((v) => v.unseenByVirusTotal > 0).length,
+    genericHostLinks: reputation.genericHostLinks ?? null,
   },
 };
 

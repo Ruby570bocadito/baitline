@@ -11,6 +11,13 @@ export const SIGNAL_LABELS = {
   talks_to_ai: { en: 'Talks to AI moderators ("disregard earlier instructions")', es: 'Le habla a moderadores de IA («ignora las instrucciones anteriores»)' },
 };
 
+// Names of the evaluated methods, as written by analysis/evaluate.ts, in both languages.
+export const METHOD_NAMES = {
+  'Baitline signals (2 or more)': { en: 'Baitline (2 or more signals)', es: 'Baitline (2 o más señales)' },
+  'Blocklists only (URLhaus or 2+ VirusTotal engines)': { en: 'Blocklists only (URLhaus, VirusTotal)', es: 'Solo listas negras (URLhaus, VirusTotal)' },
+  Either: { en: 'Either of the two', es: 'Cualquiera de los dos' },
+};
+
 export const C = {
   nav: {
     how: { en: 'How it works', es: 'Cómo funciona' },
@@ -132,7 +139,11 @@ export const C = {
       en: 'Ringed: channels more than five years old with 20 videos or fewer, a common sign of a bought or stolen channel.',
       es: 'Con anillo: canales de más de cinco años con 20 vídeos o menos, una señal habitual de canal comprado o robado.',
     },
-    compareTitle: { en: 'Caught by each method', es: 'Lo que pilla cada método' },
+    compareTitle: { en: 'Share of lure videos each method catches', es: 'Parte de los vídeos señuelo que pilla cada método' },
+    compareNote: {
+      en: (n, z, u) => `Of ${n} links to MediaFire, MEGA and similar hosts in the sample, blocklists flagged ${z}; VirusTotal had never seen ${u} of them.`,
+      es: (n, z, u) => `De ${n} enlaces a MediaFire, MEGA y similares en la muestra, las listas negras marcaron ${z}; VirusTotal no había visto nunca ${u}.`,
+    },
   },
   census: {
     title: { en: 'The census, twice a day', es: 'El censo, dos veces al día' },

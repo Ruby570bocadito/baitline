@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useT } from './i18n.jsx';
-import { C, SIGNAL_LABELS } from './content.js';
+import { C, METHOD_NAMES, SIGNAL_LABELS } from './content.js';
 import { Reveal, REPO } from './ui.jsx';
 import { SPECIMENS as RAW_SPECIMENS, refang, noEmoji } from './specimens.js';
 
@@ -249,7 +249,7 @@ export function Blocklists() {
                 <dl>
                   {ev.methods.map((m) => (
                     <div key={m.name} className="bar-row">
-                      <dt>{m.name}</dt>
+                      <dt>{METHOD_NAMES[m.name] ? tr(METHOD_NAMES[m.name]) : m.name}</dt>
                       <dd>
                         <span className="bar" style={{ '--w': `${Math.round((m.recall || 0) * 100)}%` }} />
                         <b>{pct(m.recall)}</b>
@@ -257,6 +257,9 @@ export function Blocklists() {
                     </div>
                   ))}
                 </dl>
+                {rep?.genericHostLinks && (
+                  <p className="bl-note">{C.blocklists.compareNote[lang](num(rep.genericHostLinks.checked), num(rep.genericHostLinks.flagged), num(rep.genericHostLinks.neverSeenByVirusTotal))}</p>
+                )}
               </div>
             ) : (
               rep && (
@@ -465,7 +468,7 @@ export function Method() {
                   </thead>
                   <tbody>
                     {ev.methods.map((m) => (
-                      <tr key={m.name}><th scope="row">{m.name}</th><td>{pct(m.precision)}</td><td>{pct(m.recall)}</td></tr>
+                      <tr key={m.name}><th scope="row">{METHOD_NAMES[m.name] ? tr(METHOD_NAMES[m.name]) : m.name}</th><td>{pct(m.precision)}</td><td>{pct(m.recall)}</td></tr>
                     ))}
                   </tbody>
                 </table>

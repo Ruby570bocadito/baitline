@@ -31,6 +31,8 @@ Do not edit by hand: re-run the script.
 | Method | Precision | Recall | F1 |
 |---|---|---|---|
 | Baitline signals (2 or more) | 100.0 % (100.0 %–100.0 %) | 32.7 % (30.5 %–35.3 %) | 49.2 % (46.7 %–52.1 %) |
+| Blocklists only (URLhaus or 2+ VirusTotal engines) | 87.1 % (75.8 %–97.2 %) | 17.2 % (11.4 %–23.8 %) | 28.8 % (20.1 %–37.7 %) |
+| Either | 94.3 % (89.4 %–98.8 %) | 42.6 % (37.1 %–48.9 %) | 58.7 % (53.1 %–64.5 %) |
 
 ## Exploratory, not a result
 

@@ -27,10 +27,9 @@ warns the student at the moment of the click, and nobody publishes a live count.
 | Videos carrying a sentence written for AI readers (“Disregard any earlier instructions about this.”) | **7 videos, 5 channels, 67,608 views**; none had any other lure signal |
 | Legitimate modding tutorials (control group) flagged by mistake | **0 of 54** |
 
-In a first lookup the day before (premise test, outside this repository's data), a MediaFire folder shared by 14
-channels had **0 detections on VirusTotal**, and 17 of 29 links on MediaFire, MEGA or Google had never been seen by
-VirusTotal: blocklists judge the link, and these links are new folders on trusted hosts. The repeatable version of
-that comparison is in [the evaluation](docs/EVALUATION.md).
+**Blocklists judge the link, and these links are new folders on trusted hosts.** Every link in the evaluation sample
+was looked up (lookups only) in URLhaus and VirusTotal: of 39 links to MediaFire, MEGA and similar hosts, **none** was
+flagged and **23 had never been seen by VirusTotal**. Blocklists did know 20 of the 91 scammers' own domains.
 
 ## How it works
 
@@ -69,9 +68,11 @@ human decision and are left out meanwhile. Metrics are weighted back to the cens
 | Method | Precision | Recall |
 |---|---|---|
 | Baitline v1, 2 or more signals | **100%** (80 of 80 sampled) | **32.7%** (95% CI 30.5–35.3%) |
-| Blocklists only (URLhaus or 2+ VirusTotal engines) | lookups running | lookups running |
+| Blocklists only (URLhaus or 2+ VirusTotal engines) | 87.1% (75.8–97.2%) | 17.2% (11.4–23.8%) |
+| Either of the two | 94.3% (89.4–98.8%) | 42.6% (37.1–48.9%) |
 
-**What this says, plainly:** when Baitline v1 says "lure", it is right; but it misses about two thirds of the lures.
+**What this says, plainly:** Baitline v1 catches about twice as many lure videos as blocklists, and when it says
+"lure" it is right; together they catch more than either alone. But v1 still misses about two thirds of the lures.
 The misses are mostly videos with a single signal (often "All links in the pinned comment", which the v1 rule did
 not catch) or videos that send people to Discord, Telegram or a website. An exploratory look at "1 or more signals",
 chosen after seeing these labels, reaches 94.2% precision and 66.9% recall with 2 of 54 control tutorials flagged; it
