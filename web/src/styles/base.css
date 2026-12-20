@@ -159,6 +159,7 @@ button, input, textarea { font: inherit; }
 .network { background: var(--surface); padding: clamp(16px, 2vw, 28px); }
 .network svg { width: 100%; height: auto; }
 .net-edge { stroke: var(--muted); stroke-opacity: 0.35; stroke-width: 1.2; }
+.net-cross { fill: none; stroke-dasharray: 4 5; stroke-opacity: 0.55; }
 .net-dest { fill: var(--accent); }
 .net-chan { fill: var(--ink); }
 .net-ring { fill: none; stroke: var(--accent); stroke-width: 2; }

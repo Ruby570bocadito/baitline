@@ -252,7 +252,15 @@ function layoutNetwork(net) {
   const H = Math.max(y + rowH, 200) + 10;
   const byId = new Map(pos.map((p) => [p.id, p]));
   const info = new Map(net.nodes.map((n) => [n.id, n]));
-  const edges = net.links.map((l) => [byId.get(l.source), byId.get(l.target)]).filter(([a, b]) => a && b);
+  // A channel sits in the cluster of its first shared link; a link to another cluster is drawn as a dashed curve.
+  const home = new Map();
+  for (const p of pos.filter((p) => p.kind === 'channel')) {
+    const first = net.links.find((l) => l.source === p.id);
+    if (first) home.set(p.id, first.target);
+  }
+  const edges = net.links
+    .map((l) => ({ a: byId.get(l.source), b: byId.get(l.target), cross: home.get(l.source) !== l.target }))
+    .filter((e) => e.a && e.b);
   return { W, H, pos, edges, info };
 }
 
@@ -264,9 +272,13 @@ export function NetworkGraph() {
   return (
     <figure className="network" data-ui>
       <svg viewBox={`0 0 ${g.W} ${g.H}`} role="img" aria-label={C.blocklists.graphLabel[lang](net.channelsInSharedClusters, net.sharedDestinations)}>
-        {g.edges.map(([a, b], i) => (
-          <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="net-edge" />
-        ))}
+        {g.edges.map(({ a, b, cross }, i) =>
+          cross ? (
+            <path key={i} d={`M ${a.x} ${a.y} Q ${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - 40} ${b.x} ${b.y}`} className="net-edge net-cross" />
+          ) : (
+            <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="net-edge" />
+          ),
+        )}
         {g.pos.map((p) =>
           p.kind === 'destination' ? (
             <circle key={p.id} cx={p.x} cy={p.y} r={p.r} className="net-dest" />
