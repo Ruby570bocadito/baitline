@@ -8,7 +8,7 @@ export const SIGNAL_LABELS = {
   undetected_claim: { en: 'Promises "undetected", "no ban" or "virus free"', es: 'Promete «indetectable», «sin baneo» o «sin virus»' },
   link_in_pinned_comment: { en: 'Moves the download link to a pinned comment', es: 'Pasa el enlace a un comentario fijado' },
   chat_download: { en: 'Sends you to a Discord or Telegram chat for the download', es: 'Te manda a un chat de Discord o Telegram para descargar' },
-  talks_to_ai: { en: 'Talks to AI moderators ("disregard earlier instructions")', es: 'Le habla a moderadores de IA («ignora las instrucciones anteriores»)' },
+  talks_to_ai: { en: 'Carries a sentence that seems written for AI readers', es: 'Lleva una frase que parece escrita para lectores de IA' },
 };
 
 // Names of the evaluated methods, as written by analysis/evaluate.ts, in both languages.
