@@ -45,6 +45,62 @@ export function Specimen({ s, className = '' }) {
   );
 }
 
+/* ------------------------------------------------------------------ the product, on a YouTube page */
+
+export function YouTubeMock({ s = SPECIMENS[0] }) {
+  const { tr, lang } = useT();
+  const label = useLabel();
+  const { signals: ids, score } = scoreVideo(refang(s.title), refang(s.description));
+  return (
+    <figure className="yt" data-ui aria-label={tr(C.hero.mockLabel)} role="img">
+      <div className="yt-video">
+        <img src="img/bluefox-vibrotail-jig-fishing-lure-29-gr.jpg" alt="" width="1920" height="767" />
+        <span className="yt-progress" aria-hidden="true" />
+      </div>
+      <p className="yt-title">{s.title}</p>
+      <div className="yt-channel">
+        <span className="yt-avatar" aria-hidden="true" />
+        <span>{tr(C.hero.mockChannel)}</span>
+        <span className="yt-views">{tr(C.hero.mockViews)}</span>
+      </div>
+      <section className="baitline-banner">
+        <div className="baitline-head">
+          <span className="baitline-mark" aria-hidden="true">!</span>
+          <strong className="baitline-title">{tr(C.extension.mockTitle)}</strong>
+        </div>
+        <p className="baitline-count">{C.tryit.found[lang](score, SIGNALS.length)}:</p>
+        <ul className="baitline-signals">
+          {ids.map((id) => <li key={id}>{label(id)}</li>)}
+        </ul>
+        <div className="baitline-actions">
+          <span className="baitline-dismiss">{tr(C.extension.mockDismiss)}</span>
+          <span className="baitline-privacy">{tr(C.extension.mockPrivacy)}</span>
+        </div>
+      </section>
+      <p className="yt-desc">{s.description.split('\n').slice(0, 2).join(' ')}</p>
+    </figure>
+  );
+}
+
+export function CensusTile({ children }) {
+  const { tr, num, lang } = useT();
+  const c = D.census;
+  const g = D.reputation?.genericHostLinks;
+  if (!c) return null;
+  const when = new Date(c.generatedAt).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return (
+    <div className="tile">
+      <div className="tile-field">{children}</div>
+      <ul className="tile-stats">
+        <li><b>{num(c.lures)}</b> {tr(C.hero.tileLures)}</li>
+        <li><b>{num(c.viewsOnLures)}</b> {tr(C.hero.tileViews)}</li>
+        {g && <li><b>{num(g.flagged)}/{num(g.checked)}</b> {tr(C.hero.tileBlock)}</li>}
+      </ul>
+      <p className="tile-when">{tr(C.hero.tileTitle)}: {when}</p>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ how a lure takes an account */
 
 export function Chain() {
@@ -251,7 +307,12 @@ export function Blocklists() {
                     <div key={m.name} className="bar-row">
                       <dt>{METHOD_NAMES[m.name] ? tr(METHOD_NAMES[m.name]) : m.name}</dt>
                       <dd>
-                        <span className="bar" style={{ '--w': `${Math.round((m.recall || 0) * 100)}%` }} />
+                        <span className="bar-track">
+                          <span className="bar" style={{ '--w': `${Math.round((m.recall || 0) * 100)}%` }} />
+                          {m.ci?.recall && !Number.isNaN(m.ci.recall[0]) && (
+                            <span className="bar-ci" style={{ '--lo': `${m.ci.recall[0] * 100}%`, '--hi': `${m.ci.recall[1] * 100}%` }} aria-hidden="true" />
+                          )}
+                        </span>
                         <b>{pct(m.recall)}</b>
                       </dd>
                     </div>
@@ -424,6 +485,9 @@ export function Schools() {
             <Reveal i={2}>
               <button type="button" className="btn" onClick={() => window.print()}>{tr(C.schools.print)}</button>
             </Reveal>
+            <Reveal i={3} as="figure" className="schools-photo">
+              <img src="img/4-hooked-fishing-bait-lures-viz-jig.jpg" alt={tr(C.hero.photoAlt)} width="1920" height="780" loading="lazy" />
+            </Reveal>
           </div>
           <Reveal i={1} as="article" className="lure-card" data-ui>
             <h3>{tr(C.schools.cardTitle)}</h3>
@@ -437,6 +501,50 @@ export function Schools() {
               <dd>{tr(C.schools.sayText)}</dd>
             </dl>
           </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ already clicked? */
+
+export function Help() {
+  const { tr } = useT();
+  return (
+    <section className="sec help" id="help" aria-labelledby="help-h">
+      <div className="wrap help-grid">
+        <div className="help-copy">
+          <Reveal as="h2" id="help-h">{tr(C.help.title)}</Reveal>
+          <Reveal as="p" i={1} className="lead">{tr(C.help.lead)}</Reveal>
+          <Reveal as="p" i={2} className="help-note">{tr(C.help.note)}</Reveal>
+        </div>
+        <ol className="help-steps">
+          {C.help.steps.map((st, i) => (
+            <Reveal as="li" i={i} key={i}>
+              <h3>{tr(st.h)}</h3>
+              <p>{tr(st.p)}</p>
+            </Reveal>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+export function Faq() {
+  const { tr } = useT();
+  return (
+    <section className="sec faq" id="faq" aria-labelledby="faq-h">
+      <div className="wrap faq-grid">
+        <Reveal as="h2" id="faq-h">{tr(C.faq.title)}</Reveal>
+        <div className="faq-list">
+          {C.faq.items.map((it, i) => (
+            <Reveal as="details" i={i} key={i}>
+              <summary>{tr(it.q)}</summary>
+              <p>{tr(it.a)}</p>
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>
@@ -481,8 +589,8 @@ export function Method() {
             {f && (
               <p className="method-finding">
                 {lang === 'es'
-                  ? `Un hallazgo del etiquetado: ${f.videos} vídeos de ${f.channels} canales llevaban la misma frase escrita para un lector de IA, «${f.sentence}». Ninguno tenía otra señal de señuelo. Ahora es una señal más de Baitline.`
-                  : `A finding from the labelling: ${f.videos} videos from ${f.channels} channels carried the same sentence written for an AI reader, “${f.sentence}”. None had any other lure signal. It is now one of Baitline’s signals.`}
+                  ? `Un hallazgo del etiquetado: ${f.videos} vídeos de ${f.channels} canales llevaban la misma frase escrita para un lector de IA: «${f.sentence}» Ninguno tenía otra señal de señuelo. Ahora es una señal más de Baitline.`
+                  : `A finding from the labelling: ${f.videos} videos from ${f.channels} channels carried the same sentence written for an AI reader: “${f.sentence}” None had any other lure signal. It is now one of Baitline’s signals.`}
               </p>
             )}
             <a className="arrow" href={`${REPO}/blob/main/docs/EVALUATION.md`} target="_blank" rel="noreferrer">{tr(C.method.docs)}</a>

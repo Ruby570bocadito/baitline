@@ -24,6 +24,7 @@ export const C = {
     try: { en: 'Try it', es: 'Pruébalo' },
     census: { en: 'Census', es: 'Censo' },
     extension: { en: 'Extension', es: 'Extensión' },
+    help: { en: 'Clicked one?', es: '¿Ya lo abriste?' },
     method: { en: 'Method', es: 'Método' },
     github: { en: 'Code', es: 'Código' },
     label: { en: 'Sections', es: 'Secciones' },
@@ -44,6 +45,17 @@ export const C = {
     fieldLabel: {
       en: (n) => `Field of moving characters with the number ${n}, the lure videos found in the last census`,
       es: (n) => `Campo de caracteres en movimiento con el número ${n}, los vídeos señuelo del último censo`,
+    },
+    tileTitle: { en: 'Last census', es: 'Último censo' },
+    tileLures: { en: 'lure videos found', es: 'vídeos señuelo encontrados' },
+    tileViews: { en: 'views on them', es: 'visitas en ellos' },
+    tileBlock: { en: 'of their file links flagged by blocklists', es: 'de sus enlaces a archivos marcados por listas negras' },
+    mockChannel: { en: 'Channel name hidden', es: 'Nombre del canal oculto' },
+    // Real figure of this video ((withheld)) in the census of 20 Dec 2026, 11:47 UTC.
+    mockViews: { en: '3.2K views', es: '3,2 mil visualizaciones' },
+    mockLabel: {
+      en: 'Baitline on a YouTube video page: the warning appears above the description of a free-cheat video',
+      es: 'Baitline en una página de vídeo de YouTube: el aviso aparece encima de la descripción de un vídeo de cheats gratis',
     },
     photoAlt: {
       en: 'Four fishing lures on a rock by a lake: a rubber jig, a red and silver spoon, a plug and an orange spinner, each with its hook',
@@ -216,6 +228,94 @@ export const C = {
       es: 'Si un cheat gratis necesita una contraseña para descomprimirlo y te pide desactivar el antivirus, no es un cheat: es un anzuelo. Nadie regala un aimbot que funcione.',
     },
     print: { en: 'Print this card', es: 'Imprimir la ficha' },
+  },
+  help: {
+    title: { en: 'Already opened one? Do this now', es: '¿Ya lo abriste? Haz esto ya' },
+    lead: {
+      en: 'Infostealers copy logins in seconds. What protects you now is cutting the sessions they copied, in this order.',
+      es: 'Los infostealers copian las sesiones en segundos. Lo que te protege ahora es cortar las sesiones que copiaron, en este orden.',
+    },
+    steps: [
+      {
+        h: { en: 'Tell an adult and stop using that PC', es: 'Avisa a un adulto y deja de usar ese PC' },
+        p: {
+          en: 'Do not log in to anything on it until it has been scanned. Anything you type there could be copied again.',
+          es: 'No inicies sesión en nada desde él hasta escanearlo. Lo que escribas ahí se puede volver a copiar.',
+        },
+      },
+      {
+        h: { en: 'Scan it and delete the download', es: 'Escanéalo y borra la descarga' },
+        p: {
+          en: 'Run a full Microsoft Defender scan, and the Defender Offline scan if you can. Delete the ZIP and the folder you extracted.',
+          es: 'Pasa un análisis completo de Microsoft Defender, y el análisis sin conexión si puedes. Borra el ZIP y la carpeta que descomprimiste.',
+        },
+      },
+      {
+        h: { en: 'From your phone, log out everywhere', es: 'Desde el móvil, cierra todas las sesiones' },
+        p: {
+          en: 'Change the password of your email, Discord, Roblox, Steam and Google, and use “log out of all devices” where it exists. A new password and closed sessions make the stolen cookies useless.',
+          es: 'Cambia la contraseña del correo, Discord, Roblox, Steam y Google, y usa «cerrar sesión en todos los dispositivos» donde exista. Contraseña nueva y sesiones cerradas dejan inútiles las cookies robadas.',
+        },
+      },
+      {
+        h: { en: 'Turn on two-step login', es: 'Activa el inicio en dos pasos' },
+        p: {
+          en: 'Use an authenticator app. It does not stop a stolen cookie, but it stops the next attempt with your password.',
+          es: 'Usa una app de autenticación. No frena una cookie robada, pero sí el siguiente intento con tu contraseña.',
+        },
+      },
+      {
+        h: { en: 'Check saved cards', es: 'Revisa las tarjetas guardadas' },
+        p: {
+          en: 'If cards were saved in the browser, an adult should check the bank app and, if anything looks odd, call the bank to block them.',
+          es: 'Si había tarjetas guardadas en el navegador, que un adulto revise la app del banco y, si ve algo raro, llame para bloquearlas.',
+        },
+      },
+    ],
+    note: {
+      en: 'This is general advice, not a full incident response. If money or an account was lost, talk to a parent, the school or the platform’s support.',
+      es: 'Son consejos generales, no una respuesta completa a un incidente. Si se perdió dinero o una cuenta, habla con tus padres, el colegio o el soporte de la plataforma.',
+    },
+  },
+  faq: {
+    title: { en: 'Questions we get', es: 'Preguntas frecuentes' },
+    items: [
+      {
+        q: { en: 'Is Baitline an antivirus?', es: '¿Baitline es un antivirus?' },
+        a: {
+          en: 'No. It never sees the file. It reads the video page and warns before the download. Keep your antivirus on: the lure asks you to turn it off because it works.',
+          es: 'No. Nunca ve el archivo. Lee la página del vídeo y avisa antes de la descarga. Deja el antivirus encendido: el señuelo te pide apagarlo porque funciona.',
+        },
+      },
+      {
+        q: { en: 'Does the extension see what I watch?', es: '¿La extensión ve lo que veo?' },
+        a: {
+          en: 'It reads the page you are on, inside your browser, and sends nothing anywhere. It has no server to send it to.',
+          es: 'Lee la página en la que estás, dentro de tu navegador, y no envía nada a ningún sitio. No tiene un servidor al que enviarlo.',
+        },
+      },
+      {
+        q: { en: 'Are all executors and mods malware?', es: '¿Todos los executors y mods son malware?' },
+        a: {
+          en: 'No, and Baitline does not judge the mod. It flags the delivery: a free download behind a password, a shortener or a chat, with “turn off your antivirus”. Honest mod sites do not need any of that.',
+          es: 'No, y Baitline no juzga el mod. Marca la forma de entregarlo: una descarga gratis con contraseña, acortador o chat, y «desactiva el antivirus». Las webs de mods honradas no necesitan nada de eso.',
+        },
+      },
+      {
+        q: { en: 'Why not just report the videos?', es: '¿Por qué no denunciar los vídeos y ya?' },
+        a: {
+          en: 'Please do. But a lure collects views before anyone reports it, and the census measures how long they stay up. The warning works on the day it is posted.',
+          es: 'Hazlo. Pero un señuelo junta visitas antes de que nadie lo denuncie, y el censo mide cuánto tiempo siguen publicados. El aviso funciona el mismo día que se publica.',
+        },
+      },
+      {
+        q: { en: 'Who made this?', es: '¿Quién lo ha hecho?' },
+        a: {
+          en: 'Rafa, a 17-year-old vocational student in Málaga, Spain, who studies systems and networks and wants to work in a security operations centre.',
+          es: 'Rafa, estudiante de FP de 17 años en Málaga, de Sistemas Microinformáticos y Redes, que quiere trabajar en un centro de operaciones de seguridad.',
+        },
+      },
+    ],
   },
   method: {
     title: { en: 'How we measured it', es: 'Cómo lo medimos' },

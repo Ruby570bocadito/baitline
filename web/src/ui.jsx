@@ -30,6 +30,7 @@ export function Header() {
           <a href="#try">{tr(C.nav.try)}</a>
           <a href="#census">{tr(C.nav.census)}</a>
           <a href="#extension">{tr(C.nav.extension)}</a>
+          <a href="#help">{tr(C.nav.help)}</a>
           <a href="#method">{tr(C.nav.method)}</a>
         </nav>
         <div className="hdr-end">

@@ -12,14 +12,16 @@
   --font-text: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
   --font-mono: 'Space Mono', ui-monospace, monospace;
   --display-weight: 800;
-  --s-display: clamp(40px, 8.2vw, 132px);
+  --s-display: clamp(40px, 6.4vw, 104px);
 }
-.v-buoy h1, .v-buoy .sec h2, .v-buoy .brand, .v-buoy .foot-name, .v-buoy .try-verdict { font-stretch: 125%; font-variation-settings: 'wdth' 125; }
-.v-buoy .hero h1, .v-buoy .sec h2 { text-transform: uppercase; }
+.v-buoy h1, .v-buoy .brand, .v-buoy .foot-name { font-stretch: 125%; font-variation-settings: 'wdth' 125; }
+.v-buoy .sec h2, .v-buoy .try-verdict { font-stretch: 112%; font-variation-settings: 'wdth' 112; letter-spacing: -0.035em; }
+.v-buoy .hero h1 { text-transform: uppercase; }
 .v-buoy .hero { padding-top: clamp(28px, 4vw, 64px); }
-.v-buoy .hero-row { margin-top: clamp(24px, 3vw, 44px); display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--gap); align-items: end; }
+.v-buoy .hero-row { margin-top: clamp(18px, 2vw, 32px); display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--gap); align-items: end; }
 .v-buoy .hero-actions { justify-content: flex-end; }
-.v-buoy .hero-stage { margin-top: clamp(28px, 3vw, 48px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap); height: clamp(300px, 34vw, 520px); }
+.v-buoy .hero-stage { margin-top: clamp(22px, 2.4vw, 36px); display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: stretch; }
+.v-buoy .hero-census { display: grid; }
 .v-buoy .hero-field { background: #121212; height: 100%; }
 .v-buoy .hero-photo { height: 100%; }
 .v-buoy .hero-figure { margin-top: 14px; }
@@ -93,13 +95,14 @@
 @media (max-width: 1000px) {
   .v-buoy .hero-row, .v-buoy .hero-stage, .v-blue .hero-grid, .v-lime .hero-grid { grid-template-columns: minmax(0, 1fr); }
   .v-buoy .hero-stage { height: auto; }
+  .v-buoy .tile { grid-template-rows: 200px auto auto; }
   .v-buoy .hero-field { height: 240px; }
   .v-buoy .hero-photo { height: 260px; }
   .v-buoy .hero-actions { justify-content: flex-start; }
 }
 @media (max-width: 520px) {
   .v-buoy .hero h1 { font-size: 31px; font-stretch: 112%; font-variation-settings: 'wdth' 112; }
-  .v-buoy .sec h2 { font-size: clamp(24px, 7vw, 34px); font-stretch: 110%; font-variation-settings: 'wdth' 110; }
+  .v-buoy .sec h2 { font-size: clamp(26px, 7.6vw, 36px); font-stretch: 105%; font-variation-settings: 'wdth' 105; }
   .v-blue .hero h1 { font-size: 38px; }
   .v-lime .hero h1 { font-size: 38px; }
 }

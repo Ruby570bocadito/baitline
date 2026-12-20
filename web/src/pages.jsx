@@ -2,7 +2,7 @@ import { useT } from './i18n.jsx';
 import { C } from './content.js';
 import { Footer, Header, Reveal } from './ui.jsx';
 import { AsciiHook, RichTerminal, TextField } from './ascii.jsx';
-import { Band, Blocklists, Census, Chain, D, Extension, Method, Schools, TryIt } from './sections.jsx';
+import { Band, Blocklists, Census, CensusTile, Chain, D, Extension, Faq, Help, Method, Schools, TryIt, YouTubeMock } from './sections.jsx';
 
 function Body() {
   const { lang } = useT();
@@ -19,8 +19,10 @@ function Body() {
     <Blocklists />
     <Census />
     <Extension />
+    <Help />
     <Schools />
     <Method />
+    <Faq />
   </>
   );
 }
@@ -41,7 +43,7 @@ function Figure() {
   return c ? <p className="hero-figure">{C.hero.figure[lang](num(c.lures), num(c.viewsOnLures))}</p> : null;
 }
 
-/* A · Buoy: the headline across the page, then the census number as a live field of characters next to the lures. */
+/* A · Buoy (the published site): the headline, then the product at work on a YouTube page next to the live census. */
 export function Buoy() {
   const { tr, lang } = useT();
   const n = String(D.census?.lures ?? '');
@@ -57,14 +59,15 @@ export function Buoy() {
               <Reveal i={2}><Actions /></Reveal>
             </div>
             <div className="hero-stage">
-              <Reveal i={3} className="hero-field">
-                <TextField word={n} ink="#4a4744" accent="#FF5A1F" font='"Space Mono", monospace' maskFont="'Archivo Variable', Archivo, sans-serif" label={C.hero.fieldLabel[lang](n)} />
+              <Reveal i={3} className="hero-product">
+                <YouTubeMock />
               </Reveal>
-              <Reveal i={4} as="figure" className="hero-photo">
-                <img src="img/4-hooked-fishing-bait-lures-viz-jig.jpg" alt={tr(C.hero.photoAlt)} width="1920" height="780" />
+              <Reveal i={4} className="hero-census">
+                <CensusTile>
+                  <TextField word={n} ink="#4a4744" accent="#FF5A1F" font='"Space Mono", monospace' maskFont="'Archivo Variable', Archivo, sans-serif" label={C.hero.fieldLabel[lang](n)} />
+                </CensusTile>
               </Reveal>
             </div>
-            <Figure />
           </div>
         </section>
         <Body />
