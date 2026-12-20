@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from './i18n.jsx';
 import { C } from './content.js';
 import credits from '../public/img/credits.json';
@@ -42,21 +41,67 @@ export function Header() {
   );
 }
 
-// Entrance for each part of a section: rises 24px and fades in once, staggered by i. Visible without script/motion.
-export function Reveal({ as = 'div', i = 0, className, children, ...rest }) {
-  const reduce = useReducedMotion();
-  const Tag = motion[as];
+export function useReducedMotion() {
+  const query = '(prefers-reduced-motion: reduce)';
+  const [reduce, setReduce] = useState(() => typeof matchMedia === 'function' && matchMedia(query).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return undefined;
+    const m = matchMedia(query);
+    const on = () => setReduce(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return reduce;
+}
+
+// Entrance for each part of a section: rises 24px and fades in once when it enters the screen, staggered by i.
+// Pure CSS transitions (see .reveal in base.css); with reduced motion everything is simply visible.
+export function Reveal({ as = 'div', i = 0, className = '', style, children, ...rest }) {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver !== 'function') {
+      setShown(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setShown(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -4% 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const Tag = as;
   return (
-    <Tag
-      className={className}
-      initial={reduce ? false : { opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '0px 0px -4% 0px' }}
-      transition={{ duration: 0.7, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
-      {...rest}
-    >
+    <Tag ref={ref} className={`reveal${shown ? ' in' : ''}${className ? ` ${className}` : ''}`} style={{ ...style, '--d': `${i * 80}ms` }} {...rest}>
       {children}
     </Tag>
+  );
+}
+
+const SIZES = [640, 1024, 1600];
+// A photo from web/public/img served at the right size (copies made by web/scripts/resize-images.ps1).
+export function Photo({ src, alt, w, h, sizes = '(max-width: 1000px) 100vw, 50vw', eager = false, className }) {
+  const base = src.replace(/\.jpg$/, '');
+  const set = SIZES.filter((s) => s <= Number(w)).map((s) => `${base}-${s}.jpg ${s}w`);
+  return (
+    <img
+      className={className}
+      src={Number(w) >= 1024 ? `${base}-1024.jpg` : Number(w) >= 640 ? `${base}-640.jpg` : src}
+      srcSet={set.length ? [...set, `${src} ${w}w`].join(', ') : undefined}
+      sizes={set.length ? sizes : undefined}
+      alt={alt}
+      width={w}
+      height={h}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+    />
   );
 }
 

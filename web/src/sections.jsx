@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useT } from './i18n.jsx';
 import { C, METHOD_NAMES, SIGNAL_LABELS } from './content.js';
-import { Reveal, REPO } from './ui.jsx';
+import { Photo, Reveal, REPO } from './ui.jsx';
 import { SPECIMENS as RAW_SPECIMENS, refang, noEmoji } from './specimens.js';
 
 const SPECIMENS = RAW_SPECIMENS.map((s) => ({ ...s, title: noEmoji(s.title), description: noEmoji(s.description) }));
@@ -54,7 +54,7 @@ export function YouTubeMock({ s = SPECIMENS[0] }) {
   return (
     <figure className="yt" data-ui aria-label={tr(C.hero.mockLabel)} role="img">
       <div className="yt-video">
-        <img src="img/bluefox-vibrotail-jig-fishing-lure-29-gr.jpg" alt="" width="1920" height="767" />
+        <Photo src="img/bluefox-vibrotail-jig-fishing-lure-29-gr.jpg" alt="" w="1920" h="767" sizes="(max-width: 1000px) 100vw, 55vw" eager />
         <span className="yt-progress" aria-hidden="true" />
       </div>
       <p className="yt-title">{s.title}</p>
@@ -136,7 +136,7 @@ export function Chain() {
 export function Band({ src, alt, w, h, caption }) {
   return (
     <Reveal as="figure" className="band wrap">
-      <img src={src} alt={alt} width={w} height={h} loading="lazy" />
+      <Photo src={src} alt={alt} w={w} h={h} sizes="100vw" />
       {caption && <figcaption>{caption}</figcaption>}
     </Reveal>
   );
@@ -414,7 +414,7 @@ export function Census({ photo = 'img/selection-of-mormyshka-fishing-lures-for-i
             <p className="census-when">{tr(C.census.updated)}: {when} UTC</p>
           </Reveal>
           <Reveal i={1} as="figure" className="census-photo">
-            <img src={photo} alt={tr(C.census.photoAlt)} width="1920" height="1698" />
+            <Photo src={photo} alt={tr(C.census.photoAlt)} w="1920" h="1698" sizes="(max-width: 1000px) 100vw, 40vw" />
           </Reveal>
         </div>
       </div>
@@ -498,7 +498,7 @@ export function Schools() {
               <button type="button" className="btn" onClick={() => window.print()}>{tr(C.schools.print)}</button>
             </Reveal>
             <Reveal i={3} as="figure" className="schools-photo">
-              <img src="img/4-hooked-fishing-bait-lures-viz-jig.jpg" alt={tr(C.hero.photoAlt)} width="1920" height="780" loading="lazy" />
+              <Photo src="img/4-hooked-fishing-bait-lures-viz-jig.jpg" alt={tr(C.hero.photoAlt)} w="1920" h="780" />
             </Reveal>
           </div>
           <Reveal i={1} as="article" className="lure-card" data-ui>
@@ -613,7 +613,7 @@ export function Method() {
             <h3>{tr(C.method.limitsTitle)}</h3>
             <ul>{C.method.limits.map((r, i) => <li key={i}>{tr(r)}</li>)}</ul>
             <figure className="method-photo">
-              <img src="img/two-vertically-hung-ice-fishing-lures-elit.jpg" alt={lang === 'es' ? 'Dos pequeños señuelos metálicos colgados de su sedal' : 'Two small metal lures hanging from their lines'} width="1272" height="2494" loading="lazy" />
+              <Photo src="img/two-vertically-hung-ice-fishing-lures-elit.jpg" alt={lang === 'es' ? 'Dos pequeños señuelos metálicos colgados de su sedal' : 'Two small metal lures hanging from their lines'} w="1272" h="2494" />
             </figure>
           </Reveal>
         </div>

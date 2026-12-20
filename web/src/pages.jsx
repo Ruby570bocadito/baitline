@@ -1,6 +1,6 @@
 import { useT } from './i18n.jsx';
 import { C } from './content.js';
-import { Footer, Header, Reveal } from './ui.jsx';
+import { Footer, Header, Photo, Reveal } from './ui.jsx';
 import { AsciiHook, RichTerminal, TextField } from './ascii.jsx';
 import { Band, Blocklists, Census, CensusTile, Chain, D, Extension, Faq, Help, Method, Schools, TryIt, YouTubeMock } from './sections.jsx';
 
@@ -114,7 +114,7 @@ export function Blue() {
               </Reveal>
             </div>
             <Reveal i={3} as="figure" className="hero-photo">
-              <img src="img/selection-of-mormyshka-fishing-lures-for-ice.jpg" alt={tr(C.census.photoAlt)} width="1920" height="1698" />
+              <Photo src="img/selection-of-mormyshka-fishing-lures-for-ice.jpg" alt={tr(C.census.photoAlt)} w="1920" h="1698" />
             </Reveal>
           </div>
         </section>
@@ -146,7 +146,7 @@ export function Lime() {
               </Reveal>
             </div>
             <Reveal i={3} as="figure" className="hero-photo">
-              <img src="img/bluefox-vibrotail-jig-fishing-lure-29-gr.jpg" alt={lang === 'es' ? 'Un vinilo azul y plateado con forma de pez, con su anzuelo, sobre una roca' : 'A blue and silver rubber fish lure with its hook, lying on a rock'} width="1920" height="767" />
+              <Photo src="img/bluefox-vibrotail-jig-fishing-lure-29-gr.jpg" alt={lang === 'es' ? 'Un vinilo azul y plateado con forma de pez, con su anzuelo, sobre una roca' : 'A blue and silver rubber fish lure with its hook, lying on a rock'} w="1920" h="767" />
             </Reveal>
           </div>
         </section>

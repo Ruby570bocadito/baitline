@@ -1,8 +1,7 @@
 // ASCII signatures, adapted from Rafa's design kit (rby_skill_desing): a textmode field with a number inside, a
 // Rich-style terminal, and a fishing hook drawn in characters. All stop off screen and respect reduced motion.
 import { useEffect, useRef, useState } from 'react';
-import { useReducedMotion } from 'motion/react';
-import { useVisible } from './ui.jsx';
+import { useReducedMotion, useVisible } from './ui.jsx';
 
 /* ---------------------------------------------------------------- textmode field with a number in it */
 

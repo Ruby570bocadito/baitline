@@ -56,6 +56,12 @@ button, input, textarea { font: inherit; }
 .arrow:hover::after { transform: translateX(4px); }
 .caption { margin-top: 12px; color: var(--muted); font-size: var(--s-small); }
 
+/* entrances (Reveal in ui.jsx) */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+@media print { .reveal { opacity: 1; transform: none; } }
+
 /* hero (common parts) */
 .hero h1 { font-family: var(--font-display); font-weight: var(--display-weight, 700); font-size: var(--s-display); line-height: 0.92; letter-spacing: -0.035em; text-wrap: balance; }
 .hero-sub { font-size: var(--s-lead); line-height: 1.42; max-width: 44ch; }
