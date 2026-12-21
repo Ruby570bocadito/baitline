@@ -206,7 +206,7 @@ async function buildDemo(out, font) {
   mkdirSync(dir, { recursive: true });
   const hashes = [await censusKey(TEST_VIDEO_ID)];
   const extension = (name) =>
-    `/* The Baitline extension's ${name === 'content' ? 'content script' : 'page bridge'} (extension/src/${name}.ts), bundled unchanged for the test page at /demo by web/pages.mjs${name === 'content' ? ', with a stand-in for chrome.i18n (web/src/demo/chrome.js)' : ''}. */`;
+    `/* The Baitline extension's ${name === 'content' ? 'content script' : 'page bridge'} (extension/src/${name}.ts), bundled unchanged for the test page at /demo by web/pages.mjs${name === 'content' ? ', with a stand-in for chrome.i18n and chrome.storage (web/src/demo/chrome.js)' : ''}. */`;
   await build({ ...common, entryPoints: [join(HERE, 'src', 'page-head.js')], minify: true, outfile: join(dir, 'lang.js') });
   await build({ ...common, entryPoints: [join(HERE, 'src', 'demo', 'demo.js')], minify: true, outfile: join(dir, 'page.js') });
   await build({

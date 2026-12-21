@@ -33,8 +33,11 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
 
 ## What works today
 
-- [x] **The Chrome extension, on real YouTube.** On 20 Dec 2026 it passed a read-only check on youtube.com,
-  [`dev/e2e-youtube.mjs`](dev/e2e-youtube.mjs): 29 checks in English and 29 in Spanish. That check needs the private
+- [x] **The Chrome extension, on real YouTube.** It speaks English by default, whatever the browser's language, with
+  Español one click away in its menu, and it tags the census lures in YouTube's search results and "up next" before
+  anyone opens them. On 21 Dec 2026 it passed a read-only check on youtube.com,
+  [`dev/e2e-youtube.mjs`](dev/e2e-youtube.mjs): 47 checks in English (in a Spanish Chrome) and 40 with Español chosen,
+  among them a census search where exactly the 4 listed results of 20 carried the tag. That check needs the private
   census data, so it runs on the author's machine, never in CI, and it cannot open any link. Anyone can run the same
   checks offline, on the test page: `node dev/e2e-extension.mjs`.
 - [x] **Install it today** from the [latest release](https://github.com/Ruby570bocadito/baitline/releases/latest)
@@ -224,7 +227,9 @@ Chrome on a computer. Until it is on the Chrome Web Store:
 
 To build it yourself instead: `npm install`, `npm run build:extension`, then load the `extension` folder.
 
-It only runs on youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere.
+It only runs on youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere. It is in
+English; to read it in Spanish, open its menu (the hook in the toolbar) and choose Español. It keeps that one setting
+on your computer.
 
 ## Run it yourself
 

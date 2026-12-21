@@ -154,7 +154,8 @@ function putInAddress(id) {
   history.replaceState(null, '', u);
 }
 
-// The EN | ES switch: the extension takes its language from the browser when it starts, so the page starts again.
+// The EN | ES switch: the extension reads its language once, from its own setting (chrome.storage, which the stand-in
+// answers with the page's language), so the page starts again.
 for (const b of document.querySelectorAll('[data-set-lang]')) {
   b.setAttribute('aria-pressed', String(b.dataset.setLang === lang));
   b.addEventListener('click', () => {

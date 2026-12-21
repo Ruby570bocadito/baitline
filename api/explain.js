@@ -156,7 +156,7 @@ export function validateFacts(input) {
  */
 
 // --- the templates: every word the model gets -------------------------------------------------------------------------
-// The signal lines follow the extension's own words (extension/_locales), the file lines the file checker's
+// The signal lines follow the extension's own words (extension/_locales/en, extension/i18n/es.json), the file lines the file checker's
 // (web/src/check/text.js), the steps the site's help (C.help in web/src/content.js) and /check's plan (steps.js).
 
 const TEXT = {

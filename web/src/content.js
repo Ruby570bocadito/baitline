@@ -1,5 +1,5 @@
 // Every visible word of the page, in English and Spanish. Numbers come from data/data.json, never from here.
-// Signal names as shown on the page, the same wording as the extension's _locales/en and _locales/es.
+// Signal names as shown on the page, the same wording as the extension's own (extension/_locales/en, extension/i18n/es.json).
 export const SIGNAL_LABELS = {
   archive_password: { en: 'Gives a password for a locked archive', es: 'Da la contraseña de un archivo bloqueado' },
   disable_antivirus: { en: 'Asks you to turn off your antivirus', es: 'Te pide desactivar el antivirus' },
@@ -640,7 +640,7 @@ export const C = {
 };
 
 // The test page at /demo (web/pages.mjs writes it; web/src/demo/demo.js runs it). A separate export, so the page's
-// script carries these words and not the whole site's. The extension's own words come from extension/_locales.
+// script carries these words and not the whole site's. The extension's own words come from extension/_locales/en and extension/i18n/es.json.
 export const DEMO = {
   docTitle: { en: 'Try the Baitline extension on a test page · Baitline', es: 'Prueba la extensión Baitline en una página de prueba · Baitline' },
   description: {

@@ -1,5 +1,5 @@
 // What the extension's warning says about a video, in one language: the extension's own choice of signals and quotes
-// (src/signals.ts, extension/src/logic.ts) in its own words (extension/_locales). No imports: web/sync-data.mjs runs it
+// (src/signals.ts, extension/src/logic.ts) in its own words (extension/_locales/en, extension/i18n/es.json). No imports: web/sync-data.mjs runs it
 // at build time for the first screen's YouTube page, and sections.jsx runs it in the page for the extension section,
 // so the picture on this site is always what a student sees on YouTube.
 

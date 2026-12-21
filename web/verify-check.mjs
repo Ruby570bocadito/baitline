@@ -349,7 +349,12 @@ async function checkPart1(tab, lang, origin) {
   check(links.every((l) => l.target === '_blank' && /noopener/.test(l.rel) && /noreferrer/.test(l.rel) && l.ref === 'no-referrer'), `/check (${lang}): ...in a new tab, no opener, no referrer`);
   check(!tab.log.requests.some((u) => /virustotal|abuse\.ch/.test(u)), `/check (${lang}): ...and nothing went to them unasked`);
   check(await tab.evaluate(`document.activeElement?.id === 'result-h'`), `/check (${lang}): the focus moves to the result`);
-  check((await tab.evaluate(`document.querySelector('#status').textContent`)).length > 0, `/check (${lang}): a screen reader hears it is done (live region)`);
+  // The page fills the live region a moment after the report (so screen readers announce it): wait for it, up to 3 s.
+  let announced = false;
+  for (const end = Date.now() + 3000; !announced && Date.now() < end; await sleep(100)) {
+    announced = await tab.evaluate(`document.querySelector('#status')?.textContent.length > 0`).catch(() => false);
+  }
+  check(announced, `/check (${lang}): a screen reader hears it is done (live region)`);
   await tab.shot(`check-${lang}-locked-zip.png`);
   await tab.evaluate(`document.querySelector('#result').scrollIntoView({ block: 'start' })`);
   await tab.shot(`check-${lang}-locked-zip-full.png`, true);
