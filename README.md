@@ -46,8 +46,11 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
   [`docs/EVALUATION.md`](docs/EVALUATION.md)): all 80 sampled warnings were lures, against a base rate of about 83%,
   and it caught about one lure in four (25.6%; bounds 23.8–32.7%). The labels come from two AI models: no person has
   checked them yet.
-- [x] **The website**, [baitline.vercel.app](https://baitline.vercel.app): the census in plain words and a live checker
-  (paste any YouTube description and see its warning signs; the check runs in the page and sends nothing).
+- [x] **The website**, [baitline.vercel.app](https://baitline.vercel.app): the census in plain words and a live checker.
+  Paste a video's description and the check runs in the page, sending nothing; or paste its YouTube link, from a
+  phone too, and Baitline's server reads the video's public title and description through the YouTube Data API and
+  answers with the extension's verdict and quoted lines (only the video's id is sent; nothing is kept;
+  [`api/video.js`](api/video.js)).
 - [x] **[/check](https://baitline.vercel.app/check)**: drop a downloaded file and the page reads it in your browser,
   never uploading or running it: what it really is, a locked archive, a program hidden inside, padding to dodge
   scanners, traces of account theft, and its SHA-256 to look up on VirusTotal. Four questions then give your steps in
@@ -63,8 +66,9 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
   chooses.
 - **Schools:** the [weekly sheet](https://baitline.vercel.app/week), the most-watched lure of the week on one page,
   with what to tell a class in one minute.
-- **Anyone on a phone:** the live checker on the [website](https://baitline.vercel.app): paste a video's description
-  and see its warning signs.
+- **Anyone on a phone:** the live checker on the [website](https://baitline.vercel.app): in the YouTube app, Share →
+  Copy link, then paste the link and see the video's warning signs. Downloaded something already?
+  [/check](https://baitline.vercel.app/check) reads the file in the browser, never uploading it.
 - **Platforms:** the census data in [`data/public/`](data/public/) (aggregates and hashes, never a channel or a live
   link), every number with its scope in `claims.json`.
 
