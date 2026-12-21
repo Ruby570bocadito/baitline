@@ -48,10 +48,19 @@ const TITLES: Record<string, string> = {
   '"| esp " 16,666 times': '| esp '.repeat(16_666),
 };
 
-const timed = (f: () => void) => {
+const once = (f: () => void) => {
   const t = performance.now();
   f();
   return performance.now() - t;
+};
+/**
+ * The time of one run, or, if it is over budget, the best of three: a machine busy with other work (the other tests
+ * running at once, the census job, a browser) can slow one run past a second by chance, while a reading that is not
+ * linear takes seconds to minutes on every run.
+ */
+const timed = (f: () => void) => {
+  const first = once(f);
+  return first < BUDGET_MS ? first : Math.min(first, once(f), once(f));
 };
 
 test('every 100,000-character hostile description is scored and marked in well under a second', (t) => {

@@ -28,9 +28,14 @@ name: census
 # Supply chain: every action is pinned to a full commit SHA (its version in the comment), the checkout keeps no
 # credentials (the token reaches git in the commit step only), and the job runs on main only: on another branch a manual
 # run would push data there and save a cache that deletes main's.
+# Twice a day, at 06:17 and 18:17 UTC. GitHub delays scheduled runs at busy times and sometimes drops one (21 Dec
+# 2026: the 06:17 run never started; on 20 Dec the 18:17 run started at 21:34), so two backup triggers follow at 08:47
+# and 20:47. A scheduled run makes a census only when the last one is 8 hours old or more (data/public/latest.json),
+# so at most one census runs in each half of the day and the backups cost no quota. A manual run always makes one.
 on:
   schedule:
     - cron: "17 6,18 * * *"
+    - cron: "47 8,20 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -161,6 +166,15 @@ jobs:
             echo "::warning title=Census skipped::The YOUTUBE_API_KEY secret is not set, so no new census ran. The analysis and the tests still run, but nothing is committed and the private cache is left alone."
             echo "ran=false" >> "$GITHUB_OUTPUT"
             exit 0
+          fi
+          # A backup trigger with a recent census has nothing to do (see the schedule above).
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            hours=$(node -e 'const t = Date.parse(JSON.parse(require("node:fs").readFileSync("data/public/latest.json", "utf8")).generatedAt); process.stdout.write(String(Number.isFinite(t) ? Math.floor((Date.now() - t) / 36e5) : 999))')
+            if [ "$hours" -lt 8 ]; then
+              echo "The last census ran $hours hours ago: this scheduled run has nothing to do (no quota spent, nothing committed)."
+              echo "ran=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           fi
           echo "ran=true" >> "$GITHUB_OUTPUT"
           node census/run.ts
