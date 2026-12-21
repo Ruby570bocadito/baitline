@@ -1,18 +1,18 @@
 {
- "generatedAt": "2026-12-20T15:29:04.649Z",
+ "generatedAt": "2026-12-21T09:28:27.147Z",
  "windowDays": 7,
  "recentDays": 14,
- "weekFrom": "2026-12-13T15:29:04.649Z",
- "weekTo": "2026-12-20T15:29:04.649Z",
- "trackingSince": "2026-12-20T10:57:18.328Z",
+ "weekFrom": "2026-12-14T09:28:27.147Z",
+ "weekTo": "2026-12-21T09:28:27.147Z",
+ "trackingSince": "2026-12-21T09:28:27.147Z",
  "firstWeek": true,
  "rule": "The census lure with the most views among those first seen by the census (in any run) in the 7 days before the last census and published in the 14 days before it. If there is none: the most viewed lure of the last census published in those 14 days; if there is none either: the most viewed lure of the last census. In the census's first week (firstWeek) every lure is first seen this week, so the first rule means \"published in the last 14 days\" (basis firstWeek).",
  "titleRule": "The title is never published, nor any of its words in its order: redactedTitle is a category line built only from fixed lists, the first game and the first promise found in the title, \"free\" when the title says free or gratis, and the year of publication (\"Roblox executor · free · 2026\").",
  "basis": "firstWeek",
  "fallback": false,
  "fallbackReason": null,
- "candidates": 50,
- "firstSeenThisWeek": 199,
+ "candidates": 44,
+ "firstSeenThisWeek": 195,
  "lure": {
   "redactedTitle": "Roblox executor · free · 2026",
   "viewsBand": "tens of thousands",
@@ -21,7 +21,7 @@
    "from": "2026-12-01",
    "to": "2026-12-31"
   },
-  "firstSeen": "2026-12-20",
+  "firstSeen": "2026-12-21",
   "stillUp": true,
   "signals": [
    "undetected_claim",
@@ -43,7 +43,7 @@
  "traceability": {
   "rule": "at least 10 of the census videos on disk (the lure among them) share the card's head, \"free\", views band and publication period: the period is the week if they do, else the month, else the year, and then the views band is dropped. The census sees only the top search results, so this is a lower bound of what a search would have to sift through: hard to trace, not impossible",
   "minimum": 10,
-  "matchingCensusVideos": 11,
+  "matchingCensusVideos": 10,
   "met": true
  },
  "rounding": {
