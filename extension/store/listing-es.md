@@ -28,6 +28,7 @@ Cómo funciona
 • Con dos señales o más, o si el vídeo está en la lista de vídeos cebo del censo de Baitline: un aviso encima de la descripción cita las frases del propio vídeo y explica por qué cada una lo delata, y una nota se coloca encima del comentario fijado. El aviso habla de una descarga solo cuando el vídeo ofrece alguna.
 • En esos vídeos, cada clic en un enlace que sale de YouTube desde la descripción o el comentario fijado se frena. Junto al enlace aparece adónde lleva de verdad, con un botón grande «Volver al vídeo» y uno pequeño «Abrir de todos modos». Ocultar el aviso no suelta los enlaces. Decides tú.
 • Con una sola señal: una nota ámbar más pequeña, y no se frena nada.
+• Antes de abrir nada: en los resultados de búsqueda, la página de inicio y «A continuación», una pequeña etiqueta «Baitline: cebo del censo» marca cada vídeo que está en la lista del censo de Baitline.
 • Sin señales: nada en la página. La ventana del botón de Baitline dice «No hay señales de alarma típicas. Eso no quiere decir que sea seguro.» Baitline nunca dice que un vídeo sea seguro.
 
 Lo que no hace
@@ -63,7 +64,7 @@ Baitline avisa en las páginas de vídeo de YouTube, antes de pulsar un enlace d
 ## Justificación de permisos
 
 ```
-Permiso de host (https://www.youtube.com/*, de los scripts de contenido): los scripts de Baitline solo funcionan en www.youtube.com. En una página de vídeo leen el título y la descripción del vídeo abierto (de los datos del reproductor de YouTube y de la página) para buscar señales de alarma, enseñan el aviso en esa página y frenan los clics en enlaces que salen de YouTube desde la descripción o el comentario fijado hasta que el usuario decide. No lee nada en ninguna otra web y no envía nada a ningún sitio. La ventana del botón le pregunta su estado al script de contenido de la pestaña, y para eso no hace falta ningún permiso.
+Permiso de host (https://www.youtube.com/*, de los scripts de contenido): los scripts de Baitline solo funcionan en www.youtube.com. En una página de vídeo leen el título y la descripción del vídeo abierto (de los datos del reproductor de YouTube y de la página) para buscar señales de alarma, enseñan el aviso en esa página y frenan los clics en enlaces que salen de YouTube desde la descripción o el comentario fijado hasta que el usuario decide. En los resultados de búsqueda, la página de inicio y «A continuación» leen los enlaces de los vídeos para marcar los que están en la lista del censo. No lee nada en ninguna otra web y no envía nada a ningún sitio. La ventana del botón le pregunta su estado al script de contenido de la pestaña, y para eso no hace falta ningún permiso.
 ```
 
 ```
@@ -77,8 +78,8 @@ y no carga scripts, estilos ni fuentes de fuera del paquete.
 
 ## Uso de datos
 
-- Marcar **Contenido de sitios web**: el título y la descripción del vídeo de YouTube abierto, y la dirección de un
-  enlace pulsado en su descripción o en el comentario fijado. Se leen solo en el dispositivo, no se guardan al cerrar la
+- Marcar **Contenido de sitios web**: el título y la descripción del vídeo de YouTube abierto, la dirección de un
+  enlace pulsado en su descripción o en el comentario fijado, y los enlaces de los vídeos de las listas que marca. Se leen solo en el dispositivo, no se guardan al cerrar la
   pestaña y no salen de él. Lo único que Baitline guarda es un ajuste, el idioma elegido en su ventana, que no es
   ninguno de los tipos de datos de usuario del panel.
 - No marcar ningún otro tipo de datos.

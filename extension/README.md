@@ -27,6 +27,23 @@ On a video with **exactly one warning sign** it shows a smaller amber note inste
 downloads here.", with the line that set it off) and holds nothing. The popup tells the state of the current tab, and
 never calls a video safe: with no sign it says "No typical warning signs. That doesn’t make it safe."
 
+### Tags on the lists, before a video is opened
+
+On YouTube's search results, home feed and "up next", a video on the census list gets a small tag on its thumbnail:
+"Baitline: lure in the census" (on a thumbnail too narrow for it, "Lure in the census" after Baitline's hook), named
+for screen readers "Baitline: this video is on the census list of lure videos", in the language chosen. The list is
+Baitline's own verdict on each video's full description, made by the census, so no new guess is made from titles: the
+tag uses the same hashed keys as the open video's lookup (`src/census.ts`), and a video that is not on the list gets
+nothing, whatever its title says.
+
+`src/tags.ts` keeps it light: it runs on the content script's one MutationObserver (which also watches `href`, because
+YouTube re-uses its list items for other videos), looks at the lists at most every 0.4 s while the page changes, hashes
+each video id once, and touches nothing at all on a page without a listed video. The tag sits absolutely positioned on
+the thumbnail's own box (its top left corner), so nothing on the page moves, and it lets every click through to
+YouTube's link. Playlists, mixes and Shorts get no tag (the tag is about one video). No new permission, no network.
+`dev/lists.html` (search results and home feed) and `dev/watch.html?next=on` ("up next") test it offline with made-up
+ids; `dev/e2e-youtube.mjs` counts the tags on the results of a census search and on "up next" of each lure, read only.
+
 ### Two languages, English by default
 
 Everything visible is in English, whatever the browser's language, or in Spanish from Spain when the person chooses
@@ -73,8 +90,9 @@ This protects the verdict, not the page: a hostile script on youtube.com could s
 video id (`censusFrom()` in `src/census.ts`, which accepts `latest.json` with `liveLureHashes` or the older
 `liveLureIds`). The content script hashes the open video's id the same way (`crypto.subtle`) and looks it up, so the
 package holds no video id in the clear. It is a list of hashes, not of names: someone who reruns the same public searches
-could match them to videos. The list also carries the hash of one made-up id, `bltTestLure`, which the offline fixture uses
-for its census video (`dev/watch.html` names no real one). The popup shows the date of the list.
+could match them to videos. The list also carries the hashes of a few made-up ids that the offline fixtures use:
+`bltTestLure` for their census video (`TEST_VIDEO_ID`) and `bltTagLure1`–`3` for the videos their lists must tag
+(`TEST_TAG_IDS`); `dev/watch.html` and `dev/lists.html` name no real one. The popup shows the date of the list.
 
 ## Privacy and permissions
 
@@ -88,7 +106,7 @@ youtube.com (Chrome asks you to allow that when you install it) and sends nothin
 
 | Asks for | Why |
 |---|---|
-| Content scripts on `https://www.youtube.com/*` (Chrome shows "Read and change your data on www.youtube.com") | Read the open video's title and description and show the warning on that page. |
+| Content scripts on `https://www.youtube.com/*` (Chrome shows "Read and change your data on www.youtube.com") | Read the open video's title and description and show the warning on that page; read the video links of the search results, home feed and "up next" to tag the ones on the census list. |
 | `storage` (no install warning) | Keep one setting on the computer, the language chosen in the popup (`chrome.storage.local`, key `lang`: `en` or `es`), so every part of Baitline shows it. Nothing else is stored and nothing is sent. |
 | Nothing else | The popup asks the tab's own content script for its state, which needs no permission (no `tabs`, no `activeTab`, no host permissions). |
 
@@ -128,6 +146,7 @@ speaks Spanish.
 |---|---|
 | `src/bridge.ts` | Runs in the page's world and reads YouTube's player data (the full description), handing it over as a string. |
 | `src/content.ts` | The warning, the caution note, the pinned-comment note and the choice by a held link. Selectors are listed at the top and all optional. |
+| `src/tags.ts` | The tags on the search results, home feed and "up next" for videos on the census list. |
 | `src/logic.ts`, `src/census.ts`, `src/youtube.ts` | Pure decisions (state, readings, quotes, popup text, link targets, census hashes), unit-tested in Node. |
 | `src/i18n.ts`, `src/messages.ts` | The language: the bundled words, the saved choice (`chrome.storage.local`), and Chrome's rules for filling a message. Unit-tested in Node (`test/extension-i18n.test.ts`). |
 | `_locales/en/messages.json`, `i18n/es.json` | The words, in English (also Chrome's, for the manifest) and in Spanish. |

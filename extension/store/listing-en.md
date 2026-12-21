@@ -27,6 +27,7 @@ How it works
 • Two or more signs, or a video on the Baitline census list of lure videos: a warning above the description quotes the video's own lines and says why each one gives it away, and a note sits above the pinned comment. The warning talks about a download only when the video offers one.
 • On those videos, every click on a link that leaves YouTube from the description or the pinned comment is held. A box by the link says where it really goes, with a big "Take me back" and a small "Open anyway". Hiding the warning does not release the links. You decide.
 • One sign: a smaller amber note, and nothing is held.
+• Before you open anything: on search results, the home feed and "up next", a small "Baitline: lure in the census" tag marks each video that is on the Baitline census list.
 • No sign: nothing on the page. The toolbar popup says "No typical warning signs. That doesn't make it safe." Baitline never calls a video safe.
 
 What it does not do
@@ -82,7 +83,7 @@ The manifest declares one permission, `storage`, and no `host_permissions`. Its 
 `https://www.youtube.com/*`, which the dashboard lists as a host permission. One justification for each:
 
 ```
-Host permission (https://www.youtube.com/*, from the content scripts): Baitline's scripts run only on www.youtube.com. On a video page they read the open video's title and description (from YouTube's player data and the page) to look for warning signs, show the warning on that page, and hold clicks on links that leave YouTube from the description or the pinned comment until the user chooses. Nothing is read on any other site and nothing is sent anywhere. The toolbar popup asks the tab's own content script for its state, which needs no permission.
+Host permission (https://www.youtube.com/*, from the content scripts): Baitline's scripts run only on www.youtube.com. On a video page they read the open video's title and description (from YouTube's player data and the page) to look for warning signs, show the warning on that page, and hold clicks on links that leave YouTube from the description or the pinned comment until the user chooses. On search results, the home feed and "up next" they read the video links to tag the videos on the census list. Nothing is read on any other site and nothing is sent anywhere. The toolbar popup asks the tab's own content script for its state, which needs no permission.
 ```
 
 ```
@@ -102,8 +103,8 @@ All code is in the package. The extension makes no network requests, uses no eva
 Google's user data FAQ asks extensions to disclose data they handle "even when data is processed or stored locally on a
 user's device". Baitline reads one kind of data, on the device only:
 
-- Tick **Website content** (the title and description of the YouTube video that is open, and the address of a link
-  clicked in its description or pinned comment). Nothing of it is stored after the tab is closed and nothing leaves the
+- Tick **Website content** (the title and description of the YouTube video that is open, the address of a link
+  clicked in its description or pinned comment, and the video links of the lists it tags). Nothing of it is stored after the tab is closed and nothing leaves the
   device. The one thing Baitline stores is a setting, the language chosen in its popup, which is none of the dashboard's
   types of user data.
 - Leave every other type unticked: personally identifiable information, health, financial and payment information,
