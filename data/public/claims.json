@@ -677,7 +677,7 @@
    }
   ],
   "concurrentWindow": null,
-  "lastCheck": null,
+  "lastCheck": "2026-12-21",
   "status": "planned on 2026-12-20: batch A to be reported on 2026-12-23 and batch B on 2026-12-30; nothing reported yet",
   "scope": "counts only. With 15 and 15 channels the experiment is small: a difference between the batches is a signal, not proof that the reports caused the removals; a removal may be YouTube acting on anyone's report, on its own review, or the uploader deleting the video; and YouTube may act on a network of channels across the batches (withoutLinked). a video counts as removed at the first check that found it no longer public (a lookup of its status in the YouTube Data API: deleted by YouTube or by its uploader, made private or unlisted, or its channel removed), whoever removed it; days are UTC. within7Days and within14Days count the reported lures of a batch from the day after its report day, null until a check on or after the horizon; unknown = no check settled it. with 15 and 15 channels the test calls a difference only from about 5 of 15 against 0 of 15, 7 of 15 against 1 of 15, 9 of 15 against 2 of 15, 10 of 15 against 3 of 15 removed; a smaller effect will read as not shown, which is not evidence that reports do nothing"
  }

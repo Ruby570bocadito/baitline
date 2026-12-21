@@ -17,10 +17,13 @@
 //       Prints the counts.
 //
 // Every command but status rewrites data/public/reports.json (counts, census keys and the commitment; never an id, a
-// title, a channel or a link) and the checklist. It does not touch claims.json: the census Action rebuilds that from
-// reports.json (analysis/claims.ts), so the author's commits and the bot's never edit the same file. Nothing is printed
-// but counts, the commitment and paths.
+// title, a channel or a link) and the checklist, and then rebuilds claims.json with analysis/claims.ts, the builder the
+// census Action runs, because claims.json quotes the experiment (reportExperiment): a commit of reports.json must carry
+// the claims.json that follows from it, or `npm run analysis` on a fresh clone would change a published file
+// (test/clean-clone.test.ts). Commit both together, and not at the census times (06:17 and 18:17 UTC), so the census
+// bot's commit never meets yours halfway. Nothing is printed but counts, the commitment and paths.
 
+import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -67,7 +70,7 @@ function seedFrom(text: string | undefined): number {
   return Number(text);
 }
 
-/** The plan (private), the public counts and the checklist (outside the repository). Not claims.json. */
+/** The plan (private), the public counts, the checklist (outside the repository) and claims.json rebuilt from them. */
 function save(plan: ReportPlan, now: string) {
   const path = checklistPath(plan);
   plan.checklist = path;
@@ -79,6 +82,8 @@ function save(plan: ReportPlan, now: string) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, checklistMarkdown(plan, { generatedAt: now }));
   }
+  const claims = spawnSync(process.execPath, [join(REPO, 'analysis', 'claims.ts')], { cwd: REPO, encoding: 'utf8' });
+  if (claims.status !== 0) throw new Error(`reports.json is written, but analysis/claims.ts failed (run it by hand): ${claims.stderr.trim()}`);
   return summary;
 }
 

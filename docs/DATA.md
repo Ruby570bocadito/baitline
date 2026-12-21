@@ -117,14 +117,14 @@ hashed links (the cohort: ids, groups, dates, the drawing run's channel key and 
 | `data/runs-private/tracker.json` (private), `latest.json` | `census/run.ts`; `analysis/history.ts` brings an older file to the current form and applies the retention | every census |
 | `data/runs-private/removal-cohort.json` (private) | `census/run.ts` (the first census that finds none draws it; the next 28 days refresh it); `analysis/history.ts` deletes it 30 days after its last refresh | every census |
 | `survival.json`, `removals.json` | `analysis/survival.ts` (`removals.json` only when there is a removal cohort) | after every census |
-| `reports.json` (only: `claims.json` follows at the next census) | `analysis/reports.ts`, from the private plan in `data/raw/reports/` | by hand: when the plan is drawn, a batch is recorded or a check is made |
+| `reports.json` (and `claims.json`, rebuilt by `analysis/claims.ts` right after) | `analysis/reports.ts`, from the private plan in `data/raw/reports/` | by hand: when the plan is drawn, a batch is recorded or a check is made |
 | `network.json` | `analysis/network.ts` | after every census |
 | `history.json` (+ retention of run files, of the tracker's views and first-flag views, and of the removal cohort; fills missing `published` and `firstViews` in the tracker) | `analysis/history.ts` | after every census, also when the census is skipped |
 | `week.json` | `analysis/week.ts` | after every census |
 | `evaluation.json`, `evaluation-round-<n>.json` | `analysis/evaluate.ts` | by hand, after a labelling round |
 | `reputation.json`, `reputation-round-<n>.json` | `analysis/reputation.ts` | by hand (URLhaus and VirusTotal lookups) |
 | `findings.json` | `analysis/findings.ts` | by hand |
-| `claims.json` | `analysis/claims.ts` (see below), and nothing else: the census Action and an evaluation run it, `analysis/reports.ts` does not, so the author's commits and the bot's never edit it at once | after every census (last step of the analysis), and after an evaluation |
+| `claims.json` | `analysis/claims.ts` (see below), and nothing else: the census Action, an evaluation and `analysis/reports.ts` run it (commit `reports.json` and `claims.json` together, away from the census times, 06:17 and 18:17 UTC) | after every census (last step of the analysis), and after an evaluation |
 
 `census/run.ts` exits with **0** when done, **1** when it failed and wrote nothing, and **2** when the YouTube API
 quota ran out (nothing written; the quota resets at midnight Pacific time). Network errors, timeouts, rate limits and
@@ -659,8 +659,8 @@ the repository folder (`--checklist` sets another path; one inside the repositor
 It draws once: a second `plan` is refused; `--force` is refused once a batch is recorded, and a plan with a commitment
 also needs `--withdraw-commitment` (the commitment may already be public). `--seed` must be a whole number. Every
 command but `status` rewrites the plan, `data/public/reports.json` and the checklist, and prints counts, the commitment
-and paths only. It never writes `claims.json`: the census Action rebuilds that from `reports.json`, so the author's
-commits and the bot's never edit the same file.
+and paths only. Then it rebuilds `claims.json` with `analysis/claims.ts`, which quotes the experiment: a commit of `reports.json`
+without it left `claims.json` behind, and `npm run analysis` on a fresh clone then changed a published file.
 
 **Pre-registration.** Before the first report, `reports.json` publishes `preregistration.commitment`, the SHA-256 of
 the compact JSON text `{"about":…,"run":…,"seed":…,"nonce":…,"units":[[census key, batch], …]}` with the units in
@@ -818,6 +818,10 @@ website and anyone reading these files:
   the README's headline numbers, its table "What the census found" and `docs/img/template.svg` (with its fonts inside,
   copies of the site's under the SIL Open Font License in `docs/img/fonts/`) and commits them with `data/public`.
   `test/readme-census.test.ts` fails whenever the README or the picture disagrees with `claims.json`.
+
+- **`analysis/reports.ts` rebuilds `claims.json`.** The first check (21 Dec) committed `reports.json` alone and CI
+  failed: `claims.json` still showed no check, so `npm run analysis` on a fresh clone changed it. Every command that
+  rewrites `reports.json` now runs `analysis/claims.ts` after it; commit the two together, away from the census times.
 
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 
