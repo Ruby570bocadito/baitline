@@ -83,7 +83,7 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 
 /* the title, in large type, beside the lead */
 .intro { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 18px var(--gap); align-items: end; padding: clamp(28px, 4vw, 64px) 0 clamp(32px, 4vw, 56px); }
-.intro h1 { font-size: clamp(36px, 5.6vw, 92px); font-weight: 800; font-stretch: 125%; font-variation-settings: 'wdth' 125; line-height: 0.95; letter-spacing: -0.03em; text-transform: uppercase; text-wrap: balance; }
+.intro h1 { font-size: clamp(32px, 4.6vw, 76px); overflow-wrap: normal; font-weight: 800; font-stretch: 125%; font-variation-settings: 'wdth' 125; line-height: 0.95; letter-spacing: -0.03em; text-transform: uppercase; text-wrap: balance; }
 .intro-side { display: grid; gap: 18px; }
 .lead { max-width: 50ch; font-size: clamp(19px, 0.5vw + 14.5px, 22px); line-height: 1.42; }
 .jump { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
