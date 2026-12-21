@@ -441,7 +441,7 @@ test('a post on Bluesky: one call with a did, two with a handle, always to the p
     assert.deepEqual(init.headers, { accept: 'application/json' });
     assert.equal(init.redirect, 'error');
   }
-  assert.deepEqual([callsFor(validateRequest(BSKY_LURE).post as any), callsFor(validateRequest(BSKY_BY_NAME).post as any), callsFor(validateRequest(X_LURE).post as any)], [1, 2, 1]);
+  assert.deepEqual([BSKY_LURE, BSKY_BY_NAME, X_LURE].map((p) => callsFor(p as Parameters<typeof callsFor>[0])), [1, 2, 1]);
   assert.deepEqual(logs, []);
 });
 
