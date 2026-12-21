@@ -148,7 +148,7 @@ export const T = {
 
   // --- part 1: the file -----------------------------------------------------------------------------------------------
   part1: {
-    title: { en: 'Check the file. It never leaves your device', es: 'Revisa el archivo. No sale de tu dispositivo' },
+    title: { en: 'Check the file without opening it', es: 'Revisa el archivo sin abrirlo' },
     intro: {
       en: 'Your browser reads it right here: nothing is uploaded, opened, unzipped or run. Files up to 1 GB.',
       es: 'Tu navegador lo lee aquí mismo: no se sube, no se abre, no se descomprime y no se ejecuta. Archivos de hasta 1 GB.',
@@ -748,7 +748,7 @@ export const T = {
 
   // --- part 2: the four questions -------------------------------------------------------------------------------------
   part2: {
-    title: { en: 'Did you open it? Answer 4 questions', es: '¿Lo abriste? Responde a 4 preguntas' },
+    title: { en: 'Did you open it? Answer 4 questions', es: '¿Lo abriste? Contesta 4 preguntas' },
     intro: {
       en: 'Nothing you answer is stored, and your steps are made on this page. Only if you press “Explain it to me” are your choices (never the file or its name) sent to Meta’s AI.',
       es: 'Nada de lo que respondas se guarda y tus pasos se hacen en esta página. Solo si pulsas «Explícamelo» se envían tus respuestas (nunca el archivo ni su nombre) a la IA de Meta.',
