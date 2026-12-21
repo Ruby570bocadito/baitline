@@ -29,7 +29,7 @@
         <div>
           <p class="eyebrow">Privacy policy</p>
           <h1>The extension collects nothing and sends nothing.</h1>
-          <p class="meta">Last updated 20 December 2026. It covers the Baitline browser extension, the census behind it and this website.</p>
+          <p class="meta">Last updated 21 December 2026. It covers the Baitline browser extension, the census behind it and this website.</p>
         </div>
         <pre class="ascii" aria-hidden="true">               .·:-::.
              .:*%%%%%%=·
@@ -57,6 +57,7 @@
           <li>The census reads public data about YouTube videos, never about the people who watch them or use Baitline.</li>
           <li>This website sets no cookies and runs no analytics.</li>
           <li>Its optional "Explain it to me" button sends only the signs Baitline found (never your text, a video's title or a file) to Meta's Model API, and only when you press it.</li>
+          <li>Checking a YouTube link sends only the video's id, through Baitline's server, to YouTube's API, and only when you check a link. A pasted description is never sent.</li>
         </ul>
       </section>
 
@@ -101,7 +102,7 @@
 
       <section aria-labelledby="en-web">
         <h2 id="en-web"><span class="num">03</span> This website</h2>
-        <p>baitline.vercel.app is a static site hosted by Vercel, with one small server function for the optional AI explanation (section 04). It has no accounts, sets no cookies and loads no analytics, nor any script, font or image from another site. If you switch its language, your choice is kept in your browser's local storage (the key <code>baitline-lang</code>) and is never sent. Like any web host, Vercel processes your IP address to deliver the pages: see <a href="https://vercel.com/legal/privacy-policy">Vercel's privacy policy</a>.</p>
+        <p>baitline.vercel.app is a static site hosted by Vercel, with two small server functions: the optional AI explanation (section 04) and the link check (section 05). It has no accounts, sets no cookies and loads no analytics, nor any script, font or image from another site. If you switch its language, your choice is kept in your browser's local storage (the key <code>baitline-lang</code>) and is never sent. Like any web host, Vercel processes your IP address to deliver the pages: see <a href="https://vercel.com/legal/privacy-policy">Vercel's privacy policy</a>.</p>
       </section>
 
       <section id="en-explain" aria-labelledby="en-explain-h">
@@ -114,8 +115,21 @@
         <p>The decision always comes from Baitline's rules, not from the AI, and the explanation says so.</p>
       </section>
 
+      <section id="en-video" aria-labelledby="en-video-h">
+        <h2 id="en-video-h"><span class="num">05</span> Checking a YouTube link</h2>
+        <p>On the home page, the checker can read a video from its link instead of its description, for when you are on a phone. Nothing is sent until you check a link: by pressing "Check", by pressing Enter, or by pasting a link into its box. A description you paste is checked in the page and never sent.</p>
+        <h3>What it sends</h3>
+        <p>Only the video's id, the 11 characters that name a video on YouTube. The page takes it out of the link in your browser; the rest of the link (the sharing code YouTube adds, a time, a playlist) never leaves your browser. The page sends the id to Baitline's own server function on Vercel, and that function sends it to YouTube's API (the YouTube Data API), which answers with the video's public title and description. The function reads them with the same rules as the extension and sends back only the verdict, the warning signs with the lines they quote, and the title, with every link in them cut to its site and disarmed. Your IP address is not sent to YouTube: the request to YouTube comes from Vercel.</p>
+        <h3>What it never does</h3>
+        <p>It never opens, resolves or downloads a link found in the title or the description, never sends YouTube anything but the id, and never asks you to sign in. It reads public videos only, so a private or deleted video comes back as "not found".</p>
+        <h3>What it keeps</h3>
+        <p>Neither the id nor the text is stored. To stop abuse, the server counts requests per IP address in its memory (10 a minute, 100 a day) and forgets every address at the end of the day (UTC). It keeps each answer in its memory for 5 minutes, so the same video checked again is not asked of YouTube twice: the answer holds the video's id with the verdict, the quoted lines and the title, and it is gone after 5 minutes or when the server restarts. Its log holds only error codes, never an id, a title or a description.</p>
+        <h3>YouTube API Services</h3>
+        <p>This feature, like the census, uses YouTube API Services. By checking a link you agree to be bound by the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>. How Google handles the requests it receives is described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+      </section>
+
       <section aria-labelledby="en-contact">
-        <h2 id="en-contact"><span class="num">05</span> Changes and contact</h2>
+        <h2 id="en-contact"><span class="num">06</span> Changes and contact</h2>
         <p>If this policy changes, the date at the top changes too, and every change is in the repository's history.</p>
         <p>Questions: open an issue in the <a href="https://github.com/Ruby570bocadito/baitline/issues">GitHub repository</a>. For something that should not be public (a security problem, or a live malicious link you found in Baitline), use "Report a vulnerability" in the repository's Security tab.</p>
       </section>
@@ -127,7 +141,7 @@
         <div>
           <p class="eyebrow">Política de privacidad</p>
           <h1>La extensión no recoge nada y no envía nada.</h1>
-          <p class="meta">Última actualización: 20 de diciembre de 2026. Cubre la extensión de Baitline para el navegador, el censo que hay detrás y esta web.</p>
+          <p class="meta">Última actualización: 21 de diciembre de 2026. Cubre la extensión de Baitline para el navegador, el censo que hay detrás y esta web.</p>
         </div>
       </div>
 
@@ -138,6 +152,7 @@
           <li>El censo lee datos públicos de vídeos de YouTube, nunca de las personas que los ven o que usan Baitline.</li>
           <li>Esta web no pone cookies ni usa analíticas.</li>
           <li>Su botón opcional «Explícamelo» solo envía a la API de modelos de Meta las señales que encontró Baitline (nunca tu texto, el título de un vídeo ni un archivo), y solo cuando lo pulsas.</li>
+          <li>Comprobar un enlace de YouTube solo envía el identificador del vídeo, a través del servidor de Baitline, a la API de YouTube, y solo cuando compruebas un enlace. Una descripción pegada no se envía nunca.</li>
         </ul>
       </section>
 
@@ -182,7 +197,7 @@
 
       <section aria-labelledby="es-web">
         <h2 id="es-web"><span class="num">03</span> Esta web</h2>
-        <p>baitline.vercel.app es una web estática alojada en Vercel, con una pequeña función de servidor para la explicación opcional con IA (apartado 04). No tiene cuentas, no pone cookies y no carga analíticas, ni scripts, fuentes o imágenes de otras webs. Si cambias el idioma, tu elección se guarda en el almacenamiento local de tu navegador (la clave <code>baitline-lang</code>) y nunca se envía. Como cualquier alojamiento web, Vercel trata tu dirección IP para servir las páginas: consulta la <a href="https://vercel.com/legal/privacy-policy">política de privacidad de Vercel</a>.</p>
+        <p>baitline.vercel.app es una web estática alojada en Vercel, con dos pequeñas funciones de servidor: la explicación opcional con IA (apartado 04) y la comprobación de enlaces (apartado 05). No tiene cuentas, no pone cookies y no carga analíticas, ni scripts, fuentes o imágenes de otras webs. Si cambias el idioma, tu elección se guarda en el almacenamiento local de tu navegador (la clave <code>baitline-lang</code>) y nunca se envía. Como cualquier alojamiento web, Vercel trata tu dirección IP para servir las páginas: consulta la <a href="https://vercel.com/legal/privacy-policy">política de privacidad de Vercel</a>.</p>
       </section>
 
       <section id="es-explain" aria-labelledby="es-explain-h">
@@ -195,8 +210,21 @@
         <p>La decisión siempre es de las reglas de Baitline, no de la IA, y la explicación lo dice.</p>
       </section>
 
+      <section id="es-video" aria-labelledby="es-video-h">
+        <h2 id="es-video-h"><span class="num">05</span> Comprobar un enlace de YouTube</h2>
+        <p>En la página principal, el comprobador puede leer un vídeo a partir de su enlace en vez de su descripción, para cuando estás con el móvil. No se envía nada hasta que compruebas un enlace: al pulsar «Comprobar», al pulsar Intro o al pegar un enlace en su casilla. Una descripción que pegues se comprueba en la página y no se envía nunca.</p>
+        <h3>Qué envía</h3>
+        <p>Solo el identificador del vídeo, los 11 caracteres que nombran un vídeo en YouTube. La página lo saca del enlace en tu navegador; el resto del enlace (el código para compartir que añade YouTube, un minuto concreto, una lista) no sale de tu navegador. La página envía el identificador a la función de servidor de Baitline en Vercel, y esa función se lo envía a la API de YouTube (YouTube Data API), que responde con el título y la descripción públicos del vídeo. La función los lee con las mismas reglas que la extensión y devuelve solo el veredicto, las señales de alarma con las frases que citan y el título, con cada enlace recortado a su sitio y desactivado. Tu dirección IP no se envía a YouTube: la petición a YouTube sale de Vercel.</p>
+        <h3>Lo que no hace nunca</h3>
+        <p>Nunca abre, resuelve ni descarga un enlace del título o de la descripción, nunca envía a YouTube nada más que el identificador y nunca te pide iniciar sesión. Solo lee vídeos públicos, así que un vídeo privado o borrado sale como «no encontrado».</p>
+        <h3>Qué guarda</h3>
+        <p>No guarda ni el identificador ni el texto. Para frenar abusos, el servidor cuenta las peticiones de cada dirección IP en su memoria (10 por minuto, 100 al día) y olvida todas las direcciones al acabar el día (UTC). Guarda cada respuesta en su memoria 5 minutos, para no preguntar dos veces a YouTube por el mismo vídeo: la respuesta lleva el identificador del vídeo con el veredicto, las frases citadas y el título, y desaparece a los 5 minutos o cuando el servidor se reinicia. Su registro solo contiene códigos de error, nunca un identificador, un título ni una descripción.</p>
+        <h3>Servicios de la API de YouTube</h3>
+        <p>Esta función, como el censo, usa los servicios de la API de YouTube (YouTube API Services). Al comprobar un enlace aceptas las <a href="https://www.youtube.com/t/terms">Condiciones del servicio de YouTube</a>. Cómo trata Google las peticiones que recibe se explica en la <a href="https://policies.google.com/privacy">Política de privacidad de Google</a>.</p>
+      </section>
+
       <section aria-labelledby="es-contact">
-        <h2 id="es-contact"><span class="num">05</span> Cambios y contacto</h2>
+        <h2 id="es-contact"><span class="num">06</span> Cambios y contacto</h2>
         <p>Si esta política cambia, también cambia la fecha de arriba, y todos los cambios quedan en el historial del repositorio.</p>
         <p>Dudas: abre una incidencia (issue) en el <a href="https://github.com/Ruby570bocadito/baitline/issues">repositorio de GitHub</a>. Para algo que no deba ser público (un fallo de seguridad, o un enlace malicioso activo que hayas encontrado en Baitline), usa «Report a vulnerability» en la pestaña Security del repositorio.</p>
       </section>
