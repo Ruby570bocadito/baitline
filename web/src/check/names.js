@@ -34,6 +34,8 @@ export const RUNS = ['program', 'script', 'shortcut', 'installer'];
 // Characters that change how a name is shown without being seen: bidirectional controls and marks, and zero-width ones.
 const BIDI = { '\u202a': 'LRE', '\u202b': 'RLE', '\u202c': 'PDF', '\u202d': 'LRO', '\u202e': 'RLO', '\u2066': 'LRI', '\u2067': 'RLI', '\u2068': 'FSI', '\u2069': 'PDI', '\u200e': 'LRM', '\u200f': 'RLM', '\u061c': 'ALM' };
 const INVISIBLE = { '\u200b': 'ZWSP', '\u200c': 'ZWNJ', '\u200d': 'ZWJ', '\u2060': 'WJ', '\ufeff': 'BOM', '\u00ad': 'SHY', '\u180e': 'MVS' };
+/** Characters that draw as blank but are not spaces: Hangul fillers, the braille blank. */
+const BLANKS = '\\u115f\\u1160\\u3164\\uffa0\\u2800';
 const HIDDEN_RE = /[\u202a-\u202e\u2066-\u2069\u200e\u200f\u061c\u200b-\u200d\u2060\ufeff\u00ad\u180e\u0000-\u001f\u007f]/;
 
 /** The name with every hidden or control character written out ([RLO], [ZWSP], [U+0007]), safe to show as text. */
@@ -69,7 +71,7 @@ export function extensionsOf(/** @type {string} */ name) {
   const exts = real
     .split('.')
     .slice(1)
-    .map((p) => p.trim().toLowerCase())
+    .map((p) => p.replace(new RegExp(`[${BLANKS}]`, 'g'), '').trim().toLowerCase())
     .filter((p) => /^[\p{L}\p{N}_-]{1,12}$/u.test(p));
   const shown = /\.([\p{L}\p{N}]{1,12})\s*$/u.exec(shownName(baseName(name)));
   return { exts, shownExt: shown ? shown[1].toLowerCase() : '' };
@@ -96,6 +98,7 @@ export function inspectName(name) {
     signs.push({ id: 'hidden-chars' });
   }
   // "cheat.pdf                .exe": the real extension is pushed out of a narrow column.
-  if (/\s{3,}\.[^.\s]+$/.test(base) || /\.\w+\s{3,}\S/.test(base)) signs.push({ id: 'spaces' });
+  // Spaces of any kind count, and so do the blank-looking characters (Hangul filler, braille blank) used instead of spaces.
+  if (new RegExp(`[\\s${BLANKS}]{3,}\\.[^.\\s${BLANKS}]+$`).test(base) || new RegExp(`\\.\\w+[\\s${BLANKS}]{3,}\\S`).test(base)) signs.push({ id: 'spaces' });
   return { base, ext, exts, family, shownExt: shownExt || ext, signs };
 }

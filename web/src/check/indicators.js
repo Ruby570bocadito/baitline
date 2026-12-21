@@ -19,7 +19,8 @@ export const INDICATORS = [
   { id: 'telegram-session', words: ['Telegram Desktop\\tdata', '\\tdata\\', 'key_datas'] },
   // Game accounts.
   { id: 'roblox-cookie', words: ['ROBLOSECURITY'] },
-  { id: 'steam-session', words: ['loginusers.vdf'] },
+  // Steam: the list of signed-in accounts, its settings file with the saved logins, the sentry files that vouch for a PC.
+  { id: 'steam-session', words: ['loginusers.vdf', 'config.vdf', 'ssfn*'] },
   { id: 'minecraft', words: ['launcher_accounts'] },
   // Crypto wallets: desktop wallets' files, and wallet add-ons for Chrome by name and by id (MetaMask, Phantom, Coinbase
   // Wallet, Binance Wallet, TronLink, Trust Wallet, Ronin). Bare words that are also game names (Phantom, Exodus) are
@@ -46,4 +47,30 @@ export const INDICATOR_WORDS = INDICATORS.flatMap((i) => i.words.map((word) => (
 export function indicatorsFor(/** @type {{ id: string, word: string, count: number }[]} */ hits, /** @type {string} */ family) {
   const by = new Map(hits.map((h) => [h.id, h]));
   return INDICATORS.filter((i) => by.has(i.id) && (!i.only || i.only.includes(family))).map((i) => ({ ...by.get(i.id) }));
+}
+
+/** The indicators by what they are about, in the order of the page: the report says one plain line per group
+ *  ("It mentions where browsers keep saved passwords"), with the words found under it. */
+export const GROUPS = [
+  { id: 'browser', ids: ['login-data', 'browser-key', 'cookies', 'web-data', 'firefox', 'browser-folders'] },
+  { id: 'discord', ids: ['discord-token'] },
+  { id: 'telegram', ids: ['telegram-session'] },
+  { id: 'games', ids: ['roblox-cookie', 'steam-session', 'minecraft'] },
+  { id: 'wallets', ids: ['wallets', 'wallet-extensions'] },
+  { id: 'send-out', ids: ['discord-webhook', 'telegram-bot'] },
+  { id: 'defender', ids: ['defender-off'] },
+  { id: 'downloads', ids: ['downloads'] },
+  { id: 'hidden-run', ids: ['hidden-run'] },
+];
+
+/** Addresses where stolen data goes: only their host is ever shown, defanged ("discord[.]com") so it can't be clicked. */
+const ADDRESSES = ['discord-webhook', 'telegram-bot'];
+export const defang = (/** @type {string} */ host) => host.replace(/\./g, '[.]');
+
+/** How an indicator's found word is shown: an address as its defanged host, anything else as it is. */
+export const shownWord = (/** @type {{ id: string, word: string }} */ hit) => (ADDRESSES.includes(hit.id) ? defang(hit.word.split('/')[0]) : hit.word);
+
+/** The indicator hits (indicatorsFor) put into their groups, empty groups left out. */
+export function groupsOf(/** @type {{ id: string, word: string, count: number }[]} */ hits) {
+  return GROUPS.map((g) => ({ id: g.id, items: hits.filter((h) => g.ids.includes(h.id)).map((h) => ({ id: h.id, word: shownWord(h), count: h.count })) })).filter((g) => g.items.length);
 }
