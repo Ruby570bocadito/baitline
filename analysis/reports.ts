@@ -20,8 +20,8 @@
 // title, a channel or a link) and the checklist, and then rebuilds claims.json with analysis/claims.ts, the builder the
 // census Action runs, because claims.json quotes the experiment (reportExperiment): a commit of reports.json must carry
 // the claims.json that follows from it, or `npm run analysis` on a fresh clone would change a published file
-// (test/clean-clone.test.ts). Commit both together, and not at the census times (06:17 and 18:17 UTC), so the census
-// bot's commit never meets yours halfway. Nothing is printed but counts, the commitment and paths.
+// (test/clean-clone.test.ts). Commit both together, and not while a census is running (the Actions tab shows it), so the
+// census bot's commit never meets yours halfway. Nothing is printed but counts, the commitment and paths.
 
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';

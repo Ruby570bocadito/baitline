@@ -3,7 +3,9 @@
 // 14 days at most and restored only from this workflow's own runs on main, and only when the cache is not usable.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -19,11 +21,14 @@ const env = (name: string) => new RegExp(`^ {6}${name}: (.+)$`, 'm').exec(text)?
 
 test('census.yml: every action is pinned to a full commit SHA, the checkout keeps no credentials, and it runs on main only', () => {
   const uses = [...text.matchAll(/uses: (\S+)/g)].map((m) => m[1]);
-  assert.equal(uses.length, 5, 'checkout, setup-node, cache restore and save, upload-artifact');
+  assert.equal(uses.length, 6, 'checkout (twice: the look for a due census and the census), setup-node, cache restore and save, upload-artifact');
   for (const u of uses) assert.match(u, /^[\w.-]+\/[\w.-]+(?:\/[\w.-]+)?@[0-9a-f]{40}$/, `${u} is not pinned to a commit`);
-  assert.match(step(/uses: actions\/checkout@/), /persist-credentials: false/);
+  const checkouts = steps.filter((x) => /uses: actions\/checkout@/.test(x));
+  assert.equal(checkouts.length, 2);
+  for (const c of checkouts) assert.match(c, /persist-credentials: false/);
   assert.match(text, /^permissions: \{\}$/m);
-  assert.match(text, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
+  assert.match(text, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m, 'the look runs on main only');
+  assert.match(text, /^ {4}if: github\.ref == 'refs\/heads\/main' && needs\.due\.outputs\.run == 'true'$/m, 'and so does the census');
   assert.match(text, /cancel-in-progress: false/);
 });
 
@@ -65,4 +70,35 @@ test('census.yml: the backup is restored only when the cache is not usable, only
   // Unpacked only after gpg has decrypted (and so verified) the whole file.
   assert.match(restore, /if ! gpg [^\n]*\\\n\s+--decrypt "\$1"[\s\S]*?return 1[\s\S]*?tar -xzf runs-private\.tar\.gz -C data/);
   assert.match(restore, /\[ "\$tried" -ge 3 \] && break/);
+});
+
+// GitHub delays scheduled runs by hours and drops some, so a light job looks every two hours and the census runs only
+// when the last one is 11 hours old or more: at most two a day, whatever the schedule does, and no quota for a look.
+test('census.yml: a scheduled look runs a census only when the last one is 11 hours old or more; a manual run always', (t) => {
+  assert.match(text, /- cron: "\d+ \*\/2 \* \* \*"/);
+  const due = step(/name: Is a census due\?/);
+  const script = /\n {8}run: \|\n([\s\S]+?)(?=\n\n|$)/.exec(due)?.[1].replace(/^ {10}/gm, '');
+  assert.ok(script, 'the look has a script');
+  if (spawnSync('jq', ['--version']).status !== 0) return t.skip('jq is not installed here (it is on GitHub, where this runs)');
+  const look = (event: string, generatedAt: string | null) => {
+    const dir = mkdtempSync(join(tmpdir(), 'baitline-due-'));
+    try {
+      mkdirSync(join(dir, 'data', 'public'), { recursive: true });
+      writeFileSync(join(dir, 'data', 'public', 'latest.json'), JSON.stringify(generatedAt === null ? {} : { generatedAt }));
+      const out = join(dir, 'output');
+      writeFileSync(out, '');
+      const r = spawnSync('bash', ['-eo', 'pipefail', '-c', script], { cwd: dir, encoding: 'utf8', env: { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: out } });
+      assert.equal(r.status, 0, r.stderr);
+      return readFileSync(out, 'utf8').trim();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const ago = (hours: number) => new Date(Date.now() - hours * 36e5).toISOString();
+  assert.equal(look('schedule', ago(2)), 'run=false');
+  assert.equal(look('schedule', ago(10.5)), 'run=false');
+  assert.equal(look('schedule', ago(11.1)), 'run=true');
+  assert.equal(look('schedule', ago(40)), 'run=true');
+  assert.equal(look('schedule', null), 'run=true', 'no census yet');
+  assert.equal(look('workflow_dispatch', ago(1)), 'run=true', 'a manual run always makes one');
 });

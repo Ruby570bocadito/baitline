@@ -113,7 +113,7 @@ hashed links (the cohort: ids, groups, dates, the drawing run's channel key and 
 
 | File | Written by | When |
 |---|---|---|
-| `data/runs-private/<stamp>.json` | `census/run.ts` | every census (GitHub Action, 06:17 and 18:17 UTC) |
+| `data/runs-private/<stamp>.json` | `census/run.ts` | every census (GitHub Action, about twice a day) |
 | `data/runs-private/tracker.json` (private), `latest.json` | `census/run.ts`; `analysis/history.ts` brings an older file to the current form and applies the retention | every census |
 | `data/runs-private/removal-cohort.json` (private) | `census/run.ts` (the first census that finds none draws it; the next 28 days refresh it); `analysis/history.ts` deletes it 30 days after its last refresh | every census |
 | `survival.json`, `removals.json` | `analysis/survival.ts` (`removals.json` only when there is a removal cohort) | after every census |
@@ -124,7 +124,7 @@ hashed links (the cohort: ids, groups, dates, the drawing run's channel key and 
 | `evaluation.json`, `evaluation-round-<n>.json` | `analysis/evaluate.ts` | by hand, after a labelling round |
 | `reputation.json`, `reputation-round-<n>.json` | `analysis/reputation.ts` | by hand (URLhaus and VirusTotal lookups) |
 | `findings.json` | `analysis/findings.ts` | by hand |
-| `claims.json` | `analysis/claims.ts` (see below), and nothing else: the census Action, an evaluation and `analysis/reports.ts` run it (commit `reports.json` and `claims.json` together, away from the census times, 06:17 and 18:17 UTC) | after every census (last step of the analysis), and after an evaluation |
+| `claims.json` | `analysis/claims.ts` (see below), and nothing else: the census Action, an evaluation and `analysis/reports.ts` run it (commit `reports.json` and `claims.json` together, never while a census is running) | after every census (last step of the analysis), and after an evaluation |
 
 `census/run.ts` exits with **0** when done, **1** when it failed and wrote nothing, and **2** when the YouTube API
 quota ran out (nothing written; the quota resets at midnight Pacific time). Network errors, timeouts, rate limits and
@@ -224,7 +224,7 @@ and returns one page of up to 50 videos; `videos.list` and `channels.list` cost 
 | Tracker refresh: 50 tracked lures per call, plus re-checks of removed ones | 100 allowed (5,000 lures) | 1 (22 lures asked) |
 | Removal cohort refresh (28 days after its draw): at most 400 ids, 50 per call, part=status; ids that the search or the tracker refresh already settled are not asked | 8 | 0 (no cohort yet) |
 | **One run** | **2,862** | **2,739** (66 requests) |
-| **A day: two runs (06:17 and 18:17 UTC)** | **5,724** | about 5,480 |
+| **A day: two runs at most, 11 hours apart or more** | **5,724** | about 5,480 |
 
 A day of scheduled census stays under 6,000 units, which leaves at least 4,276 for a manual run (`workflow_dispatch`,
 about 2,750) and checks. Each extra search costs 204 units a day (two runs of 100 + 2): the list can grow by one search at
@@ -821,7 +821,7 @@ website and anyone reading these files:
 
 - **`analysis/reports.ts` rebuilds `claims.json`.** The first check (21 Dec) committed `reports.json` alone and CI
   failed: `claims.json` still showed no check, so `npm run analysis` on a fresh clone changed it. Every command that
-  rewrites `reports.json` now runs `analysis/claims.ts` after it; commit the two together, away from the census times.
+  rewrites `reports.json` now runs `analysis/claims.ts` after it; commit the two together, never while a census is running.
 
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 
