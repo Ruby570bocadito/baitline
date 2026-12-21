@@ -269,3 +269,37 @@ a.baitline-held { outline: 2px dashed #FF5A1F; outline-offset: 2px; border-radiu
 
 /* A click made before the video's verdict was known waits for it (a fraction of a second, at most 4 s). */
 a.baitline-pending { cursor: progress; }
+
+/* --- the tag on a thumbnail in YouTube's lists: a video on the census list ------------------------------------------ */
+/* Absolutely positioned on the thumbnail's own box (top left), so nothing on the page moves; clicks go through it to
+   YouTube's link. Brand orange with near-black text (6.1:1), the same in light and dark themes. */
+.baitline-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100% - 12px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 2px 7px 2px 3px;
+  border-radius: 4px;
+  background: #FF5A1F;
+  color: #0F0F0F;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  font: 600 11px/16px "Roboto", "Arial", sans-serif;
+  letter-spacing: 0.01em;
+  text-align: start;
+  text-transform: none;
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-font-smoothing: antialiased;
+}
+.baitline-tag-mark { display: inline-grid; place-items: center; flex: none; width: 14px; height: 14px; }
+.baitline-tag-mark svg { display: block; width: 13px; height: 13px; }
+.baitline-tag-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (forced-colors: active) {
+  .baitline-tag { border: 1px solid CanvasText; }
+}

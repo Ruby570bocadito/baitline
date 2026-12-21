@@ -71,6 +71,10 @@
   "noteTitle": { "message": "Cuidado con los enlaces de este comentario fijado", "description": "Title of the note above the pinned comment of a video with the full warning." },
   "noteText": { "message": "Baitline ha marcado este vídeo, y este tipo de vídeos suele poner aquí el enlace de descarga, fuera de la descripción.", "description": "Text of the note above the pinned comment." },
 
+  "tagText": { "message": "Baitline: cebo del censo", "description": "Small tag on the thumbnail of a video in YouTube's search results, home feed or \"up next\" when the video is on the Baitline census list of lure videos. Keep it very short: it sits on a thumbnail." },
+  "tagTextShort": { "message": "Cebo del censo", "description": "The same tag on a thumbnail too narrow for tagText (YouTube's \"up next\" in a small window). Baitline's hook icon stands before it. At most about 18 characters." },
+  "tagLabel": { "message": "Baitline: este vídeo está en la lista del censo de vídeos cebo", "description": "What a screen reader says for that tag. A full sentence." },
+
   "popupLure": { "message": "¡Ojo! Esta descarga puede robarte las cuentas", "description": "Popup title on a video with the full warning." },
   "popupLureCheat": { "message": "¡Ojo! Los cheats gratis como este son una forma habitual de robar cuentas", "description": "Popup title on a video with the full warning but no download offered." },
   "popupLureBody": { "message": "Señales de alarma en este vídeo:", "description": "Popup line above the warning signs found." },

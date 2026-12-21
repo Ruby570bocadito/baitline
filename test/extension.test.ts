@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { CHAT_HOSTS, SIGNALS, type SignalId } from '../src/signals.ts';
-import { censusDate, censusFrom, censusKey, TEST_VIDEO_ID } from '../extension/src/census.ts';
+import { censusDate, censusFrom, censusKey, TEST_TAG_IDS, TEST_VIDEO_ID } from '../extension/src/census.ts';
 import {
   choiceMessage,
   evidence,
@@ -28,7 +28,7 @@ import {
   type TabState,
 } from '../extension/src/logic.ts';
 import { fileProblems } from '../extension/src/messages.ts';
-import { commentIdFromHref, isOutboundLink, linkTarget, watchVideoId } from '../extension/src/youtube.ts';
+import { commentIdFromHref, isOutboundLink, linkTarget, listVideoId, watchVideoId } from '../extension/src/youtube.ts';
 // @ts-ignore: plain JavaScript module
 import { zip } from '../extension/zip.mjs';
 
@@ -84,6 +84,19 @@ test('linkTarget: the real destination of a /redirect link', () => {
   assert.equal(linkTarget(redirect('javascript:alert(1)')), null, 'not http');
   assert.equal(linkTarget(redirect('/relative/path')), null, 'not a full address');
   assert.equal(linkTarget('/watch?v=dQw4w9WgXcQ'), null, 'stays on YouTube');
+});
+
+test('listVideoId: plain watch links in the lists, never a playlist, a mix, a Short or another site', () => {
+  assert.equal(listVideoId('/watch?v=bltTagLure1&pp=fixture'), 'bltTagLure1');
+  assert.equal(listVideoId('https://www.youtube.com/watch?v=bltTagLure1&t=30s'), 'bltTagLure1');
+  assert.equal(listVideoId('https://m.youtube.com/watch?v=bltTagLure1'), 'bltTagLure1');
+  assert.equal(listVideoId('/watch?v=bltTagLure1&list=PLfixture0001'), null, 'a playlist');
+  assert.equal(listVideoId('/watch?v=bltTagLure1&list=RDfixture01&start_radio=1'), null, 'a mix');
+  assert.equal(listVideoId('/shorts/bltTagLure1'), null);
+  assert.equal(listVideoId('https://example.com/watch?v=bltTagLure1'), null);
+  assert.equal(listVideoId('/results?search_query=free+robux'), null);
+  assert.equal(listVideoId('/watch?v=a b'), null);
+  for (const nothing of ['', null, undefined]) assert.equal(listVideoId(nothing), null);
 });
 
 test('commentIdFromHref reads the comment id of a permalink', () => {
@@ -324,6 +337,9 @@ test('the published census list builds, and the bundled list never names a video
   const latest = JSON.parse(readFileSync(join(ROOT, 'data', 'public', 'latest.json'), 'utf8'));
   const census = await censusFrom(latest, [TEST_VIDEO_ID]);
   assert.ok(census.hashes.includes(sha16(TEST_VIDEO_ID)));
+  const all = await censusFrom(latest, [TEST_VIDEO_ID, ...TEST_TAG_IDS]);
+  for (const id of TEST_TAG_IDS) assert.ok(all.hashes.includes(sha16(id)), id);
+  for (const id of [TEST_VIDEO_ID, ...TEST_TAG_IDS]) assert.match(id, /^blt[\w-]{8}$/, 'made-up ids, shaped like YouTube ids');
   assert.ok(census.hashes.every((h) => /^[0-9a-f]{16}$/.test(h)));
   const json = JSON.stringify(census);
   for (const id of latest.liveLureIds ?? []) assert.ok(!json.includes(id), `${id} is in the bundled list`);
@@ -337,12 +353,15 @@ test('censusDate: a short date in the language of the texts', () => {
   assert.equal(censusDate('not a date', 'en'), null);
 });
 
-test('dev/watch.html names no real census video: its census video is the made-up test id', () => {
-  const html = readFileSync(join(ROOT, 'dev', 'watch.html'), 'utf8');
-  assert.ok(html.includes(`'${TEST_VIDEO_ID}'`));
+test('dev/watch.html and dev/lists.html name no real census video: their listed videos are the made-up test ids', () => {
   const latest = JSON.parse(readFileSync(join(ROOT, 'data', 'public', 'latest.json'), 'utf8'));
   const listed = new Set<string>([...(latest.liveLureHashes ?? []), ...(latest.liveLureIds ?? []).map(sha16)].map((h: string) => h.toLowerCase()));
-  for (const [token] of html.matchAll(/(?<![\w-])[\w-]{11}(?![\w-])/g)) assert.ok(!listed.has(sha16(token)), `${token} is a census video`);
+  for (const page of ['watch.html', 'lists.html']) {
+    const html = readFileSync(join(ROOT, 'dev', page), 'utf8');
+    for (const [token] of html.matchAll(/(?<![\w-])[\w-]{11}(?![\w-])/g)) assert.ok(!listed.has(sha16(token)), `${page}: ${token} is a census video`);
+  }
+  assert.ok(readFileSync(join(ROOT, 'dev', 'watch.html'), 'utf8').includes(`'${TEST_VIDEO_ID}'`));
+  for (const id of TEST_TAG_IDS) assert.ok(readFileSync(join(ROOT, 'dev', 'lists.html'), 'utf8').includes(`'${id}'`), id);
 });
 
 // --- two languages ---------------------------------------------------------------------------------------------------
@@ -579,6 +598,9 @@ test('the privacy policy page keeps to the site CSP (no script, no inline style,
   assert.match(html, /Its one other permission, "storage", keeps your choice of language on your computer/);
   assert.match(html, /Su otro permiso, «storage» \(almacenamiento\), guarda en tu ordenador el idioma que elijas/);
   assert.doesNotMatch(html, /has no storage permission|no tiene permiso de almacenamiento|asks for no other permission|No pide ningún otro permiso/);
+  // The tags on the lists read the video links there, and say so.
+  assert.match(html, /the addresses of the videos in YouTube's search results, home page and "up next" list, to tag the ones on the census list/);
+  assert.match(html, /las direcciones de los vídeos de los resultados de búsqueda, la página de inicio y la lista «A continuación» de YouTube/);
   for (const [, href] of html.matchAll(/href="([^"]+)"/g)) assert.match(href, /^(\/|#|https:\/\/)/, href);
 });
 

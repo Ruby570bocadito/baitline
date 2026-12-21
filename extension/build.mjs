@@ -4,7 +4,8 @@
 //
 // The census list is bundled as hashes, never as video ids: dist/census.json is { generatedAt, hashes }, made by
 // censusFrom() (src/census.ts) from data/public/latest.json, whether that file publishes liveLureHashes or the older
-// liveLureIds. It also carries the hash of TEST_VIDEO_ID, a made-up id the offline fixture uses for its census video.
+// liveLureIds. It also carries the hashes of a few made-up ids that the offline fixtures use: TEST_VIDEO_ID, their census
+// video, and TEST_TAG_IDS, the videos their lists must tag.
 //
 // The words: the scripts bundle both languages (src/i18n.ts), English from _locales/en/messages.json and Spanish from
 // i18n/es.json, without the notes for translators. A file Chrome would refuse (a placeholder used but not defined, a bad
@@ -13,7 +14,7 @@ import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { censusFrom, TEST_VIDEO_ID } from './src/census.ts';
+import { censusFrom, TEST_TAG_IDS, TEST_VIDEO_ID } from './src/census.ts';
 import { fileProblems } from './src/messages.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -22,7 +23,8 @@ const dist = join(here, 'dist');
 mkdirSync(join(dist, 'fonts'), { recursive: true });
 
 const latest = JSON.parse(readFileSync(join(root, 'data', 'public', 'latest.json'), 'utf8'));
-const census = await censusFrom(latest, [TEST_VIDEO_ID]);
+const TEST_IDS = [TEST_VIDEO_ID, ...TEST_TAG_IDS];
+const census = await censusFrom(latest, TEST_IDS);
 writeFileSync(join(dist, 'census.json'), JSON.stringify(census));
 rmSync(join(dist, 'lures.json'), { force: true }); // the plain-id list of 0.2.0 builds
 
@@ -71,5 +73,5 @@ copyFileSync(join(root, 'LICENSE'), join(dist, 'LICENSE.txt'));
 const { version } = JSON.parse(readFileSync(join(here, 'manifest.json'), 'utf8'));
 const form = ['liveLureHashes', 'liveLureIds'].filter((k) => Array.isArray(latest[k])).join(' + ');
 console.log(
-  `built Baitline ${version}: census list of ${census.hashes.length - 1} live lures (from ${form}, census ${census.generatedAt || 'undated'}) + 1 test id`,
+  `built Baitline ${version}: census list of ${census.hashes.length - TEST_IDS.length} live lures (from ${form}, census ${census.generatedAt || 'undated'}) + ${TEST_IDS.length} made-up test ids`,
 );

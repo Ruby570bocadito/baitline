@@ -24,6 +24,22 @@ export function watchVideoId(href: string): string | null {
   }
 }
 
+/**
+ * The video a link in one of YouTube's lists leads to: a plain watch link on YouTube ("/watch?v=…"), or null for
+ * anything else, a playlist or a mix ("&list=…": the tag is about one video, not the first of a list) and Shorts
+ * included.
+ */
+export function listVideoId(href: string | null | undefined): string | null {
+  if (!href) return null;
+  try {
+    const u = new URL(href, YOUTUBE);
+    if (!isYouTubeHost(u.hostname) || u.pathname !== '/watch' || u.searchParams.has('list')) return null;
+  } catch {
+    return null;
+  }
+  return watchVideoId(href);
+}
+
 /** Parses an http(s) link; relative links resolve against base (pass null to require a full address). */
 function parseHttp(href: string, base: string | null): URL | null {
   try {

@@ -71,6 +71,10 @@
   "noteTitle": { "message": "Careful with the links in this pinned comment", "description": "Title of the note above the pinned comment of a video with the full warning." },
   "noteText": { "message": "Baitline flagged this video, and videos like this often put the download link here, out of the description.", "description": "Text of the note above the pinned comment." },
 
+  "tagText": { "message": "Baitline: lure in the census", "description": "Small tag on the thumbnail of a video in YouTube's search results, home feed or \"up next\" when the video is on the Baitline census list of lure videos. Keep it very short: it sits on a thumbnail." },
+  "tagTextShort": { "message": "Lure in the census", "description": "The same tag on a thumbnail too narrow for tagText (YouTube's \"up next\" in a small window). Baitline's hook icon stands before it. At most about 18 characters." },
+  "tagLabel": { "message": "Baitline: this video is on the census list of lure videos", "description": "What a screen reader says for that tag. A full sentence." },
+
   "popupLure": { "message": "Careful: this download can steal your accounts", "description": "Popup title on a video with the full warning." },
   "popupLureCheat": { "message": "Careful: free cheats like this are a common way to steal accounts", "description": "Popup title on a video with the full warning but no download offered." },
   "popupLureBody": { "message": "Warning signs in this video:", "description": "Popup line above the warning signs found." },

@@ -12,6 +12,12 @@ export const KEY_LENGTH = 16;
  */
 export const TEST_VIDEO_ID = 'bltTestLure';
 
+/**
+ * More made-up ids that every build puts on the list, the same way: the videos the offline lists (dev/lists.html, and
+ * "up next" in dev/watch.html) must tag, next to made-up ids that are not on the list and must stay untagged.
+ */
+export const TEST_TAG_IDS: readonly string[] = ['bltTagLure1', 'bltTagLure2', 'bltTagLure3'];
+
 const KEY = new RegExp(`^[0-9a-f]{${KEY_LENGTH}}$`);
 
 /** The census key of a video id: the first 16 hex characters of the SHA-256 of the id in UTF-8. */

@@ -26,6 +26,7 @@ import {
   type Video,
 } from './logic.ts';
 import { hookIcon } from './mark.ts';
+import { createTagger } from './tags.ts';
 import { commentIdFromHref, isOutboundLink, watchVideoId } from './youtube.ts';
 
 declare const chrome: any;
@@ -636,7 +637,14 @@ function onNavigateFinish() {
   schedule(0);
 }
 
-const observer = new MutationObserver(() => schedule());
+/** The tags on the lists (search results, home feed, "up next"): videos on the census list, before they are opened. */
+const tagger = createTagger({ listed: CENSUS, t, ready: () => languageReady });
+
+/** The one observer of the page: the open video's checks, and the lists' tags. */
+const observer = new MutationObserver(() => {
+  schedule();
+  tagger.schedule();
+});
 
 function onMessage(msg: any, _sender: unknown, sendResponse: (response: unknown) => void) {
   if (msg?.type === 'baitline:get-state') {
@@ -652,6 +660,7 @@ function stop() {
   stopped = true;
   unfollowLanguage();
   observer.disconnect();
+  tagger.stop();
   clearTimeout(timer);
   clearTimeout(navTimer);
   window.removeEventListener('baitline:video', onVideo);
@@ -672,7 +681,8 @@ window.addEventListener('click', onActivate, true);
 window.addEventListener('auxclick', onActivate, true);
 document.addEventListener('yt-navigate-start', onNavigateStart);
 document.addEventListener('yt-navigate-finish', onNavigateFinish);
-observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['pinned', 'hidden', 'video-id'] });
+// "href" too: YouTube re-uses the items of its lists for other videos by changing their links.
+observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['pinned', 'hidden', 'video-id', 'href'] });
 try {
   runtime()?.onMessage.addListener(onMessage);
 } catch {
@@ -683,10 +693,12 @@ try {
 // focus, and only its words change; the tooltip follows through report().
 unfollowLanguage = onLanguageChange(() => {
   if (choice) wordChoice(choice.box, choice.href);
+  tagger.relabel();
   check();
 });
 loadLanguage().then(() => {
   languageReady = true;
   check();
+  tagger.schedule();
 });
 schedule(0);
