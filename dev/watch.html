@@ -19,7 +19,9 @@
     panel, as in a layout YouTube showed some visitors in December 2026.
 
     Two ways to run it:
-      node dev/serve.mjs → http://localhost:4317/dev/watch.html   built scripts + dev/chrome-shim.js (add ?lang=es)
+      node dev/serve.mjs → http://localhost:4317/dev/watch.html   built scripts + dev/chrome-shim.js: the EN | ES
+                                                                  buttons (or "English / Español" in the popup preview)
+                                                                  change the extension's language at once, as in Chrome
       node dev/e2e-extension.mjs                                  the real extension in Chrome, this page as youtube.com
   -->
   <style>
@@ -170,7 +172,6 @@
   // Fixture only: fake videos, YouTube's player data, its single-page navigation events and its comment loading.
   const REAL = location.hostname === 'www.youtube.com'; // served to the real extension by the end-to-end check
   const params = new URLSearchParams(location.search);
-  const lang = params.get('lang') || 'en';
   const $ = (s, root = document) => root.querySelector(s);
 
   // A made-up id with the shape of a YouTube id. extension/build.mjs puts its hash on the census list it bundles
@@ -404,7 +405,10 @@
   document.addEventListener('click', onLink);
   document.addEventListener('auxclick', onLink);
 
-  // Theme and language switches (language needs a reload, like Chrome's own language).
+  // Theme and language switches. The language is the extension's own setting (chrome.storage, here the dev stand-in),
+  // so it changes at once, with no reload, as when it is chosen in the real popup. With the real extension (the
+  // end-to-end check) only its popup can change it, and these buttons are hidden.
+  let lang = 'en';
   function setTheme(theme) {
     document.documentElement.toggleAttribute('dark', theme === 'dark');
     const u = new URL(location.href);
@@ -413,7 +417,19 @@
     syncButtons();
   }
   for (const b of document.querySelectorAll('#fx-theme button')) b.addEventListener('click', () => setTheme(b.dataset.theme));
-  for (const b of document.querySelectorAll('#fx-lang button')) b.addEventListener('click', () => { const u = new URL(location.href); u.searchParams.set('lang', b.dataset.lang); location.href = u; });
+  for (const b of document.querySelectorAll('#fx-lang button')) b.addEventListener('click', () => window.chrome?.storage?.local.set({ lang: b.dataset.lang }));
+  function followLanguage() {
+    const show = (value) => {
+      lang = value === 'es' ? 'es' : 'en';
+      syncButtons();
+    };
+    chrome.storage.local.get('lang').then((items) => show(items.lang));
+    chrome.storage.onChanged.addListener((changes) => {
+      if (!('lang' in changes)) return;
+      show(changes.lang.newValue);
+      log(`language → ${lang} (no reload)`);
+    });
+  }
   function syncButtons() {
     const dark = document.documentElement.hasAttribute('dark');
     for (const b of document.querySelectorAll('#fx-theme button')) b.setAttribute('aria-pressed', String((b.dataset.theme === 'dark') === dark));
@@ -429,9 +445,11 @@
     $('#fx-log').prepend(li);
   }
 
-  // The fake toolbar button and popup preview follow what the content script reports (dev stand-in only).
+  // The fake toolbar button and popup preview follow what the content script reports (dev stand-in only), the tooltip
+  // in the language the report gives, as the background worker does.
   let popupTimer = 0;
-  function reopenPopup() { $('#fx-popup').src = `/dev/popup.html?lang=${lang}&t=${Date.now()}`; }
+  let reportedKind = '';
+  function reopenPopup() { $('#fx-popup').src = `/dev/popup.html?t=${Date.now()}`; }
   window.addEventListener('baitline-dev:background', (ev) => {
     const msg = JSON.parse(ev.detail);
     if (msg.type !== 'baitline:state') return;
@@ -439,8 +457,12 @@
     $('#fx-badge').hidden = !lure;
     $('#fx-badge').textContent = lure ? '!' : '';
     const download = (msg.state.signals || []).some((x) => ['archive_password', 'file_host', 'link_shortener', 'chat_download', 'link_in_pinned_comment', 'disable_antivirus'].includes(x));
-    $('#fx-action').title = chrome.i18n.getMessage(lure ? (download ? 'actionTitleLure' : 'actionTitleLureCheat') : 'actionTitle');
-    log(`state → ${msg.state.kind}${msg.state.signals ? ` (${msg.state.signals.length} sign${msg.state.signals.length === 1 ? '' : 's'}${msg.state.tracked ? ', in census' : ''}${msg.state.dismissed ? ', folded' : ''})` : ''}`);
+    $('#fx-action').title = window.__baitlineDev.message(msg.lang, lure ? (download ? 'actionTitleLure' : 'actionTitleLureCheat') : msg.state.kind === 'caution' ? 'actionTitleCaution' : 'actionTitle');
+    log(`state → ${msg.state.kind}${msg.state.signals ? ` (${msg.state.signals.length} sign${msg.state.signals.length === 1 ? '' : 's'}${msg.state.tracked ? ', in census' : ''}${msg.state.dismissed ? ', folded' : ''})` : ''} · ${msg.lang}`);
+    // The popup preview shows a new state on its own when it is opened again; a change of language it follows by itself.
+    const kind = JSON.stringify(msg.state);
+    if (kind === reportedKind) return;
+    reportedKind = kind;
     clearTimeout(popupTimer);
     popupTimer = setTimeout(reopenPopup, 250);
   });
@@ -467,11 +489,12 @@
   renderVideo(currentId());
   setTimeout(() => renderComments(currentId()), 900);
   syncButtons();
-  $('#fx-mode').textContent = REAL ? 'real extension (end-to-end check)' : `dev stand-in for chrome.* · ${lang}`;
+  $('#fx-mode').textContent = REAL ? 'real extension (end-to-end check)' : 'dev stand-in for chrome.*';
 
   // With the dev stand-in, load the built scripts as the extension would: page bridge, then the content script.
   if (REAL) {
     $('#fx-popup-card').hidden = true;
+    $('#fx-lang').hidden = true; // the real extension's language is chosen in its popup
   } else {
     const css = document.createElement('link');
     css.rel = 'stylesheet';
@@ -481,6 +504,7 @@
       const s = document.createElement('script');
       s.src = src;
       s.async = false;
+      if (src === '/dev/chrome-shim.js') s.onload = followLanguage;
       document.body.append(s);
     }
   }
