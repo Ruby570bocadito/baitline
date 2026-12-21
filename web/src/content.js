@@ -106,9 +106,9 @@ export const C = {
       },
       {
         who: { en: 'Anyone on a phone', es: 'Cualquiera con el móvil' },
-        before: { en: 'Paste a video’s description into ', es: 'Pega la descripción de un vídeo en ' },
+        before: { en: 'Paste a video’s link or its description into ', es: 'Pega el enlace de un vídeo o su descripción en ' },
         link: { en: 'the checker on this page', es: 'el comprobador de esta página' },
-        after: { en: '. Nothing is sent.', es: '. No se envía nada.' },
+        after: { en: '. A description is never sent.', es: '. Una descripción no se envía nunca.' },
         href: '#try',
       },
       {
@@ -168,10 +168,16 @@ export const C = {
     },
   },
   tryit: {
-    title: { en: 'Paste a description', es: 'Pega una descripción' },
+    title: { en: 'Check a video', es: 'Comprueba un vídeo' },
     lead: {
-      en: 'Pick a lure adapted from the census or paste any YouTube description. The check runs in this page and sends nothing. The optional AI explanation gets only the signs found, never your text.',
-      es: 'Elige un cebo adaptado del censo o pega cualquier descripción de YouTube. La comprobación se hace en esta página y no envía nada. La explicación opcional con IA solo recibe las señales encontradas, nunca tu texto.',
+      en: 'Paste a YouTube link or a video’s description. A description is checked in this page and never sent; a link sends only the video’s id. The optional AI explanation gets only the signs found, never the text.',
+      es: 'Pega un enlace de YouTube o la descripción de un vídeo. Una descripción se comprueba en esta página y no se envía; un enlace solo envía el identificador del vídeo. La explicación opcional con IA solo recibe las señales encontradas, nunca el texto.',
+    },
+    // The two ways in: a description, checked in the page (as before), or a link, checked by /api/video.
+    modes: {
+      label: { en: 'What do you have?', es: '¿Qué tienes?' },
+      text: { en: 'Description', es: 'Descripción' },
+      link: { en: 'YouTube link', es: 'Enlace de YouTube' },
     },
     pick: { en: 'Lures adapted from the census', es: 'Cebos adaptados del censo' },
     yours: { en: 'Or paste your own', es: 'O pega la tuya' },
@@ -186,6 +192,94 @@ export const C = {
     signsShort: { en: (n) => (n === 1 ? '1 sign' : `${n} signs`), es: (n) => (n === 1 ? '1 señal' : `${n} señales`) },
     none: { en: 'Nothing here matches the lure signals.', es: 'Aquí nada coincide con las señales de un cebo.' },
     clear: { en: 'Clear', es: 'Borrar' },
+    // "A YouTube link": web/src/video/ (the link read in the page, the id sent to /api/video, the answer shown here).
+    link: {
+      field: { en: 'The video’s link', es: 'El enlace del vídeo' },
+      // The same in both languages: what a shared link looks like.
+      placeholder: 'https://youtu.be/…',
+      check: { en: 'Check', es: 'Comprobar' },
+      checking: { en: 'Checking…', es: 'Comprobando…' },
+      note: {
+        en: 'Only the video’s id is sent, to Baitline’s server, which reads its title and description through YouTube API Services. The rest of the link stays here.',
+        es: 'Solo se envía el identificador del vídeo, al servidor de Baitline, que lee su título y su descripción con los servicios de la API de YouTube. El resto del enlace se queda aquí.',
+      },
+      privacy: { en: 'What is sent', es: 'Qué se envía' },
+      idle: { en: 'Paste a link', es: 'Pega un enlace' },
+      steps: [
+        { en: 'In the YouTube app, tap Share under the video, then Copy link.', es: 'En la app de YouTube, pulsa Compartir debajo del vídeo y luego Copiar enlace.' },
+        { en: 'Paste it in the box: Baitline checks it straight away.', es: 'Pégalo en la casilla: Baitline lo comprueba al momento.' },
+        { en: 'Baitline reads only its title and description, and opens none of its links.', es: 'Baitline solo lee su título y su descripción, y no abre ninguno de sus enlaces.' },
+      ],
+      asking: { en: 'Asking YouTube for its title and description.', es: 'Pidiendo a YouTube su título y su descripción.' },
+      video: { en: 'Video:', es: 'Vídeo:' },
+      none: {
+        en: 'Nothing in its title or description matches the lure signals. That does not make a download safe: Baitline cannot see inside files, so keep your antivirus on.',
+        es: 'Nada en su título ni en su descripción coincide con las señales de un cebo. Eso no hace segura una descarga: Baitline no puede ver dentro de los archivos, así que deja el antivirus encendido.',
+      },
+      errors: {
+        empty: {
+          title: { en: 'Paste a link first', es: 'Primero pega un enlace' },
+          body: { en: 'Copy the video’s link on YouTube and paste it in the box.', es: 'Copia el enlace del vídeo en YouTube y pégalo en la casilla.' },
+        },
+        notYouTube: {
+          title: { en: 'Not a YouTube link', es: 'No es un enlace de YouTube' },
+          body: {
+            en: 'Paste the link of a YouTube video: it starts with youtube.com or youtu.be. Shorts and lives work too.',
+            es: 'Pega el enlace de un vídeo de YouTube: empieza por youtube.com o youtu.be. También valen Shorts y directos.',
+          },
+        },
+        notVideo: {
+          title: { en: 'That link is not a video', es: 'Ese enlace no es un vídeo' },
+          body: {
+            en: 'It leads to a channel, a playlist or a search. Open the video itself and copy its link.',
+            es: 'Lleva a un canal, a una lista o a una búsqueda. Abre el vídeo y copia su enlace.',
+          },
+        },
+        notFound: {
+          title: { en: 'Video not found', es: 'Vídeo no encontrado' },
+          body: {
+            en: 'It is private or deleted, or the link is incomplete. Baitline can only read public videos.',
+            es: 'Es privado o se ha borrado, o el enlace está incompleto. Baitline solo puede leer vídeos públicos.',
+          },
+        },
+        daily: {
+          title: { en: 'No more checks today', es: 'Por hoy no quedan más' },
+          body: {
+            en: 'Link checks share a daily allowance from YouTube, and today’s is used up. Try again tomorrow, or paste the video’s description instead: that check runs in this page.',
+            es: 'Las comprobaciones de enlaces comparten un cupo diario de YouTube y el de hoy se ha acabado. Prueba mañana, o pega la descripción del vídeo: esa comprobación se hace en esta página.',
+          },
+        },
+        rate: {
+          title: { en: 'Too many at once', es: 'Demasiadas seguidas' },
+          body: { en: 'A few checks a minute is the limit. Wait a moment and try again.', es: 'El límite son unas pocas por minuto. Espera un momento y vuelve a probar.' },
+        },
+        disabled: {
+          title: { en: 'Link checks are off', es: 'Enlaces desactivados' },
+          body: {
+            en: 'They are off for now. Paste the video’s description instead: that check runs in this page.',
+            es: 'Ahora mismo no funciona. Pega la descripción del vídeo: esa comprobación se hace en esta página.',
+          },
+        },
+        offline: {
+          title: { en: 'No connection', es: 'Sin conexión' },
+          body: { en: 'Checking a link needs the internet. Pasting a description works without it.', es: 'Comprobar un enlace necesita internet. Pegar una descripción funciona sin conexión.' },
+        },
+        generic: {
+          title: { en: 'That did not work', es: 'No ha funcionado' },
+          body: {
+            en: 'YouTube did not answer this time. Try again in a moment, or paste the description instead.',
+            es: 'Esta vez YouTube no ha respondido. Vuelve a probar dentro de un momento, o pega la descripción.',
+          },
+        },
+      },
+      useText: { en: 'Paste the description instead', es: 'Pegar la descripción' },
+      // A link pasted into the description box: nothing is sent until the button is pressed.
+      found: {
+        title: { en: 'That is a link', es: 'Eso es un enlace' },
+        body: { en: 'Not a description: Baitline can look the video up on YouTube, and only its id is sent.', es: 'No una descripción: Baitline puede buscar el vídeo en YouTube, y solo se envía su identificador.' },
+        button: { en: 'Check this video', es: 'Comprobar este vídeo' },
+      },
+    },
   },
   blocklists: {
     title: { en: 'Blocklists judge the link', es: 'Las listas negras juzgan el enlace' },

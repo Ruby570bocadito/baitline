@@ -71,7 +71,7 @@ button, input, textarea { font: inherit; }
 .lazy-ph { display: block; height: var(--ph, 1200px); }
 .ph-how { --ph: 1060px; }
 .ph-band { --ph: calc(var(--sec) + clamp(220px, 28vw, 440px)); } /* exact: the band's margin and photo */
-.ph-try { --ph: 1220px; }
+.ph-try { --ph: calc(var(--sec) + 1265px); } /* its margin, then about its height with the choice of a description or a link */
 .ph-blocklists { --ph: 1400px; }
 .ph-census { --ph: 870px; }
 .ph-extension { --ph: 1200px; }
@@ -82,7 +82,7 @@ button, input, textarea { font: inherit; }
 .ph-foot { --ph: 555px; }
 @media (max-width: 1000px) {
   .ph-how { --ph: 1280px; }
-  .ph-try { --ph: 1690px; }
+  .ph-try { --ph: calc(var(--sec) + 1825px); }
   .ph-blocklists { --ph: 1900px; }
   .ph-census { --ph: 1490px; }
   .ph-extension { --ph: 1495px; }
@@ -94,7 +94,7 @@ button, input, textarea { font: inherit; }
 }
 @media (max-width: 520px) {
   .ph-how { --ph: 1520px; }
-  .ph-try { --ph: 1960px; }
+  .ph-try { --ph: calc(var(--sec) + 2085px); }
   .ph-blocklists { --ph: 1690px; }
   .ph-census { --ph: 1280px; }
   .ph-extension { --ph: 2140px; }
@@ -202,6 +202,30 @@ button, input, textarea { font: inherit; }
 .try-signals li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 8px; height: 8px; background: var(--accent); }
 .try-none { margin-top: 18px; }
 .try-preview { margin-top: 22px; padding: 16px; background: var(--bg); max-height: 320px; overflow: auto; }
+/* a YouTube link instead of a description (web/src/video/): the form, then the answer in the same card */
+.try-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: end; }
+.try-link .field { margin-bottom: 0; }
+.try-link .field input { min-height: 52px; }
+.field input::placeholder { color: var(--muted); opacity: 0.75; }
+.try-link-go { min-width: 8em; }
+.try-link-go[aria-disabled='true'] { cursor: progress; transform: none; }
+.try-link-note { grid-column: 1 / -1; margin-top: 16px; max-width: 48ch; color: var(--muted); font-size: var(--s-small); line-height: 1.5; }
+.try-link-note a { color: var(--ink); }
+.try-howto { margin-top: 22px; display: grid; gap: 12px; max-width: 46ch; padding-left: 1.3em; list-style: decimal; }
+.try-howto li::marker { font-weight: 700; }
+.try-message { margin-top: 14px; max-width: 46ch; }
+.try-video { margin-top: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.try-video span { color: var(--muted); font-weight: 600; }
+.try-quotes { margin-top: 26px; display: grid; gap: 12px; }
+.try-quotes ul { display: grid; gap: 10px; }
+.try-quote { padding: 1px 8px; background: var(--bg); font-weight: 600; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.try-found { margin-top: 24px; }
+.try-alt { display: inline-flex; align-items: center; min-height: 48px; margin-top: 14px; padding: 0 2px; border: 0; background: none; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
+.try-alt:hover { text-decoration-thickness: 2px; }
+@media (max-width: 520px) {
+  .try-link { grid-template-columns: minmax(0, 1fr); }
+  .try-link-go { width: 100%; margin-top: 12px; }
+}
 
 /* blocklists */
 .bl-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap); align-items: start; }

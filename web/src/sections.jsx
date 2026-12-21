@@ -1,11 +1,13 @@
 // Everything below the first screen: its own chunk, fetched once the first screen has arrived and rendered part by part
 // as the visitor nears it or the main thread is idle (lazy.jsx). The first screen's parts live in hero.jsx.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from './i18n.jsx';
 import { C, METHOD_NAMES, SIGNAL_LABELS } from './content.js';
 import { extMsg } from './ext-copy.js';
 import { choiceMessage, evidence, lureTitleKey, offersDownload } from '../../extension/src/logic.ts';
-import { Photo, Reveal, REPO } from './ui.jsx';
+import { Photo, Reveal, REPO, useReducedMotion } from './ui.jsx';
+import { LinkForm, LinkResult, useAnswerFacts, useLinkCheck } from './video/LinkCheck.jsx';
+import { onlyVideoLink } from './video/link.js';
 import { Banner } from './hero.jsx';
 import { Footer } from './footer.jsx';
 import { warningModel } from './warning.js';
@@ -150,6 +152,10 @@ function useSettled(value) {
 export function TryIt() {
   const { tr, lang } = useT();
   const label = useLabel();
+  const reduce = useReducedMotion();
+  // Two ways in: a description, checked in this page and never sent (as before), or a YouTube link, whose video id
+  // only is sent to /api/video (web/src/video/). The description comes first, as it always did.
+  const [mode, setMode] = useState('text');
   const [pick, setPick] = useState(SPECIMENS[0].id);
   const [title, setTitle] = useState(SPECIMENS[0].title);
   const [desc, setDesc] = useState(SPECIMENS[0].description);
@@ -159,11 +165,47 @@ export function TryIt() {
   const pieces = useMemo(() => marks(scoredDesc, result.signals), [scoredDesc, result.signals]);
   // The optional AI explanation gets only these enumerated facts, never the title or the description (web/src/explain).
   const explainFacts = useMemo(() => ({ context: 'video', signals: result.signals, offersDownload: offersDownload(result.signals) }), [result.signals]);
+  // A YouTube link pasted into the description box: offered as a link check, and nothing is sent until it is pressed.
+  const foundLink = useMemo(() => onlyVideoLink(scoredDesc), [scoredDesc]);
+  const [link, setLink] = useState('');
+  const { state: linkState, run: runLink } = useLinkCheck();
+  const { ids: linkIds, facts: linkFacts } = useAnswerFacts(linkState);
+  const linkInput = useRef(null);
+  const descInput = useRef(null);
+  const card = useRef(null);
   const choose = (s) => {
     setPick(s.id);
     setTitle(s.title);
     setDesc(s.description);
   };
+  const toLink = () => {
+    setMode('link');
+    requestAnimationFrame(() => linkInput.current?.focus());
+  };
+  const checkLink = (value) => {
+    // On a touch screen the keyboard closes, so the answer below the form can be seen.
+    if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) linkInput.current?.blur();
+    runLink(value);
+  };
+  const checkFound = () => {
+    const value = scoredDesc.trim();
+    setLink(value);
+    setMode('link');
+    runLink(value);
+  };
+  const pasteInstead = () => {
+    setTitle('');
+    setDesc('');
+    setPick('');
+    setMode('text');
+    requestAnimationFrame(() => descInput.current?.focus());
+  };
+  // An answer that lands below the screen (on a phone the card sits under the form) is brought into view.
+  useEffect(() => {
+    if (mode !== 'link' || linkState.status === 'idle' || !card.current) return;
+    if (card.current.getBoundingClientRect().top > innerHeight - 96) card.current.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  }, [mode, linkState.status, reduce]);
+  const tone = mode === 'link' ? (linkState.status === 'done' ? linkState.answer.verdict : linkState.status) : foundLink ? 'link' : result.verdict;
   return (
     <section className="sec tryit" id="try" aria-labelledby="try-h">
       <div className="wrap">
@@ -173,48 +215,74 @@ export function TryIt() {
         </div>
         <div className="try-grid">
           <Reveal className="try-input">
-            <p className="try-label" id="try-pick">{tr(C.tryit.pick)}</p>
-            <div className="try-picks" role="group" aria-labelledby="try-pick">
-              {SPECIMENS.map((s) => (
-                <button key={s.id} type="button" aria-pressed={pick === s.id} onClick={() => choose(s)}>
-                  {s.game}
-                </button>
-              ))}
+            <p className="try-label" id="try-mode">{tr(C.tryit.modes.label)}</p>
+            <div className="try-picks try-modes" role="group" aria-labelledby="try-mode">
+              <button type="button" aria-pressed={mode === 'text'} onClick={() => setMode('text')}>{tr(C.tryit.modes.text)}</button>
+              <button type="button" aria-pressed={mode === 'link'} onClick={toLink}>{tr(C.tryit.modes.link)}</button>
             </div>
-            <p className="try-label">{tr(C.tryit.yours)}</p>
-            <label className="field">
-              <span>{tr(C.tryit.titleField)}</span>
-              <input value={title} maxLength={TITLE_MAX} onChange={(e) => { setTitle(e.target.value); setPick(''); }} />
-            </label>
-            <label className="field">
-              <span>{tr(C.tryit.descField)}</span>
-              <textarea rows={9} value={desc} maxLength={DESC_MAX} onChange={(e) => { setDesc(e.target.value); setPick(''); }} />
-            </label>
-            <button type="button" className="btn-ghost" onClick={() => { setTitle(''); setDesc(''); setPick(''); }}>
-              {tr(C.tryit.clear)}
-            </button>
-          </Reveal>
-          <Reveal i={1} className={`try-result is-${result.verdict}`}>
-            <div aria-live="polite">
-              <p className="try-verdict">{tr(C.tryit.verdict[result.verdict])}</p>
-              <p className="try-count">{C.tryit.found[lang](result.score)}</p>
-              {result.signals.length ? (
-                <ul className="try-signals">
-                  {result.signals.map((id) => (
-                    <li key={id} data-signal={id}>{label(id)}</li>
+            {mode === 'link' ? (
+              <LinkForm value={link} onChange={setLink} onCheck={checkLink} busy={linkState.status === 'checking'} inputRef={linkInput} />
+            ) : (
+              <>
+                <p className="try-label" id="try-pick">{tr(C.tryit.pick)}</p>
+                <div className="try-picks" role="group" aria-labelledby="try-pick">
+                  {SPECIMENS.map((s) => (
+                    <button key={s.id} type="button" aria-pressed={pick === s.id} onClick={() => choose(s)}>
+                      {s.game}
+                    </button>
                   ))}
-                </ul>
+                </div>
+                <p className="try-label">{tr(C.tryit.yours)}</p>
+                <label className="field">
+                  <span>{tr(C.tryit.titleField)}</span>
+                  <input value={title} maxLength={TITLE_MAX} onChange={(e) => { setTitle(e.target.value); setPick(''); }} />
+                </label>
+                <label className="field">
+                  <span>{tr(C.tryit.descField)}</span>
+                  <textarea ref={descInput} rows={9} value={desc} maxLength={DESC_MAX} onChange={(e) => { setDesc(e.target.value); setPick(''); }} />
+                </label>
+                <button type="button" className="btn-ghost" onClick={() => { setTitle(''); setDesc(''); setPick(''); }}>
+                  {tr(C.tryit.clear)}
+                </button>
+              </>
+            )}
+          </Reveal>
+          <Reveal i={1} className={`try-result is-${tone}`}>
+            <div aria-live="polite" ref={card}>
+              {mode === 'link' ? (
+                <LinkResult state={linkState} ids={linkIds} onUseText={pasteInstead} />
+              ) : foundLink ? (
+                <>
+                  <p className="try-verdict">{tr(C.tryit.link.found.title)}</p>
+                  <p className="try-message">{tr(C.tryit.link.found.body)}</p>
+                  <button type="button" className="btn try-found" onClick={checkFound}>{tr(C.tryit.link.found.button)}</button>
+                </>
               ) : (
-                <p className="try-none">{tr(C.tryit.none)}</p>
-              )}
-              {scoredDesc && (
-                <pre className="try-preview" data-ui>
-                  {pieces.map((p, i) => (p.signal ? <mark key={i} data-signal={p.signal}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
-                </pre>
+                <>
+                  <p className="try-verdict">{tr(C.tryit.verdict[result.verdict])}</p>
+                  <p className="try-count">{C.tryit.found[lang](result.score)}</p>
+                  {result.signals.length ? (
+                    <ul className="try-signals">
+                      {result.signals.map((id) => (
+                        <li key={id} data-signal={id}>{label(id)}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="try-none">{tr(C.tryit.none)}</p>
+                  )}
+                  {scoredDesc && (
+                    <pre className="try-preview" data-ui>
+                      {pieces.map((p, i) => (p.signal ? <mark key={i} data-signal={p.signal}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
+                    </pre>
+                  )}
+                </>
               )}
             </div>
-            {/* Outside the live region: the explanation has its own status line and takes the focus when it arrives. */}
-            {result.signals.length > 0 && <Explain lang={lang} facts={explainFacts} />}
+            {/* Outside the live region: the explanation has its own status line and takes the focus when it arrives. It
+                gets the same facts from a link as from a description: the signals found, never the text. */}
+            {mode === 'link'
+              ? linkFacts && <Explain key="link" lang={lang} facts={linkFacts} />
+              : !foundLink && result.signals.length > 0 && <Explain key="text" lang={lang} facts={explainFacts} />}
           </Reveal>
         </div>
       </div>
