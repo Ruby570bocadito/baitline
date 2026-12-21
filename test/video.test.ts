@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { API_URL, ERRORS, ID_SHAPE, LIMITS, SITE, analyse, createHandler, fetchVideo, safeText, validateRequest } from '../api/video.js';
 import * as BUNDLE from '../api/_signals.js';
-import { MAX_INPUT, onlyVideoLink, readLink } from '../web/src/video/link.js';
+import { MAX_INPUT, onlyTarget, readTarget } from '../web/src/video/link.js';
 import { ENDPOINT, MESSAGE, checkVideo } from '../web/src/video/client.js';
 import { C } from '../web/src/content.js';
 import { SIGNAL_SET, SIGNALS, scoreVideo } from '../src/signals.ts';
@@ -162,7 +162,7 @@ test('a link to a video, in every form YouTube writes one, gives its id', () => 
     `https://ｙｏｕｔｕ．ｂｅ/${id}`,
     `https://youtube.com/watch?v=${id}&v=bltOtherVid`,
   ];
-  for (const s of good) assert.deepEqual(readLink(s), { kind: 'video', id }, JSON.stringify(s));
+  for (const s of good) assert.deepEqual(readTarget(s), { kind: 'video', id }, JSON.stringify(s));
 });
 
 test('a YouTube page that is not one video, another site, and hostile text never give an id', () => {
@@ -184,7 +184,7 @@ test('a YouTube page that is not one video, another site, and hostile text never
     'https://www.youtube.com/redirect?q=https://example.org/x',
     'https://www-youtube-nocookie.com/watch?v=bltTestVid1',
   ];
-  for (const s of notVideo) assert.equal(readLink(s).kind, s.startsWith('https://www-youtube') ? 'not-youtube' : 'not-video', s);
+  for (const s of notVideo) assert.equal(readTarget(s).kind, s.startsWith('https://www-youtube') ? 'unknown-link' : 'not-video', s);
   const notYouTube = [
     'https://example.org/watch?v=bltTestVid1',
     'https://youtube.com.example.net/watch?v=bltTestVid1',
@@ -198,28 +198,30 @@ test('a YouTube page that is not one video, another site, and hostile text never
     'ftp://youtube.com/watch?v=bltTestVid1',
     'file:///C:/watch?v=bltTestVid1',
     'https://example.org/?u=https://youtu.be/bltTestVid1',
+  ];
+  for (const s of notYouTube) assert.match(readTarget(s).kind, /^(?:unknown-link|not-link)$/, s);
+  const notLink = [
     'bltTestVid', // 10 characters
     'hello world',
     'Password: 1234',
     'x'.repeat(5000),
   ];
-  for (const s of notYouTube) assert.equal(readLink(s).kind, 'not-youtube', s.slice(0, 80));
-  for (const s of ['', '   ', '\u200B', null, undefined]) assert.equal(readLink(s).kind, 'empty', JSON.stringify(s));
-  for (const s of [42, {}, [], true]) assert.notEqual(readLink(s).kind, 'video', JSON.stringify(s));
+  for (const s of notLink) assert.equal(readTarget(s).kind, 'not-link', s.slice(0, 80));
+  for (const s of ['', '   ', '\u200B', null, undefined]) assert.equal(readTarget(s).kind, 'empty', JSON.stringify(s));
+  for (const s of [42, {}, [], true]) assert.notEqual(readTarget(s).kind, 'video', JSON.stringify(s));
   // A link past the first 2,048 characters is not read.
-  assert.equal(readLink(`${'a '.repeat(MAX_INPUT)}https://youtu.be/bltTestVid1`).kind, 'not-youtube');
+  assert.equal(readTarget(`${'a '.repeat(MAX_INPUT)}https://youtu.be/bltTestVid1`).kind, 'not-link');
   // The id only ever comes out with the shape the server accepts.
   for (const s of ['https://youtu.be/bltTestVid1', 'bltTestVid1']) {
-    const r = readLink(s);
+    const r = readTarget(s);
     assert.ok(r.kind === 'video' && ID_SHAPE.test(r.id));
   }
 });
 
 test('a link pasted into the description box is spotted, a description or a bare word is not', () => {
-  assert.equal(onlyVideoLink('https://youtu.be/bltTestVid1?si=x'), 'bltTestVid1');
-  assert.equal(onlyVideoLink('  youtube.com/shorts/bltTestVid1\n'), 'bltTestVid1');
+  for (const s of ['https://youtu.be/bltTestVid1?si=x', '  youtube.com/shorts/bltTestVid1\n']) assert.deepEqual(onlyTarget(s), { kind: 'video', id: 'bltTestVid1' }, s);
   for (const s of ['bltTestVid1', 'HelloWorld1', 'Download: https://youtu.be/bltTestVid1', LURE.description, '', 'https://www.youtube.com/@madeup', 'https://example.org/x']) {
-    assert.equal(onlyVideoLink(s), null, s.slice(0, 40));
+    assert.equal(onlyTarget(s), null, s.slice(0, 40));
   }
 });
 
