@@ -43,7 +43,7 @@ if (!existsSync(join(ROOT, 'web', 'dist', 'demo', 'index.html')) || !existsSync(
 mkdirSync(OUT, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const MSG = Object.fromEntries(['en', 'es'].map((l) => [l, JSON.parse(readFileSync(join(ROOT, 'extension', '_locales', l, 'messages.json'), 'utf8'))]));
+const MSG = Object.fromEntries(Object.entries({ en: ['_locales', 'en', 'messages.json'], es: ['i18n', 'es.json'] }).map(([l, file]) => [l, JSON.parse(readFileSync(join(ROOT, 'extension', ...file), 'utf8'))]));
 const msg = (lang, key, sub) => MSG[lang][key].message.replace(/\$[A-Z]+\$/, sub ?? '');
 
 let failures = 0;
