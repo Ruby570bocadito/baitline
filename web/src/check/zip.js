@@ -115,6 +115,7 @@ export async function readZip(reader) {
     const extraLen = u16(dir, p + 30) ?? 0;
     const commentLen = u16(dir, p + 32) ?? 0;
     const external = u32(dir, p + 38) ?? 0;
+    let localAt = u32(dir, p + 42) ?? 0;
     const next = p + 46 + nameLen + extraLen + commentLen;
     if (next > dir.length) break; // cut short: keep what was read
     const rawName = dir.subarray(p + 46, p + 46 + nameLen);
@@ -130,6 +131,7 @@ export async function readZip(reader) {
         let q = data;
         if (unpacked === 0xffffffff && q + 8 <= data + len) (unpacked = u64(dir, q) ?? unpacked), (q += 8);
         if (packed === 0xffffffff && q + 8 <= data + len) (packed = u64(dir, q) ?? packed), (q += 8);
+        if (localAt === 0xffffffff && q + 8 <= data + len) localAt = u64(dir, q) ?? localAt;
       } else if (id === 0x7075 && len > 5 && dir[data] === 1) {
         name = utf8(dir.subarray(data + 5, data + len));
       } else if (id === 0x9901 && len >= 7) {
@@ -147,6 +149,7 @@ export async function readZip(reader) {
     else {
       out.counts.files++;
       const info = inspectName(name);
+      /** @type {any} */
       const entry = {
         name,
         size: unpacked,
@@ -161,6 +164,8 @@ export async function readZip(reader) {
       if (/(^|[\\/])\.\.([\\/]|$)/.test(name) || /^([a-z]:|[\\/])/i.test(name)) entry.signs.push('outside');
       // A program much bigger unpacked than packed: filler that compresses to nothing (the inflated-file trick).
       if (['program', 'script', 'installer'].includes(info.family) && unpacked >= 100 * 1024 * 1024 && unpacked >= 20 * Math.max(packed, 1)) entry.signs.push('inflated');
+      // Where an archive inside starts, so nested.js can list it (counted from the start of the file).
+      if (info.family === 'archive') entry.at = localAt + out.prefix;
       if (encrypted) out.counts.encrypted++;
       out.counts[['program', 'script', 'shortcut', 'installer', 'archive', 'disk'].includes(info.family) ? info.family : 'other']++;
       if (out.entries.length < ZIP_LIMITS.kept) out.entries.push(entry);
