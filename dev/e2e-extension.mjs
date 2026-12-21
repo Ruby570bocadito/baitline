@@ -1,9 +1,10 @@
 // End-to-end check of the real extension in Chrome, without touching YouTube: the warning and its quotes, held links with
-// a choice, the caution note, the hashed census list, spoofed payloads, clicks made before the verdict, a slow navigation
-// and the side-panel layout. dev/e2e-youtube.mjs checks the same on real YouTube, on the author's machine only.
+// a choice, the caution note, the hashed census list, spoofed payloads, clicks made before the verdict, a slow navigation,
+// the side-panel layout, and the tags on the lists (search results, home feed, "up next"). dev/e2e-youtube.mjs checks the
+// same on real YouTube, on the author's machine only.
 // Chrome loads extension/ unpacked (through the DevTools protocol), and every request the page makes is answered here:
-// https://www.youtube.com/watch → dev/watch.html, /extension/… and /dev/… → files of this repository; anything else is
-// blocked. So the content script, the page bridge, the two languages, the toolbar badge and the popup all run for real
+// https://www.youtube.com/watch → dev/watch.html, /results and / → dev/lists.html, /extension/… and /dev/… → files of
+// this repository; anything else is blocked. So the content script, the page bridge, the two languages, the toolbar badge and the popup all run for real
 // on a page that only looks like YouTube, and no link of any lure is ever requested (the fixture's links are made up,
 // and the page cancels every link it is asked to open).
 //
@@ -222,12 +223,12 @@ const CHOICE = (link) => `(() => {
   };
 })()`;
 /** Installed in every document before its own scripts: each box Baitline ever puts on the page (with its language and
- *  first words), and when the video's data and the first warning came, to show nothing is ever drawn in the wrong
- *  language first, and that waiting for the language costs no visible time. */
+ *  first words), when the video's data and the first warning came, and every layout shift, to show nothing is ever
+ *  drawn in the wrong language first, that waiting for the language costs no visible time, and that tags move nothing. */
 const RECORDER = `(() => {
-  const seen = (window.__baitlineSeen = { payloadAt: null, bannerAt: null, boxes: [] });
+  const seen = (window.__baitlineSeen = { payloadAt: null, bannerAt: null, boxes: [], shift: 0 });
   window.addEventListener('baitline:video', () => { if (seen.payloadAt === null) seen.payloadAt = performance.now(); }, true);
-  const OURS = '.baitline-banner, .baitline-note, .baitline-choice';
+  const OURS = '.baitline-banner, .baitline-note, .baitline-choice, .baitline-tag';
   new MutationObserver((records) => {
     for (const r of records) for (const n of r.addedNodes) {
       if (!(n instanceof Element)) continue;
@@ -238,7 +239,26 @@ const RECORDER = `(() => {
       }
     }
   }).observe(document, { childList: true, subtree: true });
+  try { new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) seen.shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch {}
 })();`;
+/** Every Baitline tag on the page: the video it was drawn for, the video of the thumbnail it sits on, and where. */
+const TAGS = `(() => [...document.querySelectorAll('.baitline-tag')].map((tag) => {
+  const link = tag.previousElementSibling && tag.previousElementSibling.matches('a[href]') ? tag.previousElementSibling : tag.parentElement.querySelector('a[href*="/watch?v="]');
+  const picture = link && (link.querySelector('yt-image, yt-thumbnail-view-model') || link);
+  const t = tag.getBoundingClientRect();
+  const p = picture ? picture.getBoundingClientRect() : null;
+  const s = getComputedStyle(tag);
+  return {
+    video: tag.dataset.video, link: link ? new URL(link.href).searchParams.get('v') : null, list: link ? new URL(link.href).searchParams.has('list') : null,
+    onPicture: !!p && t.left >= p.left && t.top >= p.top && t.right <= p.right + 0.5 && t.bottom <= p.bottom + 0.5 && t.left - p.left <= 10 && t.top - p.top <= 10,
+    role: tag.getAttribute('role'), label: tag.getAttribute('aria-label'), lang: tag.lang, text: tag.textContent, events: s.pointerEvents, position: s.position,
+    item: (tag.closest('ytd-video-renderer, yt-lockup-view-model') || {}).tagName?.toLowerCase() ?? null, visible: t.width > 40 && t.height > 10,
+  };
+}))()`;
+/** The thumbnails of the lists that should carry a tag: links to a made-up listed video, not a playlist or a mix. */
+const SHOULD_TAG = (ids) => `[...document.querySelectorAll('ytd-search a[href*="/watch?v="], ytd-browse[page-subtype="home"] a[href*="/watch?v="], ytd-watch-next-secondary-results-renderer a[href*="/watch?v="]')]
+  .filter((a) => a.querySelector('yt-image, yt-thumbnail-view-model') && a.getBoundingClientRect().width > 0 && !new URL(a.href).searchParams.has('list') && ${JSON.stringify(ids)}.includes(new URL(a.href).searchParams.get('v')))
+  .map((a) => new URL(a.href).searchParams.get('v'))`;
 /** The words of every Baitline surface on the page, and whether the page is still the same document. */
 const SURFACES = `(() => {
   const b = document.getElementById('baitline-banner');
@@ -338,8 +358,11 @@ async function run(lang, { compare = false } = {}) {
     const { id } = await cdp.send('Extensions.loadUnpacked', { path: LOAD });
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
     const page = await attach(cdp, targetId);
+    /** The content script's world in the page (the newest one: each full page load makes another). */
+    let baitlineWorld = null;
     cdp.on((m) => {
       if (m.sessionId !== page.sessionId) return;
+      if (m.method === 'Runtime.executionContextCreated' && m.params.context.auxData?.type === 'isolated' && m.params.context.name === FILES.en.extName.message && m.params.context.auxData?.isDefault === false) baitlineWorld = m.params.context.id;
       if (m.method === 'Runtime.exceptionThrown') problems.push(`exception: ${m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text}`);
       if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'warning')) problems.push(`console.${m.params.type}: ${m.params.args.map((a) => a.value ?? a.description).join(' ')}`);
       if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') problems.push(`log: ${m.params.entry.text} ${m.params.entry.url ?? ''}`);
@@ -377,11 +400,13 @@ async function run(lang, { compare = false } = {}) {
     // The popup, pointed at the YouTube tab (a popup opened as a page would otherwise look at itself), or at no tab.
     const popupWords = [];
     const popup = async (name, { idle = false, record = true } = {}) => {
-      const target = await cdp.send('Target.createTarget', { url: 'about:blank' });
+      // In a window of its own, as Chrome's popup floats over the page: the page stays visible (a hidden background tab
+      // can be held back for seconds, which a real popup never does to it).
+      const target = await cdp.send('Target.createTarget', { url: 'about:blank', newWindow: true });
       const p = await attach(cdp, target.targetId);
       await p.s('Page.enable');
       await p.s('Emulation.setDeviceMetricsOverride', { width: 340, height: 600, deviceScaleFactor: 2, mobile: false }); // Chrome's largest popup
-      await p.s('Page.addScriptToEvaluateOnNewDocument', { source: `chrome.tabs.query = async () => ${tab ? `[{ id: ${tab.tabId} }]` : '[]'}; window.__titles = []; new MutationObserver(() => { const h = document.querySelector('.state-title'); if (h && window.__titles.at(-1) !== h.textContent) window.__titles.push(document.documentElement.lang + ':' + h.textContent); }).observe(document, { childList: true, subtree: true });` });
+      await p.s('Page.addScriptToEvaluateOnNewDocument', { source: `chrome.tabs.query = async () => ${tab ? `[{ id: ${tab.tabId} }]` : '[]'}; window.__titles = []; window.__langAt = {}; new MutationObserver(() => { const l = document.documentElement?.lang; if (l && !window.__langAt[l]) window.__langAt[l] = Date.now(); }).observe(document, { subtree: true, attributes: true, attributeFilter: ['lang'] }); new MutationObserver(() => { const h = document.querySelector('.state-title'); if (h && window.__titles.at(-1) !== h.textContent) window.__titles.push(document.documentElement.lang + ':' + h.textContent); }).observe(document, { childList: true, subtree: true });` });
       await p.s('Page.navigate', { url: `chrome-extension://${id}/popup.html` });
       await waitFor(p, `!!document.querySelector('.state-title')${idle ? '' : ` && !document.querySelector('.tone-idle')`}`, `the ${name} popup`);
       const read = () => p.evaluate(`(async () => ({ tone: document.querySelector('.state').className, title: document.querySelector('.state-title').textContent, body: document.querySelector('.state-body')?.textContent ?? null, items: [...document.querySelectorAll('.state-items li')].map((li) => li.textContent), again: document.querySelector('.button')?.textContent ?? null, privacy: document.querySelector('.privacy').textContent, census: document.querySelector('.census')?.textContent ?? null, link: document.querySelector('.source').href, source: document.querySelector('.source').textContent, lang: document.documentElement.lang, choice: { label: document.querySelector('.lang').getAttribute('aria-label'), role: document.querySelector('.lang').getAttribute('role'), buttons: [...document.querySelectorAll('.lang button')].map((b) => ({ text: b.textContent, lang: b.lang, pressed: b.getAttribute('aria-pressed') })), outsideLive: !document.querySelector('.lang').closest('[aria-live]') }, titles: window.__titles, font: await document.fonts.ready.then((set) => [...set].some((f) => f.family.replace(/"/g, '') === 'Archivo' && f.status === 'loaded')) }))()`);
@@ -704,15 +729,82 @@ async function run(lang, { compare = false } = {}) {
     check(inPanel?.visible && inPanel.held && (await opened('www.mediafire.com')) === 0, 'the download link in the description panel is held', JSON.stringify(inPanel));
     await press(page, 'Escape');
 
+    // 17b. Tags on the lists, before anything is opened (dev/lists.html as YouTube's search results and home feed, and
+    //      "up next" in dev/watch.html): exactly the made-up listed videos get one, on their thumbnail, in the language
+    //      chosen; nothing moves; each id is hashed once; a page without a listed video gets nothing at all.
+    {
+      const TAG_IDS = ['bltTagLure1', 'bltTagLure2', 'bltTagLure3'];
+      const words = (l) => [translateTo(l, 'tagText'), translateTo(l, 'tagTextShort')];
+      const tagsOk = (tags, l) => tags.every((t) => t.video === t.link && TAG_IDS.includes(t.video) && !t.list && t.onPicture && t.visible && t.role === 'img' && t.label === translateTo(l, 'tagLabel') && t.lang === l && words(l).includes(t.text) && t.events === 'none' && t.position === 'absolute');
+      /** Waits until exactly these videos are tagged (YouTube's re-used items included), then a little more: no more come. */
+      const tagged = async (ids, what, timeout = 6000) => {
+        const want = JSON.stringify([...ids].sort());
+        await waitFor(page, `JSON.stringify([...document.querySelectorAll('.baitline-tag')].map((t) => t.dataset.video).sort()) === ${JSON.stringify(want)}`, what, timeout).catch(() => {});
+        await sleep(900);
+        return { tags: await page.evaluate(TAGS), should: await page.evaluate(SHOULD_TAG(TAG_IDS)) };
+      };
+      const sameIds = (tags, should) => JSON.stringify(tags.map((t) => t.video).sort()) === JSON.stringify([...should].sort());
+
+      // Search results: 2 listed videos among 4, a playlist and a Short of a listed video (never tagged).
+      await page.s('Page.navigate', { url: 'https://www.youtube.com/results?search_query=fixture+executor' });
+      await waitFor(page, `document.querySelectorAll('ytd-video-renderer').length === 5`, 'the search results');
+      const rectsBefore = await page.evaluate(`[...document.querySelectorAll('ytd-video-renderer, ytd-thumbnail')].map((e) => JSON.stringify(e.getBoundingClientRect()))`);
+      let s = await tagged(['bltTagLure1', 'bltTagLure2'], 'the tags on the search results');
+      const rectsAfter = await page.evaluate(`[...document.querySelectorAll('ytd-video-renderer, ytd-thumbnail')].map((e) => JSON.stringify(e.getBoundingClientRect()))`);
+      const shift = await page.evaluate(`window.__baitlineSeen.shift`);
+      check(s.tags.length === 2 && sameIds(s.tags, s.should) && s.tags.every((t) => t.item === 'ytd-video-renderer'), `search results: a tag on each of the ${s.should.length} listed videos' thumbnails, none on the others, the playlist, the Short or the titles`, JSON.stringify(s));
+      check(tagsOk(s.tags, lang) && s.tags.every((t) => t.text === msg('tagText')), `each tag sits on its thumbnail's top left corner, says "${msg('tagText')}", is named "${msg('tagLabel')}" (role img, lang ${lang}) and lets clicks through`, JSON.stringify(s.tags));
+      check(shift === 0 && JSON.stringify(rectsBefore) === JSON.stringify(rectsAfter), 'nothing on the page moved (no layout shift, every result and thumbnail where it was)', JSON.stringify({ shift, moved: rectsBefore.filter((r, i) => r !== rectsAfter[i]).length }));
+      await shot(page, 'ytd-search', `${lang}-tags-search.png`, 8);
+
+      // YouTube re-uses its items; more results come; each video id is hashed only once (counted in Baitline's world).
+      const counted = baitlineWorld !== null && (await page.s('Runtime.evaluate', { contextId: baitlineWorld, returnByValue: true, expression: `(() => { const digest = crypto.subtle.digest.bind(crypto.subtle); globalThis.__digests = 0; crypto.subtle.digest = (...a) => { globalThis.__digests++; return digest(...a); }; return true; })()` })).result.value;
+      await page.evaluate(`document.getElementById('fx-reuse').click()`);
+      s = await tagged(['bltTagLure3', 'bltTagLure2'], 'the tags after the results were re-used');
+      check(s.tags.length === 2 && sameIds(s.tags, s.should) && tagsOk(s.tags, lang), 'a result re-used for an unlisted video loses its tag, one re-used for a listed video gets one', JSON.stringify(s));
+      await page.evaluate(`document.getElementById('fx-more').click()`);
+      s = await tagged(['bltTagLure3', 'bltTagLure2', 'bltTagLure2'], 'the tags after more results');
+      const digests = counted ? (await page.s('Runtime.evaluate', { contextId: baitlineWorld, returnByValue: true, expression: 'globalThis.__digests' })).result.value : null;
+      check(s.tags.length === 3 && sameIds(s.tags, s.should) && tagsOk(s.tags, lang), 'more results: the listed one gets its tag, even though the same video is already shown', JSON.stringify(s));
+      check(digests === 4, `each video id is hashed once: ${digests} hashes for the 4 videos new to the page among the 5 results re-used or loaded (10 links, one video already known)`, JSON.stringify({ counted, digests }));
+      await page.evaluate(`document.getElementById('fx-clean').click()`);
+      s = await tagged([], 'no tag once no listed video is left');
+      check(s.tags.length === 0 && s.should.length === 0, 'once every result shows another video, no tag is left', JSON.stringify(s));
+
+      // A page of results with no listed video: Baitline adds nothing at all.
+      await page.s('Page.navigate', { url: 'https://www.youtube.com/results?search_query=fixture+obby&fx=clean' });
+      await waitFor(page, `document.querySelectorAll('ytd-video-renderer').length === 3`, 'the results without a listed video');
+      await sleep(1500);
+      const nothing = await page.evaluate(`({ added: window.__baitlineSeen.boxes.length, ours: document.querySelectorAll('[class*="baitline"]').length })`);
+      check(nothing.added === 0 && nothing.ours === 0, 'results without a listed video: Baitline adds nothing at all to the page', JSON.stringify(nothing));
+
+      // The home feed: lockups, picture on top.
+      await page.s('Page.navigate', { url: 'https://www.youtube.com/' });
+      await waitFor(page, `document.querySelectorAll('yt-lockup-view-model').length === 3`, 'the home feed');
+      s = await tagged(['bltTagLure3'], 'the tag on the home feed');
+      check(s.tags.length === 1 && sameIds(s.tags, s.should) && tagsOk(s.tags, lang) && s.tags[0].item === 'yt-lockup-view-model' && (await page.evaluate(`window.__baitlineSeen.shift`)) === 0, 'home feed: the listed video gets the tag on its picture, the others none, nothing moves', JSON.stringify(s));
+      await shot(page, 'ytd-browse', `${lang}-tags-home.png`, 8);
+
+      // "Up next" beside a video; YouTube fills the same items again for the next video.
+      await page.s('Page.navigate', { url: 'https://www.youtube.com/watch?v=fixture-lure&theme=light&next=on' });
+      await waitFor(page, `document.querySelectorAll('.fx-next-items yt-lockup-view-model').length === 4`, 'up next');
+      s = await tagged(['bltTagLure1', 'bltTagLure2'], 'the tags up next');
+      check(s.tags.length === 2 && sameIds(s.tags, s.should) && tagsOk(s.tags, lang) && s.tags.every((t) => t.item === 'yt-lockup-view-model'), `up next: the two listed videos are tagged, not the others or the mix; on these 168 px thumbnails the tag says "${s.tags[0]?.text}" and stays on the picture`, JSON.stringify(s));
+      await shot(page, '#secondary', `${lang}-tags-up-next.png`, 8);
+      await go('fixture-clean');
+      s = await tagged(['bltTagLure3'], 'the tags up next for the next video');
+      check(s.tags.length === 1 && sameIds(s.tags, s.should) && tagsOk(s.tags, lang), 'the next video: its "up next" re-uses the items, and the tags follow (one now, on another item)', JSON.stringify(s));
+    }
+
     // 18. The language, changed in the popup while YouTube is open (the English run, in a Spanish Chrome): the warning,
     //     the pinned-comment note, an open held-link box, the popup and the toolbar tooltips turn Spanish at once, with no
     //     reload; the one-sign note follows on the next video; then English again, with the keyboard.
     if (lang === 'en') {
       const to = other(lang);
       const T = (key, ...subs) => translateTo(to, key, ...subs);
-      await page.s('Page.navigate', { url: 'https://www.youtube.com/watch?v=fixture-lure&theme=light' });
-      await waitFor(page, `document.querySelectorAll('#baitline-banner .baitline-quote').length === 3 && !!document.querySelector('.baitline-note')`, 'the warning and the note before the change');
-      await page.evaluate(`window.__baitlineSameDocument = true`);
+      await page.s('Page.navigate', { url: 'https://www.youtube.com/watch?v=fixture-lure&theme=light&next=on' });
+      await waitFor(page, `document.querySelectorAll('#baitline-banner .baitline-quote').length === 3 && !!document.querySelector('.baitline-note') && document.querySelectorAll('.baitline-tag').length === 2`, 'the warning, the note and the tags up next before the change');
+      await page.evaluate(`window.__baitlineSameDocument = true; for (const t of document.querySelectorAll('.baitline-tag')) t.dataset.before = 'yes'`);
       await click(page, '#snippet a[href*="mediafire"]'); // an open held-link box, the focus on "Take me back"
       const before = await page.evaluate(SURFACES);
       tab = await tabInfo();
@@ -720,19 +812,22 @@ async function run(lang, { compare = false } = {}) {
       const started = Date.now();
       const inPopup = await choose(pop, to, 'mouse');
       await waitFor(page, `['#baitline-banner', '.baitline-note', '.baitline-choice'].every((s) => document.querySelector(s)?.lang === ${JSON.stringify(to)})`, 'the page in the new language', 3000);
+      const switchedAt = (await pop.p.evaluate(`window.__langAt`))?.[to] ?? started; // the popup's own switch, after the click
       const firstNew = (await page.evaluate(`window.__baitlineSeen.boxes`)).find((box) => box.lang === to && box.at >= started);
-      const took = firstNew ? firstNew.at - started : null;
+      const took = firstNew ? Math.max(0, firstNew.at - switchedAt) : null;
       const now = await page.evaluate(SURFACES);
       const quotesTo = [
         { quote: T('quote', 'Password: …'), text: T('reason_archive_password') },
         { quote: T('quote', 'mediafire.com/…'), text: T('reason_file_host') },
         { quote: T('quote', 'Undetected'), text: T('reason_undetected_claim') },
       ];
-      check(took !== null && took < 1000 && before.banner?.lang === 'en' && before.choice?.lang === 'en' && now.sameDocument && JSON.stringify(now.counts) === '[1,1,1]', `"Español" clicked in the popup: the page is redrawn in Spanish ${took} ms later, with no reload, still one warning, one note and one open box`, JSON.stringify({ before: before.counts, now: now.counts, same: now.sameDocument, took }));
+      check(took !== null && took < 1000 && before.banner?.lang === 'en' && before.choice?.lang === 'en' && now.sameDocument && JSON.stringify(now.counts) === '[1,1,1]', `"Español" clicked in the popup: the page is redrawn in Spanish ${took} ms after the popup, with no reload, still one warning, one note and one open box`, JSON.stringify({ before: before.counts, now: now.counts, same: now.sameDocument, took }));
       const b = now.banner;
       check(b?.title === T('bannerTitle') && b.lead === `${T('bannerLead')} ${T('bannerSpread')}` && b.head === T('bannerEvidence') && JSON.stringify(b.rows) === JSON.stringify(quotesTo) && b.button === T('bannerDismiss') && b.privacy === T('bannerPrivacy'), 'the warning, its quotes and its button are in Spanish', JSON.stringify(b));
       check(now.note?.title === T('noteTitle') && now.note.text === T('noteText') && now.note.label === T('noteTitle'), 'the note on the pinned comment is in Spanish', JSON.stringify(now.note));
       check(now.choice?.text === `${T('choiceTitle')} ${T('choiceFileHost', 'mediafire.com')}` && now.choice.back === T('choiceBack') && now.choice.open === T('choiceOpen') && now.choice.focus && now.choice.afterHeld, 'the open held-link box is in Spanish, in the same place, with the focus still on its big button', JSON.stringify(now.choice));
+      const tagsTo = await page.evaluate(`[...document.querySelectorAll('.baitline-tag')].map((t) => ({ same: t.dataset.before === 'yes', lang: t.lang, text: t.textContent, label: t.getAttribute('aria-label') }))`);
+      check(tagsTo.length === 2 && tagsTo.every((t) => t.same && t.lang === to && [T('tagText'), T('tagTextShort')].includes(t.text) && t.label === T('tagLabel')), `the tags up next are in Spanish now, in place ("${tagsTo[0]?.text}", fitted to the thumbnail again)`, JSON.stringify(tagsTo));
       check(inPopup.title === T('popupLure') && JSON.stringify(inPopup.items) === JSON.stringify(['signal_archive_password', 'signal_file_host', 'signal_undetected_claim'].map((k) => T(k))) && inPopup.privacy === T('popupPrivacy') && inPopup.source === T('popupSource') && inPopup.lang === to && choiceOk(inPopup.choice, to), 'the popup itself is in Spanish at once, Español pressed', JSON.stringify(inPopup));
       await pop.snap(`${lang}-popup-switched-to-${to}.png`);
       await sleep(300);
@@ -762,6 +857,8 @@ async function run(lang, { compare = false } = {}) {
       tooltips = { tab: (await tabInfo())?.title, all: await defaultTitle() };
       const saved = await (await worker()).evaluate(`chrome.storage.local.get(null)`);
       check(backInPopup.lang === lang && backInPopup.title === msg('popupCaution') && choiceOk(backInPopup.choice, lang) && backOnPage.banner?.title === msg('cautionTitle') && backOnPage.sameDocument && tooltips.tab === msg('actionTitleCaution') && tooltips.all === msg('actionTitle') && saved.lang === lang, 'Tab and Space on "English": the popup, the note and both tooltips are English again, still with no reload', JSON.stringify({ backInPopup, banner: backOnPage.banner, tooltips, saved }));
+      const tagsBack = await page.evaluate(TAGS);
+      check(tagsBack.length === 1 && tagsBack[0].video === 'bltTagLure3' && tagsBack.every((t) => t.lang === lang && [msg('tagText'), msg('tagTextShort')].includes(t.text) && t.label === msg('tagLabel') && t.onPicture), `and so is the tag up next ("${tagsBack[0]?.text}", still on its picture)`, JSON.stringify(tagsBack));
       await pop.close();
     }
 
@@ -809,6 +906,7 @@ async function serve(page, { requestId, request }) {
   }
   let file = null;
   if (url.pathname === '/watch') file = join(ROOT, 'dev', 'watch.html');
+  else if (url.pathname === '/results' || url.pathname === '/') file = join(ROOT, 'dev', 'lists.html');
   else if (url.pathname === '/favicon.ico') file = join(EXT, 'icons', 'icon32.png');
   else if (/^\/(extension|dev)\//.test(url.pathname)) {
     const p = normalize(join(ROOT, decodeURIComponent(url.pathname)));

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fixture: YouTube lists</title>
+  <!--
+    A stand-in for YouTube's search results (/results) and home feed (/), with the same element names and nesting as
+    the real ones (checked in December 2026): search results are ytd-video-renderer items whose thumbnail link a#thumbnail
+    sits in a positioned ytd-thumbnail; the home feed is a grid of yt-lockup-view-model items whose thumbnail link sits in
+    a positioned .ytLockupViewModelHost. dev/e2e-extension.mjs serves it as https://www.youtube.com/results and
+    https://www.youtube.com/ to the real extension, which must tag the videos on its census list, and only those.
+    Every id, title and channel here is made up. bltTagLure1, bltTagLure2 and bltTagLure3 are on the list of every
+    build (TEST_TAG_IDS in extension/src/census.ts); the fx… ids are not. A playlist and a Short of a listed video must not
+    be tagged (the tag is about one video). Nothing here goes anywhere: the page logs what would have opened.
+    Buttons: "Re-use two results" plays YouTube giving list items to other videos; "Load more" appends results, one of
+    them a listed video already shown; "Only other videos" swaps every result for videos not on the list. With ?fx=clean
+    the page starts with no listed video at all, where Baitline must add nothing.
+  -->
+  <style>
+    :root { --bg: #fff; --ink: #0f0f0f; --muted: #606060; --line: rgb(0 0 0 / 0.1); }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); }
+    body { font: 14px/20px Roboto, Arial, sans-serif; }
+    [hidden] { display: none !important; }
+    a { color: inherit; text-decoration: none; }
+    .fx-bar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 16px; background: #1d1d1d; color: #ddd; font: 12px/1.3 system-ui, sans-serif; }
+    .fx-bar b { color: #fff; }
+    .fx-bar button { padding: 4px 9px; border: 1px solid #444; border-radius: 4px; background: #2a2a2a; color: #eee; cursor: pointer; font-size: 12px; }
+    .fx-log { margin: 0; padding: 8px 16px; list-style: none; font: 11px/1.4 ui-monospace, monospace; color: var(--muted); }
+
+    ytd-app, ytd-page-manager, ytd-search, ytd-two-column-search-results-renderer, ytd-section-list-renderer, ytd-item-section-renderer,
+    ytd-video-renderer, ytd-thumbnail, yt-image, ytd-browse, ytd-rich-grid-renderer, ytd-rich-item-renderer, yt-lockup-view-model,
+    yt-thumbnail-view-model, ytd-reel-shelf-renderer { display: block; }
+    #page { max-width: 1100px; margin: 0 auto; padding: 16px 24px 40px; }
+
+    /* search results: thumbnail on the left, text on the right */
+    ytd-video-renderer { margin-top: 16px; }
+    ytd-video-renderer #dismissible { position: relative; display: flex; gap: 16px; }
+    ytd-thumbnail { position: relative; flex: none; width: 360px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; }
+    ytd-thumbnail a#thumbnail { position: absolute; inset: 0; display: block; }
+    ytd-thumbnail yt-image, .short yt-image { width: 100%; height: 100%; }
+    .text-wrapper { min-width: 0; }
+    #video-title { display: block; font-size: 18px; line-height: 26px; font-weight: 400; }
+    .meta { color: var(--muted); font-size: 12px; }
+    #overlays { position: absolute; right: 6px; bottom: 6px; padding: 1px 4px; border-radius: 4px; background: rgb(0 0 0 / 0.8); color: #fff; font-size: 12px; font-weight: 500; }
+
+    /* a Shorts shelf in the results */
+    ytd-reel-shelf-renderer { margin-top: 24px; }
+    .shorts { display: flex; gap: 8px; }
+    .short { position: relative; width: 150px; aspect-ratio: 9 / 16; border-radius: 8px; overflow: hidden; }
+    .short a { position: absolute; inset: 0; }
+
+    /* the home feed: a grid of lockups, picture on top */
+    ytd-rich-grid-renderer #contents { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 16px; }
+    .ytLockupViewModelHost { position: relative; display: flex; flex-direction: column; gap: 12px; }
+    .ytLockupViewModelContentImage { display: block; }
+    yt-thumbnail-view-model { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; }
+    .ytLockupMetadataViewModelTitle { display: block; font-size: 16px; line-height: 22px; font-weight: 500; }
+
+    /* pictures without images: no network */
+    .fx-pic { display: block; width: 100%; height: 100%; background: linear-gradient(135deg, hsl(var(--h, 210) 45% 35%), hsl(calc(var(--h, 210) + 60) 50% 18%)); }
+  </style>
+</head>
+<body>
+<div class="fx-bar" role="toolbar" aria-label="Fixture controls">
+  <b>Baitline fixture: lists</b>
+  <button type="button" id="fx-reuse">Re-use two results</button>
+  <button type="button" id="fx-more">Load more</button>
+  <button type="button" id="fx-clean">Only other videos</button>
+</div>
+
+<ytd-app>
+  <div id="page">
+    <ytd-page-manager id="page-manager">
+      <ytd-search role="main" hidden>
+        <ytd-two-column-search-results-renderer>
+          <div id="primary">
+            <ytd-section-list-renderer>
+              <div id="contents">
+                <ytd-item-section-renderer><div id="contents" class="results"></div></ytd-item-section-renderer>
+                <ytd-reel-shelf-renderer><h2>Shorts</h2><div class="shorts"></div></ytd-reel-shelf-renderer>
+              </div>
+            </ytd-section-list-renderer>
+          </div>
+        </ytd-two-column-search-results-renderer>
+      </ytd-search>
+      <ytd-browse page-subtype="home" hidden>
+        <ytd-rich-grid-renderer><div id="contents"></div></ytd-rich-grid-renderer>
+      </ytd-browse>
+    </ytd-page-manager>
+  </div>
+</ytd-app>
+<ul class="fx-log" id="fx-log" aria-label="What happened"></ul>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const $ = (s, root = document) => root.querySelector(s);
+  const clean = params.get('fx') === 'clean';
+  const SEARCH = location.pathname === '/results' || params.has('search_query');
+
+  // Made-up videos: [id, title, channel, hue]. bltTagLure* are on the census list of every build; fx… are not.
+  const RESULTS = clean
+    ? [['fxClean0001', 'How executors get your account banned (fixture)', 'Fixture Safety', 150], ['fxClean0002', 'Roblox speedrun, any% (fixture)', 'Fixture Runs', 30], ['fxClean0003', 'Building an obby from scratch (fixture)', 'Fixture Builds', 280]]
+    : [
+        ['bltTagLure1', '[Fixture] Roblox Executor FREE 2026 (Keyless)', 'Fixture Exec', 10],
+        ['fxClean0001', 'How executors get your account banned (fixture)', 'Fixture Safety', 150],
+        ['bltTagLure2', '[Fixture] Free Robux Script Hub 2026', 'Fixture Hub', 340],
+        ['fxClean0002', 'Roblox speedrun, any% (fixture)', 'Fixture Runs', 30],
+      ];
+  const HOME = clean
+    ? [['fxHome00001', 'Top 10 obbies this week (fixture)', 'Fixture Weekly', 200], ['fxHome00002', 'Lo-fi beats to build to (fixture)', 'Fixture Music', 260]]
+    : [
+        ['bltTagLure3', '[Fixture] Fortnite Aimbot Undetected 2026', 'Fixture Aim', 0],
+        ['fxHome00001', 'Top 10 obbies this week (fixture)', 'Fixture Weekly', 200],
+        ['fxHome00002', 'Lo-fi beats to build to (fixture)', 'Fixture Music', 260],
+      ];
+
+  function picture(hue) {
+    const p = document.createElement('span');
+    p.className = 'fx-pic';
+    p.style.setProperty('--h', hue);
+    return p;
+  }
+
+  /** A search result, as YouTube draws one. */
+  function result([id, title, channel, hue], extra = '') {
+    const item = document.createElement('ytd-video-renderer');
+    item.className = 'style-scope ytd-item-section-renderer';
+    item.innerHTML = `<div id="dismissible" class="style-scope ytd-video-renderer"><ytd-thumbnail class="style-scope ytd-video-renderer"><a id="thumbnail" class="yt-simple-endpoint inline-block style-scope ytd-thumbnail" aria-hidden="true" tabindex="-1"><yt-image class="style-scope ytd-thumbnail"></yt-image></a><div id="overlays">12:34</div></ytd-thumbnail><div class="text-wrapper"><div id="meta"><h3><a id="video-title" class="yt-simple-endpoint style-scope ytd-video-renderer"></a></h3><div class="meta"></div></div></div></div>`;
+    fillResult(item, [id, title, channel, hue], extra);
+    return item;
+  }
+  function fillResult(item, [id, title, channel, hue], extra = '') {
+    const href = `/watch?v=${id}${extra}&pp=fixture`;
+    for (const a of item.querySelectorAll('a')) a.setAttribute('href', href);
+    $('yt-image', item).replaceChildren(picture(hue));
+    $('#video-title', item).textContent = title;
+    $('.meta', item).textContent = `${channel} · 12K views · 3 days ago`;
+  }
+
+  /** A lockup of the home feed, as YouTube draws one. */
+  function lockup([id, title, channel, hue]) {
+    const item = document.createElement('ytd-rich-item-renderer');
+    item.innerHTML = `<div id="content"><yt-lockup-view-model class="ytd-rich-item-renderer lockup"><div class="yt-lockup-view-model ytLockupViewModelHost ytLockupViewModelVertical"><a class="yt-lockup-view-model__content-image ytLockupViewModelContentImage" tabindex="-1" aria-hidden="true"><yt-thumbnail-view-model class="ytThumbnailViewModelHost"></yt-thumbnail-view-model></a><div class="ytLockupViewModelMetadata"><h3><a class="ytLockupMetadataViewModelTitle"></a></h3><div class="meta"></div></div></div></yt-lockup-view-model></div>`;
+    for (const a of item.querySelectorAll('a')) a.setAttribute('href', `/watch?v=${id}`);
+    $('yt-thumbnail-view-model', item).replaceChildren(picture(hue));
+    $('.ytLockupMetadataViewModelTitle', item).textContent = title;
+    $('.meta', item).textContent = `${channel} · 3.1K views`;
+    return item;
+  }
+
+  function log(text) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    $('#fx-log').prepend(li);
+  }
+
+  // Links never go anywhere here.
+  document.addEventListener('click', (ev) => {
+    const a = ev.target.closest && ev.target.closest('a[href]');
+    if (!a || a.closest('.fx-bar')) return;
+    ev.preventDefault();
+    log(`link opened (not really): ${a.getAttribute('href')}`);
+  });
+
+  if (SEARCH) {
+    $('ytd-search').hidden = false;
+    const list = $('.results');
+    for (const v of RESULTS) list.append(result(v));
+    if (!clean) {
+      // A playlist whose first video is listed, and a Short of a listed video: neither is tagged.
+      list.append(result(['bltTagLure3', '[Fixture] Playlist: executors 2026', 'Fixture Lists', 90], '&list=PLfixture0001'));
+      const short = document.createElement('div');
+      short.className = 'short';
+      short.innerHTML = '<a href="/shorts/bltTagLure3"><yt-image></yt-image></a>';
+      $('yt-image', short).append(picture(300));
+      $('.shorts').append(short);
+    }
+  } else {
+    $('ytd-browse').hidden = false;
+    for (const v of HOME) $('ytd-rich-grid-renderer #contents').append(lockup(v));
+  }
+
+  // YouTube re-uses its list items for other videos: the first result (listed) now shows an unlisted video, and the
+  // second (unlisted) a listed one.
+  $('#fx-reuse').addEventListener('click', () => {
+    const items = document.querySelectorAll('ytd-video-renderer');
+    if (items.length < 2) return;
+    fillResult(items[0], ['fxClean0009', 'Executors explained, no download (fixture)', 'Fixture Safety', 120]);
+    fillResult(items[1], ['bltTagLure3', '[Fixture] Fortnite Aimbot Undetected 2026', 'Fixture Aim', 0]);
+    log('re-used two results: 1 now unlisted, 2 now listed');
+  });
+  // More results, as when scrolling: two new unlisted videos and a listed one already on the page.
+  $('#fx-more').addEventListener('click', () => {
+    for (const v of [['fxClean0004', 'Obby tips (fixture)', 'Fixture Tips', 60], ['bltTagLure2', '[Fixture] Free Robux Script Hub 2026', 'Fixture Hub', 340], ['fxClean0005', 'Avatar ideas (fixture)', 'Fixture Style', 100]]) $('.results').append(result(v));
+    log('loaded 3 more results');
+  });
+  // Every result swapped for a video that is not on the list.
+  $('#fx-clean').addEventListener('click', () => {
+    document.querySelectorAll('ytd-video-renderer').forEach((item, i) => fillResult(item, [`fxOther000${i}`, `Another video ${i} (fixture)`, 'Fixture Other', 40 * i]));
+    document.querySelectorAll('ytd-rich-item-renderer a').forEach((a) => a.setAttribute('href', '/watch?v=fxHomeOther'));
+    $('.shorts').replaceChildren();
+    log('only videos that are not on the list now');
+  });
+</script>
+</body>
+</html>
