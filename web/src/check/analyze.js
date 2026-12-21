@@ -3,10 +3,12 @@
 // then one pass over every byte (fingerprint, filler, entropy, indicator words). Nothing is executed, unpacked,
 // decrypted or sent anywhere: the reader only hands over bytes. The report is plain data (numbers, strings, arrays),
 // so the worker can post it to the page; summary.js and text.js turn it into words.
+import { buildsInArchive, buildsOf, findPyInstaller } from './build.js';
 import { indicatorsFor } from './indicators.js';
 import { LNK_LIMITS, readLnk, shownCommand } from './lnk.js';
 import { TYPES, sniff } from './magic.js';
 import { EXT, inspectName } from './names.js';
+import { readNested } from './nested.js';
 import { readOle } from './ole.js';
 import { peRegions, readPe } from './pe.js';
 import { readRar } from './rar.js';
@@ -93,6 +95,10 @@ export async function analyze(reader, { name = '', onProgress, maxBytes = LIMITS
     mismatch: /** @type {{ claimed: string, actual: string, level: string } | null} */ (null),
     pe: /** @type {Awaited<ReturnType<typeof readPe>> | null} */ (null),
     archive: /** @type {any} */ (null),
+    /** The archives found inside the archive (stored ones are listed; compressed or locked ones are only named). */
+    nested: /** @type {any[]} */ ([]),
+    /** What built the program, where the evidence is solid: [{ id, detail? }]. */
+    builds: /** @type {{ id: string, detail?: string }[]} */ ([]),
     sfx: false,
     lnk: /** @type {ReturnType<typeof readLnk> | null} */ (null),
     ole: /** @type {{ kind: string, clsid: string } | null} */ (null),
@@ -133,6 +139,7 @@ export async function analyze(reader, { name = '', onProgress, maxBytes = LIMITS
   else if (type.id === 'lnk') report.lnk = await safely('lnk', async () => readLnk(size <= head.length ? head : await reader.read(0, Math.min(size, LNK_LIMITS.bytes))));
   else if (type.id === 'ole') report.ole = await safely('ole', () => readOle(reader, head));
 
+  if (report.archive?.format === 'zip' && report.archive.ok) report.nested = (await safely('nested', () => readNested(reader, report.archive))) ?? [];
   report.kind = kindOf(type, file, report.ole);
   report.mismatch = mismatchOf(type, file, report.kind);
   // The first lines of a script or an internet shortcut, as text (links made unclickable).
@@ -141,6 +148,8 @@ export async function analyze(reader, { name = '', onProgress, maxBytes = LIMITS
     report.preview = shownCommand(text.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069\ufffd]/g, '·'));
   }
 
+  /** @type {{ id: string, word: string, count: number }[]} */
+  let hits = [];
   if (!report.tooBig && size > 0) {
     const pe = report.pe?.ok ? report.pe : null;
     const scan = await scanFile(reader, { regions: pe ? peRegions(pe) : [], onProgress, overlayAt: pe?.overlay?.at ?? Infinity });
@@ -151,7 +160,12 @@ export async function analyze(reader, { name = '', onProgress, maxBytes = LIMITS
       if (pe.overlay) pe.overlay.entropy = scan.entropy.overlay ?? null;
     }
     report.indicators = indicatorsFor(scan.hits, report.kind);
+    hits = scan.hits;
   }
+  if (report.pe?.ok) {
+    const python = await safely('build', () => findPyInstaller(reader, report.pe.dataEnd));
+    report.builds = buildsOf({ pe: report.pe, hits, python });
+  } else if (report.archive) report.builds = buildsInArchive(report.archive);
   // An empty file has a fingerprint too (the same for every empty file).
   if (size === 0) report.sha256 = sha256Hex(new Uint8Array(0));
   report.ms = Date.now() - started;

@@ -6,6 +6,7 @@
 //   - the indicator words (indicators.js), with one automaton (matcher.js).
 // Every step is linear in the size of the file, with fixed memory per chunk.
 import { entropy } from './bytes.js';
+import { BUILD_WORDS } from './build.js';
 import { INDICATOR_WORDS } from './indicators.js';
 import { Matcher } from './matcher.js';
 import { Sha256 } from './sha256.js';
@@ -22,7 +23,7 @@ export const SCAN_LIMITS = {
 
 let MATCHER;
 /** The automaton for the indicator words, built once (a few milliseconds). */
-export const indicatorMatcher = () => (MATCHER ??= new Matcher(INDICATOR_WORDS));
+export const indicatorMatcher = () => (MATCHER ??= new Matcher([...INDICATOR_WORDS, ...BUILD_WORDS]));
 
 let lastWasZero = false;
 /** A 31-bit hash of a 4 KB block (1024 words from w[k]); sets lastWasZero when the block is all zeros. */

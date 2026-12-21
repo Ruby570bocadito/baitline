@@ -101,7 +101,7 @@ export function concat(/** @type {ArrayLike<number>[]} */ ...parts) {
  * noise); `size` claims an unpacked size other than the bytes (the inflated-file trick); `aes` writes WinZip's AES
  * record. With `prefix`, the ZIP follows other bytes, offsets counted from the file's start (or from the ZIP's own
  * start with `relative`, as some self-extracting archives do).
- * @param {{ name: string, data?: Uint8Array, size?: number, encrypted?: boolean, aes?: boolean, cp437?: boolean }[]} entries
+ * @param {{ name: string, data?: Uint8Array, size?: number, encrypted?: boolean, aes?: boolean, cp437?: boolean, method?: number }[]} entries
  * @param {{ comment?: string, prefix?: Uint8Array, relative?: boolean, zip64?: boolean, total?: number }} [options]
  */
 export function zip(entries, { comment = '', prefix, relative = false, zip64 = false, total } = {}) {
@@ -114,7 +114,7 @@ export function zip(entries, { comment = '', prefix, relative = false, zip64 = f
     const data = e.data ?? (e.encrypted ? noise(64, e.name.length) : ascii(`synthetic test file: ${e.name}`));
     const utf = !e.cp437 && /[^\x00-\x7f]/.test(e.name);
     const flags = (e.encrypted || e.aes ? 0x0001 : 0) | (utf ? 0x0800 : 0);
-    const method = e.aes ? 99 : 0;
+    const method = e.aes ? 99 : (e.method ?? 0);
     const extra = e.aes ? [0x01, 0x99, 7, 0, 2, 0, 0x41, 0x45, 3, 0, 0] : [];
     const offset = w.pos - base;
     const unpacked = e.size ?? data.length;
@@ -389,4 +389,25 @@ export const lockedZipWithExe = () =>
 export function paddedProgram(/** @type {number} */ size) {
   const head = pe({ bits: 64 });
   return { head, zeros: Math.max(0, size - head.length) };
+}
+
+// --- what built a program -----------------------------------------------------------------------------------------------
+
+/** A "program" (headers, no code) whose data section holds the given text, as ASCII (and so found as UTF-16LE too if
+ *  `wide`). The words are the marks a builder leaves; there is no code behind them. */
+export const withWords = (/** @type {string[]} */ words, { wide = false, overlay = /** @type {Uint8Array | undefined} */ (undefined), dotnet = false } = {}) =>
+  pe({
+    dotnet,
+    overlay,
+    sections: [
+      { name: '.text', data: new Uint8Array(0x200), exec: true },
+      { name: '.rdata', data: concat(...words.map((w) => concat(wide ? utf16(w) : ascii(w), new Uint8Array(2)))) },
+    ],
+  });
+
+/** What PyInstaller leaves at the end of the file: made-up packed bytes, then its cookie (magic, lengths, Python version). */
+export function pyInstallerLike({ py = 311, pkg = 2088, toc = 1700, tocLen = 300 } = {}) {
+  const be = (/** @type {number} */ v) => [(v >>> 24) & 0xff, (v >>> 16) & 0xff, (v >>> 8) & 0xff, v & 0xff];
+  const cookie = [0x4d, 0x45, 0x49, 0x0c, 0x0b, 0x0a, 0x0b, 0x0e, ...be(pkg), ...be(toc), ...be(tocLen), ...be(py)];
+  return pe({ overlay: concat(noise(2000, 31), cookie, new Uint8Array(64)) });
 }
