@@ -5,7 +5,9 @@
 // full: only the first 6 characters of their public census key), and checks on the real page what dev/e2e-extension.mjs
 // checks on its fixture: the warning and its quotes, the held click on a description link with "Take me back", Esc and
 // a middle click, "Open anyway" letting the page try to leave, the clean video left alone, the pinned-comment note when
-// there is one, a single-page navigation, and no error from the extension.
+// there is one, a single-page navigation, and no error from the extension. It also opens the results of one census
+// search (census/queries.json, by its address) and the "up next" list of each lure, and checks that exactly the videos
+// on the census list carry Baitline's tag: no result is ever clicked, and no id is printed.
 //
 // Nothing from a description is ever opened, resolved or downloaded. Four locks, each enough on its own:
 //   1. Every request of every tab, frame and worker is paused before it is sent (DevTools Fetch on the browser target).
@@ -32,6 +34,8 @@
 //   node dev/e2e-youtube.mjs --ext=<folder>                     an unzipped store package instead of extension/
 //   node dev/e2e-youtube.mjs --also-ext=<folder>                also load another extension (the blur for filming)
 //   node dev/e2e-youtube.mjs --allow-accounts                   only if YouTube ever insists on accounts.google.com for consent
+//   BAITLINE_DEBUG=1 node dev/e2e-youtube.mjs                    also says where the description links are when none can be
+//                                                                clicked (hosts defanged; YouTube sometimes draws it again)
 // Screenshots go to <temp>/baitline-e2e-youtube/, never into the repository. Set CHROME to the browser's path if needed.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -72,6 +76,9 @@ const CHROME =
 const CLEAN = ['dQw4w9WgXcQ', 'kJQP7kiw5Fk', '9bZkp7q19f0'];
 /** How many lures to check, and how many census candidates to try for them (some may be gone or restricted). */
 const LURES = 2;
+/** The census search whose results are checked for tags (census/queries.json; --query=<n> picks another one). */
+const QUERIES = JSON.parse(readFileSync(join(ROOT, 'census', 'queries.json'), 'utf8'));
+const QUERY = QUERIES[Number(option('query') ?? 1)] ?? QUERIES[1];
 const TRIES = 8;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -368,7 +375,7 @@ const CHOICE = `(() => {
  *  to show nothing is drawn in the wrong language first. It only reads the page. */
 const RECORDER = `(() => {
   const seen = (window.__baitlineSeen = { boxes: [] });
-  const OURS = '.baitline-banner, .baitline-note, .baitline-choice';
+  const OURS = '.baitline-banner, .baitline-note, .baitline-choice, .baitline-tag';
   new MutationObserver((records) => {
     for (const r of records) for (const n of r.addedNodes) {
       if (!(n instanceof Element)) continue;
@@ -389,6 +396,18 @@ const SURFACES = `(() => {
     counts: [document.querySelectorAll('.baitline-banner').length, document.querySelectorAll('.baitline-note').length, document.querySelectorAll('.baitline-choice').length],
   };
 })()`;
+/** Each thumbnail of a list (a plain video link holding its picture) and the tag on it, if any. Read only: the ids stay
+ *  in this process, to be hashed here; they are never printed or written. */
+const LIST_TAGS = (zone) => `(() => [...document.querySelectorAll(${JSON.stringify(zone)} + ' a[href*="/watch?v="]')].filter((a) => {
+  const u = new URL(a.href);
+  return !u.searchParams.has('list') && !!a.querySelector('img, yt-image, yt-thumbnail-view-model, .yt-core-image') && a.getBoundingClientRect().width > 0;
+}).map((a) => {
+  const id = new URL(a.href).searchParams.get('v');
+  const tag = [...document.querySelectorAll('.baitline-tag')].find((t) => t.dataset.video === id && (t.previousElementSibling === a || t.parentElement.contains(a)));
+  const p = a.getBoundingClientRect();
+  const r = tag ? tag.getBoundingClientRect() : null;
+  return { id, tag: !!tag, onPicture: !!r && r.left >= p.left && r.top >= p.top && r.right <= p.right + 0.5 && r.bottom <= p.bottom + 0.5 && r.left - p.left <= 10 && r.top - p.top <= 10, lang: tag?.lang ?? null, text: tag?.textContent ?? null, label: tag?.getAttribute('aria-label') ?? null, role: tag?.getAttribute('role') ?? null };
+}))()`;
 
 // --- one run per language ---------------------------------------------------------------------------------------------
 async function run(lang) {
@@ -503,13 +522,15 @@ async function run(lang) {
     const FACTS = `(async () => ({ ui: chrome.i18n.getUILanguage(), page: navigator.language, self: await chrome.management.getSelf(), title: await chrome.action.getTitle({}), saved: await chrome.storage.local.get(null) }))()`;
     const choiceOk = (c, l) => c.label === translateTo(l, 'popupLanguage') && c.buttons.map((b) => `${b.text}/${b.lang}/${b.pressed}`).join() === `English/en/${l === 'en'},Español/es/${l === 'es'}`;
     const popup = async (tabId) => {
-      const target = await cdp.send('Target.createTarget', { url: 'about:blank' });
+      // In a window of its own, as Chrome's popup floats over the page: the page stays visible (a hidden background tab
+      // can be held back for seconds, which a real popup never does to it).
+      const target = await cdp.send('Target.createTarget', { url: 'about:blank', newWindow: true });
       ownTabs.add(target.targetId);
       extraTabs.delete(target.targetId);
       const p = await attach(cdp, target.targetId);
       await p.s('Page.enable');
       await p.s('Emulation.setDeviceMetricsOverride', { width: 340, height: 600, deviceScaleFactor: 2, mobile: false });
-      await p.s('Page.addScriptToEvaluateOnNewDocument', { source: `chrome.tabs.query = async () => ${tabId ? `[{ id: ${tabId} }]` : '[]'};` });
+      await p.s('Page.addScriptToEvaluateOnNewDocument', { source: `chrome.tabs.query = async () => ${tabId ? `[{ id: ${tabId} }]` : '[]'}; window.__langAt = {}; new MutationObserver(() => { const l = document.documentElement?.lang; if (l && !window.__langAt[l]) window.__langAt[l] = Date.now(); }).observe(document, { subtree: true, attributes: true, attributeFilter: ['lang'] });` });
       await p.s('Page.navigate', { url: `chrome-extension://${extId}/popup.html` });
       await waitFor(p, `!!document.querySelector('.state-title')`, 8000);
       const read = () => p.evaluate(`({ title: document.querySelector('.state-title').textContent, lang: document.documentElement.lang, choice: { label: document.querySelector('.lang')?.getAttribute('aria-label'), buttons: [...document.querySelectorAll('.lang button')].map((b) => ({ text: b.textContent, lang: b.lang, pressed: b.getAttribute('aria-pressed') })) } })`);
@@ -605,6 +626,7 @@ async function run(lang) {
         await sleep(1500);
         link = await page.evaluate(FIND_LINK(DESCRIPTION_ZONE));
       }
+      if (!link && process.env.BAITLINE_DEBUG) console.log('  · no description link:', JSON.stringify(await page.evaluate(`({ expand: !!(${EXPAND}), expandShown: !!(${EXPAND}) && ${EXPAND}.getBoundingClientRect().width > 0, zones: document.querySelectorAll(${JSON.stringify(DESCRIPTION_ZONE)}).length, links: ${LINKS_SEEN(DESCRIPTION_ZONE)} })`).catch((e) => e.message)));
       return link;
     }
 
@@ -640,6 +662,34 @@ async function run(lang) {
         check(!choice && left.length >= 1, `its link to ${link.host} is not held: the page tries to leave and the check cancels it (${left.map((l) => `${l.how} → ${defang(l.host)} in ${l.tab}`).join(', ') || 'no attempt'})`, JSON.stringify({ choice, left }));
         await closeExtraTabs();
       }
+    }
+
+    // 1b. Tags before anything is opened: the results of a census search (census/queries.json), read only, nothing
+    //     clicked. Every result whose video is on the bundled census list must carry Baitline's tag on its thumbnail,
+    //     and no other result. The ids are hashed here, never printed (only the first 6 characters of a census key).
+    const listed = new Set(JSON.parse(readFileSync(join(EXT, 'dist', 'census.json'), 'utf8')).hashes);
+    const tagCheck = (results, where) => {
+      const onList = results.filter((r) => listed.has(sha16(r.id)));
+      const wrong = results.filter((r) => r.tag !== listed.has(sha16(r.id)));
+      check(results.length > 0 && onList.length > 0 && wrong.length === 0, `${where}: ${onList.length} of ${results.length} thumbnails are videos on the census list, and exactly those ${onList.length} carry the tag`, JSON.stringify({ results: results.length, onList: onList.length, tagged: results.filter((r) => r.tag).length, wrong: wrong.map((r) => ({ key: sha16(r.id).slice(0, 6), tag: r.tag })) }));
+      const tags = results.filter((r) => r.tag);
+      check(tags.length > 0 && tags.every((r) => r.onPicture && r.role === 'img' && r.lang === lang && [msg('tagText'), msg('tagTextShort')].includes(r.text) && r.label === msg('tagLabel')), `${where}: each tag sits on its thumbnail's corner, in ${lang} ("${[...new Set(tags.map((r) => r.text))].join('", "')}"), named "${msg('tagLabel')}"`, JSON.stringify(tags.map((r) => ({ ...r, id: undefined }))));
+    };
+    {
+      let results = [];
+      let query = QUERY;
+      for (const q of [QUERY, ...QUERIES.filter((x) => x !== QUERY)].slice(0, 3)) {
+        query = q;
+        subframes.clear();
+        await page.s('Page.navigate', { url: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` });
+        if (!(await waitFor(page, `document.querySelectorAll('ytd-search ytd-video-renderer').length >= 5`, 20000))) continue;
+        await sleep(3000); // tags come about half a second after the list, once each id is hashed
+        results = await page.evaluate(LIST_TAGS('ytd-search'));
+        if (results.some((r) => listed.has(sha16(r.id)))) break;
+        note(`search "${q}": no result on the census list today, trying another census query`);
+      }
+      tagCheck(results, `search "${query}" (read only, nothing clicked)`);
+      await shot(page, `${lang}-search-tags.png`);
     }
 
     // 2. Two live lures of the census, each with a full page load.
@@ -724,6 +774,17 @@ async function run(lang) {
           if (choice) await press(page, 'Escape');
         }
       }
+
+      // "Up next" beside the lure: its listed videos tagged, and only those (read only).
+      await page.evaluate(`window.scrollTo(0, 0)`);
+      if (await waitFor(page, `document.querySelectorAll('ytd-watch-next-secondary-results-renderer a[href*="/watch?v="]').length >= 5`, 10000)) {
+        await sleep(1500);
+        const next = await page.evaluate(LIST_TAGS('ytd-watch-next-secondary-results-renderer'));
+        if (next.some((r) => listed.has(sha16(r.id)))) {
+          tagCheck(next, `${label}: up next`);
+          await shot(page, `${lang}-lure-${checked.length + 1}-up-next-tags.png`);
+        } else check(!next.some((r) => r.tag), `${label}: up next has no video on the census list today (${next.length} thumbnails), and no tag`);
+      } else note(`${label}: up next did not load`);
       checked.push(lure);
     }
     check(checked.length === LURES, `${LURES} live census lures checked`, `only ${checked.length}`);
@@ -756,18 +817,22 @@ async function run(lang) {
       const started = Date.now();
       const inPopup = await choose(pop, to, 'mouse');
       const redrawn = await waitFor(page, `document.getElementById('baitline-banner')?.lang === ${JSON.stringify(to)}`, 5000);
+      const switchedAt = (await pop.p.evaluate(`window.__langAt`).catch(() => null))?.[to] ?? started; // the popup's own switch, after the click
       const firstNew = (await page.evaluate(`window.__baitlineSeen?.boxes ?? []`)).find((b) => b.lang === to && b.at >= started);
       const now = await page.evaluate(SURFACES);
       await sleep(400);
       const tooltips = { tab: (await tabState())?.title, all: await sw.evaluate(`chrome.action.getTitle({})`) };
       await pop.snap(`${lang}-popup-switched-to-${to}.png`);
       await shot(page, `${lang}-switched-to-${to}.png`);
-      check(redrawn && now.sameDocument && JSON.stringify(now.counts) === JSON.stringify(before.counts) && firstNew, `"Español" clicked in the popup: the lure's page is redrawn in Spanish ${firstNew ? firstNew.at - started : '?'} ms later, with no reload (boxes ${JSON.stringify(now.counts)})`, JSON.stringify({ before: before.counts, now: now.counts, same: now.sameDocument }));
+      check(redrawn && now.sameDocument && JSON.stringify(now.counts) === JSON.stringify(before.counts) && firstNew, `"Español" clicked in the popup: the lure's page is redrawn in Spanish ${firstNew ? Math.max(0, firstNew.at - switchedAt) : '?'} ms after the popup did, with no reload (boxes ${JSON.stringify(now.counts)})`, JSON.stringify({ before: before.counts, now: now.counts, same: now.sameDocument }));
       check(now.banner?.title === T('bannerTitle') && now.banner.lead === `${T('bannerLead')} ${T('bannerSpread')}` && now.banner.quotes === before.banner?.quotes && now.banner.button === T('bannerDismiss'), `the warning is in Spanish, with the same ${now.banner?.quotes} quote(s)`, JSON.stringify(now.banner));
       if (before.note) check(now.note?.lang === to && now.note.title === T('noteTitle'), 'the note on the pinned comment is in Spanish', JSON.stringify(now.note));
       else note('no pinned-comment note on this lure: its language is checked offline only');
       if (link) check(before.choice && now.choice?.lang === to && now.choice.text.startsWith(T('choiceTitle')) && now.choice.text.includes(link.host) && now.choice.back === T('choiceBack') && now.choice.open === T('choiceOpen') && now.choice.focus, `the open held-link box is in Spanish, still naming ${defang(link.host)}, the focus still on "${T('choiceBack')}"`, JSON.stringify({ before: before.choice, now: now.choice }));
       check(inPopup.lang === to && inPopup.title === T('popupLure') && choiceOk(inPopup.choice, to), 'the popup is in Spanish at once', JSON.stringify(inPopup));
+      const nextTags = (await page.evaluate(LIST_TAGS('ytd-watch-next-secondary-results-renderer'))).filter((r) => r.tag);
+      if (nextTags.length) check(nextTags.every((r) => r.lang === to && [T('tagText'), T('tagTextShort')].includes(r.text) && r.label === T('tagLabel')), `the ${nextTags.length} tag(s) up next are in Spanish too`, JSON.stringify(nextTags.map((r) => ({ ...r, id: undefined }))));
+      else note('no tag up next on this page right now: their language is checked offline only');
       check(tooltips.tab === T('actionTitleLure') && tooltips.all === T('actionTitle'), 'the toolbar tooltips (this tab, and the default) are in Spanish', JSON.stringify(tooltips));
       await pop.close();
 
