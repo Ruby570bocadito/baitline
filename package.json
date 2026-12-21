@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.extension.json",
     "census": "node --env-file-if-exists=.env census/run.ts",
     "build:extension": "node extension/build.mjs",
+    "build:api": "node dev/build-api-signals.mjs",
     "web:data": "node web/sync-data.mjs",
     "analysis": "node analysis/history.ts && node analysis/survival.ts && node analysis/network.ts && node analysis/week.ts && node analysis/claims.ts",
     "web:build": "node web/sync-data.mjs && vite build --config web/vite.site.config.mjs && node web/check-page.mjs",
