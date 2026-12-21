@@ -539,7 +539,7 @@ async function asksDesktop(cdp, url, lang) {
   check(none.checked === 'none' && none.title === tr(combine(['none']).title) && !none.already, `${lang}: "None of these" alone: "${none.title}"`, none.checked);
   await tab.shot('#try .try-grid', `asks-${lang}-desktop-none.png`);
   await tab.click('#try .ask-clear');
-  await waitFor(tab, `${verdict} === ${JSON.stringify(tr(W.idle.title))} && !document.querySelector('#try .asks input:checked')`, `${lang}: "${tr(W.clear)}"`);
+  await waitFor(tab, `${verdict} === ${JSON.stringify(tr(W.idle.title))} && !document.querySelector('#try .asks input:checked') && document.activeElement === document.querySelector('#try .asks input')`, `${lang}: "${tr(W.clear)}", with the focus on the first choice`);
 
   // The keyboard alone: Tab goes from one choice to the next, Space chooses, and the focus is seen around the tile.
   await tab.evaluate(`document.querySelector('#try .try-modes button:nth-child(3)').focus()`);

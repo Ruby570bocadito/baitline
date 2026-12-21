@@ -8,7 +8,7 @@
 //   <AskPicker asks={asks} />                                                            one under the other, in one box
 //
 // Each choice is a real checkbox as big as its tile, so Tab and Space, a thumb and a screen reader all work as usual.
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ASKS, combine, toggle } from '../../src/asks.ts';
 import { C } from './content.js';
 import { useT } from './i18n.jsx';
@@ -51,10 +51,11 @@ export function useAsks() {
   const [chosen, setChosen] = useState(/** @type {import('../../src/asks.ts').AskId[]} */ ([]));
   const [done, setDone] = useState(false);
   const choose = useCallback((id) => setChosen((c) => toggle(c, id)), []);
-  const clear = useCallback(() => {
-    setChosen([]);
-    setDone(false);
-  }, []);
+  const clear = useCallback(() => setChosen([]), []);
+  // "I already did it" is about what is chosen: with nothing chosen it starts again too.
+  useEffect(() => {
+    if (!chosen.length) setDone(false);
+  }, [chosen]);
   const answer = useMemo(() => combine(chosen, done), [chosen, done]);
   return { chosen, choose, done, setDone, clear, answer };
 }
@@ -80,12 +81,18 @@ function Tile({ picture, checked, onChange, children, ...rest }) {
 export function AskChoices({ asks, onSee, alone = false }) {
   const { tr } = useT();
   const hint = useId();
+  const group = useRef(/** @type {HTMLFieldSetElement | null} */ (null));
   const { chosen, choose, clear, answer } = asks;
+  // The button goes with the answer: the focus moves to the first choice, where one starts again.
+  const startAgain = () => {
+    clear();
+    group.current?.querySelector('input')?.focus();
+  };
   return (
     <div className="asks">
-      <fieldset aria-describedby={hint}>
+      <fieldset aria-describedby={hint} ref={group}>
         <legend className={alone ? 'try-label' : 'asks-unseen'}>{tr(W.legend)}</legend>
-        <p className={alone ? 'asks-hint' : 'try-label'} id={hint}>{tr(W.hint)}{alone ? '.' : ''}</p>
+        <p className={alone ? 'asks-hint' : 'try-label'} id={hint}>{tr(W.hint)}</p>
         <p className="asks-hint">{tr(W.stays)}</p>
         <div className="asks-list">
           {ASKS.map((a) => (
@@ -101,7 +108,7 @@ export function AskChoices({ asks, onSee, alone = false }) {
           <span className="ask-see-go">{tr(W.see)}</span>
         </button>
       )}
-      {answer && <button type="button" className="btn-ghost ask-clear" onClick={clear}>{tr(W.clear)}</button>}
+      {answer && <button type="button" className="btn-ghost ask-clear" onClick={startAgain}>{tr(W.clear)}</button>}
     </div>
   );
 }
