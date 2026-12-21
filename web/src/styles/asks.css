@@ -1,0 +1,63 @@
+/* "What does it ask you to do?" (web/src/AskPicker.jsx): the choices as big tiles, and their answer. Its own file, with
+   the site's tokens only (themes.css), so a new design can restyle or replace it without touching anything else. */
+
+.asks fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.asks legend { padding: 0; }
+.asks-unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.asks-hint { color: var(--muted); font-size: var(--s-small); line-height: 1.5; }
+.asks-hint + .asks-list { margin-top: 16px; }
+.asks-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px; }
+
+/* one choice: a checkbox as big as its tile, invisible but there, so its focus ring is drawn around the whole tile */
+.ask { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) 22px; gap: 12px; align-items: center; min-height: 64px; padding: 10px 14px; border: 1px solid transparent; background: var(--surface-2); color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.3; cursor: pointer; transition: background 0.2s, color 0.2s, transform 0.2s; -webkit-tap-highlight-color: transparent; }
+.ask:hover { transform: translateY(-1px); }
+.ask:active { transform: scale(0.99); }
+.ask input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; scroll-margin: 96px 0 92px; }
+.ask-picture { width: 26px; height: 26px; flex: none; }
+.ask-label { overflow-wrap: break-word; }
+.ask-box { position: relative; width: 22px; height: 22px; border: 2px solid currentColor; }
+.ask.is-on { background: var(--accent); color: var(--accent-ink); }
+.ask.is-on .ask-box::after { content: ''; position: absolute; left: 6px; top: 1px; width: 7px; height: 12px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+
+/* the answer in two words, always at hand while the list is longer than the screen */
+.ask-see { position: sticky; bottom: 12px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; margin-top: 16px; padding: 0 18px; border: 0; background: var(--ink); color: var(--bg); box-shadow: 0 0 0 2px var(--bg); font-weight: 700; text-align: left; cursor: pointer; }
+.ask-see-go { display: inline-flex; gap: 8px; white-space: nowrap; font-weight: 600; }
+.ask-see-go::after { content: '↓'; transition: transform 0.25s; }
+.ask-see:hover .ask-see-go::after { transform: translateY(3px); }
+.ask-clear { margin-top: 4px; }
+@media (min-width: 1001px) {
+  .ask-see:not(.is-alone) { display: none; }
+  /* beside the list, the answer follows it down the page */
+  .try-result > .ask-answer { position: sticky; top: 112px; }
+}
+
+/* the answer */
+.ask-verdict { display: flex; align-items: center; gap: 0.3em; }
+.ask-verdict .ask-picture { width: 0.92em; height: 0.92em; }
+.ask-lead { margin-top: 12px; max-width: 46ch; color: var(--muted); }
+.ask-answer h3 { margin: 28px 0 12px; }
+.ask-whys { display: grid; gap: 14px; max-width: 58ch; }
+.ask-whys li { position: relative; display: grid; gap: 2px; padding-left: 20px; }
+.ask-whys li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 8px; height: 8px; background: var(--accent); }
+.ask-step { max-width: 58ch; }
+.ask-steps { display: grid; gap: 10px; max-width: 58ch; padding-left: 1.4em; list-style: decimal; }
+.ask-steps li { padding-left: 0.2em; }
+.ask-steps li::marker { font-weight: 700; }
+
+/* "I already did it" and what to do now */
+.ask-already { margin-top: 32px; max-width: 420px; }
+.ask-already .ask { grid-template-columns: minmax(0, 1fr) 22px; }
+.ask-now { margin-top: 4px; }
+.ask-now .btn { margin-top: 20px; }
+.ask-note { margin-top: 12px; max-width: 46ch; color: var(--muted); font-size: var(--s-small); line-height: 1.5; }
+
+/* both in one box, under a link nobody can read */
+.ask-picker { margin-top: 32px; }
+.ask-picker .ask-answer[data-level] { margin-top: 40px; }
+
+@media (max-width: 520px) {
+  .ask-already { max-width: none; }
+  .ask-now .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .ask, .ask:hover, .ask:active { transition: none; transform: none; } }
+@media (forced-colors: active) { .ask.is-on { border-color: Highlight; outline: 2px solid Highlight; } }

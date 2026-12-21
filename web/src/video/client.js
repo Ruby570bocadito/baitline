@@ -13,7 +13,7 @@ const SIGNAL_IDS = LISTS.signals;
 /** Which of the page's messages (C.tryit.link.errors in content.js) an error code shows; any other code: "generic". */
 export const MESSAGE = Object.freeze({
   empty: 'empty',
-  'not-youtube': 'notYouTube',
+  'not-link': 'notLink',
   'not-video': 'notVideo',
   'not-found': 'notFound',
   'daily-limit': 'daily',

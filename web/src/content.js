@@ -168,16 +168,18 @@ export const C = {
     },
   },
   tryit: {
-    title: { en: 'Check a video', es: 'Comprueba un vídeo' },
+    title: { en: 'Check before you click', es: 'Comprueba antes de hacer clic' },
     lead: {
-      en: 'Paste a YouTube link or a video’s description. A description is checked in this page and never sent; a link sends only the video’s id. The optional AI explanation gets only the signs found, never the text.',
-      es: 'Pega un enlace de YouTube o la descripción de un vídeo. Una descripción se comprueba en esta página y no se envía; un enlace solo envía el identificador del vídeo. La explicación opcional con IA solo recibe las señales encontradas, nunca el texto.',
+      en: 'Paste a description or a link, or just say what it asks you to do. The description and your choices never leave this page; a link sends only the id of the video or post. The optional AI explanation gets only the signs found, never the text.',
+      es: 'Pega una descripción o un enlace, o di simplemente qué te pide hacer. Ni la descripción ni lo que elijas salen de esta página; un enlace solo envía el identificador del vídeo o de la publicación. La explicación opcional con IA solo recibe las señales encontradas, nunca el texto.',
     },
-    // The two ways in: a description, checked in the page (as before), or a link, checked by /api/video.
+    // The three ways in: a description, checked in the page (as before); a link, checked by /api/video or /api/post; or
+    // what it asks you to do, for whatever no program can read (src/asks.ts).
     modes: {
       label: { en: 'What do you have?', es: '¿Qué tienes?' },
       text: { en: 'Description', es: 'Descripción' },
-      link: { en: 'YouTube link', es: 'Enlace de YouTube' },
+      link: { en: 'Link', es: 'Enlace' },
+      asks: { en: 'What does it ask you to do?', es: '¿Qué te pide hacer?' },
     },
     pick: { en: 'Lures adapted from the census', es: 'Cebos adaptados del censo' },
     yours: { en: 'Or paste your own', es: 'O pega la tuya' },
@@ -192,23 +194,25 @@ export const C = {
     signsShort: { en: (n) => (n === 1 ? '1 sign' : `${n} signs`), es: (n) => (n === 1 ? '1 señal' : `${n} señales`) },
     none: { en: 'Nothing here matches the lure signals.', es: 'Aquí nada coincide con las señales de un cebo.' },
     clear: { en: 'Clear', es: 'Borrar' },
-    // "A YouTube link": web/src/video/ (the link read in the page, the id sent to /api/video, the answer shown here).
+    // "Link": web/src/video/ (the link read in the page, the id sent to /api/video or /api/post, the answer shown here).
+    // What is only about posts on X and Bluesky, and about sites no program can read, is in `post` below.
     link: {
-      field: { en: 'The video’s link', es: 'El enlace del vídeo' },
+      field: { en: 'Link of the video or post', es: 'Enlace del vídeo o de la publicación' },
       // The same in both languages: what a shared link looks like.
       placeholder: 'https://youtu.be/…',
       check: { en: 'Check', es: 'Comprobar' },
       checking: { en: 'Checking…', es: 'Comprobando…' },
       note: {
-        en: 'Only the video’s id is sent, to Baitline’s server, which reads its title and description through YouTube API Services. The rest of the link stays here.',
-        es: 'Solo se envía el identificador del vídeo, al servidor de Baitline, que lee su título y su descripción con los servicios de la API de YouTube. El resto del enlace se queda aquí.',
+        en: 'Only the id of the video or post is sent, to Baitline’s server, which reads its public text through YouTube API Services, X or Bluesky. The rest of the link stays here.',
+        es: 'Solo se envía el identificador del vídeo o de la publicación, al servidor de Baitline, que lee su texto público con los servicios de la API de YouTube, X o Bluesky. El resto del enlace se queda aquí.',
       },
-      privacy: { en: 'What is sent', es: 'Qué se envía' },
+      privacy: { en: 'What is sent for YouTube', es: 'Qué se envía con YouTube' },
+      privacyPost: { en: 'for X and Bluesky', es: 'con X y Bluesky' },
       idle: { en: 'Paste a link', es: 'Pega un enlace' },
       steps: [
-        { en: 'In the YouTube app, tap Share under the video, then Copy link.', es: 'En la app de YouTube, pulsa Compartir debajo del vídeo y luego Copiar enlace.' },
+        { en: 'On YouTube, X or Bluesky, tap Share, then Copy link.', es: 'En YouTube, X o Bluesky, pulsa Compartir y luego Copiar enlace.' },
         { en: 'Paste it in the box: Baitline checks it straight away.', es: 'Pégalo en la casilla: Baitline lo comprueba al momento.' },
-        { en: 'Baitline reads only its title and description, and opens none of its links.', es: 'Baitline solo lee su título y su descripción, y no abre ninguno de sus enlaces.' },
+        { en: 'Baitline reads only its public text, and opens none of its links.', es: 'Baitline solo lee su texto público, y no abre ninguno de sus enlaces.' },
       ],
       asking: { en: 'Asking YouTube for its title and description.', es: 'Pidiendo a YouTube su título y su descripción.' },
       video: { en: 'Video:', es: 'Vídeo:' },
@@ -219,13 +223,13 @@ export const C = {
       errors: {
         empty: {
           title: { en: 'Paste a link first', es: 'Primero pega un enlace' },
-          body: { en: 'Copy the video’s link on YouTube and paste it in the box.', es: 'Copia el enlace del vídeo en YouTube y pégalo en la casilla.' },
+          body: { en: 'Copy the link of the video or post and paste it in the box.', es: 'Copia el enlace del vídeo o de la publicación y pégalo en la casilla.' },
         },
-        notYouTube: {
-          title: { en: 'Not a YouTube link', es: 'No es un enlace de YouTube' },
+        notLink: {
+          title: { en: 'That is not a link', es: 'Eso no es un enlace' },
           body: {
-            en: 'Paste the link of a YouTube video: it starts with youtube.com or youtu.be. Shorts and lives work too.',
-            es: 'Pega el enlace de un vídeo de YouTube: empieza por youtube.com o youtu.be. También valen Shorts y directos.',
+            en: 'Paste the link of a video or a post. If what you have is its text, paste that as a description.',
+            es: 'Pega el enlace de un vídeo o de una publicación. Si lo que tienes es su texto, pégalo como descripción.',
           },
         },
         notVideo: {
@@ -276,9 +280,107 @@ export const C = {
       // A link pasted into the description box: nothing is sent until the button is pressed.
       found: {
         title: { en: 'That is a link', es: 'Eso es un enlace' },
-        body: { en: 'Not a description: Baitline can look the video up on YouTube, and only its id is sent.', es: 'No una descripción: Baitline puede buscar el vídeo en YouTube, y solo se envía su identificador.' },
-        button: { en: 'Check this video', es: 'Comprobar este vídeo' },
+        body: { en: 'Not a description. Baitline can look it up, and only its id is sent.', es: 'No una descripción. Baitline puede buscarlo, y solo se envía su identificador.' },
+        button: { en: 'Check this link', es: 'Comprobar este enlace' },
       },
+    },
+    // A post on X or Bluesky, and links nobody can read from outside. Texts with a name in them are functions of it.
+    post: {
+      label: { en: 'Post:', es: 'Publicación:' },
+      asking: { en: (site) => `Asking ${site} for the text of the post.`, es: (site) => `Pidiendo a ${site} el texto de la publicación.` },
+      evidence: { en: 'What gives it away in this post:', es: 'Lo que lo delata en esta publicación:' },
+      none: {
+        en: 'Nothing in its words matches the lure signals. That proves nothing: the trap can be in the picture, the video or the link.',
+        es: 'Nada en sus palabras coincide con las señales de un cebo. Eso no demuestra nada: la trampa puede estar en la imagen, en el vídeo o en el enlace.',
+      },
+      xLinks: { en: 'X hides where a post’s links go, so Baitline can’t check them.', es: 'X esconde adónde llevan los enlaces de una publicación, así que Baitline no puede comprobarlos.' },
+      errors: {
+        closed: {
+          title: { en: (site) => `Can’t read ${site}`, es: (site) => `${site} no se puede leer` },
+          body: {
+            en: (site) => `Baitline can’t read posts from ${site}. Tell it what the post asks you to do.`,
+            es: (site) => `Baitline no puede leer publicaciones de ${site}. Dile qué te pide hacer la publicación.`,
+          },
+        },
+        chat: {
+          title: { en: (site) => `Can’t read ${site}`, es: (site) => `${site} no se puede leer` },
+          body: {
+            en: (site) => `Baitline can’t read messages on ${site}. Tell it what the message asks you to do.`,
+            es: (site) => `Baitline no puede leer mensajes de ${site}. Dile qué te pide hacer el mensaje.`,
+          },
+        },
+        unknownLink: {
+          title: { en: 'Can’t read that page', es: 'Esa página no se puede leer' },
+          body: {
+            en: 'Baitline never opens links: it only reads posts on YouTube, X and Bluesky. Tell it what the page asks you to do.',
+            es: 'Baitline nunca abre enlaces: solo lee publicaciones de YouTube, X y Bluesky. Dile qué te pide hacer la página.',
+          },
+        },
+        notPost: {
+          title: { en: 'That link is not a post', es: 'Ese enlace no es una publicación' },
+          body: { en: (site) => `Open the post itself on ${site}, tap Share and copy its link.`, es: (site) => `Abre la publicación en ${site}, pulsa Compartir y copia su enlace.` },
+        },
+        notFound: {
+          title: { en: 'Post not found', es: 'Publicación no encontrada' },
+          body: {
+            en: 'It is private or deleted, or the link is incomplete. If you can see it, tell Baitline what it asks you to do.',
+            es: 'Es privada o se ha borrado, o el enlace está incompleto. Si tú la ves, dile a Baitline qué te pide hacer.',
+          },
+        },
+        noText: {
+          title: { en: 'No words to read', es: 'No hay texto que leer' },
+          body: {
+            en: 'That post is only a picture, a video or a link. Tell Baitline what it asks you to do.',
+            es: 'Esa publicación es solo una imagen, un vídeo o un enlace. Dile a Baitline qué te pide hacer.',
+          },
+        },
+        daily: {
+          title: { en: 'No more checks today', es: 'Por hoy no quedan más' },
+          body: { en: 'Baitline can’t read more posts today. You can still tell it what this one asks you to do.', es: 'Hoy Baitline no puede leer más publicaciones. Pero puedes decirle qué te pide hacer esta.' },
+        },
+        rate: {
+          title: { en: 'Too many at once', es: 'Demasiadas seguidas' },
+          body: { en: 'A few checks a minute is the limit. Wait a moment and try again.', es: 'El límite son unas pocas por minuto. Espera un momento y vuelve a probar.' },
+        },
+        disabled: {
+          title: { en: 'Post checks are off', es: 'Publicaciones desactivadas' },
+          body: { en: 'They are off for now. Tell Baitline what the post asks you to do instead.', es: 'Ahora mismo no funciona. Dile a Baitline qué te pide hacer la publicación.' },
+        },
+        offline: {
+          title: { en: 'No connection', es: 'Sin conexión' },
+          body: { en: 'Reading a post needs the internet. Saying what it asks you to do works without it.', es: 'Leer una publicación necesita internet. Decir qué te pide hacer funciona sin conexión.' },
+        },
+        generic: {
+          title: { en: 'That did not work', es: 'No ha funcionado' },
+          body: {
+            en: (site) => `${site} did not give the text this time. Try again in a moment, or tell Baitline what the post asks you to do.`,
+            es: (site) => `Esta vez ${site} no ha dado el texto. Vuelve a probar dentro de un momento, o dile a Baitline qué te pide hacer.`,
+          },
+        },
+      },
+      // Under an answer with no warning signs, for a video too.
+      useAsks: { en: 'Say what it asks you to do', es: 'Di qué te pide hacer' },
+    },
+    // "What does it ask you to do?" (web/src/AskPicker.jsx). The asks themselves, their advice and their levels are in
+    // src/asks.ts; these are only the words around them.
+    asks: {
+      legend: { en: 'What does it ask you to do?', es: '¿Qué te pide hacer?' },
+      hint: { en: 'Tap everything it asks for', es: 'Toca todo lo que te pida' },
+      stays: { en: 'What you choose stays on this page.', es: 'Lo que elijas se queda en esta página.' },
+      idle: {
+        title: { en: 'Tap what it asks', es: 'Toca lo que te pide' },
+        body: {
+          en: 'A TikTok video, a message from a friend, a post with no words: if you can see what it asks for, you can check it here.',
+          es: 'Un vídeo de TikTok, un mensaje de un amigo, una publicación sin texto: si ves lo que te pide, puedes comprobarlo aquí.',
+        },
+      },
+      why: { en: 'Why', es: 'Por qué' },
+      instead: { en: 'Do this instead', es: 'Mejor haz esto' },
+      // The same place when nothing on the list was asked: there is nothing to do "instead".
+      next: { en: 'What now', es: 'Y ahora' },
+      already: { en: 'I already did it', es: 'Ya lo he hecho' },
+      see: { en: 'See why', es: 'Ver por qué' },
+      clear: { en: 'Start again', es: 'Empezar de nuevo' },
     },
   },
   blocklists: {

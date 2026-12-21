@@ -14,7 +14,8 @@ import { BLUESKY_API, ERRORS, LIMITS, SITE, X_API, analyse, callsFor, createHand
 import { LIMITS as VIDEO_LIMITS } from '../api/video.js';
 import * as LINK from '../web/src/video/link.js';
 import { onlyTarget, readTarget } from '../web/src/video/link.js';
-import { POST_ENDPOINT, checkPost } from '../web/src/video/client.js';
+import { POST_ENDPOINT, POST_MESSAGE, checkPost } from '../web/src/video/client.js';
+import { C } from '../web/src/content.js';
 import { scoreVideo } from '../src/signals.ts';
 import { evidence, MAX_QUOTES } from '../extension/src/logic.ts';
 import { findBareHosts } from '../census/lib.ts';
@@ -744,6 +745,29 @@ test('the page sends only the parts of the post, with a JSON POST, and checks wh
   for (const a of refused) assert.deepEqual(await checkPost(X_LURE as any, { fetch: fake(a) as any }), { ok: false, error: 'unavailable' }, JSON.stringify(a)?.slice(0, 80));
   for (const code of ERRORS) assert.deepEqual(await checkPost(X_LURE as any, { fetch: fake({ error: code }, 503) as any }), { ok: false, error: code });
   assert.deepEqual(await checkPost(X_LURE as any, { fetch: fake(good) as any, online: () => false }), { ok: false, error: 'offline' });
+});
+
+test('every state of a post has its words in English and Spanish, and every error code a message', () => {
+  const P = C.tryit.post;
+  const said = (v: any) => (typeof v === 'function' ? v('Bluesky') : v);
+  const walk = (v: any, path: string) => {
+    if (v && typeof v === 'object' && 'en' in v) {
+      for (const l of ['en', 'es']) assert.ok(typeof said(v[l]) === 'string' && said(v[l]).trim().length > 0, `${path}.${l}`);
+      assert.notEqual(said(v.en), said(v.es), `${path} is translated`);
+      assert.equal(typeof v.en, typeof v.es, `${path}: both name the site, or neither`);
+    } else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`);
+  };
+  walk(P, 'tryit.post');
+  for (const code of [...ERRORS, 'closed', 'chat', 'unknown-link', 'not-post', 'offline', 'network', 'timeout', 'aborted', 'invalid']) {
+    const key = (POST_MESSAGE as Record<string, string>)[code] ?? 'generic';
+    assert.ok((P.errors as Record<string, unknown>)[key], `${code} → ${key}`);
+  }
+  assert.deepEqual([...new Set([...Object.values(POST_MESSAGE), 'generic'])].sort(), Object.keys(P.errors).sort(), 'no message without a code');
+  // A site nobody can read is named, and the way forward is to say what the post asks.
+  assert.equal(P.errors.closed.body.en('TikTok'), 'Baitline can’t read posts from TikTok. Tell it what the post asks you to do.');
+  // Without warning signs, never "safe": it proves nothing.
+  assert.match(P.none.en, /proves nothing/);
+  assert.match(P.none.es, /no demuestra nada/);
 });
 
 test('the privacy page says what is sent for X and Bluesky and what is never kept, in both languages', () => {

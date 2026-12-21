@@ -6,8 +6,9 @@ import { C, METHOD_NAMES, SIGNAL_LABELS } from './content.js';
 import { extMsg } from './ext-copy.js';
 import { choiceMessage, evidence, lureTitleKey, offersDownload } from '../../extension/src/logic.ts';
 import { Photo, Reveal, REPO, useReducedMotion } from './ui.jsx';
-import { LinkForm, LinkResult, useAnswerFacts, useLinkCheck } from './video/LinkCheck.jsx';
-import { onlyVideoLink } from './video/link.js';
+import { LinkForm, LinkResult, needsAsks, useAnswerFacts, useLinkCheck } from './video/LinkCheck.jsx';
+import { onlyTarget } from './video/link.js';
+import { AskAnswer, AskChoices, AskPicker, useAsks, useSeeAnswer } from './AskPicker.jsx';
 import { Banner } from './hero.jsx';
 import { Footer } from './footer.jsx';
 import { warningModel } from './warning.js';
@@ -153,8 +154,9 @@ export function TryIt() {
   const { tr, lang } = useT();
   const label = useLabel();
   const reduce = useReducedMotion();
-  // Two ways in: a description, checked in this page and never sent (as before), or a YouTube link, whose video id
-  // only is sent to /api/video (web/src/video/). The description comes first, as it always did.
+  // Three ways in: a description, checked in this page and never sent (as before); a link, of which only the id of the
+  // video or post is sent (web/src/video/); or what it asks you to do, said by hand and never sent (AskPicker.jsx). The
+  // description comes first, as it always did.
   const [mode, setMode] = useState('text');
   const [pick, setPick] = useState(SPECIMENS[0].id);
   const [title, setTitle] = useState(SPECIMENS[0].title);
@@ -165,13 +167,18 @@ export function TryIt() {
   const pieces = useMemo(() => marks(scoredDesc, result.signals), [scoredDesc, result.signals]);
   // The optional AI explanation gets only these enumerated facts, never the title or the description (web/src/explain).
   const explainFacts = useMemo(() => ({ context: 'video', signals: result.signals, offersDownload: offersDownload(result.signals) }), [result.signals]);
-  // A YouTube link pasted into the description box: offered as a link check, and nothing is sent until it is pressed.
-  const foundLink = useMemo(() => onlyVideoLink(scoredDesc), [scoredDesc]);
+  // A link pasted into the description box: offered as a link check, and nothing is sent until it is pressed.
+  const foundLink = useMemo(() => onlyTarget(scoredDesc), [scoredDesc]);
   const [link, setLink] = useState('');
   const { state: linkState, run: runLink } = useLinkCheck();
   const { ids: linkIds, facts: linkFacts } = useAnswerFacts(linkState);
+  const asks = useAsks();
+  // A link nobody can read: the choices open in its card, under the message.
+  const pickHere = mode === 'link' && needsAsks(linkState);
   const linkInput = useRef(null);
   const linkMode = useRef(null);
+  const asksMode = useRef(null);
+  const ways = useRef(null);
   const descInput = useRef(null);
   const card = useRef(null);
   const choose = (s) => {
@@ -186,15 +193,24 @@ export function TryIt() {
   const checkLink = (value) => {
     // On a touch screen the keyboard closes, so the answer below the form can be seen.
     if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) linkInput.current?.blur();
+    asks.clear(); // another link, other asks
     runLink(value);
+  };
+  // From the answer about a link with no warning signs: the choices take the form's place, so the switch gets the focus.
+  const toAsks = () => {
+    setMode('asks');
+    requestAnimationFrame(() => {
+      asksMode.current?.focus({ preventScroll: true });
+      ways.current?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    });
   };
   const checkFound = () => {
     const value = scoredDesc.trim();
     setLink(value);
     setMode('link');
     runLink(value);
-    // The button goes with the description's card: the focus moves to the switch, now on "YouTube link" (not to the
-    // box, which would open a phone's keyboard over the answer).
+    // The button goes with the description's card: the focus moves to the switch, now on "Link" (not to the box, which
+    // would open a phone's keyboard over the answer).
     requestAnimationFrame(() => linkMode.current?.focus({ preventScroll: true }));
   };
   const pasteInstead = () => {
@@ -209,7 +225,13 @@ export function TryIt() {
     if (mode !== 'link' || linkState.status === 'idle' || !card.current) return;
     if (card.current.getBoundingClientRect().top > innerHeight - 96) card.current.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   }, [mode, linkState.status, reduce]);
-  const tone = mode === 'link' ? (linkState.status === 'done' ? linkState.answer.verdict : linkState.status) : foundLink ? 'link' : result.verdict;
+  const seeAnswer = useSeeAnswer(card);
+  const tone =
+    mode === 'asks'
+      ? asks.answer?.level ?? 'idle'
+      : mode === 'link'
+        ? linkState.status === 'done' ? linkState.answer.verdict : linkState.status
+        : foundLink ? 'link' : result.verdict;
   return (
     <section className="sec tryit" id="try" aria-labelledby="try-h">
       <div className="wrap">
@@ -219,13 +241,16 @@ export function TryIt() {
         </div>
         <div className="try-grid">
           <Reveal className="try-input">
-            <p className="try-label" id="try-mode">{tr(C.tryit.modes.label)}</p>
+            <p className="try-label" id="try-mode" ref={ways}>{tr(C.tryit.modes.label)}</p>
             <div className="try-picks try-modes" role="group" aria-labelledby="try-mode">
               <button type="button" aria-pressed={mode === 'text'} onClick={() => setMode('text')}>{tr(C.tryit.modes.text)}</button>
               <button ref={linkMode} type="button" aria-pressed={mode === 'link'} onClick={toLink}>{tr(C.tryit.modes.link)}</button>
+              <button ref={asksMode} type="button" aria-pressed={mode === 'asks'} onClick={() => setMode('asks')}>{tr(C.tryit.modes.asks)}</button>
             </div>
             {mode === 'link' ? (
               <LinkForm value={link} onChange={setLink} onCheck={checkLink} busy={linkState.status === 'checking'} inputRef={linkInput} />
+            ) : mode === 'asks' ? (
+              <AskChoices asks={asks} onSee={seeAnswer} />
             ) : (
               <>
                 <p className="try-label" id="try-pick">{tr(C.tryit.pick)}</p>
@@ -252,41 +277,47 @@ export function TryIt() {
             )}
           </Reveal>
           <Reveal i={1} className={`try-result is-${tone}`}>
-            <div aria-live="polite" ref={card}>
-              {mode === 'link' ? (
-                <LinkResult state={linkState} ids={linkIds} onUseText={pasteInstead} />
-              ) : foundLink ? (
-                <>
-                  <p className="try-verdict">{tr(C.tryit.link.found.title)}</p>
-                  <p className="try-message">{tr(C.tryit.link.found.body)}</p>
-                  <button type="button" className="btn try-found" onClick={checkFound}>{tr(C.tryit.link.found.button)}</button>
-                </>
-              ) : (
-                <>
-                  <p className="try-verdict">{tr(C.tryit.verdict[result.verdict])}</p>
-                  <p className="try-count">{C.tryit.found[lang](result.score)}</p>
-                  {result.signals.length ? (
-                    <ul className="try-signals">
-                      {result.signals.map((id) => (
-                        <li key={id} data-signal={id}>{label(id)}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="try-none">{tr(C.tryit.none)}</p>
-                  )}
-                  {scoredDesc && (
-                    <pre className="try-preview" data-ui>
-                      {pieces.map((p, i) => (p.signal ? <mark key={i} data-signal={p.signal}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
-                    </pre>
-                  )}
-                </>
-              )}
-            </div>
-            {/* Outside the live region: the explanation has its own status line and takes the focus when it arrives. It
-                gets the same facts from a link as from a description: the signals found, never the text. */}
-            {mode === 'link'
-              ? linkFacts && <Explain key="link" lang={lang} facts={linkFacts} />
-              : !foundLink && result.signals.length > 0 && <Explain key="text" lang={lang} facts={explainFacts} />}
+            {/* The asks bring their own live region, around their answer only. */}
+            {mode === 'asks' ? (
+              <AskAnswer asks={asks} ref={card} />
+            ) : (
+              <div aria-live="polite" ref={card}>
+                {mode === 'link' ? (
+                  <LinkResult state={linkState} ids={linkIds} onUseText={pasteInstead} onUseAsks={toAsks} />
+                ) : foundLink ? (
+                  <>
+                    <p className="try-verdict">{tr(C.tryit.link.found.title)}</p>
+                    <p className="try-message">{tr(C.tryit.link.found.body)}</p>
+                    <button type="button" className="btn try-found" onClick={checkFound}>{tr(C.tryit.link.found.button)}</button>
+                  </>
+                ) : (
+                  <>
+                    <p className="try-verdict">{tr(C.tryit.verdict[result.verdict])}</p>
+                    <p className="try-count">{C.tryit.found[lang](result.score)}</p>
+                    {result.signals.length ? (
+                      <ul className="try-signals">
+                        {result.signals.map((id) => (
+                          <li key={id} data-signal={id}>{label(id)}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="try-none">{tr(C.tryit.none)}</p>
+                    )}
+                    {scoredDesc && (
+                      <pre className="try-preview" data-ui>
+                        {pieces.map((p, i) => (p.signal ? <mark key={i} data-signal={p.signal}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
+                      </pre>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+            {/* Outside the live region: fourteen choices would be read out one after another. */}
+            {pickHere && <AskPicker asks={asks} />}
+            {/* Outside it too: the explanation has its own status line and takes the focus when it arrives. It gets the
+                same facts from a link as from a description: the signals found, never the text. */}
+            {mode === 'link' && linkFacts && <Explain key="link" lang={lang} facts={linkFacts} />}
+            {mode === 'text' && !foundLink && result.signals.length > 0 && <Explain key="text" lang={lang} facts={explainFacts} />}
           </Reveal>
         </div>
       </div>

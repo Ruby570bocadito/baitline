@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ASKS, LEVELS, combine, toggle, type Answer, type AskId, type Text } from '../src/asks.ts';
+import { C } from '../web/src/content.js';
 import { T as CHECK } from '../web/src/check/text.js';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -205,4 +206,20 @@ test('choosing and dropping: "none of these" and the others exclude each other',
   const before: AskId[] = ['link'];
   toggle(before, 'qr');
   assert.deepEqual(before, ['link'], 'the list given is not changed');
+});
+
+test('the page has a picture for every ask, and its own words in both languages', () => {
+  const picker = readFileSync(join(ROOT, 'web', 'src', 'AskPicker.jsx'), 'utf8');
+  const drawings = picker.slice(picker.indexOf('const PICTURES'), picker.indexOf('};', picker.indexOf('const PICTURES')));
+  for (const a of ASKS) assert.match(drawings, new RegExp(`^  '?${a.icon}'?:`, 'm'), `${a.id}: a picture named ${a.icon}`);
+  for (const l of Object.keys(LEVELS)) assert.match(drawings, new RegExp(`^  '?level-${l}'?:`, 'm'), `a picture for the level ${l}`);
+  const walk = (v: any, path: string) => {
+    if (v && typeof v === 'object' && 'en' in v) {
+      for (const l of LANGS) assert.ok(typeof v[l] === 'string' && v[l].trim().length > 0, `${path}.${l}`);
+      assert.notEqual(v.en, v.es, `${path} is translated`);
+    } else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`);
+  };
+  walk(C.tryit.asks, 'tryit.asks');
+  assert.equal(C.tryit.asks.legend.en, 'What does it ask you to do?');
+  assert.equal(C.tryit.asks.legend.es, '¿Qué te pide hacer?');
 });

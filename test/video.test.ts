@@ -702,11 +702,11 @@ test('every state has its words in English and Spanish, and every error code a m
   };
   walk(L, 'tryit.link');
   walk(C.tryit.modes, 'tryit.modes');
-  for (const code of [...ERRORS, 'empty', 'not-youtube', 'not-video', 'offline', 'network', 'timeout', 'aborted', 'invalid']) {
+  for (const code of [...ERRORS, 'empty', 'not-link', 'not-video', 'offline', 'network', 'timeout', 'aborted', 'invalid']) {
     const key = (MESSAGE as Record<string, string>)[code] ?? 'generic';
     assert.ok((L.errors as Record<string, unknown>)[key], `${code} → ${key}`);
   }
-  for (const k of ['empty', 'notYouTube', 'notVideo', 'notFound', 'daily', 'disabled', 'offline']) assert.ok((Object.values(MESSAGE) as string[]).includes(k), k);
+  for (const k of ['empty', 'notLink', 'notVideo', 'notFound', 'daily', 'disabled', 'offline']) assert.ok((Object.values(MESSAGE) as string[]).includes(k), k);
   // The privacy page has the section the form links to, in both languages, with YouTube's terms and Google's policy.
   const html = readFileSync(join(import.meta.dirname, '..', 'web', 'public', 'privacy.html'), 'utf8');
   for (const l of ['en', 'es']) assert.ok(html.includes(`<section id="${l}-video"`), `privacy.html: the ${l} section the form links to`);

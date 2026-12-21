@@ -71,7 +71,7 @@ button, input, textarea { font: inherit; }
 .lazy-ph { display: block; height: var(--ph, 1200px); }
 .ph-how { --ph: 1060px; }
 .ph-band { --ph: calc(var(--sec) + clamp(220px, 28vw, 440px)); } /* exact: the band's margin and photo */
-.ph-try { --ph: calc(var(--sec) + 1265px); } /* its margin, then about its height with the choice of a description or a link */
+.ph-try { --ph: calc(var(--sec) + 1265px); } /* its margin, then about its height as it opens, with a description */
 .ph-blocklists { --ph: 1400px; }
 .ph-census { --ph: 870px; }
 .ph-extension { --ph: 1200px; }
@@ -94,7 +94,7 @@ button, input, textarea { font: inherit; }
 }
 @media (max-width: 520px) {
   .ph-how { --ph: 1520px; }
-  .ph-try { --ph: calc(var(--sec) + 2085px); }
+  .ph-try { --ph: calc(var(--sec) + 2165px); }
   .ph-blocklists { --ph: 1690px; }
   .ph-census { --ph: 1280px; }
   .ph-extension { --ph: 2140px; }
