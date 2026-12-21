@@ -320,7 +320,7 @@ export async function fetchPost(o) {
   };
 
   if (post.platform === 'x') {
-    // "i" in place of the account's name: X only needs the id. dnt: do not use this request to build a profile.
+    // "i" in place of the account's name: X only needs the id. dnt: not to be used for personalised suggestions or ads.
     const r = await get(o.xUrl ?? X_API, { url: `https://x.com/i/status/${post.id}`, omit_script: '1', dnt: '1' });
     if (r.failed) return r.failed;
     const text = textOfX(r.data.html);

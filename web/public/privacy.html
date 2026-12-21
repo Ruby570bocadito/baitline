@@ -29,7 +29,7 @@
         <div>
           <p class="eyebrow">Privacy policy</p>
           <h1>The extension collects nothing and sends nothing.</h1>
-          <p class="meta">Last updated 21 December 2026. It covers the Baitline browser extension, the census behind it and this website.</p>
+          <p class="meta">Last updated 22 December 2026. It covers the Baitline browser extension, the census behind it and this website.</p>
         </div>
         <pre class="ascii" aria-hidden="true">               .·:-::.
              .:*%%%%%%=·
@@ -58,6 +58,7 @@
           <li>This website sets no cookies and runs no analytics.</li>
           <li>Its optional "Explain it to me" button sends only the signs Baitline found (never your text, a video's title or a file) to Meta's Model API, and only when you press it.</li>
           <li>Checking a YouTube link sends only the video's id, through Baitline's server, to YouTube's API, and only when you check a link. A pasted description is never sent.</li>
+          <li>Checking a link from X or Bluesky sends only what names the post, through Baitline's server, to that platform's public service. A link from any other site, and what you choose in "What does it ask you to do?", are never sent.</li>
         </ul>
       </section>
 
@@ -103,7 +104,7 @@
 
       <section aria-labelledby="en-web">
         <h2 id="en-web"><span class="num">03</span> This website</h2>
-        <p>baitline.vercel.app is a static site hosted by Vercel, with two small server functions: the optional AI explanation (section 04) and the link check (section 05). It has no accounts, sets no cookies and loads no analytics, nor any script, font or image from another site. If you switch its language, your choice is kept in your browser's local storage (the key <code>baitline-lang</code>) and is never sent. Like any web host, Vercel processes your IP address to deliver the pages: see <a href="https://vercel.com/legal/privacy-policy">Vercel's privacy policy</a>.</p>
+        <p>baitline.vercel.app is a static site hosted by Vercel, with three small server functions: the optional AI explanation (section 04) and the link checks (sections 05 and 06). It has no accounts, sets no cookies and loads no analytics, nor any script, font or image from another site. If you switch its language, your choice is kept in your browser's local storage (the key <code>baitline-lang</code>) and is never sent. Like any web host, Vercel processes your IP address to deliver the pages: see <a href="https://vercel.com/legal/privacy-policy">Vercel's privacy policy</a>.</p>
       </section>
 
       <section id="en-explain" aria-labelledby="en-explain-h">
@@ -129,8 +130,25 @@
         <p>This feature, like the census, uses YouTube API Services. By checking a link you agree to be bound by the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>. How Google handles the requests it receives is described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
       </section>
 
+      <section id="en-post" aria-labelledby="en-post-h">
+        <h2 id="en-post-h"><span class="num">06</span> Checking a link from X or Bluesky</h2>
+        <p>The same box reads a public post on X or Bluesky. Nothing is sent until you check a link: by pressing "Check", by pressing Enter, or by pasting a link into its box.</p>
+        <h3>What it sends</h3>
+        <ul>
+          <li>For X: the post's number, and nothing else. The name of the account in the link, the sharing code and the rest never leave your browser. The page sends the number to Baitline's own server function on Vercel, and that function sends it to X's public service for showing posts on other sites (publish.x.com), asking X not to use it for personalised suggestions or ads.</li>
+          <li>For Bluesky: the account in the link (its handle, or its permanent id) and the post's key, because Bluesky names a post by both. The page sends them to Baitline's own server function on Vercel, and that function sends them to Bluesky's public service (public.api.bsky.app).</li>
+        </ul>
+        <p>The platform answers with the public post. The function reads only its words (on Bluesky, also the addresses behind its links and the link's card) with the same rules as the extension, and sends back only the verdict, the warning signs with the lines they quote, and a short excerpt, with every link in them cut to its site and disarmed, passwords hidden and account names masked. Your IP address is not sent to X or Bluesky: the request to them comes from Vercel. How each one handles the requests it receives is in the <a href="https://x.com/en/privacy">X Privacy Policy</a> and the <a href="https://bsky.social/about/support/privacy-policy">Bluesky Privacy Policy</a>.</p>
+        <h3>What it never does</h3>
+        <p>It never opens, resolves or downloads a link found in a post, and never asks you to sign in. It reads public posts only: a private or deleted post, or one whose author shows it only to people with a Bluesky account, comes back as "not found".</p>
+        <h3>What it keeps</h3>
+        <p>Neither what names the post nor its text is stored. To stop abuse, the server counts requests per IP address in its memory (10 a minute, 100 a day) and forgets every address at the end of the day (UTC). It keeps each answer in its memory for 5 minutes, so the same post checked again is not asked twice: the answer holds what names the post with the verdict, the quoted lines and the excerpt, and it is gone after 5 minutes or when the server restarts. Its log holds only the platform's name and error codes, never a post, an account or a text.</p>
+        <h3>Links from other sites, and "What does it ask you to do?"</h3>
+        <p>A link from TikTok, Instagram, Reddit, Discord or any other site is only recognised in your browser: it is not sent to anyone, and not opened. What you choose in "What does it ask you to do?" is answered on the page: it is never sent and never stored.</p>
+      </section>
+
       <section aria-labelledby="en-contact">
-        <h2 id="en-contact"><span class="num">06</span> Changes and contact</h2>
+        <h2 id="en-contact"><span class="num">07</span> Changes and contact</h2>
         <p>If this policy changes, the date at the top changes too, and every change is in the repository's history.</p>
         <p>Questions: open an issue in the <a href="https://github.com/Ruby570bocadito/baitline/issues">GitHub repository</a>. For something that should not be public (a security problem, or a live malicious link you found in Baitline), use "Report a vulnerability" in the repository's Security tab.</p>
       </section>
@@ -142,7 +160,7 @@
         <div>
           <p class="eyebrow">Política de privacidad</p>
           <h1>La extensión no recoge nada y no envía nada.</h1>
-          <p class="meta">Última actualización: 21 de diciembre de 2026. Cubre la extensión de Baitline para el navegador, el censo que hay detrás y esta web.</p>
+          <p class="meta">Última actualización: 22 de diciembre de 2026. Cubre la extensión de Baitline para el navegador, el censo que hay detrás y esta web.</p>
         </div>
       </div>
 
@@ -154,6 +172,7 @@
           <li>Esta web no pone cookies ni usa analíticas.</li>
           <li>Su botón opcional «Explícamelo» solo envía a la API de modelos de Meta las señales que encontró Baitline (nunca tu texto, el título de un vídeo ni un archivo), y solo cuando lo pulsas.</li>
           <li>Comprobar un enlace de YouTube solo envía el identificador del vídeo, a través del servidor de Baitline, a la API de YouTube, y solo cuando compruebas un enlace. Una descripción pegada no se envía nunca.</li>
+          <li>Comprobar un enlace de X o de Bluesky solo envía lo que nombra la publicación, a través del servidor de Baitline, al servicio público de esa plataforma. Un enlace de cualquier otro sitio y lo que elijas en «¿Qué te pide hacer?» no se envían nunca.</li>
         </ul>
       </section>
 
@@ -199,7 +218,7 @@
 
       <section aria-labelledby="es-web">
         <h2 id="es-web"><span class="num">03</span> Esta web</h2>
-        <p>baitline.vercel.app es una web estática alojada en Vercel, con dos pequeñas funciones de servidor: la explicación opcional con IA (apartado 04) y la comprobación de enlaces (apartado 05). No tiene cuentas, no pone cookies y no carga analíticas, ni scripts, fuentes o imágenes de otras webs. Si cambias el idioma, tu elección se guarda en el almacenamiento local de tu navegador (la clave <code>baitline-lang</code>) y nunca se envía. Como cualquier alojamiento web, Vercel trata tu dirección IP para servir las páginas: consulta la <a href="https://vercel.com/legal/privacy-policy">política de privacidad de Vercel</a>.</p>
+        <p>baitline.vercel.app es una web estática alojada en Vercel, con tres pequeñas funciones de servidor: la explicación opcional con IA (apartado 04) y las comprobaciones de enlaces (apartados 05 y 06). No tiene cuentas, no pone cookies y no carga analíticas, ni scripts, fuentes o imágenes de otras webs. Si cambias el idioma, tu elección se guarda en el almacenamiento local de tu navegador (la clave <code>baitline-lang</code>) y nunca se envía. Como cualquier alojamiento web, Vercel trata tu dirección IP para servir las páginas: consulta la <a href="https://vercel.com/legal/privacy-policy">política de privacidad de Vercel</a>.</p>
       </section>
 
       <section id="es-explain" aria-labelledby="es-explain-h">
@@ -225,8 +244,25 @@
         <p>Esta función, como el censo, usa los servicios de la API de YouTube (YouTube API Services). Al comprobar un enlace aceptas las <a href="https://www.youtube.com/t/terms">Condiciones del servicio de YouTube</a>. Cómo trata Google las peticiones que recibe se explica en la <a href="https://policies.google.com/privacy">Política de privacidad de Google</a>.</p>
       </section>
 
+      <section id="es-post" aria-labelledby="es-post-h">
+        <h2 id="es-post-h"><span class="num">06</span> Comprobar un enlace de X o de Bluesky</h2>
+        <p>La misma casilla lee una publicación pública de X o de Bluesky. No se envía nada hasta que compruebas un enlace: al pulsar «Comprobar», al pulsar Intro o al pegar un enlace en su casilla.</p>
+        <h3>Qué envía</h3>
+        <ul>
+          <li>Con X: el número de la publicación, y nada más. El nombre de la cuenta que aparece en el enlace, el código para compartir y el resto no salen de tu navegador. La página envía el número a la función de servidor de Baitline en Vercel, y esa función se lo envía al servicio público de X para mostrar publicaciones en otras webs (publish.x.com), pidiéndole que no lo use para sugerencias ni anuncios personalizados.</li>
+          <li>Con Bluesky: la cuenta que aparece en el enlace (su nombre, o su identificador permanente) y la clave de la publicación, porque Bluesky nombra una publicación con las dos cosas. La página las envía a la función de servidor de Baitline en Vercel, y esa función se las envía al servicio público de Bluesky (public.api.bsky.app).</li>
+        </ul>
+        <p>La plataforma responde con la publicación pública. La función solo lee sus palabras (en Bluesky, también las direcciones que hay detrás de sus enlaces y la tarjeta del enlace) con las mismas reglas que la extensión, y devuelve solo el veredicto, las señales de alarma con las frases que citan y un extracto corto, con cada enlace recortado a su sitio y desactivado, las contraseñas ocultas y los nombres de cuentas tapados. Tu dirección IP no se envía ni a X ni a Bluesky: la petición sale de Vercel. Cómo trata cada una las peticiones que recibe se explica en la <a href="https://x.com/en/privacy">Política de privacidad de X</a> y en la <a href="https://bsky.social/about/support/privacy-policy">Política de privacidad de Bluesky</a> (en inglés).</p>
+        <h3>Lo que no hace nunca</h3>
+        <p>Nunca abre, resuelve ni descarga un enlace de una publicación, y nunca te pide iniciar sesión. Solo lee publicaciones públicas: una privada o borrada, o una que su autor solo enseña a quien tiene cuenta en Bluesky, sale como «no encontrada».</p>
+        <h3>Qué guarda</h3>
+        <p>No guarda ni lo que nombra la publicación ni su texto. Para frenar abusos, el servidor cuenta las peticiones de cada dirección IP en su memoria (10 por minuto, 100 al día) y olvida todas las direcciones al acabar el día (UTC). Guarda cada respuesta en su memoria 5 minutos, para no preguntar dos veces por la misma publicación: la respuesta lleva lo que nombra la publicación con el veredicto, las frases citadas y el extracto, y desaparece a los 5 minutos o cuando el servidor se reinicia. Su registro solo contiene el nombre de la plataforma y códigos de error, nunca una publicación, una cuenta ni un texto.</p>
+        <h3>Enlaces de otros sitios, y «¿Qué te pide hacer?»</h3>
+        <p>Un enlace de TikTok, Instagram, Reddit, Discord o cualquier otro sitio solo se reconoce en tu navegador: no se envía a nadie y no se abre. Lo que elijas en «¿Qué te pide hacer?» se responde en la propia página: no se envía ni se guarda nunca.</p>
+      </section>
+
       <section aria-labelledby="es-contact">
-        <h2 id="es-contact"><span class="num">06</span> Cambios y contacto</h2>
+        <h2 id="es-contact"><span class="num">07</span> Cambios y contacto</h2>
         <p>Si esta política cambia, también cambia la fecha de arriba, y todos los cambios quedan en el historial del repositorio.</p>
         <p>Dudas: abre una incidencia (issue) en el <a href="https://github.com/Ruby570bocadito/baitline/issues">repositorio de GitHub</a>. Para algo que no deba ser público (un fallo de seguridad, o un enlace malicioso activo que hayas encontrado en Baitline), usa «Report a vulnerability» en la pestaña Security del repositorio.</p>
       </section>

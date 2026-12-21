@@ -14,7 +14,7 @@ import { BLUESKY_API, ERRORS, LIMITS, SITE, X_API, analyse, callsFor, createHand
 import { LIMITS as VIDEO_LIMITS } from '../api/video.js';
 import * as LINK from '../web/src/video/link.js';
 import { onlyTarget, readTarget } from '../web/src/video/link.js';
-import { POST_ENDPOINT, POST_MESSAGE, checkPost } from '../web/src/video/client.js';
+import { POST_ENDPOINT, checkPost } from '../web/src/video/client.js';
 import { scoreVideo } from '../src/signals.ts';
 import { evidence, MAX_QUOTES } from '../extension/src/logic.ts';
 import { findBareHosts } from '../census/lib.ts';
@@ -744,4 +744,28 @@ test('the page sends only the parts of the post, with a JSON POST, and checks wh
   for (const a of refused) assert.deepEqual(await checkPost(X_LURE as any, { fetch: fake(a) as any }), { ok: false, error: 'unavailable' }, JSON.stringify(a)?.slice(0, 80));
   for (const code of ERRORS) assert.deepEqual(await checkPost(X_LURE as any, { fetch: fake({ error: code }, 503) as any }), { ok: false, error: code });
   assert.deepEqual(await checkPost(X_LURE as any, { fetch: fake(good) as any, online: () => false }), { ok: false, error: 'offline' });
+});
+
+test('the privacy page says what is sent for X and Bluesky and what is never kept, in both languages', () => {
+  const html = readFileSync(join(ROOT, 'web', 'public', 'privacy.html'), 'utf8');
+  const section = (id: string) => {
+    const start = html.indexOf(`<section id="${id}"`);
+    assert.ok(start > 0, `privacy.html: the section ${id}, which the form links to`);
+    return html.slice(start, html.indexOf('</section>', start)).replace(/<[^>]+>/g, '');
+  };
+  const en = section('en-post');
+  const es = section('es-post');
+  for (const text of [en, es]) {
+    for (const host of [new URL(X_API).hostname, new URL(BLUESKY_API).hostname]) assert.ok(text.includes(host), host);
+    assert.ok(text.includes(String(LIMITS.perMinute)) && text.includes(String(LIMITS.perDay)) && text.includes(`${LIMITS.cacheMs / 60_000} minut`), 'the real limits');
+    assert.ok(text.includes('TikTok') && text.includes('Instagram') && text.includes('Reddit') && text.includes('Discord'));
+  }
+  assert.match(en, /the post's number, and nothing else/);
+  assert.match(en, /Neither what names the post nor its text is stored/);
+  assert.match(es, /el número de la publicación, y nada más/);
+  assert.match(es, /No guarda ni lo que nombra la publicación ni su texto/);
+  assert.equal(html.split('https://x.com/en/privacy').length - 1, 2);
+  assert.equal(html.split('https://bsky.social/about/support/privacy-policy').length - 1, 2);
+  // The sections stay numbered in order, in both languages.
+  assert.deepEqual([...html.matchAll(/<span class="num">(\d\d)<\/span>/g)].map((m) => m[1]), [1, 2].flatMap(() => ['01', '02', '03', '04', '05', '06', '07']));
 });
