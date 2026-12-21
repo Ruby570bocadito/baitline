@@ -114,6 +114,14 @@ test('one ask: its level, its why and what to do instead', () => {
   }
 });
 
+test('each piece of advice makes sense away from its ask: it never starts from an "it" nobody has named', () => {
+  for (const a of ASKS) {
+    assert.doesNotMatch(a.instead.en, /^(?:\w+ ){1,3}(?:it|them|that|this)\b/i, `${a.id}: ${a.instead.en}`);
+    // "Déjalo", "Búscalas": an order with its pronoun carries a written accent, "Instala" does not.
+    assert.doesNotMatch(a.instead.es, /^\p{L}*[áéíóú]\p{L}*(?:lo|la|los|las)\b/iu, `${a.id}: ${a.instead.es}`);
+  }
+});
+
 test('several asks: the strongest leads, the advice follows in order, nothing is said twice', () => {
   // The usual video: a link, a locked ZIP, "turn off your antivirus".
   const video = answer(['link', 'antivirus', 'locked-file']);
@@ -160,6 +168,7 @@ test('"I already did it": what to do now, in order, and the way to /check', () =
   assert.equal(file.hint, null);
   assert.match(file.moves[0].en, /^Tell an adult/, 'telling someone comes first');
   assert.equal(file.moves.length, 2);
+  assert.match(file.moves[1].en, /^Open your steps, then disconnect/, 'the steps are opened before the internet goes');
 
   // No file involved: /check's first question only knows files, so the hint says which answer shows every step, in
   // that page's own words.
@@ -180,7 +189,7 @@ test('"I already did it": what to do now, in order, and the way to /check', () =
   const careful = answer(['link', 'friend-game'], true).already;
   assert.equal(careful?.href, '/check');
   assert.equal(careful?.moves.length, 1);
-  assert.doesNotMatch(careful?.moves[0].en ?? '', /Disconnect/);
+  assert.doesNotMatch(careful?.moves[0].en ?? '', /disconnect/i);
 
   // "None of these" has nothing to undo.
   assert.equal(answer(['none'], true).already, null);

@@ -85,14 +85,15 @@ export interface Ask {
   readonly label: Text;
   /** One sentence: why it is a trap. */
   readonly why: Text;
-  /** One sentence: what to do instead. Asks with the same answer share it, so it is said once. */
+  /** One sentence: what to do instead. It names what it talks about, because the page lists the advice apart from the
+   *  asks. Asks with the same answer share it, so it is said once. */
   readonly instead: Text;
   readonly risks: readonly Risk[];
 }
 
 const OFFICIAL: Text = {
-  en: 'Look for it in the official store, or type its maker’s address yourself.',
-  es: 'Búscalo en la tienda oficial o escribe tú la dirección de la web de quien lo hace.',
+  en: 'Look for the program in the official store, or type its maker’s address yourself.',
+  es: 'Busca el programa en la tienda oficial o escribe tú la dirección de la web de quien lo hace.',
 };
 
 /** Every ask, in the order the page lists them: files and programs, accounts, prizes and money, and "none of these". */
@@ -124,7 +125,7 @@ export const ASKS: readonly Ask[] = [
     level: 'stop',
     label: { en: 'Turn off the antivirus or Windows Defender', es: 'Apagar el antivirus o Windows Defender' },
     why: { en: 'With it off, nothing checks the file you are about to open.', es: 'Apagado, nada revisa el archivo que vas a abrir.' },
-    instead: { en: 'Leave it on, and delete the file if it warns you.', es: 'Déjalo encendido y borra el archivo si te avisa.' },
+    instead: { en: 'Leave the antivirus on, and delete the file if it warns you.', es: 'Deja el antivirus encendido y borra el archivo si te avisa.' },
     risks: ['device'],
   },
   {
@@ -152,8 +153,8 @@ export const ASKS: readonly Ask[] = [
       es: 'Google encontró más de 50 veces más malware en apps de internet que en su propia tienda.',
     },
     instead: {
-      en: 'Use Google Play or the App Store; if it isn’t there, ask an adult first.',
-      es: 'Usa Google Play o la App Store; si no está ahí, pregunta antes a un adulto.',
+      en: 'Get apps from Google Play or the App Store; if one isn’t there, ask an adult first.',
+      es: 'Instala apps desde Google Play o la App Store; si alguna no está, pregunta antes a un adulto.',
     },
     risks: ['device'],
   },
@@ -168,8 +169,8 @@ export const ASKS: readonly Ask[] = [
       es: 'Puede leer las páginas que abres y copiar tus cuentas abiertas, y ninguna tienda la ha revisado.',
     },
     instead: {
-      en: 'Use only your browser’s own store; if it isn’t there yet, like Baitline’s, ask an adult first.',
-      es: 'Usa solo la tienda de tu navegador; si aún no está ahí, como la de Baitline, pregunta antes a un adulto.',
+      en: 'Get extensions from your browser’s store; if one isn’t there yet, like Baitline’s, ask an adult first.',
+      es: 'Usa extensiones de la tienda del navegador; si alguna aún no está, como la de Baitline, pregunta a un adulto.',
     },
     risks: ['device', 'account'],
   },
@@ -213,8 +214,8 @@ export const ASKS: readonly Ask[] = [
       es: 'El código deja entrar a un desconocido en tu cuenta, sin tu contraseña ni el código del móvil.',
     },
     instead: {
-      en: 'Scan only a code you opened yourself on your own computer, and tap Cancel on any other.',
-      es: 'Escanea solo un código que hayas abierto tú en tu ordenador, y pulsa Cancelar en cualquier otro.',
+      en: 'Scan only a QR code you opened yourself on your own computer, and tap Cancel on any other.',
+      es: 'Escanea solo un código QR que hayas abierto tú en tu ordenador, y pulsa Cancelar en cualquier otro.',
     },
     risks: ['account'],
   },
@@ -227,7 +228,7 @@ export const ASKS: readonly Ask[] = [
       en: 'Nobody gives those away like that: the button lets a stranger into your account.',
       es: 'Nadie los regala así: ese botón deja entrar a un desconocido en tu cuenta.',
     },
-    instead: { en: 'Get them only inside the official app or on its own website.', es: 'Consíguelos solo dentro de la app oficial o en su propia web.' },
+    instead: { en: 'Get Robux, Nitro or V-Bucks only in the official app or on its own website.', es: 'Consigue Robux, Nitro o paVos solo en la app oficial o en su propia web.' },
     risks: ['account'],
   },
   {
@@ -255,8 +256,8 @@ export const ASKS: readonly Ask[] = [
       es: 'El premio no llega nunca: quieren tus datos, o su app en tu móvil.',
     },
     instead: {
-      en: 'Close the page: a real “I’m not a robot” check never asks for that.',
-      es: 'Cierra la página: una prueba real de «no soy un robot» nunca pide eso.',
+      en: 'Close the page: a real “I’m not a robot” check never asks for a survey or an app.',
+      es: 'Cierra la página: una prueba real de «no soy un robot» nunca pide una encuesta ni una app.',
     },
     risks: ['device'],
   },
@@ -311,10 +312,14 @@ const TELL: Text = {
   es: 'Avisa ya a un adulto: no te vas a meter en un lío, y ser rápido ayuda.',
 };
 const MOVES: Readonly<Record<Risk, Text>> = {
-  device: { en: 'Disconnect that device from the internet.', es: 'Desconecta ese dispositivo de internet.' },
+  // The steps first: /check cannot load once the only device at hand is offline, and it goes on working once loaded.
+  device: {
+    en: 'Open your steps, then disconnect the device where you did it from the internet.',
+    es: 'Abre tus pasos y luego desconecta de internet el dispositivo donde lo hiciste.',
+  },
   account: {
-    en: 'Change that password in the official app, on another device if you can, and log out everywhere.',
-    es: 'Cambia esa contraseña en la app oficial, mejor desde otro dispositivo, y cierra todas las sesiones.',
+    en: 'Change your password in the official app, on another device if you can, and log out everywhere.',
+    es: 'Cambia tu contraseña en la app oficial, mejor desde otro dispositivo, y cierra todas las sesiones.',
   },
   money: {
     en: 'Keep the card and the receipt, and call the card’s company with that adult.',
