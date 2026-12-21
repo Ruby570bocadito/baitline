@@ -70,11 +70,14 @@ const data = {
 
 mkdirSync(join(here, 'src', 'data'), { recursive: true });
 
-// The extension's own words for the warning drawn on the site, without the notes for translators.
-const EXT = join(here, '..', 'extension', '_locales');
+// The extension's own words for the warning drawn on the site, without the notes for translators: English from
+// extension/_locales/en (the only locale Chrome sees) and Spanish from extension/i18n/es.json (the extension bundles
+// both and shows the one chosen in its popup).
+const EXT = join(here, '..', 'extension');
+const MESSAGE_FILES = { en: join(EXT, '_locales', 'en', 'messages.json'), es: join(EXT, 'i18n', 'es.json') };
 const slim = (lang) =>
   Object.fromEntries(
-    Object.entries(JSON.parse(readFileSync(join(EXT, lang, 'messages.json'), 'utf8'))).map(([k, m]) => [
+    Object.entries(JSON.parse(readFileSync(MESSAGE_FILES[lang], 'utf8'))).map(([k, m]) => [
       k,
       m.placeholders ? { message: m.message, placeholders: Object.fromEntries(Object.entries(m.placeholders).map(([p, v]) => [p, { content: v.content }])) } : { message: m.message },
     ]),

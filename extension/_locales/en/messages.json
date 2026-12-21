@@ -90,6 +90,7 @@
     "placeholders": { "date": { "content": "$1", "example": "Dec 20, 2026" } }
   },
   "popupSource": { "message": "Source code on GitHub", "description": "Link to the repository." },
+  "popupLanguage": { "message": "Language", "description": "Accessible name of the choice of language in the popup. The two choices are always written in their own language: \"English\" and \"Español\"." },
 
   "signal_archive_password": { "message": "Locks the file in a ZIP with a password, so antivirus can’t scan it", "description": "Warning sign. Worded as a danger, never as a feature." },
   "signal_disable_antivirus": { "message": "Asks you to turn off your antivirus: safe files never do", "description": "Warning sign." },

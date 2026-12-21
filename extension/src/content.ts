@@ -3,11 +3,13 @@
 // the census signals and looks the video up in the census list (by a hash of its id). On a lure it warns above the
 // description and above the pinned comment, and holds every click on a link that leaves YouTube from either place with
 // a choice next to the link; on a video with a single warning sign it shows a smaller caution note instead.
+// Everything it shows is in the language chosen in the popup (English by default): it waits for that choice before it
+// draws anything, and redraws in the new language at once when the choice changes.
 // It makes no network requests.
 
 import { hashes } from '../dist/census.json';
 import { censusKey } from './census.ts';
-import { t } from './i18n.ts';
+import { language, loadLanguage, onLanguageChange, t } from './i18n.ts';
 import {
   choiceMessage,
   evidence,
@@ -72,7 +74,7 @@ let state: TabState = { kind: 'not-video' };
 let banner: HTMLElement | null = null;
 let note: HTMLElement | null = null;
 /** The choice next to a held link, while it is open. */
-let choice: { box: HTMLElement; link: HTMLAnchorElement } | null = null;
+let choice: { box: HTMLElement; link: HTMLAnchorElement; href: string } | null = null;
 /** The link the student chose to open anyway: its click is let through once. */
 let passThrough: HTMLAnchorElement | null = null;
 /** A click on an outside link made before the page's verdict was known: decided as soon as it is (see settlePending). */
@@ -83,6 +85,10 @@ let pendingTimer = 0;
 const PENDING_MAX_MS = 4000;
 let navigating = false;
 let stopped = false;
+/** Whether the language chosen in the popup is known (a few milliseconds after the page starts). Nothing is drawn
+ *  before, so a Spanish reader never sees a flash of English; a click on a lure's link waits for it meanwhile. */
+let languageReady = false;
+let unfollowLanguage = () => {};
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // --- extension plumbing -------------------------------------------------------------------------------------------
@@ -97,13 +103,14 @@ function runtime(): any {
 const IN_EXTENSION = runtime() !== null;
 
 let reported = '';
-/** Tells the background worker (toolbar badge) when the state of this tab changes. */
+/** Tells the background worker (toolbar badge and tooltip) when the state of this tab or the language changes. */
 function report() {
-  const key = JSON.stringify(state);
+  if (!languageReady) return; // the tooltip says it in this page's language: wait for it (a few milliseconds)
+  const key = JSON.stringify([state, language()]);
   if (key === reported) return;
   reported = key;
   try {
-    runtime()?.sendMessage({ type: 'baitline:state', state })?.catch?.(() => {});
+    runtime()?.sendMessage({ type: 'baitline:state', state, lang: language() })?.catch?.(() => {});
   } catch {
     /* no background worker to tell */
   }
@@ -398,24 +405,34 @@ function openAnyway(link: HTMLAnchorElement, href: string) {
   }
 }
 
+/** The words of the choice by a held link, in the language chosen now. Called again when that changes, so the box stays
+ *  where it is, with the focus where it was. */
+function wordChoice(box: HTMLElement, href: string) {
+  const msg = choiceMessage(href);
+  box.lang = t('lang');
+  box.querySelector('.baitline-choice-text')?.replaceChildren(el('strong', 'baitline-choice-title', t('choiceTitle')), ' ', t(msg.key, msg.subs));
+  const back = box.querySelector('.baitline-choice-back');
+  const open = box.querySelector('.baitline-choice-open');
+  if (back) back.textContent = t('choiceBack');
+  if (open) open.textContent = t('choiceOpen');
+}
+
 /** Right after the held link: a big "Take me back", a small "Open anyway", and where the link really goes. */
 function openChoice(link: HTMLAnchorElement, href: string) {
   closeChoice(false);
-  const msg = choiceMessage(href);
   const box = el('span', 'baitline-choice');
-  box.lang = t('lang');
   box.setAttribute('role', 'group');
   box.setAttribute('aria-labelledby', 'baitline-choice-text');
   const text = el('span', 'baitline-choice-text');
   text.id = 'baitline-choice-text';
-  text.append(el('strong', 'baitline-choice-title', t('choiceTitle')), ' ', t(msg.key, msg.subs));
-  const back = button(t('choiceBack'), () => closeChoice(true), 'baitline-choice-back');
-  const open = button(t('choiceOpen'), () => openAnyway(link, href), 'baitline-choice-open');
+  const back = button('', () => closeChoice(true), 'baitline-choice-back');
+  const open = button('', () => openAnyway(link, href), 'baitline-choice-open');
   const actions = el('span', 'baitline-choice-actions');
   actions.append(back, open);
   const body = el('span', 'baitline-choice-body');
   body.append(text, actions);
   box.append(mark('small'), body);
+  wordChoice(box, href);
   box.addEventListener('keydown', (ev) => {
     ev.stopPropagation(); // Space or K on our buttons must not also pause the video (YouTube's hotkeys)
     if (ev.key !== 'Escape') return;
@@ -428,7 +445,7 @@ function openChoice(link: HTMLAnchorElement, href: string) {
   link.after(box);
   for (let i = 0, clip = clippingAncestor(box); clip && i < 8; i++, clip = clippingAncestor(box)) clip.after(box);
   link.classList.add('baitline-held');
-  choice = { box, link };
+  choice = { box, link, href };
   back.focus({ preventScroll: true });
   box.scrollIntoView({ block: 'nearest', behavior: motion() });
 }
@@ -453,7 +470,7 @@ function drawnVideo(): string {
 function decision(): 'hold' | 'wait' | 'pass' {
   const drawn = drawnVideo();
   const shown = drawn && drawn !== visit ? (verdicts.get(drawn) ?? 'checking') : null;
-  if (state.kind === 'lure' || shown === 'lure') return 'hold';
+  if (state.kind === 'lure' || shown === 'lure') return languageReady ? 'hold' : 'wait'; // the choice waits for its words
   if (state.kind === 'checking' || shown === 'checking') return 'wait';
   return 'pass';
 }
@@ -567,7 +584,7 @@ function check() {
     removeBanner();
     removeNote();
     if (decision() !== 'hold') closeChoice(false); // a click held on a lure's page still on screen keeps its choice
-  } else {
+  } else if (languageReady) {
     renderBanner(state, evidence(reading?.video ?? null, state.signals));
     if (state.kind === 'lure') renderNote(state);
     else {
@@ -633,6 +650,7 @@ function onMessage(msg: any, _sender: unknown, sendResponse: (response: unknown)
 
 function stop() {
   stopped = true;
+  unfollowLanguage();
   observer.disconnect();
   clearTimeout(timer);
   clearTimeout(navTimer);
@@ -660,4 +678,15 @@ try {
 } catch {
   /* no popup to answer */
 }
+// The language: everything waits for the saved choice (a few milliseconds), and follows a change at once, with no
+// reload. The warning and the notes are drawn again (their keys hold the language); an open choice keeps its place and
+// focus, and only its words change; the tooltip follows through report().
+unfollowLanguage = onLanguageChange(() => {
+  if (choice) wordChoice(choice.box, choice.href);
+  check();
+});
+loadLanguage().then(() => {
+  languageReady = true;
+  check();
+});
 schedule(0);

@@ -27,6 +27,7 @@ import {
   type Reading,
   type TabState,
 } from '../extension/src/logic.ts';
+import { fileProblems } from '../extension/src/messages.ts';
 import { commentIdFromHref, isOutboundLink, linkTarget, watchVideoId } from '../extension/src/youtube.ts';
 // @ts-ignore: plain JavaScript module
 import { zip } from '../extension/zip.mjs';
@@ -346,23 +347,38 @@ test('dev/watch.html names no real census video: its census video is the made-up
 
 // --- two languages ---------------------------------------------------------------------------------------------------
 
-const LOCALES = readdirSync(join(EXT, '_locales'));
-const messages = Object.fromEntries(LOCALES.map((l) => [l, readJson('_locales', l, 'messages.json')])) as Record<string, Record<string, any>>;
-const placeholders = (m: any) => (m.message.match(/\$[A-Z_]+\$/gi) ?? []).map((p: string) => p.toLowerCase()).sort();
+// English is the only locale Chrome sees (_locales/en: the manifest's name, description and default tooltip are English
+// for everyone); the scripts bundle it and the Spanish of i18n/es.json, and show the one chosen in the popup.
+const MESSAGE_FILES = { en: ['_locales', 'en', 'messages.json'], es: ['i18n', 'es.json'] } as const;
+const LOCALES = Object.keys(MESSAGE_FILES) as (keyof typeof MESSAGE_FILES)[];
+const messages = Object.fromEntries(LOCALES.map((l) => [l, readJson(...MESSAGE_FILES[l])])) as Record<string, Record<string, any>>;
+const placeholders = (m: any) => (m.message.match(/\$[A-Z0-9_@]+\$/gi) ?? []).map((p: string) => p.toLowerCase()).sort();
+const placeholderContents = (m: any) => Object.fromEntries(Object.entries(m.placeholders ?? {}).map(([name, p]: [string, any]) => [name.toLowerCase(), p.content]));
 
-test('English and Spanish have the same messages and placeholders', () => {
-  assert.deepEqual(LOCALES.sort(), ['en', 'es']);
+test('English and Spanish have exactly the same messages and placeholders, and only English is a Chrome locale', () => {
+  assert.deepEqual(readdirSync(join(EXT, '_locales')), ['en'], 'Chrome must not pick Spanish by the browser language');
   assert.deepEqual(Object.keys(messages.es).sort(), Object.keys(messages.en).sort());
   for (const key of Object.keys(messages.en)) {
     for (const l of LOCALES) {
       const m = messages[l][key];
       assert.ok(m.message.trim(), `${l}/${key} is empty`);
-      assert.deepEqual(placeholders(m), placeholders(messages.en[key]), `${l}/${key} placeholders`);
+      assert.deepEqual(placeholders(m), placeholders(messages.en[key]), `${l}/${key} uses the same placeholders`);
+      assert.deepEqual(placeholderContents(m), placeholderContents(messages.en[key]), `${l}/${key} defines them the same way ($1 is the same substitution)`);
       for (const p of placeholders(m)) assert.ok(m.placeholders?.[p.slice(1, -1)], `${l}/${key} defines ${p}`);
     }
   }
+  for (const l of LOCALES) assert.deepEqual(fileProblems(messages[l]), [], `${l}: Chrome's rules`);
   assert.equal(messages.en.lang.message, 'en');
   assert.equal(messages.es.lang.message, 'es');
+});
+
+test('English by default, whatever the browser says: no script asks chrome.i18n for its words', () => {
+  for (const f of ['i18n.ts', 'content.ts', 'background.ts', 'popup.ts']) {
+    const code = readFileSync(join(EXT, 'src', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(code, /chrome\.i18n\.getMessage|__MSG_/, f);
+  }
+  // The popup asks the browser's language only to write the census date the local way ("20 Dec" or "Dec 20").
+  assert.match(readFileSync(join(EXT, 'src', 'popup.ts'), 'utf8'), /getUILanguage\(\)/);
 });
 
 test('every signal has a label and a reason in both languages, worded as a warning', () => {
@@ -447,9 +463,11 @@ test('store limits: the description fits in 132 characters', () => {
 
 // --- the privacy promise -----------------------------------------------------------------------------------------
 
-test('the manifest asks for nothing but its content scripts on www.youtube.com, and names only files that exist', () => {
+test('the manifest asks for nothing but its content scripts on www.youtube.com and "storage" (the language), and names only files that exist', () => {
   const manifest = readJson('manifest.json');
-  for (const key of ['permissions', 'optional_permissions', 'host_permissions', 'optional_host_permissions', 'externally_connectable', 'content_security_policy']) {
+  // "storage" keeps the language chosen in the popup, on the device. Chrome shows no install warning for it.
+  assert.deepEqual(manifest.permissions, ['storage']);
+  for (const key of ['optional_permissions', 'host_permissions', 'optional_host_permissions', 'externally_connectable', 'content_security_policy']) {
     assert.equal(manifest[key], undefined, `manifest has ${key}`);
   }
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
@@ -524,6 +542,9 @@ test('the store listings: the package texts, the privacy line, the policy URL, a
     assert.doesNotMatch(listing, /no extra permissions|sin permisos extra|permission-free/i, l);
     assert.doesNotMatch(listing, /names no video|no nombra ningún vídeo/i, `${l}: the list is hashes someone could match, not names nobody can find`);
     for (const [, file] of listing.matchAll(/`(images\/[\w.-]+\.png)`/g)) assert.ok(statSync(join(STORE, file)).size > 0, `${l}: ${file}`);
+    // The one permission besides the content scripts, justified; and the language is chosen, not the browser's.
+    assert.ok(blocks.some((b) => /^storage\b[^\n]*chrome\.storage\.local[^\n]*(English|«English»)[^\n]*(Español)/.test(b)), `${l}: the "storage" justification`);
+    assert.doesNotMatch(listing, /following your browser's language|según el idioma del navegador/, l);
   }
 });
 
@@ -552,6 +573,12 @@ test('the privacy policy page keeps to the site CSP (no script, no inline style,
   assert.match(html, /30 days/);
   assert.match(html, /30 días/);
   assert.doesNotMatch(html, /no extra permissions|sin permisos extra/i);
+  // The one thing the extension keeps, its language, on the computer, never sent; and its "storage" permission.
+  assert.match(html, /One setting: the language you choose in its menu[^<]*it is never sent/);
+  assert.match(html, /Un ajuste: el idioma que elijas en su menú[^<]*nunca se envía/);
+  assert.match(html, /Its one other permission, "storage", keeps your choice of language on your computer/);
+  assert.match(html, /Su otro permiso, «storage» \(almacenamiento\), guarda en tu ordenador el idioma que elijas/);
+  assert.doesNotMatch(html, /has no storage permission|no tiene permiso de almacenamiento|asks for no other permission|No pide ningún otro permiso/);
   for (const [, href] of html.matchAll(/href="([^"]+)"/g)) assert.match(href, /^(\/|#|https:\/\/)/, href);
 });
 

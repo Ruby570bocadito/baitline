@@ -1,9 +1,11 @@
-// Toolbar popup: what Baitline sees in the current tab. It asks the tab's content script (no permission needed for
-// that), so it works without reading the tab's address, and it makes no network requests.
+// Toolbar popup: what Baitline sees in the current tab, and the choice of language ("English / Español", English by
+// default). It asks the tab's content script (no permission needed for that), so it works without reading the tab's
+// address, and it makes no network requests. The choice is saved with chrome.storage.local, and every part of Baitline
+// follows it at once: this popup, the page's warning and notes, and the toolbar tooltip.
 
 import { generatedAt } from '../dist/census.json';
 import { censusDate } from './census.ts';
-import { t } from './i18n.ts';
+import { LANGUAGE_NAMES, LANGUAGES, language, loadLanguage, onLanguageChange, saveLanguage, t } from './i18n.ts';
 import { popupModel, type Line, type PopupModel, type TabState } from './logic.ts';
 import { hookIcon } from './mark.ts';
 
@@ -79,24 +81,42 @@ async function ask(tabId: number | null, type: string): Promise<TabState | null>
   }
 }
 
+/** The header: the mark, the name, and the choice of language. Built once, outside the part that is redrawn (and read
+ *  out), so the focus stays on the language just chosen. Each name is written in its own language, with its lang. */
+function header(): HTMLElement {
+  const top = el('header', 'top');
+  const brand = el('span', 'brand-mark');
+  brand.append(hookIcon());
+  const choice = el('div', 'lang');
+  choice.setAttribute('role', 'group');
+  for (const lang of LANGUAGES) {
+    const b = el('button', '', LANGUAGE_NAMES[lang]);
+    b.type = 'button';
+    b.lang = lang;
+    b.dataset.lang = lang;
+    b.addEventListener('click', () => {
+      if (lang !== language()) void saveLanguage(lang);
+    });
+    choice.append(b);
+  }
+  top.append(brand, el('span', 'word', 'Baitline'), choice);
+  return top;
+}
+
+/** The parts of the header that depend on the language: the group's name and which language is pressed. */
+function wordHeader(top: HTMLElement) {
+  const choice = top.querySelector('.lang');
+  choice?.setAttribute('aria-label', t('popupLanguage'));
+  for (const b of top.querySelectorAll<HTMLButtonElement>('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === language()));
+}
+
 let shown = '';
 
 function render(root: HTMLElement, tabId: number | null, state: TabState | null) {
   const m = popupModel(state);
-  const key = JSON.stringify([tabId, m]);
+  const key = JSON.stringify([tabId, m, language()]);
   if (key === shown) return; // nothing changed: do not redraw (or re-announce) the same thing
   shown = key;
-
-  const top = el('header', 'top');
-  const brand = el('span', 'brand-mark');
-  brand.append(hookIcon());
-  let version = '';
-  try {
-    version = `v${chrome.runtime.getManifest().version}`;
-  } catch {
-    /* outside the extension */
-  }
-  top.append(brand, el('span', 'word', 'Baitline'), el('span', 'version', version));
 
   const section = el('section', `state tone-${m.tone}`);
   section.setAttribute('aria-labelledby', 'state-title');
@@ -123,27 +143,44 @@ function render(root: HTMLElement, tabId: number | null, state: TabState | null)
   foot.append(el('p', 'privacy', t('popupPrivacy')));
   const date = censusDate(generatedAt, uiLanguage());
   if (date) foot.append(el('p', 'census', t('popupCensus', [date])));
+  const row = el('p', 'foot-row');
   const source = el('a', 'source', t('popupSource'));
   source.href = REPO;
   source.target = '_blank';
   source.rel = 'noopener noreferrer';
-  foot.append(source);
+  let version = '';
+  try {
+    version = `v${chrome.runtime.getManifest().version}`;
+  } catch {
+    /* outside the extension */
+  }
+  row.append(source, el('span', 'version', version));
+  foot.append(row);
 
-  root.replaceChildren(top, section, foot);
+  root.replaceChildren(section, foot);
 }
 
 async function main() {
-  document.documentElement.lang = t('lang');
   const root = document.getElementById('app');
   if (!root) return;
-  const tabId = await activeTabId();
+  // The saved language (a few milliseconds) and the tab's state come first, so the popup never opens in the wrong
+  // language or with a state it does not have yet.
+  const [, tabId] = await Promise.all([loadLanguage(), activeTabId()]);
   let state = await ask(tabId, 'baitline:get-state');
-  render(root, tabId, state);
+  const top = header();
+  const draw = () => {
+    document.documentElement.lang = t('lang');
+    wordHeader(top);
+    render(root, tabId, state);
+  };
+  root.before(top);
+  draw();
+  onLanguageChange(draw);
   // Right after a page loads the content script may still be waiting for the video data: look again briefly.
   for (let i = 0; i < 8 && state?.kind === 'checking'; i++) {
     await new Promise((r) => setTimeout(r, 400));
     state = await ask(tabId, 'baitline:get-state');
-    render(root, tabId, state);
+    draw();
   }
 }
 

@@ -3,7 +3,7 @@
   "extName": { "message": "Baitline", "description": "Extension name. Do not translate." },
   "extDescription": {
     "message": "Marca los vídeos de YouTube que ofrecen cheats gratis para descargar, el cebo habitual para colar programas que roban cuentas.",
-    "description": "Store and chrome://extensions description. At most 132 characters. Baitline never checks a file: say it flags videos that push free cheat downloads (the bait), never that it finds programs that steal accounts."
+    "description": "The short description in Spanish, kept for the Spanish text of the store listing (store/listing-es.md): Chrome and the store show the English one, because the package has only _locales/en. At most 132 characters. Baitline never checks a file: say it flags videos that push free cheat downloads (the bait), never that it finds programs that steal accounts."
   },
   "actionTitle": { "message": "Baitline: marca los vídeos de YouTube que ofrecen cheats gratis para descargar", "description": "Tooltip of the toolbar button." },
   "actionTitleLure": { "message": "Baitline: esta descarga puede robarte las cuentas", "description": "Tooltip of the toolbar button on a video with the full warning." },
@@ -90,6 +90,7 @@
     "placeholders": { "date": { "content": "$1", "example": "20 dic 2026" } }
   },
   "popupSource": { "message": "Código fuente en GitHub", "description": "Link to the repository." },
+  "popupLanguage": { "message": "Idioma", "description": "Accessible name of the choice of language in the popup. The two choices are always written in their own language: \"English\" and \"Español\"." },
 
   "signal_archive_password": { "message": "Mete el archivo en un ZIP con contraseña para que el antivirus no pueda revisarlo", "description": "Warning sign. Worded as a danger, never as a feature." },
   "signal_disable_antivirus": { "message": "Te pide que apagues el antivirus: un archivo seguro nunca lo pide", "description": "Warning sign." },

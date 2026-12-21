@@ -40,7 +40,22 @@ body {
 .brand-mark { display: grid; place-items: center; width: 26px; height: 26px; background: var(--accent); color: var(--accent-ink); }
 .brand-mark svg { width: 17px; height: 17px; }
 .word { font-weight: 800; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; }
-.version { margin-left: auto; font: 11px/1 "Space Mono", ui-monospace, monospace; color: var(--muted); }
+
+/* The language: "English / Español", each in its own words, like the EN | ES switch of the website. */
+.lang { display: inline-flex; margin-left: auto; padding: 2px; border: 1px solid var(--line); background: var(--surface); }
+.lang button {
+  min-height: 26px;
+  margin: 0;
+  padding: 0 9px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 600 12px/26px "Archivo", system-ui, sans-serif;
+  cursor: pointer;
+}
+.lang button:hover { color: var(--ink); }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.lang button:focus-visible { outline-offset: 1px; }
 
 .state {
   display: grid;
@@ -86,6 +101,8 @@ body {
 .privacy,
 .census { margin: 0; color: var(--muted); }
 .census { font: 11px/1.4 "Space Mono", ui-monospace, monospace; letter-spacing: 0.01em; }
-.source { justify-self: start; color: var(--ink); text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+.foot-row { display: flex; align-items: baseline; gap: 12px; margin: 0; }
+.source { color: var(--ink); text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 .source::after { content: " \2197"; }
 .source:hover { color: var(--accent); }
+.version { margin-left: auto; font: 11px/1 "Space Mono", ui-monospace, monospace; color: var(--muted); }

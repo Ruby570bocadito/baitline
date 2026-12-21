@@ -5,11 +5,16 @@
 // The census list is bundled as hashes, never as video ids: dist/census.json is { generatedAt, hashes }, made by
 // censusFrom() (src/census.ts) from data/public/latest.json, whether that file publishes liveLureHashes or the older
 // liveLureIds. It also carries the hash of TEST_VIDEO_ID, a made-up id the offline fixture uses for its census video.
+//
+// The words: the scripts bundle both languages (src/i18n.ts), English from _locales/en/messages.json and Spanish from
+// i18n/es.json, without the notes for translators. A file Chrome would refuse (a placeholder used but not defined, a bad
+// name: src/messages.ts) stops the build, so a broken translation never ships.
 import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { censusFrom, TEST_VIDEO_ID } from './src/census.ts';
+import { fileProblems } from './src/messages.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -21,6 +26,25 @@ const census = await censusFrom(latest, [TEST_VIDEO_ID]);
 writeFileSync(join(dist, 'census.json'), JSON.stringify(census));
 rmSync(join(dist, 'lures.json'), { force: true }); // the plain-id list of 0.2.0 builds
 
+/** The two messages files as the scripts bundle them: checked by Chrome's rules, without descriptions and examples. */
+const messages = {
+  name: 'baitline-messages',
+  setup(b) {
+    b.onLoad({ filter: /[\\/](?:_locales[\\/]en[\\/]messages|i18n[\\/]es)\.json$/ }, ({ path }) => {
+      const file = JSON.parse(readFileSync(path, 'utf8'));
+      const problems = fileProblems(file);
+      if (problems.length > 0) throw new Error(`${path}: Chrome would refuse these messages: ${problems.join('; ')}`);
+      const slim = Object.fromEntries(
+        Object.entries(file).map(([key, m]) => [
+          key,
+          m.placeholders ? { message: m.message, placeholders: Object.fromEntries(Object.entries(m.placeholders).map(([p, v]) => [p, { content: v.content }])) } : { message: m.message },
+        ]),
+      );
+      return { contents: JSON.stringify(slim), loader: 'json' };
+    });
+  },
+};
+
 for (const name of ['bridge', 'content', 'popup', 'background']) {
   await build({
     entryPoints: [join(here, 'src', `${name}.ts`)],
@@ -30,6 +54,7 @@ for (const name of ['bridge', 'content', 'popup', 'background']) {
     outfile: join(dist, `${name}.js`),
     legalComments: 'none',
     logLevel: 'warning',
+    plugins: [messages],
   });
 }
 

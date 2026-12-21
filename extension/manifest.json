@@ -7,6 +7,7 @@
   "default_locale": "en",
   "homepage_url": "https://github.com/Ruby570bocadito/baitline",
   "minimum_chrome_version": "111",
+  "permissions": ["storage"],
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
