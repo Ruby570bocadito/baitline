@@ -805,6 +805,20 @@ website and anyone reading these files:
   channels, the two biggest hold 0.87 of its views and 21 of its 33 videos). `removalLabel` and `reportExperiment`
   follow the new files; `rules` gained one on single channels.
 
+## Changes of 21 Dec 2026 (the census moves to GitHub Actions)
+
+- **The tracker started again on GitHub.** The first census that ran to the end on GitHub Actions (21 Dec 2026,
+  09:28 UTC) found no cache and no backup, so it began a new private tracker and drew the removal cohort
+  (`removals.json`), as the workflow says it does after a lost cache. The author's machine had followed 213 lures for
+  4.5 hours on 20 Dec (10:57 to 15:29 UTC, no removal seen); that tracker was not carried over, so `survival.json`
+  counts follow-up from 21 Dec 09:28 UTC (`trackingSince`) and a lure first flagged on 20 Dec is first flagged on 21
+  Dec there. `history.json` keeps every line of the earlier runs. The report experiment does not depend on the tracker:
+  `analysis/reports.ts check` asks YouTube about its own lures directly.
+- **The README follows the census.** The census job now runs `dev/readme-census.mjs` after `claims.ts`: it rewrites
+  the README's headline numbers, its table "What the census found" and `docs/img/template.svg` (with its fonts inside,
+  copies of the site's under the SIL Open Font License in `docs/img/fonts/`) and commits them with `data/public`.
+  `test/readme-census.test.ts` fails whenever the README or the picture disagrees with `claims.json`.
+
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 
 ### `claims.json`: the numbers Baitline may quote

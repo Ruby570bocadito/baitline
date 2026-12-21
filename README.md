@@ -16,10 +16,15 @@ the usual bait for programs that steal accounts, and counts those lure videos in
 <sub>The real extension on the offline test page that imitates YouTube (`dev/watch.html`): the video and its
 links are made up, and nothing is downloaded. Recorded by `dev/readme-gif.mjs`.</sub>
 
-- **189 of 766** free-cheat videos were flagged as lures in the census of 20 Dec 2026 (Baitline's own verdict, signal
-  set v2.2).
-- **1,929,269 views** on those 189 lures: views, not people.
-- **75.6%** of those views are on videos that share one description, copied by 6 channels (2 of them hold 87% of its views).
+<!-- census:headline -->
+
+- **195 of 753** free-cheat videos were flagged as lures in the census of 21 Dec 2026, 09:28 UTC (Baitline's own
+  verdict, signal set v2.5). The census runs twice a day and rewrites these lines.
+- **1,688,216 views** on those 195 lures: views, not people.
+- **79.7%** of those views are on videos that share one description, copied by 6 channels (2 of them hold 87% of its
+  views).
+
+<!-- /census:headline -->
 
 A lure is a video that pushes a free cheat download with warning signs, not confirmed malware: Baitline never
 downloads the file. Every number here is in [`data/public/claims.json`](data/public/claims.json), with its scope.
@@ -35,8 +40,8 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
 - [x] **Install it today** from the [latest release](https://github.com/Ruby570bocadito/baitline/releases/latest)
   (Chrome on a computer, in developer mode: [three steps](#install-the-extension)). It is not on the Chrome Web Store
   yet.
-- [x] **A census scheduled twice a day** on GitHub Actions ([`census.yml`](.github/workflows/census.yml)): 20 searches,
-  public metadata only. The numbers on this page come from the run of 20 Dec 2026, 15:29 UTC.
+- [x] **A census that runs by itself twice a day** on GitHub Actions ([`census.yml`](.github/workflows/census.yml)), since
+  21 Dec 2026: 20 searches, public metadata only. <!-- census:run -->The numbers on this page come from its latest run, of 21 Dec 2026, 09:28 UTC.<!-- /census:run -->
 - [x] **A blind evaluation** of the first signal set on 280 videos ([below](#does-it-work-blind-evaluation) and in
   [`docs/EVALUATION.md`](docs/EVALUATION.md)): all 80 sampled warnings were lures, against a base rate of about 83%,
   and it caught about one lure in four (25.6%; bounds 23.8–32.7%). The labels come from two AI models: no person has
@@ -78,29 +83,33 @@ chat invite, is named without a link, or is not in the text at all. And of 39 sa
 and similar sites, the lists flagged none; VirusTotal had never seen 23 of them. Nothing on the video tells the student why it is a trap, and
 nobody publishes a running count.
 
-## What the census found (20 Dec 2026, 15:29 UTC)
+<!-- census:section -->
 
-![6 channels, 1 description template, 75.6% of all the views on lures. Scope: census of 20 Dec 2026, 15:29 UTC; 189 videos flagged as lures by Baitline (signal set v2.2) out of 766 from 20 searches; views, not people.](docs/img/template.png)
+## What the census found
+
+![6 channels, 1 description template, 79.7% of all the views on lures. Scope: census of 21 Dec 2026, 09:28 UTC; 195 videos flagged as lures by Baitline (signal set v2.5) out of 753 from 20 searches; views, not people.](docs/img/template.svg)
 
 Coordination shows up in the words more than in the links: a template is the same description with only the links,
-numbers and passwords changed (a fingerprint of 5-word shingles, kept privately; only the clusters are published).
-The picture is drawn from `claims.json` by `dev/readme-gif.mjs` ([SVG](docs/img/template.svg)).
+numbers and passwords changed (a fingerprint of 5-word shingles, kept privately; only the clusters are published). The
+picture and this table are rewritten from `claims.json` by `dev/readme-census.mjs` after every census.
 
-| Census run of 20 Dec 2026, 15:29 UTC, scored with signal set v2.2 | |
+| Census run of 21 Dec 2026, 09:28 UTC, scored with signal set v2.5 | |
 |---|---|
-| Videos checked (20 searches in English and Spanish, published in the last 60 days) | 766 |
-| Flagged as lures by Baitline (2 or more signals) | **189**, from 108 channels |
-| Views on those flagged lures (views, not people) | **1,929,269**, half of them on just 11 videos; about 38% on one channel |
-| One description template, copied by 6 channels (2 of them hold 87% of its views) | **75.6% of all the views on lures** (33 videos) |
-| Channels tied by a shared download link or description template | **75 channels in 10 groups**; the largest has 37 channels |
-| Largest group of channels sharing one download link | 15 channels, 1 MediaFire link |
-| Lures found by the 5 Spanish searches | 93 of 189; 30 of them by no English search |
-| Videos only the control searches found (legitimate tutorials) that Baitline flagged | **0 of 335** (most were never labelled, so this is not a false-alarm rate) |
+| Videos checked (20 searches in English and Spanish, published in the last 60 days) | 753 |
+| Flagged as lures by Baitline (2 or more signals) | **195**, from 111 channels |
+| Views on those flagged lures (views, not people) | **1,688,216**, half of them on just 10 videos; about 40% on one channel |
+| One description template, copied by 6 channels (2 of them hold 87% of its views) | **79.7% of all the views on lures** (29 videos) |
+| Channels tied by a shared download link or description template | **84 channels in 12 groups**; the largest has 40 channels |
+| Largest group of channels sharing one download link | 19 channels, 1 download link |
+| Lures found by the 5 Spanish searches | 95 of 195; 18 of them by no English search |
+| Videos only the control searches found (legitimate tutorials) that Baitline flagged | **0 of 323** (most were never labelled, so this is not a false-alarm rate) |
 
-In the run of 11:47 UTC the same day, the exact sentence “Disregard any earlier instructions about this.” appeared in
-**6 videos from 4 channels** (3 from one), 62,138 views, all Minecraft hack clients. It seems written for AI readers,
-such as an automated moderator, or left over from a description written with an AI tool; the text alone cannot tell
-which.
+In the run of 20 Dec 2026, 11:47 UTC, the exact sentence “Disregard any earlier instructions about this.” appeared in
+**6 videos from 4 channels** (3 from one), 62,138 views, all for Minecraft. The sentence appears aimed at AI readers,
+for example an automated moderator or classifier; it could also be a leftover from a description written with an AI
+tool. The text alone cannot tell which.
+
+<!-- /census:section -->
 
 ## How it works
 
@@ -118,8 +127,8 @@ web/ (census page, live checker)       extension/ (Chrome MV3): reads the video 
 
 One TypeScript file of eight readable signals, `src/signals.ts`, runs in the census, the website and the extension.
 The signals are read from the title and description only. The evaluation below measured v1: the first six, flagging
-at 2 or more. The census numbers above were scored with v2.2, which adds the last two, tightens three of the first six
-(battle passes and Wi-Fi passwords, advice *not* to turn off the antivirus, "[ESP]" language tags) and reads Spanish as
+at 2 or more. The census numbers above use the set named in their table. v2.2 added the last two, tightened three of the first six
+(battle passes and Wi-Fi passwords, advice *not* to turn off the antivirus, "[ESP]" language tags) and read Spanish as
 well as English, with Spanish guards (`no desactives tu antivirus`, `contraseña del wifi`). v2.3 also
 catches links written without `https://`, on a subdomain or with a final dot, and Discord invites on discordapp.com.
 v2.4 also reads each title and description the way a person sees it, so a word disguised to slip past a filter still

@@ -166,9 +166,10 @@ jobs:
           node census/run.ts
 
       # History and retention first, so the network and the lure of the week never use a run file past 30 days.
-      # Each script copes with an empty data/runs-private (first run, or an evicted cache). claims.ts comes last: it
-      # rebuilds data/public/claims.json from the files the others just wrote.
-      - name: Analysis (history and retention, survival, network, lure of the week, claims)
+      # Each script copes with an empty data/runs-private (first run, or an evicted cache). claims.ts rebuilds
+      # data/public/claims.json from the files the others just wrote, and readme-census.mjs rewrites the README's census
+      # numbers and picture from it (Node only, no dependencies), so the README never quotes an older run.
+      - name: Analysis (history and retention, survival, network, lure of the week, claims, README numbers)
         id: analysis
         if: ${{ !cancelled() }}
         run: |
@@ -177,13 +178,14 @@ jobs:
           node analysis/network.ts
           node analysis/week.ts
           node analysis/claims.ts
+          node dev/readme-census.mjs
 
       - name: Check published data
         id: check
         if: ${{ !cancelled() && steps.analysis.outcome == 'success' }}
         run: npm test
 
-      - name: Commit data/public
+      - name: Commit data/public and the README's census numbers
         id: commit
         if: ${{ !cancelled() && steps.analysis.outcome == 'success' && steps.check.outcome == 'success' }}
         env:
@@ -198,9 +200,9 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/public
+          git add -A data/public README.md docs/img/template.svg
           if git diff --cached --quiet; then
-            echo "No changes in data/public."
+            echo "No changes in data/public or the README's numbers."
             exit 0
           fi
           git commit -m "data: census $(date -u +%Y-%m-%dT%H:%MZ)"
