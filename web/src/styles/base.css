@@ -71,22 +71,22 @@ button, input, textarea { font: inherit; }
 .lazy-ph { display: block; height: var(--ph, 1200px); }
 .ph-how { --ph: 1060px; }
 .ph-band { --ph: calc(var(--sec) + clamp(220px, 28vw, 440px)); } /* exact: the band's margin and photo */
-.ph-try { --ph: 1200px; }
+.ph-try { --ph: 1220px; }
 .ph-blocklists { --ph: 1400px; }
 .ph-census { --ph: 870px; }
 .ph-extension { --ph: 1200px; }
-.ph-help { --ph: 1220px; }
+.ph-help { --ph: 1260px; }
 .ph-schools { --ph: 1200px; }
 .ph-method { --ph: 1300px; }
 .ph-faq { --ph: 630px; }
 .ph-foot { --ph: 555px; }
 @media (max-width: 1000px) {
   .ph-how { --ph: 1280px; }
-  .ph-try { --ph: 1585px; }
+  .ph-try { --ph: 1690px; }
   .ph-blocklists { --ph: 1900px; }
   .ph-census { --ph: 1490px; }
   .ph-extension { --ph: 1495px; }
-  .ph-help { --ph: 1315px; }
+  .ph-help { --ph: 1355px; }
   .ph-schools { --ph: 1515px; }
   .ph-method { --ph: 1960px; }
   .ph-faq { --ph: 615px; }
@@ -94,11 +94,11 @@ button, input, textarea { font: inherit; }
 }
 @media (max-width: 520px) {
   .ph-how { --ph: 1520px; }
-  .ph-try { --ph: 1760px; }
+  .ph-try { --ph: 1960px; }
   .ph-blocklists { --ph: 1690px; }
   .ph-census { --ph: 1280px; }
   .ph-extension { --ph: 2140px; }
-  .ph-help { --ph: 1570px; }
+  .ph-help { --ph: 1610px; }
   .ph-schools { --ph: 1640px; }
   .ph-method { --ph: 2500px; }
   .ph-faq { --ph: 660px; }

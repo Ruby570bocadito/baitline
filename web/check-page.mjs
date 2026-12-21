@@ -160,6 +160,7 @@ ${head({ font })}
             </div>
           </form>
           <section class="plan" id="plan" aria-labelledby="plan-h" hidden></section>
+          <div id="explain" hidden></div>
         </div>
       </section>
       <p class="after"><a href="/#help">${both(P.home)}</a><a href="/">${both(P.back)}</a></p>
@@ -199,7 +200,8 @@ export async function buildCheck(out = join(HERE, 'dist'), { font, mono } = {}) 
   await build({ ...common, entryPoints: [join(HERE, 'src', 'check', 'worker.js')], outfile: join(dir, 'worker.js') });
   const css = readFileSync(join(HERE, 'src', 'check', 'check.css'), 'utf8');
   if (!css.includes("url('%ARCHIVO%')") || !css.includes("url('%MONO%')")) throw new Error("/check: check.css lost its url('%ARCHIVO%') or url('%MONO%')");
-  writeFileSync(join(dir, 'check.css'), css.replaceAll("url('%ARCHIVO%')", `url('${fontUrl}')`).replaceAll("url('%MONO%')", `url('${monoUrl}')`));
+  const explainCss = readFileSync(join(HERE, 'src', 'explain', 'explain.css'), 'utf8');
+  writeFileSync(join(dir, 'check.css'), `${css.replaceAll("url('%ARCHIVO%')", `url('${fontUrl}')`).replaceAll("url('%MONO%')", `url('${monoUrl}')`)}\n${explainCss}`);
   const htmlText = page({ font: fontUrl });
   assertCspSafe(htmlText);
   writeFileSync(join(dir, 'index.html'), htmlText);

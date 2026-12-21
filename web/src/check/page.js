@@ -9,6 +9,7 @@ import { baseName, shownName, visibleName } from './names.js';
 import { answersLine, missing, plan } from './steps.js';
 import { RULES, summarize, typeLabel } from './summary.js';
 import { T, count, decimal, percent, size } from './text.js';
+import { fileFacts, mountExplain } from '../explain/index.js';
 
 const html = document.documentElement;
 /** @returns {'en' | 'es'} */
@@ -35,6 +36,18 @@ const state = {
   name: '',
 };
 
+// The optional AI explanation (web/src/explain): it gets only the listed facts of the report and the answers, never the
+// file, its name or anything typed. Set up before showLang() runs, which updates it.
+const explainBox = /** @type {HTMLElement} */ ($('#explain'));
+const explain = mountExplain(explainBox, { lang: lang() });
+function updateExplain() {
+  const r = state.report;
+  explainBox.hidden = !r;
+  if (!r) return explain.update({ facts: null });
+  const sum = summarize(r);
+  explain.update({ lang: lang(), facts: fileFacts({ signs: [...sum.signs, ...sum.notes], indicators: r.indicators, answers: state.answers }) });
+}
+
 // --- language --------------------------------------------------------------------------------------------------------
 
 function showLang(/** @type {'en' | 'es'} */ l) {
@@ -45,6 +58,7 @@ function showLang(/** @type {'en' | 'es'} */ l) {
   for (const b of document.querySelectorAll('[data-set-lang]')) b.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (b).dataset.setLang === l));
   if (state.report) renderReport(false);
   if (state.answers) renderPlan(false);
+  updateExplain();
 }
 for (const b of document.querySelectorAll('[data-set-lang]')) {
   b.addEventListener('click', () => {
@@ -90,6 +104,7 @@ function check(/** @type {File} */ file) {
   stopWorker();
   say('');
   state.report = null;
+  updateExplain();
   state.name = file.name;
   result.hidden = true;
   result.replaceChildren();
@@ -118,6 +133,7 @@ function check(/** @type {File} */ file) {
       stopWorker();
       state.report = msg.report;
       renderReport(true);
+      updateExplain();
       announce(T.part1.done[lang()](visibleName(file.name)));
     } else {
       stopWorker();
@@ -468,6 +484,7 @@ form.addEventListener('submit', (event) => {
   quizError.textContent = '';
   state.answers = a;
   renderPlan(true);
+  updateExplain();
 });
 
 function renderPlan(/** @type {boolean} */ focus) {

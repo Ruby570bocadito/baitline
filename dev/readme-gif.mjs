@@ -440,7 +440,7 @@ function templateSvg(claims) {
   const bx = 742;
   const bw = W - 64 - bx;
   const scope = wrap(
-    `Census of ${day}, ${time} UTC: ${n(c.videosSeen.value)} videos from ${c.searches} YouTube searches for free cheats, published in the ${c.windowDays} days before; ${n(c.lures.value)} flagged as lures by Baitline (signal set ${c.signalSet}). A lure pushes a free cheat download with warning signs; it is not confirmed malware. ${share} % is the share of the views (views, not people) on those ${n(c.lures.value)} lures held by the most-viewed description template shared by 2 or more channels. A template is the same description once links, numbers and passwords are removed (MinHash of 5-word shingles, similarity of 0.5 or more). Channels are never named. Source: data/public/claims.json, census.mostViewedTemplateShareOfViews.`,
+    `Census of ${day}, ${time} UTC: ${n(c.videosSeen.value)} videos from ${c.searches} YouTube searches for free cheats, published in the ${c.windowDays} days before; ${n(c.lures.value)} flagged as lures by Baitline (signal set ${c.signalSet}). A lure pushes a free cheat download with warning signs; it is not confirmed malware. ${share} % is the share of the views (views, not people) on those ${n(c.lures.value)} lures held by the most-viewed description template shared by 2 or more channels. A template is the same description once links, numbers and passwords are removed (MinHash of 5-word shingles, similarity of 0.5 or more).${t.topTwoChannels ? ` Two of its ${t.channels} channels hold ${Math.round(t.topTwoChannels.share * 100)} % of its views.` : ''} Channels are never named. Source: data/public/claims.json, census.mostViewedTemplateShareOfViews.`,
     124,
   );
   const scopeY = H - 26 - (scope.length - 1) * 20;

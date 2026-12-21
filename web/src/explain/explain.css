@@ -1,0 +1,34 @@
+/* The optional AI explanation (widget.js): on the home page's "Try it" result and on /check. It takes the colours of the
+   place it sits in (--ink, --muted, --bg, --surface-2, --accent, --accent-ink), with the site's dark theme as fallback.
+   Surfaces are fills: no lines, no shadows, no gradients. Nothing below 14px. */
+.explain { margin-top: 28px; display: grid; gap: 14px; justify-items: start; }
+.explain-for { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.explain-legend { font-weight: 700; }
+.explain-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.explain-chip { position: relative; display: inline-flex; }
+/* The real radio covers its chip, invisible: it gets the clicks, the keyboard and the screen reader. */
+.explain-radio { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.explain-chip-text { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; background: var(--surface-2, #242424); color: var(--ink, #F4F4F2); font-weight: 600; transition: background 0.2s, color 0.2s; }
+.explain-radio:checked + .explain-chip-text { background: var(--ink, #F4F4F2); color: var(--bg, #0F0F0F); }
+.explain-radio:focus-visible + .explain-chip-text { outline: 2px solid var(--ink, #F4F4F2); outline-offset: 3px; }
+.explain-go { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border: 0; border-radius: var(--radius, 0); background: var(--accent, #FF5A1F); color: var(--accent-ink, #0F0F0F); font: inherit; font-weight: 700; cursor: pointer; transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.explain-go:hover { transform: translateY(-2px); }
+.explain-go:active { transform: translateY(0) scale(0.98); }
+.explain-go:focus-visible { outline: 2px solid var(--ink, #F4F4F2); outline-offset: 3px; }
+.explain-go:disabled { cursor: default; transform: none; }
+.explain[data-state='busy'] .explain-go { cursor: progress; transform: none; }
+.explain-note { max-width: 62ch; font-size: 14px; line-height: 1.5; color: var(--muted, #C6C4BF); }
+.explain-note a { color: inherit; text-underline-offset: 0.22em; }
+.explain-status { font-weight: 600; }
+.explain-status:empty { display: none; }
+.explain-out { width: 100%; display: grid; gap: 12px; padding: 18px 20px 20px; background: var(--bg, #0F0F0F); color: var(--ink, #F4F4F2); }
+.explain-out[hidden] { display: none; }
+.explain-out:focus { outline: none; }
+.explain-out:focus-visible { outline: 2px solid var(--ink, #F4F4F2); outline-offset: 3px; }
+.explain-steps { margin: 0; padding-left: 1.5em; list-style: decimal; display: grid; gap: 8px; }
+.explain-steps li::marker { font-weight: 700; }
+.explain-by { font-size: 14px; line-height: 1.5; color: var(--muted, #C6C4BF); }
+@media (prefers-reduced-motion: reduce) {
+  .explain-go, .explain-chip-text { transition: none; }
+  .explain-go:hover, .explain-go:active { transform: none; }
+}

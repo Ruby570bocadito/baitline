@@ -606,8 +606,8 @@ export const T = {
   part2: {
     title: { en: 'Did you open it? Answer 4 questions', es: '¿Lo abriste? Responde a 4 preguntas' },
     intro: {
-      en: 'Nothing you answer is stored or sent: your steps are made on this page.',
-      es: 'Nada de lo que respondas se guarda ni se envía: tus pasos se hacen en esta página.',
+      en: 'Nothing you answer is stored, and your steps are made on this page. Only if you press “Explain it to me” are your choices (never the file or its name) sent to Meta’s AI.',
+      es: 'Nada de lo que respondas se guarda y tus pasos se hacen en esta página. Solo si pulsas «Explícamelo» se envían tus respuestas (nunca el archivo ni su nombre) a la IA de Meta.',
     },
     q: {
       ran: {

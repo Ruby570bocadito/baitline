@@ -4,13 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useT } from './i18n.jsx';
 import { C, METHOD_NAMES, SIGNAL_LABELS } from './content.js';
 import { extMsg } from './ext-copy.js';
-import { choiceMessage, evidence, lureTitleKey } from '../../extension/src/logic.ts';
+import { choiceMessage, evidence, lureTitleKey, offersDownload } from '../../extension/src/logic.ts';
 import { Photo, Reveal, REPO } from './ui.jsx';
 import { Banner } from './hero.jsx';
 import { Footer } from './footer.jsx';
 import { warningModel } from './warning.js';
 import { refang } from './specimens.js';
 import { marks } from './marks.js';
+import { Explain } from './explain/Explain.jsx';
 import { lureCard } from './week/card.js';
 import { SIGNALS, scoreVideo } from '../../src/signals.ts';
 import data from './data/data.json';
@@ -156,6 +157,8 @@ export function TryIt() {
   const { title: scoredTitle, desc: scoredDesc } = useSettled(typed);
   const result = useMemo(() => scoreVideo(refang(scoredTitle), refang(scoredDesc)), [scoredTitle, scoredDesc]);
   const pieces = useMemo(() => marks(scoredDesc, result.signals), [scoredDesc, result.signals]);
+  // The optional AI explanation gets only these enumerated facts, never the title or the description (web/src/explain).
+  const explainFacts = useMemo(() => ({ context: 'video', signals: result.signals, offersDownload: offersDownload(result.signals) }), [result.signals]);
   const choose = (s) => {
     setPick(s.id);
     setTitle(s.title);
@@ -191,23 +194,27 @@ export function TryIt() {
               {tr(C.tryit.clear)}
             </button>
           </Reveal>
-          <Reveal i={1} className={`try-result is-${result.verdict}`} aria-live="polite">
-            <p className="try-verdict">{tr(C.tryit.verdict[result.verdict])}</p>
-            <p className="try-count">{C.tryit.found[lang](result.score)}</p>
-            {result.signals.length ? (
-              <ul className="try-signals">
-                {result.signals.map((id) => (
-                  <li key={id} data-signal={id}>{label(id)}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="try-none">{tr(C.tryit.none)}</p>
-            )}
-            {scoredDesc && (
-              <pre className="try-preview" data-ui>
-                {pieces.map((p, i) => (p.signal ? <mark key={i} data-signal={p.signal}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
-              </pre>
-            )}
+          <Reveal i={1} className={`try-result is-${result.verdict}`}>
+            <div aria-live="polite">
+              <p className="try-verdict">{tr(C.tryit.verdict[result.verdict])}</p>
+              <p className="try-count">{C.tryit.found[lang](result.score)}</p>
+              {result.signals.length ? (
+                <ul className="try-signals">
+                  {result.signals.map((id) => (
+                    <li key={id} data-signal={id}>{label(id)}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="try-none">{tr(C.tryit.none)}</p>
+              )}
+              {scoredDesc && (
+                <pre className="try-preview" data-ui>
+                  {pieces.map((p, i) => (p.signal ? <mark key={i} data-signal={p.signal}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
+                </pre>
+              )}
+            </div>
+            {/* Outside the live region: the explanation has its own status line and takes the focus when it arrives. */}
+            {result.signals.length > 0 && <Explain lang={lang} facts={explainFacts} />}
           </Reveal>
         </div>
       </div>
@@ -340,7 +347,7 @@ export function Blocklists() {
             <p>{tr(C.blocklists.clusterText)}</p>
             {tpl && coord && (
               <>
-                <h3>{C.blocklists.templateTitle[lang](tpl.channels, pct(tpl.value))}</h3>
+                <h3>{C.blocklists.templateTitle[lang](tpl.channels, pct(tpl.value), tpl.topTwoChannels ? pct(tpl.topTwoChannels.share) : null)}</h3>
                 <p>{C.blocklists.templateText[lang](num(shared?.value), num(shared?.channels), coord)}</p>
               </>
             )}
@@ -591,7 +598,8 @@ export function Help() {
         <div className="help-copy">
           <Reveal as="h2" id="help-h">{tr(C.help.title)}</Reveal>
           <Reveal as="p" i={1} className="lead">{tr(C.help.lead)}</Reveal>
-          <Reveal as="p" i={2} className="help-note">{tr(C.help.note)}</Reveal>
+          <Reveal as="p" i={2}><a className="arrow" href="/check">{tr(C.help.checkLink)}</a></Reveal>
+          <Reveal as="p" i={3} className="help-note">{tr(C.help.note)}</Reveal>
         </div>
         <ol className="help-steps">
           {C.help.steps.map((st, i) => (

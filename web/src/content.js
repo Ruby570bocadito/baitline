@@ -66,8 +66,8 @@ export const C = {
       es: (k) => `visitas en ellos; la mitad, en solo ${k} vídeos`,
     },
     tileTemplate: {
-      en: (ch) => `of those views are on one description template, copied by ${ch} channels; 2 of them hold almost all of its views`,
-      es: (ch) => `de esas visitas están en una sola plantilla de descripción, copiada por ${ch} canales; 2 de ellos reúnen casi todas sus visitas`,
+      en: (ch, top2) => `of those views are on one description template, copied by ${ch} channels${top2 ? `; 2 of them hold ${top2} of its views` : ''}`,
+      es: (ch, top2) => `de esas visitas están en una sola plantilla de descripción, copiada por ${ch} canales${top2 ? `; 2 de ellos reúnen el ${top2} de sus visitas` : ''}`,
     },
     chromeNote: { en: 'The extension is for Chrome on a computer.', es: 'La extensión es para Chrome en el ordenador.' },
     tileBlock: {
@@ -170,8 +170,8 @@ export const C = {
   tryit: {
     title: { en: 'Paste a description', es: 'Pega una descripción' },
     lead: {
-      en: 'Pick a lure adapted from the census or paste any YouTube description. The check runs in this page: nothing is sent anywhere.',
-      es: 'Elige un cebo adaptado del censo o pega cualquier descripción de YouTube. La comprobación se hace en esta página: no se envía nada.',
+      en: 'Pick a lure adapted from the census or paste any YouTube description. The check runs in this page and sends nothing. The optional AI explanation gets only the signs found, never your text.',
+      es: 'Elige un cebo adaptado del censo o pega cualquier descripción de YouTube. La comprobación se hace en esta página y no envía nada. La explicación opcional con IA solo recibe las señales encontradas, nunca tu texto.',
     },
     pick: { en: 'Lures adapted from the census', es: 'Cebos adaptados del censo' },
     yours: { en: 'Or paste your own', es: 'O pega la tuya' },
@@ -206,8 +206,8 @@ export const C = {
       es: (c, d) => `Grafo de red: ${c} canales agrupados alrededor de ${d} enlaces de descarga compartidos`,
     },
     templateTitle: {
-      en: (ch, share) => `One template, ${share} of the views, almost all on 2 of its ${ch} channels`,
-      es: (ch, share) => `Una plantilla, el ${share} de las visitas, casi todas en 2 de sus ${ch} canales`,
+      en: (ch, share, top2) => `One template, ${share} of the views, copied by ${ch} channels${top2 ? `; 2 of them hold ${top2} of it` : ''}`,
+      es: (ch, share, top2) => `Una plantilla, el ${share} de las visitas, copiada por ${ch} canales${top2 ? `; 2 de ellos reúnen el ${top2}` : ''}`,
     },
     templateText: {
       en: (t, ch, g) => `Shared links are only part of it. The same description, with only its links, numbers and passwords changed, runs through ${t} templates copied by ${ch} channels. Joined by a link or a template, ${g.channels} channels form ${g.groups} groups; the largest has ${g.largest.channels}.`,
@@ -304,14 +304,24 @@ export const C = {
     },
     cardTitle: { en: 'Lure of the week', es: 'Cebo de la semana' },
     promiseText: {
-      en: (promise, game, views, date) => `A free ${promise} for ${game}, published ${date}. About ${views} views when the census found it.`,
-      es: (promise, game, views, date) => `Un ${promise} gratis para ${game}, publicado el ${date}. Unas ${views} visitas cuando lo encontró el censo.`,
+      en: (promise, game, views, when) => `A free ${promise} for ${game}${when ? `, published ${when}` : ''}.${views ? ` ${views} when the census found it.` : ''}`,
+      es: (promise, game, views, when) => `Un ${promise} gratis para ${game}${when ? `, publicado ${when}` : ''}.${views ? ` ${views} cuando lo encontró el censo.` : ''}`,
+    },
+    publishedWeek: { en: (r) => `in the week of ${r}`, es: (r) => `la semana del ${r}` },
+    publishedMonth: { en: (x) => `in ${x}`, es: (x) => `en ${x}` },
+    publishedYear: { en: (x) => `in ${x}`, es: (x) => `en ${x}` },
+    viewsBands: {
+      'under a thousand': { en: 'Under a thousand views', es: 'Menos de mil visitas' },
+      thousands: { en: 'Thousands of views', es: 'Miles de visitas' },
+      'tens of thousands': { en: 'Tens of thousands of views', es: 'Decenas de miles de visitas' },
+      'hundreds of thousands': { en: 'Hundreds of thousands of views', es: 'Cientos de miles de visitas' },
+      millions: { en: 'Millions of views', es: 'Millones de visitas' },
     },
     titleNote: {
-      en: 'Title cut to its generic words, date without the time and views rounded: this makes the video hard to trace, but not impossible.',
-      es: 'Título recortado a sus palabras genéricas, fecha sin hora y visitas redondeadas: así cuesta rastrear el vídeo, pero no es imposible.',
+      en: 'Title replaced by a description, date and views approximate: the sheet makes the video hard to find, not impossible.',
+      es: 'Título sustituido por una descripción, fecha y visitas aproximadas: la ficha hace difícil encontrar el vídeo, no imposible.',
     },
-    titleLabel: { en: 'The lure’s title, cut:', es: 'Título del cebo, recortado:' },
+    titleLabel: { en: 'What kind of video:', es: 'Qué tipo de vídeo:' },
     // What the lure does, as a sentence for a class: "If a free mod menu <comes in a locked ZIP> and <...>".
     tells: {
       archive_password: { en: 'comes in a ZIP with a password', es: 'viene en un ZIP con contraseña' },
@@ -372,6 +382,7 @@ export const C = {
   },
   help: {
     title: { en: 'Downloaded one?', es: '¿Lo has descargado?' },
+    checkLink: { en: 'Check the file without opening it, and get your steps in order', es: 'Revisa el archivo sin abrirlo y consigue tus pasos en orden' },
     lead: {
       en: 'Do this now, in this order. An infostealer copies saved logins and open sessions in seconds, so first close those sessions from a clean device, then clean the PC.',
       es: 'Haz esto ya, en este orden. Un infostealer copia en segundos las contraseñas guardadas y las sesiones abiertas: primero cierra esas sesiones desde un dispositivo limpio y después limpia el PC.',
@@ -511,7 +522,7 @@ export const C = {
     limits: [
       { en: 'Labels come from two AI models of the same family; no panel of experts has checked them.', es: 'Las etiquetas son de dos modelos de IA de la misma familia; ningún panel de expertos las ha revisado.' },
       { en: 'The full warning needs two signals that agree (one signal gets a small note). Measured on the first signal set, that missed about three lures in four: a warning you can trust, not a net that catches everything.', es: 'El aviso completo necesita dos señales que coincidan (con una sale una nota pequeña). Medido con el primer juego de señales, se escapaban unos tres de cada cuatro cebos: un aviso del que te puedes fiar, no una red que lo pilla todo.' },
-      { en: 'What runs today (v2.4, with Spanish) is not what was measured (v1), and it was tuned partly on that evaluation’s mistakes: only a new sample can measure it.', es: 'Lo que funciona hoy (v2.4, con español) no es lo que se midió (v1), y se ajustó en parte con los fallos de esa evaluación: solo una muestra nueva puede medirlo.' },
+      { en: 'What runs today (v2.5, with Spanish) is not what was measured (v1), and it was tuned partly on that evaluation’s mistakes: only a new sample can measure it.', es: 'Lo que funciona hoy (v2.5, con español) no es lo que se midió (v1), y se ajustó en parte con los fallos de esa evaluación: solo una muestra nueva puede medirlo.' },
       { en: 'The two AI annotators read descriptions that include sentences written for AI readers.', es: 'Los dos anotadores de IA leyeron descripciones con frases escritas para lectores de IA.' },
       { en: 'A lure is judged from its text; no file was ever downloaded to confirm it.', es: 'Un cebo se juzga por su texto; nunca se descargó un archivo para confirmarlo.' },
       { en: 'The Spanish searches mostly found lures written in English. The language of the descriptions was not measured.', es: 'Las búsquedas en español encontraron sobre todo cebos escritos en inglés. El idioma de las descripciones no se midió.' },

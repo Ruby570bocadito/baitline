@@ -56,6 +56,7 @@
           <li>The Baitline extension reads the YouTube video you open, on your device, and sends nothing anywhere. It has no account, no analytics and no tracking.</li>
           <li>The census reads public data about YouTube videos, never about the people who watch them or use Baitline.</li>
           <li>This website sets no cookies and runs no analytics.</li>
+          <li>Its optional "Explain it to me" button sends only the signs Baitline found (never your text, a video's title or a file) to Meta's Model API, and only when you press it.</li>
         </ul>
       </section>
 
@@ -100,11 +101,21 @@
 
       <section aria-labelledby="en-web">
         <h2 id="en-web"><span class="num">03</span> This website</h2>
-        <p>baitline.vercel.app is a static site hosted by Vercel. It has no accounts, sets no cookies and loads no analytics, nor any script, font or image from another site. If you switch its language, your choice is kept in your browser's local storage (the key <code>baitline-lang</code>) and is never sent. Like any web host, Vercel processes your IP address to deliver the pages: see <a href="https://vercel.com/legal/privacy-policy">Vercel's privacy policy</a>.</p>
+        <p>baitline.vercel.app is a static site hosted by Vercel, with one small server function for the optional AI explanation (section 04). It has no accounts, sets no cookies and loads no analytics, nor any script, font or image from another site. If you switch its language, your choice is kept in your browser's local storage (the key <code>baitline-lang</code>) and is never sent. Like any web host, Vercel processes your IP address to deliver the pages: see <a href="https://vercel.com/legal/privacy-policy">Vercel's privacy policy</a>.</p>
+      </section>
+
+      <section id="en-explain" aria-labelledby="en-explain-h">
+        <h2 id="en-explain-h"><span class="num">04</span> The optional AI explanation</h2>
+        <p>Under a result, the "Explain it to me" button asks an AI model, Meta Muse, to put what Baitline found into plain words. Nothing is sent until you press it.</p>
+        <h3>What it sends</h3>
+        <p>Only a few fixed facts, each one picked from a closed list: which of Baitline's warning signs were found, whether the video offers a download, which signs the file checker found, your answers to its four questions if you gave them, who the explanation is for (under 13, 13 to 17 or an adult) and the language. Never the text you pasted, a video's title or description, a link, a file, a file's name or anything you typed: the AI never sees them. The page sends these facts to Baitline's own server function on Vercel, which turns them into Baitline's own sentences and sends those to Meta's Model API. Meta says that what its Model API receives is not used to train its models (<a href="https://dev.meta.ai/docs/pricing-rate-limits">Meta's pricing and modes</a>).</p>
+        <h3>What it keeps</h3>
+        <p>Nothing that identifies you. To stop abuse, the server counts requests per IP address in its memory (a few a minute, 30 a day) and forgets every address at the end of the day (UTC); your IP address is never sent to Meta. It also keeps recent explanations for a few hours, so the same facts get the same text without asking again: they hold only those facts and the text.</p>
+        <p>The decision always comes from Baitline's rules, not from the AI, and the explanation says so.</p>
       </section>
 
       <section aria-labelledby="en-contact">
-        <h2 id="en-contact"><span class="num">04</span> Changes and contact</h2>
+        <h2 id="en-contact"><span class="num">05</span> Changes and contact</h2>
         <p>If this policy changes, the date at the top changes too, and every change is in the repository's history.</p>
         <p>Questions: open an issue in the <a href="https://github.com/Ruby570bocadito/baitline/issues">GitHub repository</a>. For something that should not be public (a security problem, or a live malicious link you found in Baitline), use "Report a vulnerability" in the repository's Security tab.</p>
       </section>
@@ -126,6 +137,7 @@
           <li>La extensión de Baitline lee el vídeo de YouTube que abres, en tu dispositivo, y no envía nada a ningún sitio. No tiene cuentas, ni analíticas, ni seguimiento.</li>
           <li>El censo lee datos públicos de vídeos de YouTube, nunca de las personas que los ven o que usan Baitline.</li>
           <li>Esta web no pone cookies ni usa analíticas.</li>
+          <li>Su botón opcional «Explícamelo» solo envía a la API de modelos de Meta las señales que encontró Baitline (nunca tu texto, el título de un vídeo ni un archivo), y solo cuando lo pulsas.</li>
         </ul>
       </section>
 
@@ -170,11 +182,21 @@
 
       <section aria-labelledby="es-web">
         <h2 id="es-web"><span class="num">03</span> Esta web</h2>
-        <p>baitline.vercel.app es una web estática alojada en Vercel. No tiene cuentas, no pone cookies y no carga analíticas, ni scripts, fuentes o imágenes de otras webs. Si cambias el idioma, tu elección se guarda en el almacenamiento local de tu navegador (la clave <code>baitline-lang</code>) y nunca se envía. Como cualquier alojamiento web, Vercel trata tu dirección IP para servir las páginas: consulta la <a href="https://vercel.com/legal/privacy-policy">política de privacidad de Vercel</a>.</p>
+        <p>baitline.vercel.app es una web estática alojada en Vercel, con una pequeña función de servidor para la explicación opcional con IA (apartado 04). No tiene cuentas, no pone cookies y no carga analíticas, ni scripts, fuentes o imágenes de otras webs. Si cambias el idioma, tu elección se guarda en el almacenamiento local de tu navegador (la clave <code>baitline-lang</code>) y nunca se envía. Como cualquier alojamiento web, Vercel trata tu dirección IP para servir las páginas: consulta la <a href="https://vercel.com/legal/privacy-policy">política de privacidad de Vercel</a>.</p>
+      </section>
+
+      <section id="es-explain" aria-labelledby="es-explain-h">
+        <h2 id="es-explain-h"><span class="num">04</span> La explicación opcional con IA</h2>
+        <p>Debajo de un resultado, el botón «Explícamelo» pide a un modelo de IA, Meta Muse, que cuente con palabras sencillas lo que ha encontrado Baitline. No se envía nada hasta que lo pulsas.</p>
+        <h3>Qué envía</h3>
+        <p>Solo unos pocos datos fijos, cada uno elegido de una lista cerrada: qué señales de alarma de Baitline se encontraron, si el vídeo ofrece una descarga, qué señales encontró el comprobador de archivos, tus respuestas a sus cuatro preguntas si las diste, para quién es la explicación (menos de 13, de 13 a 17 o una persona adulta) y el idioma. Nunca el texto que pegaste, el título o la descripción de un vídeo, un enlace, un archivo, el nombre de un archivo ni nada de lo que escribiste: la IA no los ve nunca. La página envía esos datos a la función de servidor de Baitline en Vercel, que los convierte en frases de la propia Baitline y se las envía a la API de modelos de Meta (Model API). Meta dice que lo que recibe su Model API no se usa para entrenar sus modelos (<a href="https://dev.meta.ai/docs/pricing-rate-limits">precios y modos de Meta</a>, en inglés).</p>
+        <h3>Qué guarda</h3>
+        <p>Nada que te identifique. Para frenar abusos, el servidor cuenta las peticiones de cada dirección IP en su memoria (unas pocas por minuto, 30 al día) y olvida todas las direcciones al acabar el día (UTC); tu dirección IP nunca se envía a Meta. También guarda unas horas las explicaciones recientes, para que los mismos datos reciban el mismo texto sin volver a preguntar: solo contienen esos datos y el texto.</p>
+        <p>La decisión siempre es de las reglas de Baitline, no de la IA, y la explicación lo dice.</p>
       </section>
 
       <section aria-labelledby="es-contact">
-        <h2 id="es-contact"><span class="num">04</span> Cambios y contacto</h2>
+        <h2 id="es-contact"><span class="num">05</span> Cambios y contacto</h2>
         <p>Si esta política cambia, también cambia la fecha de arriba, y todos los cambios quedan en el historial del repositorio.</p>
         <p>Dudas: abre una incidencia (issue) en el <a href="https://github.com/Ruby570bocadito/baitline/issues">repositorio de GitHub</a>. Para algo que no deba ser público (un fallo de seguridad, o un enlace malicioso activo que hayas encontrado en Baitline), usa «Report a vulnerability» en la pestaña Security del repositorio.</p>
       </section>

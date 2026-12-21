@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
 <title id="title">6 channels, 1 description template, 75.6 % of all the views on lures</title>
-<desc id="desc">Census of 20 Dec 2026, 15:29 UTC: 766 videos from 20 YouTube searches for free cheats, published in the 60 days before; 189 flagged as lures by Baitline (signal set v2.2). A lure pushes a free cheat download with warning signs; it is not confirmed malware. 75.6 % is the share of the views (views, not people) on those 189 lures held by the most-viewed description template shared by 2 or more channels. A template is the same description once links, numbers and passwords are removed (MinHash of 5-word shingles, similarity of 0.5 or more). Channels are never named. Source: data/public/claims.json, census.mostViewedTemplateShareOfViews.</desc>
+<desc id="desc">Census of 20 Dec 2026, 15:29 UTC: 766 videos from 20 YouTube searches for free cheats, published in the 60 days before; 189 flagged as lures by Baitline (signal set v2.2). A lure pushes a free cheat download with warning signs; it is not confirmed malware. 75.6 % is the share of the views (views, not people) on those 189 lures held by the most-viewed description template shared by 2 or more channels. A template is the same description once links, numbers and passwords are removed (MinHash of 5-word shingles, similarity of 0.5 or more). Two of its 6 channels hold 87 % of its views. Channels are never named. Source: data/public/claims.json, census.mostViewedTemplateShareOfViews.</desc>
 <rect width="1200" height="800" fill="#0b0b0b"/>
 <text x="64" y="80" font-family="'Space Mono', Consolas, 'Courier New', monospace" font-size="16" font-weight="700" letter-spacing="2" fill="#ff5a1f">WHAT THE CENSUS FOUND · 20 DEC 2026</text>
 <text x="64" y="136" font-family="Archivo, 'Archivo Variable', Arial, Helvetica, sans-serif" font-size="42" font-weight="800" letter-spacing="-1" fill="#f4f4f2" style="font-stretch:112%">One copied description holds most of the views</text>
@@ -32,7 +32,7 @@
 <text x="64" y="694">flagged as lures by Baitline (signal set v2.2). A lure pushes a free cheat download with warning signs; it is not confirmed</text>
 <text x="64" y="714">malware. 75.6 % is the share of the views (views, not people) on those 189 lures held by the most-viewed description</text>
 <text x="64" y="734">template shared by 2 or more channels. A template is the same description once links, numbers and passwords are removed</text>
-<text x="64" y="754">(MinHash of 5-word shingles, similarity of 0.5 or more). Channels are never named. Source: data/public/claims.json,</text>
-<text x="64" y="774">census.mostViewedTemplateShareOfViews.</text>
+<text x="64" y="754">(MinHash of 5-word shingles, similarity of 0.5 or more). Two of its 6 channels hold 87 % of its views. Channels are never</text>
+<text x="64" y="774">named. Source: data/public/claims.json, census.mostViewedTemplateShareOfViews.</text>
 </g>
 </svg>

@@ -47,14 +47,14 @@ function headersFor(path) {
   return out;
 }
 
-/** The file under web/dist for a request path, or null: no dot-files, nothing outside, symlinks checked. */
-async function fileFor(path) {
+/** The file under the built site (web/dist) for a request path, or null: no dot-files, nothing outside, symlinks checked. */
+async function fileFor(path, dist = DIST) {
   const parts = path.split('/').filter(Boolean);
   if (parts.some((p) => p === '..' || (p.startsWith('.') && p !== '.well-known') || p.includes(':') || p.includes('\\'))) return null;
-  const asked = resolve(DIST, ...parts);
+  const asked = resolve(dist, ...parts);
   try {
     const real = await realpath(asked);
-    const inside = relative(await realpath(DIST), real);
+    const inside = relative(await realpath(dist), real);
     if (!inside || inside.startsWith(`..${sep}`) || inside === '..' || isAbsolute(inside)) return null;
     return (await stat(real)).isFile() ? real : null; // a folder is not a file: Vercel needs the rewrite for /demo/
   } catch {
@@ -62,7 +62,8 @@ async function fileFor(path) {
   }
 }
 
-export async function startPreview(port = 4320) {
+/** `dist`: another build of the site to serve instead of web/dist (dev/explain-preview.mjs builds one aside). */
+export async function startPreview(port = 4320, { dist = DIST } = {}) {
   const server = createServer(async (req, res) => {
     const plain = (status, body) => res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' }).end(body);
     try {
@@ -78,14 +79,14 @@ export async function startPreview(port = 4320) {
       if (path.includes('\0')) return plain(400, 'bad request');
       // Files first, then the rewrites, then the 404 page.
       let status = 200;
-      let file = await fileFor(path === '/' ? '/index.html' : path);
+      let file = await fileFor(path === '/' ? '/index.html' : path, dist);
       if (!file) {
         const rewrite = REWRITES.find((r) => r.match.test(path));
-        if (rewrite) file = await fileFor(rewrite.destination);
+        if (rewrite) file = await fileFor(rewrite.destination, dist);
       }
       if (!file) {
         status = 404;
-        file = await fileFor('/404.html');
+        file = await fileFor('/404.html', dist);
         if (!file) return plain(404, 'not found');
       }
       const body = await readFile(file);

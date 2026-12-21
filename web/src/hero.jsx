@@ -84,7 +84,7 @@ export function CensusTile({ children }) {
       <ul className="tile-stats">
         <li><b>{num(k.lures.value)}</b> {C.hero.tileLures[lang](num(k.lures.of))}</li>
         <li><b>{num(k.viewsOnLures.value)}</b> {C.hero.tileViews[lang](num(k.luresHoldingHalfOfViews?.value))}</li>
-        {t && <li><b>{Math.round(t.value * 100)}%</b> {C.hero.tileTemplate[lang](num(t.channels))}</li>}
+        {t && <li><b>{Math.round(t.value * 100)}%</b> {C.hero.tileTemplate[lang](num(t.channels), t.topTwoChannels ? `${Math.round(t.topTwoChannels.share * 100)}%` : null)}</li>}
       </ul>
       <p className="tile-when">{tr(C.hero.tileTitle)}: {when}</p>
     </div>

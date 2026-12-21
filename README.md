@@ -8,7 +8,8 @@ the usual bait for programs that steal accounts, and counts those lure videos in
 ▶ Video: coming soon · [Website](https://baitline.vercel.app) ·
 [Try it without installing](https://baitline.vercel.app/demo) ·
 [Install](https://github.com/Ruby570bocadito/baitline/releases/latest) ·
-[Weekly sheet for teachers](https://baitline.vercel.app/week)
+[Weekly sheet for teachers](https://baitline.vercel.app/week) ·
+[Downloaded it already? Check the file](https://baitline.vercel.app/check)
 
 ![A test page that imitates a YouTube video. An orange warning appears above the description, quoting three of the video's own lines; the pointer clicks the download link; a box under the link says "Baitline stopped this link" with a big "Take me back" button; after "Take me back" the video is still there and the link never opened.](docs/img/demo.gif)
 
@@ -18,7 +19,7 @@ links are made up, and nothing is downloaded. Recorded by `dev/readme-gif.mjs`.<
 - **189 of 766** free-cheat videos were flagged as lures in the census of 20 Dec 2026 (Baitline's own verdict, signal
   set v2.2).
 - **1,929,269 views** on those 189 lures: views, not people.
-- **75.6%** of those views are on videos that share one description, copied by 6 channels.
+- **75.6%** of those views are on videos that share one description, copied by 6 channels (2 of them hold 87% of its views).
 
 A lure is a video that pushes a free cheat download with warning signs, not confirmed malware: Baitline never
 downloads the file. Every number here is in [`data/public/claims.json`](data/public/claims.json), with its scope.
@@ -42,6 +43,13 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
   checked them yet.
 - [x] **The website**, [baitline.vercel.app](https://baitline.vercel.app): the census in plain words and a live checker
   (paste any YouTube description and see its warning signs; the check runs in the page and sends nothing).
+- [x] **[/check](https://baitline.vercel.app/check)**: drop a downloaded file and the page reads it in your browser,
+  never uploading or running it: what it really is, a locked archive, a program hidden inside, padding to dodge
+  scanners, traces of account theft, and its SHA-256 to look up on VirusTotal. Four questions then give your steps in
+  order.
+- [x] **An optional explanation by an AI model** (Meta Muse Ember) on the site, written for your age and your case. It
+  receives only the warning signs Baitline found, from fixed lists: never a title, a description, a file or anything
+  typed, so a lure's text cannot steer it. The decision stays with the rules.
 - [x] **Tests, strict type checking and CI** on every push (the badge above).
 
 ## Who it is for
@@ -82,8 +90,8 @@ The picture is drawn from `claims.json` by `dev/readme-gif.mjs` ([SVG](docs/img/
 |---|---|
 | Videos checked (20 searches in English and Spanish, published in the last 60 days) | 766 |
 | Flagged as lures by Baitline (2 or more signals) | **189**, from 108 channels |
-| Views on those flagged lures (views, not people) | **1,929,269**, half of them on just 11 videos; 37.8% on one channel's 14 videos |
-| One description template, copied by 6 channels | **75.6% of all the views on lures** (33 videos) |
+| Views on those flagged lures (views, not people) | **1,929,269**, half of them on just 11 videos; about 38% on one channel |
+| One description template, copied by 6 channels (2 of them hold 87% of its views) | **75.6% of all the views on lures** (33 videos) |
 | Channels tied by a shared download link or description template | **75 channels in 10 groups**; the largest has 37 channels |
 | Largest group of channels sharing one download link | 15 channels, 1 MediaFire link |
 | Lures found by the 5 Spanish searches | 93 of 189; 30 of them by no English search |
@@ -114,12 +122,16 @@ at 2 or more. The census numbers above were scored with v2.2, which adds the las
 (battle passes and Wi-Fi passwords, advice *not* to turn off the antivirus, "[ESP]" language tags) and reads Spanish as
 well as English, with Spanish guards (`no desactives tu antivirus`, `contraseña del wifi`). v2.3 also
 catches links written without `https://`, on a subdomain or with a final dot, and Discord invites on discordapp.com.
-The current set, v2.4, also reads each title and description the way a person sees it, so a word disguised to slip
-past a filter still counts: letters of another alphabet that look Latin (`Pаssword` with a Cyrillic а), invisible
-characters inside a word, 𝐛𝐨𝐥𝐝 or ｆｕｌｌｗｉｄｔｈ letters, or letters spaced out (`p a s s w o r d`). On the 1,999 videos of the
-two runs with a raw export this changes no verdict; rewrite each of their 357 lures with one of these tricks and v2.4
-still flags all 357, where v2.3 flagged between 1 and 43. None of v2.2, v2.3 or v2.4 is measured yet (round 2 measures
-v2.4):
+v2.4 also reads each title and description the way a person sees it, so a word disguised to slip past a filter still
+counts: letters of another alphabet that look Latin (`Pаssword` with a Cyrillic а), invisible characters inside a
+word, 𝐛𝐨𝐥𝐝 or ｆｕｌｌｗｉｄｔｈ letters, or letters spaced out (`p a s s w o r d`); its guards (a Battle Pass, advice *not* to
+turn the antivirus off) are read the same way. The current set, v2.5, does all this in linear time on hostile text. On
+the two runs with a raw export (1,214 distinct videos) this changes no verdict. Rewritten with any one of these tricks,
+all 204 distinct lures of those runs are still flagged, where v2.3 flagged 1 to 28; with disguises the reader was not
+built for (accent marks over the letters, look-alike letters outside its table, an emoji inside each word, digits for
+letters) only 12 or 13 of the 204 still are: the ones whose links give them away. That tests the reader, not a
+determined evader who rewords or moves the words to the thumbnail or a comment, and the lures are Baitline's own
+flags, not labels. None of v2.2 to v2.5 is measured yet (round 2 measures v2.5):
 
 | Signal | Example adapted from a real lure (passwords removed) |
 |---|---|
@@ -249,7 +261,7 @@ public file is described in [docs/DATA.md](docs/DATA.md).
   every number above rests on the two models.
 - A lure is judged from its text: no file was downloaded to confirm any of them.
 - What ships is not what was measured: the evaluation measured v1 (warning at 2 or more signals); the extension and the
-  census use v2.4, which adds Spanish and was tuned partly on the errors of that evaluation, so only a new sample can
+  census use v2.5, which adds Spanish and was tuned partly on the errors of that evaluation, so only a new sample can
   measure it. The plan for that round is in `docs/ROUND2.md`.
 - Few lures are written in Spanish: the Spanish searches mostly find lures written in English.
 - The extension holds clicks, not the right-click menu or "copy link address", and it reads the normal video page.
@@ -261,12 +273,13 @@ public file is described in [docs/DATA.md](docs/DATA.md).
 Baitline was built with Claude Code (Anthropic) as a pair programmer, and the split was this:
 
 - **Claude** wrote most of the code, the tests and the documentation from my instructions, ran the census, the
-  analyses and the checks, played the two annotators of the evaluation, and played the reviewers of two critical
+  analyses and the checks, played the two annotators of the evaluation, and played the reviewers of four critical
   review rounds (a judge, a skeptical researcher, an engineer and a panel of students, parents and teachers).
+- **Meta Muse Ember** writes the website's optional "Explain it to me", from fixed facts only (see above).
 - **I** chose the problem and the idea, approved the plan, chose the visual design among three versions, set up the
   API accounts, asked for the review rounds, and decided what gets published.
-- **No model** produced a number: every figure comes from running the scripts, and `claims.json` lists each one with
-  its scope.
+- **No model made up a number**: every figure comes from running the scripts (the evaluation's labels come from the
+  two AI models, as said above), and `claims.json` lists each one with its scope.
 
 ## Credits
 
