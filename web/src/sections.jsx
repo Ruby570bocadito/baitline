@@ -171,6 +171,7 @@ export function TryIt() {
   const { state: linkState, run: runLink } = useLinkCheck();
   const { ids: linkIds, facts: linkFacts } = useAnswerFacts(linkState);
   const linkInput = useRef(null);
+  const linkMode = useRef(null);
   const descInput = useRef(null);
   const card = useRef(null);
   const choose = (s) => {
@@ -192,6 +193,9 @@ export function TryIt() {
     setLink(value);
     setMode('link');
     runLink(value);
+    // The button goes with the description's card: the focus moves to the switch, now on "YouTube link" (not to the
+    // box, which would open a phone's keyboard over the answer).
+    requestAnimationFrame(() => linkMode.current?.focus({ preventScroll: true }));
   };
   const pasteInstead = () => {
     setTitle('');
@@ -218,7 +222,7 @@ export function TryIt() {
             <p className="try-label" id="try-mode">{tr(C.tryit.modes.label)}</p>
             <div className="try-picks try-modes" role="group" aria-labelledby="try-mode">
               <button type="button" aria-pressed={mode === 'text'} onClick={() => setMode('text')}>{tr(C.tryit.modes.text)}</button>
-              <button type="button" aria-pressed={mode === 'link'} onClick={toLink}>{tr(C.tryit.modes.link)}</button>
+              <button ref={linkMode} type="button" aria-pressed={mode === 'link'} onClick={toLink}>{tr(C.tryit.modes.link)}</button>
             </div>
             {mode === 'link' ? (
               <LinkForm value={link} onChange={setLink} onCheck={checkLink} busy={linkState.status === 'checking'} inputRef={linkInput} />
