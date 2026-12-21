@@ -172,8 +172,9 @@ export function textOfBluesky(record) {
 // X's own addresses: t.co in place of every link, and the picture or video of a post.
 const X_LINK = /(?<![\p{L}\p{N}_@.-])(?:https?:\/\/)?t\.co\/[A-Za-z0-9]{1,40}/giu;
 const X_PICTURE = /(?<![\p{L}\p{N}_@.-])(?:https?:\/\/)?pic\.(?:twitter|x)\.com\/[A-Za-z0-9]{1,40}/giu;
-// "@name" and "@name[.]bsky[.]social" (safeText has disarmed the dots), and a Bluesky name without its "@".
-const AT_NAME = /@[\p{L}\p{N}_](?:[\p{L}\p{N}\p{M}_.-]|\[\.\])*/gu;
+// "@name" and "@name[.]bsky[.]social" (safeText has disarmed the dots) without the full stop after it, and a Bluesky name
+// without its "@".
+const AT_NAME = /@[\p{L}\p{N}_](?:(?:[\p{L}\p{N}\p{M}_.-]|\[\.\])*[\p{L}\p{N}\p{M}_-])?/gu;
 const BLUESKY_NAME = /(?:[\p{L}\p{N}-]+\[\.\])+bsky\[\.\]social/giu;
 const noNames = (s) => s.replace(AT_NAME, '@…').replace(BLUESKY_NAME, '…[.]bsky[.]social');
 

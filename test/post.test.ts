@@ -369,6 +369,7 @@ test('the excerpt: one short line with links disarmed, passwords hidden and name
     ['Contraseña del archivo: abcd', 'Contraseña del archivo: …'],
     ['Key for Unzip: abcd, pass: 1, pass: 2', 'Key for Unzip: … pass: … pass: …'],
     ['Thanks @madeup_name and @madeup.bsky.social', 'Thanks @… and @…'],
+    ['Made with @madeup-name_2. Then @madeup...', 'Made with @…. Then @…...'],
     ['Follow ＠madeup or madeup.bsky.social', 'Follow @… or …[.]bsky[.]social'],
     ['Write to someone@example.org', 'Write to someone@…'],
     ['Starts at 10:30, ends at 11:00', 'Starts at 10:30, ends at 11:00'],
@@ -379,7 +380,7 @@ test('the excerpt: one short line with links disarmed, passwords hidden and name
   }
   const long = excerptOf('word '.repeat(5000));
   assert.ok([...long].length <= LIMITS.excerptOut && long.endsWith('…'));
-  for (const hostile of ['a:'.repeat(20_000), ': '.repeat(20_000), `p${'\u0301'.repeat(50_000)}`, 'pass: 1 '.repeat(5_000), '\u{1F525}'.repeat(5_000), '\uD83D'.repeat(3_000), 'a.b '.repeat(5_000), '@a'.repeat(5_000)]) {
+  for (const hostile of ['a:'.repeat(20_000), ': '.repeat(20_000), `p${'\u0301'.repeat(50_000)}`, 'pass: 1 '.repeat(5_000), '\u{1F525}'.repeat(5_000), '\uD83D'.repeat(3_000), 'a.b '.repeat(5_000), '@a'.repeat(5_000), `@a${'.'.repeat(20_000)}`]) {
     const started = Date.now();
     const s = excerptOf(hostile);
     assert.ok(Date.now() - started < 1500, `${hostile.slice(0, 6)}: ${Date.now() - started} ms`);
