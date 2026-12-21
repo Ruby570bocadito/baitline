@@ -359,10 +359,37 @@ async function checkPart1(tab, lang, origin) {
   await waitFor(tab, resultShown, `/check (${lang}): the report of cheat.pdf.exe`);
   check((await verdict(tab)) === L(H.disguisedProgram)('pdf'), `/check (${lang}): cheat.pdf.exe is a program pretending to be a .pdf`, await verdict(tab));
   const words = await tab.evaluate(`[...document.querySelectorAll('.indicators li code')].map((c) => c.textContent)`);
-  check(['Login Data', 'Local State', 'ROBLOSECURITY', 'discord.com/api/webhooks'].every((w) => words.includes(w)), `/check (${lang}): the indicators are listed with their words`, words.join(', '));
+  check(['Login Data', 'Local State', 'ROBLOSECURITY', 'discord[.]com'].every((w) => words.includes(w)), `/check (${lang}): the indicators are listed with their words (an address as its defanged host only)`, words.join(', '));
+  check(!words.some((w) => /\/|https?:/.test(w)), `/check (${lang}): ...no full address is shown`, words.join(', '));
+  const lines = await tab.evaluate(`[...document.querySelectorAll('.indicators li > b')].map((b) => b.textContent)`);
+  check(JSON.stringify(lines) === JSON.stringify(['browser', 'discord', 'telegram', 'games', 'send-out'].map((g) => L(T.indicatorGroups[g]))), `/check (${lang}): the indicators are grouped, one plain line each ("${L(T.indicatorGroups.browser).slice(0, 48)}…")`, lines.join(' | '));
   check((await tab.evaluate(`document.querySelectorAll('.indicators li').length`)) === (await tab.evaluate(`document.querySelectorAll('.indicators li > span:last-child').length`)), `/check (${lang}): each indicator has its one-line explanation`);
   check((await tab.evaluate(`document.querySelector('#program-h') !== null && document.querySelector('#result').textContent.includes('.NET')`)), `/check (${lang}): the program's build (.NET, 32-bit) is shown`);
   await tab.shot(`check-${lang}-stealer.png`);
+
+  // What built the program: a Python program packed with PyInstaller (its cookie at the end of the file).
+  await give(tab, 'S.pyInstallerLike({ py: 311 })', 'FreeAimbot.exe');
+  await waitFor(tab, `${resultShown} && document.querySelector('.result-file').textContent.includes('FreeAimbot')`, `/check (${lang}): the report of the PyInstaller program`);
+  const madeWith = await tab.evaluate(`[...document.querySelectorAll('#program-h ~ dl dt')].find((d) => d.textContent === ${JSON.stringify(L(T.report.madeWith))})?.nextElementSibling?.textContent ?? ''`);
+  check(madeWith === T.builds.pyinstaller.label[lang]('3.11'), `/check (${lang}): "Made with" says Python 3.11 with PyInstaller`, madeWith);
+  const buildSigns = await signTitles(tab);
+  check(buildSigns.includes(L(T.builds.pyinstaller.title)), `/check (${lang}): ...and a warning sign says so`, buildSigns.join(' | '));
+  check((await tab.evaluate(`document.querySelector('#result .builds')?.textContent`)) === L(T.builds.pyinstaller.line), `/check (${lang}): ...with the one line on what it means for a free cheat`);
+  check(!/malware|virus/i.test(await tab.evaluate(`document.querySelector('#result .builds').textContent`)), `/check (${lang}): ...never calling it malware`);
+  await tab.evaluate(`document.querySelector('#result').scrollIntoView({ block: 'start' })`);
+  await tab.shot(`check-${lang}-pyinstaller.png`, true);
+
+  // Archives inside archives: an open ZIP with a locked ZIP in it, listed without unpacking.
+  await give(tab, `S.zip([{ name: 'FreeAimbot/Part2.zip', data: S.zip([{ name: 'Loader.exe', data: S.noise(300, 3), encrypted: true }, { name: 'readme.txt', data: S.noise(40, 4), encrypted: true }]) }, { name: 'FreeAimbot/readme.txt' }])`, 'FreeAimbot.zip');
+  await waitFor(tab, `${resultShown} && document.querySelector('#nested-h')`, `/check (${lang}): the report of the ZIP inside a ZIP`);
+  check((await verdict(tab)) === L(H.archiveNestedLocked)('ZIP'), `/check (${lang}): an open ZIP holding a locked ZIP`, await verdict(tab));
+  const nestedSigns = await signTitles(tab);
+  check(nestedSigns.some((t) => t.startsWith(L(T.moreSigns['nested-locked'].title)('').trim())), `/check (${lang}): the sign "a locked archive inside an open one"`, nestedSigns.join(' | '));
+  const nestedRows = await tab.evaluate(`[...document.querySelectorAll('#nested-h ~ .table-wrap tbody tr')].map((tr) => [...tr.cells].map((c) => c.textContent))`);
+  check(nestedRows.some((r) => r[0] === 'Loader.exe' && r[2] === L(T.report.locked)), `/check (${lang}): the inner list shows Loader.exe as locked`, JSON.stringify(nestedRows));
+  check((await tab.evaluate(`document.querySelector('.nested-name')?.textContent`)) === 'Part2.zip', `/check (${lang}): ...under the inner archive's name`);
+  await tab.evaluate(`document.querySelector('#result').scrollIntoView({ block: 'start' })`);
+  await tab.shot(`check-${lang}-nested.png`, true);
 
   // A right-to-left override in the name.
   await give(tab, 'S.pe()', 'Fortnite_Hack\u202Egpj.exe');
@@ -522,6 +549,21 @@ async function checkPhone(cdp, origin, lang) {
   check(table && table.scroll <= table.client, `/check on a phone (${lang}): the list of files fits without scrolling sideways`, table ? `${table.scroll} / ${table.client} px` : 'no table');
   await phone.evaluate(`document.querySelector('#archive-h').scrollIntoView({ block: 'start' })`);
   await phone.shot(`check-${lang}-phone-table.png`);
+  // The new parts of the report fit the phone too: what built the program, and an archive inside an archive.
+  await give(phone, 'S.pyInstallerLike({ py: 311 })', 'FreeAimbot_UNDETECTED_2026_free_download_no_virus_no_password.exe');
+  await waitFor(phone, `${resultShown} && document.querySelector('#result .builds')`, `/check on a phone (${lang}): the PyInstaller report`);
+  check((await phone.evaluate('document.scrollingElement.scrollWidth')) <= 390, `/check on a phone (${lang}): the build line fits the screen`);
+  await phone.evaluate(`document.querySelector('#program-h').scrollIntoView({ block: 'start' })`);
+  await phone.shot(`check-${lang}-phone-build.png`);
+  await give(phone, `S.zip([{ name: 'FreeAimbot/Part2_with_a_very_long_name_to_make_it_wide.zip', data: S.zip([{ name: 'Loader_of_the_free_cheat_2026.exe', data: S.noise(300, 3), encrypted: true }]) }])`, 'FreeAimbot.zip');
+  await waitFor(phone, `${resultShown} && document.querySelector('#nested-h')`, `/check on a phone (${lang}): the nested report`);
+  check((await phone.evaluate('document.scrollingElement.scrollWidth')) <= 390, `/check on a phone (${lang}): the nested list fits the screen`, `${await phone.evaluate('document.scrollingElement.scrollWidth')} px`);
+  const nestedTable = await phone.evaluate(`(() => { const w = document.querySelector('#nested-h ~ .table-wrap'); return w ? { scroll: w.scrollWidth, client: w.clientWidth } : null; })()`);
+  check(nestedTable && nestedTable.scroll <= nestedTable.client, `/check on a phone (${lang}): ...without scrolling sideways`, nestedTable ? `${nestedTable.scroll} / ${nestedTable.client} px` : 'no table');
+  await phone.evaluate(`document.querySelector('#nested-h').scrollIntoView({ block: 'start' })`);
+  await phone.shot(`check-${lang}-phone-nested.png`);
+  await give(phone, 'S.lockedZipWithExe()', 'FortniteCheat_v2_UNDETECTED_2026_free_download.zip');
+  await waitFor(phone, `${resultShown} && document.querySelector('#archive-h') && !document.querySelector('#nested-h')`, `/check on a phone (${lang}): back to the first report`);
   await answer(phone, { ran: 'yes', where: 'own', accounts: ['discord', 'steam'], when: 'hour' }, true);
   await waitFor(phone, `!document.querySelector('#plan').hidden`, `/check on a phone (${lang}): the steps after tapping`);
   check((await phone.evaluate('document.scrollingElement.scrollWidth')) <= 390, `/check on a phone (${lang}): the steps fit the screen`);

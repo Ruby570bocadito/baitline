@@ -259,3 +259,7 @@ fieldset.missing legend { color: var(--accent); }
   .plan-foot { font-size: 8pt; color: #333; }
   a { text-decoration: none; }
 }
+
+.builds { display: grid; gap: 8px; padding: 0 0 0 18px; margin: 12px 0 0; }
+.nested-name { margin: 18px 0 4px; font-size: 16px; overflow-wrap: anywhere; }
+.nested-locked { color: var(--accent); font-weight: 600; }

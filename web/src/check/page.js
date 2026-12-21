@@ -4,7 +4,9 @@
 // (except the EN | ES choice, as on the rest of the site), and the file is never opened, unpacked or uploaded.
 // Results are built with DOM nodes and textContent only: file names and archive entries are untrusted text.
 import { rememberLang } from '../lang-pick.js';
+import { groupsOf } from './indicators.js';
 import { shownCommand } from './lnk.js';
+import { flatten } from './nested.js';
 import { baseName, shownName, visibleName } from './names.js';
 import { answersLine, missing, plan } from './steps.js';
 import { RULES, summarize, typeLabel } from './summary.js';
@@ -333,6 +335,19 @@ function renderReport(/** @type {boolean} */ focus) {
     parts.push(section('archive', R.archiveTitle[l], ...body));
   }
 
+  // Archives inside the archive, each from its own list of files.
+  const inside = flatten(r.nested ?? []);
+  if (inside.length) {
+    const body = [h('p', {}, R.nestedIntro[l])];
+    for (const n of inside) {
+      const fmt = T.formats[n.format] ?? '';
+      const head = n.via === 'listed' && n.counts ? `${R.nestedFiles[l](fmt, n.counts.files)} · ${n.locked ? R.nestedLocked[l] : R.nestedOpen[l]}` : R.nestedVia[n.via]?.[l] ?? '';
+      body.push(h('h4', { class: 'nested-name' }, h('bdi', {}, visibleName(n.path))), h('p', { class: n.locked ? 'nested-locked' : '' }, head));
+      if (n.via === 'listed' && n.entries.length) body.push(...entriesTable({ entries: n.entries, counts: { files: n.counts?.files ?? n.entries.length } }, l));
+    }
+    parts.push(section('nested', R.nestedTitle[l], ...body));
+  }
+
   // A program's build.
   const pe = r.pe;
   if (pe && pe.ok) {
@@ -352,13 +367,14 @@ function renderReport(/** @type {boolean} */ focus) {
         h('td', {}, note),
       );
     });
+    const builds = r.builds ?? [];
     parts.push(
       section(
         'program',
         R.programTitle[l],
         dl([
           [R.builtFor[l], R.bits[l](pe.bits, pe.machine)],
-          [R.madeWith[l], pe.dotnet ? R.dotnet[l] : R.native[l]],
+          [R.madeWith[l], builds.length ? builds.map((b) => T.builds[b.id].label[l](b.detail ?? '')).join(' · ') : pe.dotnet ? R.dotnet[l] : R.native[l]],
           [R.kindLabel[l], kind],
           [R.signatureLabel[l], sig],
           [R.overlayLabel[l], overlay],
@@ -370,6 +386,8 @@ function renderReport(/** @type {boolean} */ focus) {
               h('table', {}, h('caption', {}, R.sections[l]), h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, R.colSection[l]), h('th', { scope: 'col', class: 'num' }, R.colSize[l]), h('th', { scope: 'col', class: 'num' }, R.colEntropy[l]), h('th', { scope: 'col' }, R.colNote[l]))), h('tbody', {}, rows)),
             )
           : null,
+        builds.length ? h('ul', { class: 'builds' }, builds.map((b) => h('li', {}, T.builds[b.id].line[l]))) : null,
+        builds.length ? h('p', { class: 'small' }, R.buildNote[l]) : null,
         pe.declaredSections > pe.sections.length && pe.declaredSections > 96 ? h('p', { class: 'small' }, R.sectionsMore[l](pe.declaredSections)) : null,
         h('p', { class: 'small' }, R.entropyNote[l]),
       ),
@@ -413,7 +431,7 @@ function renderReport(/** @type {boolean} */ focus) {
     );
   }
 
-  // Indicator words.
+  // Indicator words, by what they are about: one plain line per group, the words found under it.
   if (r.indicators.length) {
     parts.push(
       section(
@@ -422,7 +440,14 @@ function renderReport(/** @type {boolean} */ focus) {
         h(
           'ul',
           { class: 'indicators' },
-          r.indicators.map((/** @type {any} */ i) => h('li', {}, h('b', {}, h('code', {}, i.word)), h('span', { class: 'found' }, R.found[l](i.count)), h('span', {}, T.indicators[i.id]?.[l] ?? ''))),
+          groupsOf(r.indicators).map((g) =>
+            h(
+              'li',
+              {},
+              h('b', {}, T.indicatorGroups[g.id][l]),
+              h('span', {}, R.indicatorGroupsNote[l], ' ', g.items.flatMap((i, k) => [k ? ', ' : '', h('code', {}, i.word), ` (${R.found[l](i.count)})`])),
+            ),
+          ),
         ),
         h('p', { class: 'small' }, R.indicatorsNote[l]),
       ),

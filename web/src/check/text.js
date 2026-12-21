@@ -32,7 +32,96 @@ const PART2 = { en: ' If you did, go to part 2.', es: ' Si ya lo hiciste, ve a l
 const DONT_OPEN = { en: " Don't open it; if you did, go to part 2.", es: ' No lo abras; si ya lo abriste, ve a la parte 2.' };
 const DONT_RUN = { en: " Don't run it; if you did, go to part 2.", es: ' No lo ejecutes; si ya lo hiciste, ve a la parte 2.' };
 
+/** What built a program (build.js): the name for the "Made with" line, a title and one plain line on what it means for a
+ *  "free cheat". Always how it was made, never that it is harmful: normal tools are built every one of these ways. */
+const BUILDS = {
+  pyinstaller: {
+    level: 'warn',
+    label: { en: (/** @type {string} */ v) => `Python${v ? ` ${v}` : ''}, packed into an .exe with PyInstaller`, es: (/** @type {string} */ v) => `Python${v ? ` ${v}` : ''}, empaquetado en un .exe con PyInstaller` },
+    title: { en: 'A Python program packed into an .exe', es: 'Un programa de Python empaquetado en un .exe' },
+    line: {
+      en: 'A Python program packed into an .exe is a common way free-cheat stealers are shipped. Many normal tools are built like this too, so it only says how it was made.',
+      es: 'Un programa de Python empaquetado en un .exe es una forma habitual de repartir ladrones de cuentas como cheats gratis. Muchas herramientas normales se hacen así también, así que solo dice cómo se hizo.',
+    },
+  },
+  pkg: {
+    level: 'warn',
+    label: { en: () => 'Node.js (JavaScript), packed into an .exe with pkg', es: () => 'Node.js (JavaScript), empaquetado en un .exe con pkg' },
+    title: { en: 'A Node.js program packed with pkg', es: 'Un programa de Node.js empaquetado con pkg' },
+    line: {
+      en: 'JavaScript packed into an .exe is easy to build and to change, and some free-cheat stealers are shipped this way. Normal tools use it too.',
+      es: 'El JavaScript empaquetado en un .exe es fácil de hacer y de cambiar, y algunos ladrones de cuentas como cheats gratis se reparten así. Las herramientas normales también lo usan.',
+    },
+  },
+  sea: {
+    level: 'warn',
+    label: { en: () => 'Node.js (JavaScript), as a single executable application', es: () => 'Node.js (JavaScript), como aplicación ejecutable única' },
+    title: { en: 'A Node.js single executable application', es: 'Una aplicación ejecutable única de Node.js' },
+    line: {
+      en: 'A JavaScript program stuck inside a copy of Node.js. Some free-cheat stealers use this trick; normal tools do too.',
+      es: 'Un programa de JavaScript metido dentro de una copia de Node.js. Algunos ladrones de cuentas como cheats gratis usan este truco; las herramientas normales también.',
+    },
+  },
+  electron: {
+    level: 'info',
+    label: { en: () => 'Electron (a web page in its own window, with a browser inside)', es: () => 'Electron (una página web en su propia ventana, con un navegador dentro)' },
+    title: { en: 'An app built on Electron', es: 'Una app hecha con Electron' },
+    line: {
+      en: 'It has a whole browser inside. Many normal apps are built like this, and so are some fake cheat launchers. It also explains why browser words can show up inside it.',
+      es: 'Lleva un navegador entero dentro. Muchas apps normales se hacen así, y también algunos lanzadores de cheats falsos. Además explica por qué pueden aparecer palabras de navegadores dentro.',
+    },
+  },
+  autoit: {
+    level: 'warn',
+    label: { en: () => 'AutoIt (a script packed into an .exe)', es: () => 'AutoIt (un script empaquetado en un .exe)' },
+    title: { en: 'An AutoIt script packed into an .exe', es: 'Un script de AutoIt empaquetado en un .exe' },
+    line: {
+      en: 'AutoIt is made to click and type for you. Cheat and macro tools use it a lot, and some loaders hide their steps in it.',
+      es: 'AutoIt sirve para hacer clics y teclear por ti. Los cheats y las macros lo usan mucho, y algunos cargadores esconden ahí sus pasos.',
+    },
+  },
+  go: {
+    level: 'info',
+    label: { en: () => 'Go', es: () => 'Go' },
+    title: { en: 'A program written in Go', es: 'Un programa escrito en Go' },
+    line: {
+      en: 'Go makes one big file with nothing to install. It suits small tools, and some stealers too, so it only says how it was made.',
+      es: 'Go hace un solo archivo grande que no se instala. Va bien para herramientas pequeñas, y también para algunos ladrones, así que solo dice cómo se hizo.',
+    },
+  },
+  nsis: {
+    level: 'info',
+    label: { en: () => 'An NSIS installer', es: () => 'Un instalador NSIS' },
+    title: { en: 'Made with the NSIS installer', es: 'Hecho con el instalador NSIS' },
+    line: {
+      en: 'An NSIS installer unpacks files and runs steps when you open it. Many normal programs use it, and some fake cheats use it to hide what they put on your PC.',
+      es: 'Un instalador NSIS saca archivos y ejecuta pasos al abrirlo. Muchos programas normales lo usan, y algunos cheats falsos lo usan para esconder lo que ponen en tu PC.',
+    },
+  },
+  inno: {
+    level: 'info',
+    label: { en: () => 'An Inno Setup installer', es: () => 'Un instalador Inno Setup' },
+    title: { en: 'Made with the Inno Setup installer', es: 'Hecho con el instalador Inno Setup' },
+    line: {
+      en: 'An Inno Setup installer unpacks files and runs steps when you open it. Many normal programs use it, and some fake cheats use it to hide what they put on your PC.',
+      es: 'Un instalador Inno Setup saca archivos y ejecuta pasos al abrirlo. Muchos programas normales lo usan, y algunos cheats falsos lo usan para esconder lo que ponen en tu PC.',
+    },
+  },
+  dotnet: {
+    level: 'info',
+    label: { en: () => '.NET (C#, VB.NET)', es: () => '.NET (C#, VB.NET)' },
+    title: { en: 'A .NET program', es: 'Un programa de .NET' },
+    line: {
+      en: '.NET is easy to build with, and many free cheats, and the stealers hiding behind them, are written in it. Most .NET programs are normal.',
+      es: '.NET es fácil para programar, y muchos cheats gratis, y los ladrones que se esconden tras ellos, se escriben con él. La mayoría de los programas .NET son normales.',
+    },
+  },
+};
+/** The signs of the builds that are worth a line of their own in the list (the others show in the program's table). */
+const BUILD_SIGNS = Object.fromEntries(Object.entries(BUILDS).map(([id, b]) => [`build-${id}`, { title: b.title, text: b.line }]));
+
 export const T = {
+  builds: BUILDS,
   // --- the static page ------------------------------------------------------------------------------------------------
   page: {
     docTitle: { en: 'Downloaded it already? Check the file · Baitline', es: '¿Ya lo has descargado? Revisa el archivo · Baitline' },
@@ -174,6 +263,22 @@ export const T = {
     programTitle: { en: 'The program', es: 'El programa' },
     builtFor: { en: 'Built for', es: 'Hecho para' },
     madeWith: { en: 'Made with', es: 'Hecho con' },
+    buildNote: { en: 'Only said when the marks are clear. How a program was made is not whether it is harmful.', es: 'Solo se dice cuando las marcas están claras. Cómo se hizo un programa no dice si es dañino.' },
+    nestedTitle: { en: 'Archives inside the archive', es: 'Archivos comprimidos dentro del archivo' },
+    nestedIntro: {
+      en: 'Each one is listed from its own list of files, without unpacking anything.',
+      es: 'Cada uno se lista a partir de su propia lista de archivos, sin descomprimir nada.',
+    },
+    nestedLocked: { en: 'Locked: it needs a password', es: 'Con contraseña' },
+    nestedOpen: { en: 'Not locked', es: 'Sin contraseña' },
+    nestedFiles: { en: (/** @type {string} */ fmt, /** @type {number} */ n) => `${fmt} · ${n === 1 ? '1 file' : `${n} files`}`, es: (/** @type {string} */ fmt, /** @type {number} */ n) => `${fmt} · ${n === 1 ? '1 archivo' : `${n} archivos`}` },
+    nestedVia: {
+      locked: { en: 'Locked by the archive around it, so its contents cannot be seen.', es: 'Tiene la contraseña del archivo que lo rodea, así que no se ve qué lleva.' },
+      packed: { en: 'Compressed inside the archive around it. Listing it would mean unpacking, which this page never does.', es: 'Está comprimido dentro del archivo que lo rodea. Listarlo obligaría a descomprimir, y esta página nunca lo hace.' },
+      cut: { en: 'Its data is cut or damaged, so it could not be listed.', es: 'Sus datos están cortados o dañados, así que no se ha podido listar.' },
+      other: { en: 'Not one of the archives this page lists (ZIP, RAR, 7z).', es: 'No es de los archivos que esta página lista (ZIP, RAR, 7z).' },
+    },
+    indicatorGroupsNote: { en: 'The words behind each line:', es: 'Las palabras de cada línea:' },
     dotnet: { en: '.NET (C#, VB.NET)', es: '.NET (C#, VB.NET)' },
     native: { en: 'Native code (C, C++, Rust, Go…)', es: 'Código nativo (C, C++, Rust, Go…)' },
     kindLabel: { en: 'Kind', es: 'Tipo' },
@@ -394,6 +499,14 @@ export const T = {
       en: (/** @type {string} */ fmt, /** @type {number} */ n) => `This is a ${fmt} with ${n === 1 ? '1 file' : `${n} files`}; none is a program, a script or a shortcut.`,
       es: (/** @type {string} */ fmt, /** @type {number} */ n) => `Es un ${fmt} con ${n === 1 ? '1 archivo' : `${n} archivos`}; ninguno es un programa, un script ni un acceso directo.`,
     },
+    archiveNestedRuns: {
+      en: (/** @type {string} */ fmt) => `This is a ${fmt} with another archive inside, and in that one there is a program, a script or a shortcut. Archives inside archives hide what is really in there.${DONT_OPEN.en}`,
+      es: (/** @type {string} */ fmt) => `Es un ${fmt} con otro archivo comprimido dentro, y en ese hay un programa, un script o un acceso directo. Los archivos dentro de archivos esconden lo que hay de verdad.${DONT_OPEN.es}`,
+    },
+    archiveNestedLocked: {
+      en: (/** @type {string} */ fmt) => `This is a ${fmt} that is open, but it holds another archive that is locked with a password. That hides what is inside from scanners.${DONT_OPEN.en}`,
+      es: (/** @type {string} */ fmt) => `Es un ${fmt} abierto, pero lleva dentro otro archivo comprimido con contraseña. Eso esconde lo que hay dentro a los escáneres.${DONT_OPEN.es}`,
+    },
     asNamed: {
       en: (/** @type {string} */ what) => `This is what its name says: ${what}. No warning sign found.`,
       es: (/** @type {string} */ what) => `Es lo que dice su nombre: ${what}. No hay señales de alarma.`,
@@ -404,6 +517,24 @@ export const T = {
       es: 'Esta página no sabe qué es este archivo por sus primeros bytes. Trátalo como desconocido: no lo abras si viene de un vídeo de cheats gratis.',
     },
     empty: { en: 'This file is empty: 0 bytes. There is nothing in it to run.', es: 'Este archivo está vacío: 0 bytes. No hay nada dentro que ejecutar.' },
+  },
+
+  /** Signs added later: what built a program, and archives inside archives. Kept apart from `signs`, whose ids are the
+   *  list the optional AI explanation (web/src/explain) knows; it ignores any id it has not been taught. */
+  moreSigns: {
+    ...BUILD_SIGNS,
+    'nested-locked': {
+      title: { en: (/** @type {string} */ names) => `A locked archive inside an open one: ${names}`, es: (/** @type {string} */ names) => `Un archivo con contraseña dentro de uno abierto: ${names}` },
+      text: { en: 'The outside is open, so it looks harmless, and the part that needs a password hides what is inside.', es: 'El de fuera está abierto, así que parece inofensivo, y el que lleva contraseña esconde lo que hay dentro.' },
+    },
+    'nested-runs': {
+      title: { en: (/** @type {string} */ names) => `Programs or scripts two levels down: ${names}`, es: (/** @type {string} */ names) => `Programas o scripts dos niveles más abajo: ${names}` },
+      text: { en: 'They sit inside an archive that is inside this one: a way to get past a quick look.', es: 'Están dentro de un archivo comprimido que va dentro de este: una forma de pasar una mirada rápida.' },
+    },
+    'nested-unlisted': {
+      title: { en: (/** @type {string} */ names) => `An archive inside that can’t be listed: ${names}`, es: (/** @type {string} */ names) => `Un archivo dentro que no se puede listar: ${names}` },
+      text: { en: 'It is compressed inside this one, and listing it would mean unpacking it, which this page never does.', es: 'Está comprimido dentro de este, y listarlo obligaría a descomprimirlo, y esta página nunca lo hace.' },
+    },
   },
 
   /** The warning signs and notes (summary.js), each a title and one plain line. */
@@ -567,6 +698,19 @@ export const T = {
       title: { en: (/** @type {string} */ max) => `Bigger than ${max}`, es: (/** @type {string} */ max) => `Más de ${max}` },
       text: { en: 'Only its headers were checked: no fingerprint, no scan of its bytes.', es: 'Solo se han revisado sus cabeceras: sin huella ni revisión de sus bytes.' },
     },
+  },
+
+  /** The indicators grouped by what they are about (indicators.js GROUPS): one plain line each, in the order of the page. */
+  indicatorGroups: {
+    browser: { en: 'It mentions where browsers keep saved passwords, cookies and the key that unlocks them.', es: 'Menciona dónde guardan los navegadores las contraseñas, las cookies y la clave que las abre.' },
+    discord: { en: 'It mentions the folder where Discord keeps the token that signs you in.', es: 'Menciona la carpeta donde Discord guarda el token que inicia tu sesión.' },
+    telegram: { en: 'It mentions where Telegram keeps your session on the PC.', es: 'Menciona dónde guarda Telegram tu sesión en el PC.' },
+    games: { en: 'It mentions the sign-in files of games: Roblox, Steam or Minecraft.', es: 'Menciona los archivos de sesión de juegos: Roblox, Steam o Minecraft.' },
+    wallets: { en: 'It mentions crypto wallets: their files, or wallets that live in the browser.', es: 'Menciona monederos de criptomonedas: sus archivos, o monederos que viven en el navegador.' },
+    'send-out': { en: 'It mentions an address a program can post to. That is how stolen data is sent out.', es: 'Menciona una dirección a la que un programa puede enviar datos. Así se manda lo robado.' },
+    defender: { en: 'It mentions switching Microsoft Defender off.', es: 'Menciona apagar Microsoft Defender.' },
+    downloads: { en: 'It mentions commands that download files from the internet.', es: 'Menciona órdenes que descargan archivos de internet.' },
+    'hidden-run': { en: 'It mentions commands that run hidden, or run scrambled code.', es: 'Menciona órdenes que se ejecutan ocultas o que ejecutan código revuelto.' },
   },
 
   /** What each indicator word means (indicators.js), in one plain line. */

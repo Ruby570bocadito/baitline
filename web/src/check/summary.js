@@ -1,6 +1,9 @@
 // From the report of analyze.js to what a 14-year-old reads first (/check): one plain paragraph about what the file
 // really is and what to do, the warning signs with one line each, and notes. Each text in English and Spanish. Signs
 // describe the file; none of them is a verdict, and the page always adds that no sign does not mean safe.
+import { buildsInArchive } from './build.js';
+import { groupsOf } from './indicators.js';
+import { flatten } from './nested.js';
 import { baseName, visibleName } from './names.js';
 import { MAX_WORDS, T, size } from './text.js';
 
@@ -64,7 +67,7 @@ export function summarize(report) {
   /** @type {{ id: string, level: string, title: Both, text: Both }[]} */
   const all = [];
   const add = (/** @type {string} */ id, /** @type {string} */ level, /** @type {(l: Lang) => any[]} */ titleArgs = () => [], /** @type {(l: Lang) => any[]} */ textArgs = () => []) =>
-    all.push({ id, level, title: say(T.signs[id].title, titleArgs), text: say(T.signs[id].text, textArgs) });
+    all.push({ id, level, title: say(T.signs[id]?.title ?? T.moreSigns[id].title, titleArgs), text: say(T.signs[id]?.text ?? T.moreSigns[id].text, textArgs) });
   const f = report.file;
   const kind = report.kind;
   const m = report.mismatch;
@@ -110,6 +113,18 @@ export function summarize(report) {
     const outside = has(['outside']);
     if (outside.length) add('outside', 'danger', () => [names(outside)]);
     for (const e of has(['inflated']).slice(0, 3)) add('inflated-inside', 'danger', () => [visibleName(baseName(e.name))], (l) => [size(e.size, l), size(e.packed, l)]);
+    // Archives inside, listed from their own lists: a locked one in an open archive, programs two levels down.
+    const inner = flatten(report.nested ?? []);
+    const innerLocked = inner.filter((n) => n.locked && n.via === 'listed');
+    if (!isLocked(a) && innerLocked.length) add('nested-locked', 'danger', () => [innerLocked.map((n) => visibleName(n.path)).slice(0, 3).join(', ')]);
+    const innerRuns = inner.filter((n) => n.via === 'listed' && n.counts && n.counts.program + n.counts.script + n.counts.shortcut + n.counts.installer > 0);
+    if (innerRuns.length) {
+      const first = innerRuns.slice(0, 3).map((n) => `${visibleName(n.path)}: ${names(n.entries.filter((/** @type {any} */ e) => ['program', 'script', 'shortcut', 'installer'].includes(e.family)))}`);
+      add('nested-runs', 'danger', () => [first.join(' · ')]);
+    }
+    const innerUnlisted = inner.filter((n) => n.via === 'packed' || n.via === 'cut');
+    if (innerUnlisted.length) add('nested-unlisted', 'warn', () => [innerUnlisted.map((n) => visibleName(baseName(n.name))).slice(0, 3).join(', ')]);
+    for (const b of buildsInArchive(a)) add(`build-${b.id}`, 'info');
     if (a.problem === 'list-packed') add('list-packed', 'info');
     else if (a.problem && a.problem !== 'too-many') add('cut', 'warn');
   }
@@ -121,6 +136,7 @@ export function summarize(report) {
     if (pe.packer && pe.packer !== 'NSIS') add('packed', 'warn', () => [pe.packer]);
     else if (packedCode) add('packed', 'warn', () => ['']);
     if (report.sfx && pe.overlay?.kind) add('sfx', 'warn', (l) => [T.sfxKinds[pe.overlay.kind][l]]);
+    for (const b of report.builds ?? []) if (b.id !== 'dotnet' && T.builds[b.id]) add(`build-${b.id}`, T.builds[b.id].level);
     if (pe.signature) add('signed', 'info');
     else add('unsigned', 'info');
   }
@@ -160,6 +176,10 @@ function headline(/** @type {any} */ report) {
     if (isLocked(a)) return say(H.locked, () => [fmt]);
     if (a.counts.program) return say(H.archiveProgram, () => [fmt]);
     if (runners) return say(H.archiveRunner, () => [fmt]);
+    // Nothing runs in the outer list, but an archive inside it is locked, or holds something that runs.
+    const inner = flatten(report.nested ?? []).filter((n) => n.via === 'listed');
+    if (inner.some((n) => n.locked)) return say(H.archiveNestedLocked, () => [fmt]);
+    if (inner.some((n) => n.counts && n.counts.program + n.counts.script + n.counts.shortcut + n.counts.installer > 0)) return say(H.archiveNestedRuns, () => [fmt]);
     // An archive with nothing that runs, under a false name (a ZIP called photo.jpg): the false name first.
     if (m) return say(H.disguised, (l) => [m.claimed, typeLabel(report, l)]);
     if (a.problem === 'list-packed' || !a.ok) return say(H.archiveUnreadable, () => [fmt]);
