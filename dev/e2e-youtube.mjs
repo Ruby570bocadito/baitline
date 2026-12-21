@@ -20,8 +20,15 @@
 // video's thumbnail and the YouTube logo (home). Before each one it checks that the element under the pointer is the one
 // meant and that it is not part of the subscribe, like, comment, sign-in or menu controls.
 //
-//   npm run build:extension && node dev/e2e-youtube.mjs        English
-//   node dev/e2e-youtube.mjs --lang=es --headed                 Spanish, visible window
+// The language is the one chosen in Baitline's popup, never the browser's, so Chrome runs in the other language. In the
+// English run Chrome is in Spanish: the extension must be English by default, then "Español" is chosen in the popup on a
+// lure's page and the warning, the pinned-comment note, an open held-link box and the toolbar tooltips must turn Spanish
+// with no reload; then English again, with the keyboard. In the Spanish run "Español" is chosen before YouTube opens, and
+// nothing on its pages may be drawn in English first. The popup is Baitline's own page: its only clicks are "English"
+// and "Español".
+//
+//   npm run build:extension && node dev/e2e-youtube.mjs        English (in a Spanish Chrome), then Spanish chosen live
+//   node dev/e2e-youtube.mjs --lang=es --headed                 Spanish chosen first (in an English Chrome), visible window
 //   node dev/e2e-youtube.mjs --ext=<folder>                     an unzipped store package instead of extension/
 //   node dev/e2e-youtube.mjs --also-ext=<folder>                also load another extension (the blur for filming)
 //   node dev/e2e-youtube.mjs --allow-accounts                   only if YouTube ever insists on accounts.google.com for consent
@@ -33,9 +40,15 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compileBundle, formatMessage } from '../extension/src/messages.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const EXT = join(ROOT, 'extension');
+/** The words of each language, from this repository (an unzipped store package has the Spanish ones in its scripts). */
+const FILES = { en: JSON.parse(readFileSync(join(EXT, '_locales', 'en', 'messages.json'), 'utf8')), es: JSON.parse(readFileSync(join(EXT, 'i18n', 'es.json'), 'utf8')) };
+const BUNDLES = { en: compileBundle(FILES.en), es: compileBundle(FILES.es) };
+const translateTo = (lang, key, ...subs) => formatMessage(BUNDLES[lang], key, subs);
+const other = (lang) => (lang === 'en' ? 'es' : 'en');
 const PRIVATE = join(ROOT, 'data', 'runs-private');
 const OUT = join(tmpdir(), 'baitline-e2e-youtube');
 const args = process.argv.slice(2);
@@ -104,6 +117,7 @@ function lureCandidates() {
 }
 
 // --- Chrome over the DevTools protocol (--remote-debugging-pipe) ----------------------------------------------------
+/** Chrome with its interface (and the pages' navigator.language and Accept-Language) in `lang`. */
 async function launch(lang) {
   const refused = [];
   const refuser = createServer((socket) => {
@@ -247,8 +261,8 @@ function aim(page, expr) {
   })()`);
 }
 
-async function press(page, key, code = key, keyCode = 27) {
-  await page.s('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: keyCode });
+async function press(page, key, code = key, keyCode = 27, text = '') {
+  await page.s('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: keyCode, ...(text ? { text } : {}) });
   await page.s('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode });
   await sleep(300);
 }
@@ -305,6 +319,8 @@ const FIND_LINK = (zone) => `(() => {
   return null;
 })()`;
 const LINK = `document.querySelector('[data-bltest="link"]')`;
+/** The description's "…more", when it is folded. */
+const EXPAND = `document.querySelector('ytd-watch-metadata #description ytd-text-inline-expander #expand, ytd-watch-metadata #description #expand')`;
 /** YouTube re-draws a clamped description when something is inserted into it, which replaces its links: find the link
  *  again (the same one, first in the zone) if the marked element is gone. */
 async function relink(page, zone, link) {
@@ -312,9 +328,34 @@ async function relink(page, zone, link) {
     if (await page.evaluate(`!!${LINK}`)) return link;
     const found = await page.evaluate(FIND_LINK(zone));
     if (found) return found;
+    // Drawn again folded up, its links cut off: unfold it once ("…more" is one of the clicks this check makes).
+    if (i === 5 && (await page.evaluate(`!!(${EXPAND}) && ${EXPAND}.getBoundingClientRect().width > 0`).catch(() => false))) await click(page, EXPAND, 'the description\'s "…more"').catch(() => {});
     await sleep(300); // still being re-drawn
   }
+  if (process.env.BAITLINE_DEBUG) console.log('  · relink found nothing:', JSON.stringify(await page.evaluate(LINKS_SEEN(zone)).catch((e) => e.message)));
   return link;
+}
+/** For BAITLINE_DEBUG: the outside links of a zone, where they are and what covers them (hosts defanged). */
+const LINKS_SEEN = (zone) => `[...document.querySelectorAll(${JSON.stringify(zone)})].flatMap((z) => [...z.querySelectorAll('a[href]')]).map((a) => {
+  const r = a.getClientRects()[0];
+  const top = r ? document.elementFromPoint(r.left + Math.min(r.width / 2, 40), r.top + r.height / 2) : null;
+  let host = '';
+  try { const u = new URL(a.href); host = (u.pathname === '/redirect' ? new URL(u.searchParams.get('q')).hostname : u.hostname).replace(/\\./g, '[.]'); } catch {}
+  return { host, rect: r ? [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] : null, covered: top && top !== a && !a.contains(top) ? top.tagName.toLowerCase() + '#' + top.id + '.' + String(top.className).slice(0, 40) : null, inText: !!a.closest('ytd-text-inline-expander, yt-attributed-string'), scrollY: Math.round(scrollY) };
+})`;
+/** Clicks the marked description link, finding it again when YouTube re-draws the description meanwhile (it can, a
+ *  moment after Baitline's box is taken out of it). Returns the link clicked. */
+async function clickLink(page, zone, link, what, button = 'left') {
+  for (let i = 0; ; i++) {
+    link = await relink(page, zone, link);
+    try {
+      await click(page, LINK, what, button);
+      return link;
+    } catch (e) {
+      if (i >= 3 || !/: not found$/.test(e.message)) throw e;
+      await sleep(500);
+    }
+  }
 }
 const CHOICE = `(() => {
   const c = document.querySelector('.baitline-choice');
@@ -323,11 +364,36 @@ const CHOICE = `(() => {
   let at = document.elementFromPoint(r.left + Math.min(r.width / 2, 60), r.top + r.height / 2);
   return { text: c.querySelector('.baitline-choice-text').textContent, shown: r.height > 0 && !!at && c.contains(at), focus: document.activeElement === c.querySelector('.baitline-choice-back'), choices: document.querySelectorAll('.baitline-choice').length };
 })()`;
+/** Installed in every document before YouTube's own scripts: each box Baitline ever puts on the page, with its language,
+ *  to show nothing is drawn in the wrong language first. It only reads the page. */
+const RECORDER = `(() => {
+  const seen = (window.__baitlineSeen = { boxes: [] });
+  const OURS = '.baitline-banner, .baitline-note, .baitline-choice';
+  new MutationObserver((records) => {
+    for (const r of records) for (const n of r.addedNodes) {
+      if (!(n instanceof Element)) continue;
+      for (const e of [n, ...n.querySelectorAll(OURS)]) if (e.matches(OURS)) seen.boxes.push({ kind: e.className, lang: e.lang, at: Date.now() });
+    }
+  }).observe(document, { childList: true, subtree: true });
+})();`;
+/** The words of Baitline's boxes on the page. */
+const SURFACES = `(() => {
+  const b = document.getElementById('baitline-banner');
+  const n = document.querySelector('.baitline-note');
+  const c = document.querySelector('.baitline-choice');
+  return {
+    sameDocument: window.__baitlineCheck === 'same document',
+    banner: b && { lang: b.lang, title: (b.querySelector('.baitline-title, .baitline-caution-title, .baitline-collapsed-text') || {}).textContent, lead: b.querySelector('.baitline-lead')?.textContent ?? null, quotes: b.querySelectorAll('.baitline-quote').length, rows: b.querySelectorAll('.baitline-evidence').length, button: b.querySelector('.baitline-button')?.textContent ?? null },
+    note: n && { lang: n.lang, title: n.querySelector('.baitline-note-title').textContent },
+    choice: c && { lang: c.lang, text: c.querySelector('.baitline-choice-text').textContent, back: c.querySelector('.baitline-choice-back').textContent, open: c.querySelector('.baitline-choice-open').textContent, focus: document.activeElement === c.querySelector('.baitline-choice-back') },
+    counts: [document.querySelectorAll('.baitline-banner').length, document.querySelectorAll('.baitline-note').length, document.querySelectorAll('.baitline-choice').length],
+  };
+})()`;
 
 // --- one run per language ---------------------------------------------------------------------------------------------
 async function run(lang) {
-  const msgs = JSON.parse(readFileSync(join(LOAD, '_locales', lang, 'messages.json'), 'utf8'));
-  const msg = (key, ...subs) => msgs[key].message.replace(/\$(\w+)\$/g, (_, p) => subs[Number(msgs[key].placeholders[p.toLowerCase()].content.slice(1)) - 1]);
+  const msg = (key, ...subs) => translateTo(lang, key, ...subs);
+  const browser = other(lang);
   const results = [];
   const check = (ok, what, detail = '') => {
     results.push({ ok: !!ok, what });
@@ -335,7 +401,7 @@ async function run(lang) {
   };
   const note = (text) => console.log(`  · ${text}`);
 
-  const cdp = await launch(lang);
+  const cdp = await launch(browser);
   /** Every attempt to leave YouTube: { at, how, host, tab }. */
   const leaves = [];
   const blockedHosts = new Map();
@@ -345,6 +411,8 @@ async function run(lang) {
   let mainTarget = '';
   const subframes = new Set();
   const extraTabs = new Set();
+  /** Tabs this check opens itself (Baitline's popup), never counted as a tab a link opened. */
+  const ownTabs = new Set();
   const extContexts = new Set();
   let extId = '';
   let swSession = '';
@@ -354,7 +422,7 @@ async function run(lang) {
   cdp.on((m) => {
     if (m.method === 'Fetch.requestPaused' && !m.sessionId) return gate(m.params);
     if (m.method === 'Browser.downloadWillBegin') downloads.push(m.params.suggestedFilename ?? '?');
-    if (m.method === 'Target.targetCreated' && m.params.targetInfo.type === 'page' && mainTarget && m.params.targetInfo.targetId !== mainTarget) extraTabs.add(m.params.targetInfo.targetId);
+    if (m.method === 'Target.targetCreated' && m.params.targetInfo.type === 'page' && mainTarget && m.params.targetInfo.targetId !== mainTarget && !ownTabs.has(m.params.targetInfo.targetId) && !m.params.targetInfo.url.startsWith(`chrome-extension://${extId}/`)) extraTabs.add(m.params.targetInfo.targetId);
     if (m.sessionId && m.sessionId === swSession) {
       if (m.method === 'Runtime.exceptionThrown') extErrors.push(`worker: ${m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text}`);
       if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning', 'assert'].includes(m.params.type)) extErrors.push(`worker console.${m.params.type}: ${m.params.args.map((a) => a.value ?? a.description).join(' ')}`);
@@ -386,6 +454,8 @@ async function run(lang) {
       /* unparseable: blocked below */
     }
     const host = u?.hostname.toLowerCase() ?? '';
+    // Baitline's own packaged files (its popup page, script, style and fonts): no network.
+    if (extId && u?.protocol === 'chrome-extension:' && host === extId) return cdp.send('Fetch.continueRequest', { requestId }).catch(() => {});
     const secure = u?.protocol === 'https:' || u?.protocol === 'wss:';
     const wayOut = secure && isYouTubeHost(host) && WAY_OUT.has(u.pathname);
     if (secure && allowedHost(host) && !wayOut) return cdp.send('Fetch.continueRequest', { requestId }).catch(() => {});
@@ -414,14 +484,69 @@ async function run(lang) {
     await page.s('Page.enable');
     await page.s('Runtime.enable');
     await page.s('Log.enable');
-    const worker = (await cdp.send('Target.getTargets')).targetInfos.find((t) => t.type === 'service_worker' && t.url.startsWith(`chrome-extension://${extId}/`));
+    await page.s('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER });
+    let worker = null;
+    for (let i = 0; i < 50 && !worker; i++) {
+      worker = (await cdp.send('Target.getTargets')).targetInfos.find((t) => t.type === 'service_worker' && t.url.startsWith(`chrome-extension://${extId}/`));
+      if (!worker) await sleep(100);
+    }
     const sw = await attach(cdp, worker.targetId);
     swSession = sw.sessionId;
     await sw.s('Runtime.enable');
-    console.log(`\n${lang}: extension ${extId} loaded from ${LOAD}; only ${ALLOWED.join(', ')} can be reached`);
+    console.log(`\n${lang}: extension ${extId} loaded from ${LOAD}, Chrome in ${browser === 'es' ? 'Spanish' : 'English'}; only ${ALLOWED.join(', ')} can be reached`);
 
     const tabState = () =>
-      sw.evaluate(`(async () => { for (const t of await chrome.tabs.query({})) { try { const state = await chrome.tabs.sendMessage(t.id, { type: 'baitline:get-state' }); if (state) return { state, badge: await chrome.action.getBadgeText({ tabId: t.id }) }; } catch {} } return null; })()`);
+      sw.evaluate(`(async () => { for (const t of await chrome.tabs.query({})) { try { const state = await chrome.tabs.sendMessage(t.id, { type: 'baitline:get-state' }); if (state) return { tabId: t.id, state, badge: await chrome.action.getBadgeText({ tabId: t.id }), title: await chrome.action.getTitle({ tabId: t.id }) }; } catch {} } return null; })()`);
+
+    // Baitline's popup, opened as a tab of its own and pointed at the YouTube tab (or at no tab). It is Baitline's page:
+    // nothing in it leads anywhere but its "Source code" link, which is never clicked.
+    const FACTS = `(async () => ({ ui: chrome.i18n.getUILanguage(), page: navigator.language, self: await chrome.management.getSelf(), title: await chrome.action.getTitle({}), saved: await chrome.storage.local.get(null) }))()`;
+    const choiceOk = (c, l) => c.label === translateTo(l, 'popupLanguage') && c.buttons.map((b) => `${b.text}/${b.lang}/${b.pressed}`).join() === `English/en/${l === 'en'},Español/es/${l === 'es'}`;
+    const popup = async (tabId) => {
+      const target = await cdp.send('Target.createTarget', { url: 'about:blank' });
+      ownTabs.add(target.targetId);
+      extraTabs.delete(target.targetId);
+      const p = await attach(cdp, target.targetId);
+      await p.s('Page.enable');
+      await p.s('Emulation.setDeviceMetricsOverride', { width: 340, height: 600, deviceScaleFactor: 2, mobile: false });
+      await p.s('Page.addScriptToEvaluateOnNewDocument', { source: `chrome.tabs.query = async () => ${tabId ? `[{ id: ${tabId} }]` : '[]'};` });
+      await p.s('Page.navigate', { url: `chrome-extension://${extId}/popup.html` });
+      await waitFor(p, `!!document.querySelector('.state-title')`, 8000);
+      const read = () => p.evaluate(`({ title: document.querySelector('.state-title').textContent, lang: document.documentElement.lang, choice: { label: document.querySelector('.lang')?.getAttribute('aria-label'), buttons: [...document.querySelectorAll('.lang button')].map((b) => ({ text: b.textContent, lang: b.lang, pressed: b.getAttribute('aria-pressed') })) } })`);
+      const snap = async (file) => {
+        const { data } = await p.s('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(join(OUT, file), Buffer.from(data, 'base64'));
+      };
+      return { p, read, snap, close: () => cdp.send('Target.closeTarget', { targetId: target.targetId }).catch(() => {}) };
+    };
+    /** Chooses a language in the popup: a click, or Tab to it and then Enter or Space. */
+    const choose = async (pop, l, how = 'mouse') => {
+      const button = `.lang button[data-lang="${l}"]`;
+      if (how === 'mouse') await click(pop.p, `document.querySelector(${JSON.stringify(button)})`, `"${l}" in Baitline's popup`);
+      else {
+        await pop.p.s('Page.bringToFront');
+        for (let i = 0; i < 8 && !(await pop.p.evaluate(`document.activeElement?.matches(${JSON.stringify(button)}) ?? false`)); i++) await press(pop.p, 'Tab', 'Tab', 9);
+        if (how === 'space') await press(pop.p, ' ', 'Space', 32, ' ');
+        else await press(pop.p, 'Enter', 'Enter', 13, '\r');
+      }
+      await waitFor(pop.p, `document.documentElement.lang === ${JSON.stringify(l)} && document.querySelector(${JSON.stringify(button)}).getAttribute('aria-pressed') === 'true'`, 5000);
+      return pop.read();
+    };
+
+    // 0. Chrome is in the other language; Baitline is in English until "Español" is chosen in its popup.
+    {
+      const pop = await popup(null);
+      const facts = await pop.p.evaluate(FACTS);
+      const first = await pop.read();
+      check(facts.ui.toLowerCase().startsWith(browser) && Object.keys(facts.saved).length === 0, `Chrome is in ${browser === 'es' ? 'Spanish' : 'English'} (${facts.ui}, pages see ${facts.page}) and nothing is saved yet`, JSON.stringify(facts));
+      check(facts.self.description === FILES.en.extDescription.message && facts.title === FILES.en.actionTitle.message && first.lang === 'en' && choiceOk(first.choice, 'en'), 'English by default: its description, its default tooltip and its popup, with "English / Español"', JSON.stringify({ facts, first }));
+      if (lang !== 'en') {
+        const chosen = await choose(pop, lang, 'keyboard');
+        const after = await pop.p.evaluate(FACTS);
+        check(chosen.lang === lang && choiceOk(chosen.choice, lang) && after.saved.lang === lang, `"Español" chosen with the keyboard in the popup, before YouTube opens (saved: ${JSON.stringify(after.saved)})`, JSON.stringify({ chosen, after }));
+      }
+      await pop.close();
+    }
     const settled = async (id, timeout = 15000) => {
       const end = Date.now() + timeout;
       let last = null;
@@ -466,7 +591,7 @@ async function run(lang) {
     async function findDescriptionLink() {
       let link = await page.evaluate(FIND_LINK(DESCRIPTION_ZONE));
       if (link) return link;
-      const expand = `document.querySelector('ytd-watch-metadata #description ytd-text-inline-expander #expand, ytd-watch-metadata #description #expand')`;
+      const expand = EXPAND;
       if (await page.evaluate(`!!(${expand}) && ${expand}.getBoundingClientRect().width > 0`)) {
         await click(page, expand, 'the description\'s "…more"');
         await sleep(800);
@@ -536,6 +661,8 @@ async function run(lang) {
       check(ok && banner.quotes >= 1 && banner.quotes <= 3, `${label}: the warning appears, with ${banner?.quotes ?? 0} quote(s) of the video`, JSON.stringify({ banner: banner && { ...banner, video: undefined }, kind: s?.state.kind }));
       check(banner?.shown && banner.inMetadata && banner.banners === 1, `${label}: one warning, on screen, under the title (before ${banner?.next})`, JSON.stringify(banner && { ...banner, video: undefined }));
       check(s?.state.kind === 'lure' && s.state.tracked && s.badge === '!', `${label}: state "lure, on the census list" and the "!" badge`, JSON.stringify(s && { kind: s.state.kind, tracked: s.state.tracked, signals: s.state.signals, badge: s.badge }));
+      const boxes = (await page.evaluate(`window.__baitlineSeen?.boxes ?? []`).catch(() => [])).filter((b) => !b.kind.includes('choice'));
+      check(boxes.length > 0 && boxes.every((b) => b.lang === lang) && s?.title === msg('actionTitleLure'), `${label}: every box drawn since the page loaded was in ${lang} (${boxes.length}), and so is the tooltip`, JSON.stringify({ boxes, title: s?.title }));
       await shot(page, `${lang}-lure-${checked.length + 1}-warning.png`);
 
       let link = await findDescriptionLink();
@@ -553,22 +680,19 @@ async function run(lang) {
         if (choice) await click(page, `document.querySelector('.baitline-choice-back')`, '"Take me back"');
         check(!(await page.evaluate(CHOICE)) && leavesSince(t0).length === 0, `${label}: "Take me back" closes it, nothing opens`);
 
-        link = await relink(page, DESCRIPTION_ZONE, link);
-        await click(page, LINK, 'the description link again');
+        link = await clickLink(page, DESCRIPTION_ZONE, link, 'the description link again');
         choice = await page.evaluate(CHOICE);
         await press(page, 'Escape');
         check(choice?.shown && !(await page.evaluate(CHOICE)) && leavesSince(t0).length === 0, `${label}: held again, and Esc closes it`, JSON.stringify(choice));
 
-        link = await relink(page, DESCRIPTION_ZONE, link);
-        await click(page, LINK, 'the description link with the middle button', 'middle');
+        link = await clickLink(page, DESCRIPTION_ZONE, link, 'the description link with the middle button', 'middle');
         await sleep(800);
         choice = await page.evaluate(CHOICE);
         check(choice?.shown && leavesSince(t0).length === 0 && extraTabs.size === 0, `${label}: a middle click is held too`, JSON.stringify({ choice, left: leavesSince(t0) }));
         if (choice) await press(page, 'Escape');
 
         // "Open anyway": the page tries to leave; lock 1 cancels it before anything is sent, and it is recorded.
-        link = await relink(page, DESCRIPTION_ZONE, link);
-        await click(page, LINK, 'the description link, to choose "Open anyway"');
+        link = await clickLink(page, DESCRIPTION_ZONE, link, 'the description link, to choose "Open anyway"');
         const t1 = Date.now();
         if (await page.evaluate(`!!document.querySelector('.baitline-choice-open')`)) await click(page, `document.querySelector('.baitline-choice-open')`, '"Open anyway"');
         const end = Date.now() + 5000;
@@ -603,6 +727,64 @@ async function run(lang) {
       checked.push(lure);
     }
     check(checked.length === LURES, `${LURES} live census lures checked`, `only ${checked.length}`);
+
+    // 2b. The language, changed in the popup on a lure's page (the English run, in a Spanish Chrome): the warning, the
+    //     pinned-comment note, an open held-link box and the toolbar tooltips turn Spanish at once, with no reload; then
+    //     English again, with the keyboard. The only clicks: the description link (held), and the popup's languages.
+    const switchOn = checked.at(-1);
+    if (lang === 'en' && switchOn) try {
+      const to = other(lang);
+      const T = (key, ...subs) => translateTo(to, key, ...subs);
+      const bannerOf = `(() => { const b = document.getElementById('baitline-banner'); return !!b && b.dataset.video === ${JSON.stringify(switchOn.id)}; })()`;
+      if ((await currentId()) !== switchOn.id || !(await page.evaluate(READY).catch(() => false))) await open(switchOn.id);
+      await waitFor(page, bannerOf, 12000);
+      await page.evaluate(`(() => { const c = document.querySelector('ytd-comments#comments, ytd-comments'); if (c) c.scrollIntoView({ block: 'start' }); })()`);
+      await waitFor(page, `!!document.querySelector('ytd-comment-thread-renderer .baitline-note')`, 4000);
+      await page.evaluate(`window.scrollTo(0, 0); window.__baitlineCheck = 'same document'`);
+      const t0 = Date.now();
+      let link = await findDescriptionLink();
+      if (link) {
+        link = await clickLink(page, DESCRIPTION_ZONE, link, `the description link to ${defang(link.host)}`);
+      }
+      const before = await page.evaluate(SURFACES);
+      if (link && !before.choice) {
+        note('the held-link box did not open before the change: its language is checked offline only');
+        link = null;
+      }
+      const s = await settled(switchOn.id);
+      const pop = await popup(s?.tabId);
+      const started = Date.now();
+      const inPopup = await choose(pop, to, 'mouse');
+      const redrawn = await waitFor(page, `document.getElementById('baitline-banner')?.lang === ${JSON.stringify(to)}`, 5000);
+      const firstNew = (await page.evaluate(`window.__baitlineSeen?.boxes ?? []`)).find((b) => b.lang === to && b.at >= started);
+      const now = await page.evaluate(SURFACES);
+      await sleep(400);
+      const tooltips = { tab: (await tabState())?.title, all: await sw.evaluate(`chrome.action.getTitle({})`) };
+      await pop.snap(`${lang}-popup-switched-to-${to}.png`);
+      await shot(page, `${lang}-switched-to-${to}.png`);
+      check(redrawn && now.sameDocument && JSON.stringify(now.counts) === JSON.stringify(before.counts) && firstNew, `"Español" clicked in the popup: the lure's page is redrawn in Spanish ${firstNew ? firstNew.at - started : '?'} ms later, with no reload (boxes ${JSON.stringify(now.counts)})`, JSON.stringify({ before: before.counts, now: now.counts, same: now.sameDocument }));
+      check(now.banner?.title === T('bannerTitle') && now.banner.lead === `${T('bannerLead')} ${T('bannerSpread')}` && now.banner.quotes === before.banner?.quotes && now.banner.button === T('bannerDismiss'), `the warning is in Spanish, with the same ${now.banner?.quotes} quote(s)`, JSON.stringify(now.banner));
+      if (before.note) check(now.note?.lang === to && now.note.title === T('noteTitle'), 'the note on the pinned comment is in Spanish', JSON.stringify(now.note));
+      else note('no pinned-comment note on this lure: its language is checked offline only');
+      if (link) check(before.choice && now.choice?.lang === to && now.choice.text.startsWith(T('choiceTitle')) && now.choice.text.includes(link.host) && now.choice.back === T('choiceBack') && now.choice.open === T('choiceOpen') && now.choice.focus, `the open held-link box is in Spanish, still naming ${defang(link.host)}, the focus still on "${T('choiceBack')}"`, JSON.stringify({ before: before.choice, now: now.choice }));
+      check(inPopup.lang === to && inPopup.title === T('popupLure') && choiceOk(inPopup.choice, to), 'the popup is in Spanish at once', JSON.stringify(inPopup));
+      check(tooltips.tab === T('actionTitleLure') && tooltips.all === T('actionTitle'), 'the toolbar tooltips (this tab, and the default) are in Spanish', JSON.stringify(tooltips));
+      await pop.close();
+
+      // Back to English, with the keyboard (Tab to "English", then Space), the box still open.
+      const pop2 = await popup(s?.tabId);
+      const backInPopup = await choose(pop2, lang, 'space');
+      const back = await waitFor(page, `document.getElementById('baitline-banner')?.lang === ${JSON.stringify(lang)}`, 5000);
+      const again = await page.evaluate(SURFACES);
+      await sleep(400);
+      const tooltipsBack = { tab: (await tabState())?.title, all: await sw.evaluate(`chrome.action.getTitle({})`) };
+      check(back && again.sameDocument && backInPopup.lang === lang && again.banner?.title === msg('bannerTitle') && (!link || again.choice?.back === msg('choiceBack')) && tooltipsBack.tab === msg('actionTitleLure') && tooltipsBack.all === msg('actionTitle'), 'Tab and Space on "English": the popup, the warning, the box and the tooltips are English again, with no reload', JSON.stringify({ backInPopup, banner: again.banner, choice: again.choice, tooltipsBack }));
+      await pop2.close();
+      if (await page.evaluate(CHOICE)) await press(page, 'Escape');
+      check(leavesSince(t0).length === 0 && extraTabs.size === 0, 'nothing left YouTube and no tab opened while the language changed', JSON.stringify({ left: leavesSince(t0), tabs: extraTabs.size }));
+    } catch (e) {
+      check(false, 'the language changed on a lure page', e.message);
+    }
 
     // 3. YouTube's own single-page navigation, from the last lure.
     //  a. To a related video. Inside the allowlist YouTube cannot draw the next watch page (its player waits for a script
