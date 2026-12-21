@@ -5,9 +5,9 @@ need his Google account, a payment and his acceptance of Google's terms.
 
 | File | What it is |
 |---|---|
-| `listing-en.md` | The listing in English (default language): name and short description (from the package), detailed description, category, assets, single purpose, permission justification, remote code, data usage, privacy policy URL. |
-| `listing-es.md` | The same listing in Spanish (second language). |
-| `images/{en,es}-1-warning.png`, `-2-held-link.png`, `-3-popup.png` | Screenshots, 1280×800, 24-bit PNG, three per language, in this order. |
+| `listing-en.md` | The listing, in English (the store's only language for Baitline): name and short description (from the package), detailed description, category, assets, single purpose, permission justifications (host and `storage`), remote code, data usage, privacy policy URL. |
+| `listing-es.md` | The same listing in Spanish, to read. The store shows a listing for each locale of the package, and the package has only English, so it cannot be uploaded as a second language. |
+| `images/{en,es}-1-warning.png`, `-2-held-link.png`, `-3-popup.png` | Screenshots, 1280×800, 24-bit PNG, three per language, in this order (the English ones go to the store). |
 | `images/{en,es}-promo-440x280.png` | Small promo tile, 440×280. |
 | `../icons/icon128.png` | Store icon, 128×128. |
 | `../dist-zip/baitline-extension-<version>.zip` | The package to upload (`node extension/pack.mjs`; not in git). |
@@ -38,11 +38,12 @@ dev/store-shots.mjs`. Make them again whenever the warning, the choice, the popu
 - [ ] Items → **New item** → upload `baitline-extension-0.3.0.zip`.
 - [ ] **Store listing** (English): paste the detailed description from `listing-en.md`; category; upload the store
       icon, the three English screenshots in order and the promo tile; homepage URL and support URL. Mature content: no.
-- [ ] Add **Spanish** as a second language and paste `listing-es.md`, with the Spanish screenshots and tile. The name and
-      the short description come from the package in each language.
-- [ ] **Privacy practices**: single purpose, the host permission justification, "No, I am not using remote code", data
-      usage (tick *Website content* only, and the three certifications), and the privacy policy URL — all in
-      `listing-en.md`.
+- [ ] No second language: the package has only `_locales/en` (English for everyone until "Español" is chosen in the
+      popup), so the dashboard offers only the English listing. A Spanish listing would need `_locales/es` back, and
+      Chrome would then show the extension's name and description in Spanish to Spanish browsers again.
+- [ ] **Privacy practices**: single purpose, the two permission justifications (the host permission of the content
+      scripts, and `storage` for the language), "No, I am not using remote code", data usage (tick *Website content*
+      only, and the three certifications), and the privacy policy URL — all in `listing-en.md`.
 - [ ] **Distribution**: free; visibility *Public* (or *Unlisted* for a first private test); all regions.
 - [ ] **Submit for review.** Google reviews every new item; it can take from a few days to a few weeks. You can choose to
       publish by hand after approval ("defer publishing").

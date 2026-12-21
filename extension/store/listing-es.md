@@ -1,11 +1,10 @@
-# Ficha de Chrome Web Store: español (segundo idioma)
+# Ficha de Chrome Web Store: en español, para leerla
 
-Cada bloque va en el campo del panel de desarrollador que lleva encima. El nombre y la descripción breve no se escriben
-en el panel: Chrome los lee del paquete (`extName` y `extDescription` en `extension/_locales/es/messages.json`) y aquí
-solo se copian para leer la ficha entera en un sitio. `test/extension.test.ts` comprueba que coinciden.
-
-En el panel, en la pestaña de la ficha («Store listing»), se añade el idioma español y se pegan estos textos. Las respuestas de «Prácticas de privacidad»
-se escriben una sola vez, en inglés (`listing-en.md`); su versión en español está al final por si hace falta explicarlas.
+La ficha de la tienda está solo en inglés (`listing-en.md`): el panel ofrece una ficha por cada idioma de `_locales` del
+paquete, y el paquete solo tiene `_locales/en`, para que Chrome muestre el nombre y la descripción de la extensión en
+inglés en todas partes (el español se elige en su ventana). Esta es la misma ficha en español, para leerla o explicarla;
+no se puede añadir como segundo idioma de la tienda mientras el paquete solo tenga inglés. La descripción breve es
+`extDescription` de `extension/i18n/es.json`; `test/extension.test.ts` comprueba que coinciden.
 
 ## Nombre (del paquete)
 
@@ -45,7 +44,7 @@ Privacidad
 • Todo se decide en tu dispositivo. La lista del censo va dentro de la extensión como resúmenes (hashes) cortos de los identificadores de vídeo. No es una lista de nombres, pero quien repita las mismas búsquedas públicas podría emparejar los hashes con vídeos.
 • Política de privacidad: https://baitline.vercel.app/privacy.html
 
-En inglés y en español de España, según el idioma del navegador. Gratis y de código abierto (licencia MIT): https://github.com/Ruby570bocadito/baitline
+En inglés, o en español de España: elige «English» o «Español» en la ventana de su botón. Gratis y de código abierto (licencia MIT): https://github.com/Ruby570bocadito/baitline
 ```
 
 ## Imágenes
@@ -67,6 +66,10 @@ Baitline avisa en las páginas de vídeo de YouTube, antes de pulsar un enlace d
 Permiso de host (https://www.youtube.com/*, de los scripts de contenido): los scripts de Baitline solo funcionan en www.youtube.com. En una página de vídeo leen el título y la descripción del vídeo abierto (de los datos del reproductor de YouTube y de la página) para buscar señales de alarma, enseñan el aviso en esa página y frenan los clics en enlaces que salen de YouTube desde la descripción o el comentario fijado hasta que el usuario decide. No lee nada en ninguna otra web y no envía nada a ningún sitio. La ventana del botón le pregunta su estado al script de contenido de la pestaña, y para eso no hace falta ningún permiso.
 ```
 
+```
+storage (almacenamiento): Baitline guarda un ajuste con chrome.storage.local, el idioma que el usuario elige en la ventana de su botón («English» o «Español»), para que el aviso de la página, la ventana y el texto del botón salgan en ese idioma. No guarda nada más, no sincroniza nada y no envía nada a ningún sitio.
+```
+
 ## Código remoto
 
 «No, no utilizo código remoto». Todo el código va en el paquete: la extensión no hace peticiones de red, no usa `eval`
@@ -76,7 +79,8 @@ y no carga scripts, estilos ni fuentes de fuera del paquete.
 
 - Marcar **Contenido de sitios web**: el título y la descripción del vídeo de YouTube abierto, y la dirección de un
   enlace pulsado en su descripción o en el comentario fijado. Se leen solo en el dispositivo, no se guardan al cerrar la
-  pestaña y no salen de él.
+  pestaña y no salen de él. Lo único que Baitline guarda es un ajuste, el idioma elegido en su ventana, que no es
+  ninguno de los tipos de datos de usuario del panel.
 - No marcar ningún otro tipo de datos.
 - Marcar las tres certificaciones (no vende ni cede datos a terceros; no los usa para nada ajeno a su finalidad única; no
   los usa para evaluar solvencia ni para préstamos).

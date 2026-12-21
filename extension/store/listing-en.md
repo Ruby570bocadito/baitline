@@ -43,13 +43,16 @@ Privacy
 • Everything is decided on your device. The census list ships inside the extension as short hashes of video ids. It is not a list of names, but someone who reruns the same public searches could match the hashes to videos.
 • Privacy policy: https://baitline.vercel.app/privacy.html
 
-In English and in Spanish from Spain, following your browser's language. Free and open source (MIT license): https://github.com/Ruby570bocadito/baitline
+In English, or in Spanish from Spain: choose "English" or "Español" in its toolbar popup. Free and open source (MIT license): https://github.com/Ruby570bocadito/baitline
 ```
 
 ## Category and language (Store listing)
 
 - Category: **Privacy & Security** (or Tools, if that category is not offered).
-- Language: **English** (default). Spanish is added as a second language with `listing-es.md`.
+- Language: **English**, the only one. The dashboard offers a listing for each locale of the package, and the package has
+  only `_locales/en` (so Chrome shows the extension's name and description in English everywhere; its Spanish is chosen
+  in the popup). `listing-es.md` is the same listing in Spanish, to read: it cannot be added as a second store language
+  while the package has only English.
 
 ## Graphic assets (Store listing)
 
@@ -75,11 +78,15 @@ Baitline warns people on YouTube video pages, before they click a download link,
 
 ## Permission justification (Privacy practices)
 
-The manifest declares no `permissions` and no `host_permissions`. Its only access is its content scripts on
-`https://www.youtube.com/*`, which the dashboard lists as a host permission:
+The manifest declares one permission, `storage`, and no `host_permissions`. Its access to pages is its content scripts on
+`https://www.youtube.com/*`, which the dashboard lists as a host permission. One justification for each:
 
 ```
 Host permission (https://www.youtube.com/*, from the content scripts): Baitline's scripts run only on www.youtube.com. On a video page they read the open video's title and description (from YouTube's player data and the page) to look for warning signs, show the warning on that page, and hold clicks on links that leave YouTube from the description or the pinned comment until the user chooses. Nothing is read on any other site and nothing is sent anywhere. The toolbar popup asks the tab's own content script for its state, which needs no permission.
+```
+
+```
+storage: Baitline saves one setting with chrome.storage.local, the language the user chooses in its toolbar popup ("English" or "Español"), so that the warning on the page, the popup and the toolbar tooltip show that language. Nothing else is stored, nothing is synced, and nothing is sent anywhere.
 ```
 
 ## Remote code (Privacy practices)
@@ -96,7 +103,9 @@ Google's user data FAQ asks extensions to disclose data they handle "even when d
 user's device". Baitline reads one kind of data, on the device only:
 
 - Tick **Website content** (the title and description of the YouTube video that is open, and the address of a link
-  clicked in its description or pinned comment). Nothing is stored after the tab is closed and nothing leaves the device.
+  clicked in its description or pinned comment). Nothing of it is stored after the tab is closed and nothing leaves the
+  device. The one thing Baitline stores is a setting, the language chosen in its popup, which is none of the dashboard's
+  types of user data.
 - Leave every other type unticked: personally identifiable information, health, financial and payment information,
   authentication information, personal communications, location, web history, user activity.
 - Tick the three certifications: no selling or transfer of user data to third parties; no use or transfer unrelated to

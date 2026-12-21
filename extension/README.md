@@ -27,7 +27,23 @@ On a video with **exactly one warning sign** it shows a smaller amber note inste
 downloads here.", with the line that set it off) and holds nothing. The popup tells the state of the current tab, and
 never calls a video safe: with no sign it says "No typical warning signs. That doesn’t make it safe."
 
-Everything visible is in English and Spanish from Spain (`_locales/`), following the browser's language.
+### Two languages, English by default
+
+Everything visible is in English, whatever the browser's language, or in Spanish from Spain when the person chooses
+"Español" in the toolbar popup ("English / Español", next to the name). The choice applies at once, with no reload: the
+warning, the notes, an open held-link box (in place, focus kept), the popup and the toolbar tooltip of every tab follow
+it. It is the one thing Baitline stores: `chrome.storage.local`, key `lang`, on the person's computer (the "storage"
+permission, which shows no install warning). Nothing is sent.
+
+- `_locales/en/messages.json` is the only locale Chrome sees, so the extension's name, description and default tooltip
+  are English for everyone. `i18n/es.json` holds the Spanish, with the same keys and Chrome's placeholder format
+  (`test/extension.test.ts` checks both files have exactly the same keys and placeholders).
+- `build.mjs` bundles both files into the scripts (without the notes for translators) and stops if one breaks Chrome's
+  rules. `src/i18n.ts` picks the bundle from the saved choice, and `src/messages.ts` fills a message exactly as
+  `chrome.i18n.getMessage` does: `$name$` through its placeholder (any case), `$1`…`$9`, `$$`, the rest of `$x` dropped.
+  `dev/e2e-extension.mjs` compares the two, case by case, with Chrome's own `chrome.i18n.getMessage`.
+- The content script waits for the saved choice before it draws anything (a few milliseconds; at most 1 s if storage
+  does not answer), so a Spanish reader never sees a flash of English; a click on a lure's link meanwhile waits too.
 
 ### Before the verdict, and while YouTube changes pages
 
@@ -64,25 +80,28 @@ for its census video (`dev/watch.html` names no real one). The popup shows the d
 
 The extension makes **no network requests**, loads no remote code and collects nothing. `test/extension.test.ts`
 fails if the code mentions `fetch`, `XMLHttpRequest`, `WebSocket`, `eval` or an unexpected address, or if the manifest
-gains any permission.
+gains any permission but `storage`.
 
-Its only access is its content scripts on www.youtube.com, and Chrome asks to allow them when it is installed ("Read
-and change your data on www.youtube.com"). So it never claims "no permissions"; the popup says: "It only runs on
+Its access to pages is its content scripts on www.youtube.com, and Chrome asks to allow them when it is installed
+("Read and change your data on www.youtube.com"). So it never claims "no permissions"; the popup says: "It only runs on
 youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere."
 
 | Asks for | Why |
 |---|---|
 | Content scripts on `https://www.youtube.com/*` (Chrome shows "Read and change your data on www.youtube.com") | Read the open video's title and description and show the warning on that page. |
-| Nothing else | The popup asks the tab's own content script for its state, which needs no permission (no `tabs`, no `activeTab`, no `storage`, no host permissions). |
+| `storage` (no install warning) | Keep one setting on the computer, the language chosen in the popup (`chrome.storage.local`, key `lang`: `en` or `es`), so every part of Baitline shows it. Nothing else is stored and nothing is sent. |
+| Nothing else | The popup asks the tab's own content script for its state, which needs no permission (no `tabs`, no `activeTab`, no host permissions). |
 
 The privacy policy is `web/public/privacy.html` (https://baitline.vercel.app/privacy.html), in English and Spanish.
 
 ## Publishing on the Chrome Web Store
 
-`store/` has the whole listing in English and Spanish (`listing-en.md`, `listing-es.md`: description, single purpose,
-permission justification, remote code and data-use answers), the screenshots and promo tiles (`store/images/`, made by
+`store/` has the whole listing (`listing-en.md`: description, single purpose, permission justifications, remote code
+and data-use answers), its Spanish text (`listing-es.md`), the screenshots and promo tiles (`store/images/`, made by
 `node dev/store-shots.mjs` from the offline fixture), and the checklist of what only the author can do in the developer
-dashboard (`store/README.md`: the US$5 registration, the upload, the privacy policy URL).
+dashboard (`store/README.md`: the US$5 registration, the upload, the privacy policy URL). The store offers a listing
+per locale of the package, and the package has only English, so the listing is in English and says the extension also
+speaks Spanish.
 
 ## Limits
 
@@ -110,9 +129,11 @@ dashboard (`store/README.md`: the US$5 registration, the upload, the privacy pol
 | `src/bridge.ts` | Runs in the page's world and reads YouTube's player data (the full description), handing it over as a string. |
 | `src/content.ts` | The warning, the caution note, the pinned-comment note and the choice by a held link. Selectors are listed at the top and all optional. |
 | `src/logic.ts`, `src/census.ts`, `src/youtube.ts` | Pure decisions (state, readings, quotes, popup text, link targets, census hashes), unit-tested in Node. |
+| `src/i18n.ts`, `src/messages.ts` | The language: the bundled words, the saved choice (`chrome.storage.local`), and Chrome's rules for filling a message. Unit-tested in Node (`test/extension-i18n.test.ts`). |
+| `_locales/en/messages.json`, `i18n/es.json` | The words, in English (also Chrome's, for the manifest) and in Spanish. |
 | `src/mark.ts` | The Baitline hook icon (the signal rules and their quoted spans live only in `src/signals.ts`). |
-| `src/popup.ts`, `popup.html`, `popup.css` | The toolbar popup, in the site's palette and typefaces (bundled, OFL). |
-| `src/background.ts` | Sets the per-tab badge and tooltip. |
+| `src/popup.ts`, `popup.html`, `popup.css` | The toolbar popup, in the site's palette and typefaces (bundled, OFL), with the choice of language. |
+| `src/background.ts` | Sets the per-tab badge and tooltip, and the default tooltip, in the chosen language. |
 | `icons/make-icons.mjs` | Draws `icons/icon{16,32,48,128}.png` from the hook of `web/public/favicon.svg`. |
 | `build.mjs`, `pack.mjs`, `zip.mjs` | Build into `dist/`; write `dist-zip/baitline-extension-<version>.zip` for the store. |
 | `store/` | The Chrome Web Store listing, pictures and checklist (not part of the package). |
@@ -123,8 +144,8 @@ dashboard (`store/README.md`: the US$5 registration, the upload, the privacy pol
 npm run build:extension          # then chrome://extensions → Developer mode → Load unpacked → extension/
 node extension/pack.mjs          # store zip in extension/dist-zip/ (checks the manifest first; same bytes every time)
 node extension/icons/make-icons.mjs
-npm test                         # includes test/extension.test.ts
-node dev/serve.mjs               # http://localhost:4317/dev/watch.html (?lang=es), /dev/popups.html for every popup
+npm test                         # includes test/extension.test.ts and test/extension-i18n.test.ts
+node dev/serve.mjs               # http://localhost:4317/dev/watch.html (EN | ES there, or in the popup preview), /dev/popups.html for every popup
 node dev/e2e-extension.mjs       # the real extension in Chrome on the fixture, offline, English and Spanish
 node dev/store-shots.mjs         # the store pictures in extension/store/images/, from the fixture, offline
 node dev/e2e-youtube.mjs         # the real extension on real YouTube, read-only (your machine only, never in CI)
@@ -135,12 +156,19 @@ from this repository, so the fixture runs as `https://www.youtube.com/watch` and
 lure (the fixture's links are made up, and the page cancels every link it is asked to open). It checks the warning and
 its quotes, the held clicks and the choice (also with the warning folded), the caution note, the census video that
 cannot be read, fake payloads sent before and after the real one, the badge and every popup state, a slow navigation,
-clicks made before the verdict and the side-panel layout, in both languages. Pass `--ext=<folder>` to check an unzipped
-store package instead of `extension/`.
+clicks made before the verdict and the side-panel layout, in both languages. Each run uses a browser in the other
+language: in a Spanish Chrome the extension must be English (name, description, tooltip, page, popup) until "Español"
+is chosen in the popup; then the warning, the notes, an open held-link box, the popup and the tooltips must turn Spanish
+at once, with no reload, and back to English with the keyboard. In the Spanish run nothing may ever be drawn in English
+first. The first run also compares Chrome's own `chrome.i18n.getMessage` with `src/messages.ts` on every rule and both
+files, through probe extensions it writes to a temporary folder. Pass `--ext=<folder>` to check an unzipped store
+package instead of `extension/`.
 
 `dev/e2e-youtube.mjs` checks the same things on **real YouTube**: a famous clean video and two live lures of the census,
 picked at run time from the git-ignored `data/runs-private/` (never written down, never printed in full), plus YouTube's
-own single-page navigation. It needs a network connection and the private census data, so it never runs in CI. It
+own single-page navigation, in a Spanish Chrome: English by default, then "Español" chosen in the popup on a lure's page
+(the warning, the note, an open held-link box and the tooltip turn Spanish with no reload), then English again. It
+needs a network connection and the private census data, so it never runs in CI. It
 cannot open anything from a description: every request of every tab and worker is paused before it is sent and only
 YouTube's own hosts get through (never `youtube.com/redirect`, the way out of a description), other host names do not
 resolve, any other connection goes to a proxy that refuses it, and downloads are denied. "Open anyway" is checked by
