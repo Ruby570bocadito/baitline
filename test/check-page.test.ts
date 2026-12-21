@@ -6,9 +6,24 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { assertCspSafe, buildCheck } from '../web/check-page.mjs';
+import { createRequire } from 'node:module';
 
-test('the page, its stylesheet and its scripts', async () => {
+// The builder bundles with esbuild, a dev dependency. The census job on GitHub installs nothing (it runs the tests with
+// Node alone), so there these tests are skipped; CI and a local checkout run them.
+const hasEsbuild = (() => {
+  try {
+    createRequire(import.meta.url).resolve('esbuild');
+    return true;
+  } catch {
+    return false;
+  }
+})();
+const mod: any = hasEsbuild ? await import('../web/check-page.mjs') : null;
+const assertCspSafe = mod?.assertCspSafe;
+const buildCheck = mod?.buildCheck;
+const skip = !hasEsbuild && 'esbuild is not installed (the census job installs nothing)';
+
+test('the page, its stylesheet and its scripts', { skip }, async () => {
   const out = mkdtempSync(join(tmpdir(), 'baitline-check-page-'));
   try {
     const dir = await buildCheck(out, { font: '/static/archivo-test.woff2', mono: '/static/space-mono-test.woff2' });
@@ -43,7 +58,7 @@ test('the page, its stylesheet and its scripts', async () => {
   }
 });
 
-test('the CSP guard refuses what the site\'s CSP would block', () => {
+test('the CSP guard refuses what the site\'s CSP would block', { skip }, () => {
   const ok = '<html><head><script src="/check/lang.js"></script></head><body><p data-l="en">x</p><script src="/check/page.js"></script></body></html>';
   assert.doesNotThrow(() => assertCspSafe(ok));
   assert.throws(() => assertCspSafe('<script>alert(1)</script>'), /inline script/);
