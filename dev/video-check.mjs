@@ -1,21 +1,30 @@
-// Checks "Check a YouTube link" in headless Chrome, on the built site served as Vercel serves it with both functions
-// (dev/video-preview.mjs: every header of vercel.json, the CSP included; YouTube is the preview's stand-in, so nothing
-// leaves this machine and no quota is spent).
+// Checks the home page's checker, "Link" and "What does it ask you to do?", in headless Chrome, on the built site served
+// as Vercel serves it with its functions (dev/video-preview.mjs: every header of vercel.json, the CSP included; YouTube, X
+// and Bluesky are the preview's stand-ins, so nothing leaves this machine and no quota is spent).
 //
 //   node dev/video-check.mjs [--build | --dist <folder>] [--out <folder>] [--headed]
 //
 // --build builds the site aside first (dev/explain-preview.mjs buildAside: web/dist is not touched); --dist serves an
 // existing build; with neither it serves web/dist (npm run web:build).
 //
-// For English and Spanish, at 1440 px: the description stays the default and works as before; "YouTube link" opens the
-// form with the focus in it; a link to another site or to a channel is refused in the page, with nothing sent; a link
+// A YouTube link, for English and Spanish, at 1440 px: the description stays the default and works as before; "Link" opens
+// the form with the focus in it; a channel or a text that is no link is refused in the page, with nothing sent; a link
 // pasted into the box is checked at once and only {"id": "<id>"} leaves the browser (not the "si" code, not the time);
 // the card shows the verdict, the signals and the extension's quoted lines with no live link in them, and "Explain it to
 // me" sends only listed facts; an honest video, a video not found, the quota spent, YouTube failing and being offline
 // each say so; "Paste the description instead" goes back to the description; a link pasted into the description box is
 // offered as a link check and sends nothing until pressed; switching the language translates the answer. At 390 px on a
 // touch screen: the form is thumb-sized, nothing is wider than the screen and the answer is brought into view. With the
-// kill switch off, the page says link checks are off. No CSP violation, no script error, no request leaves 127.0.0.1.
+// kill switch off, the page says link checks are off.
+//
+// A post: a link from X or Bluesky sends only the parts that name the post (never the name in an X link), and the card
+// shows the verdict and an excerpt with no live link, password or name; a post with no words, not found or failing, a link
+// from TikTok or Discord (nothing sent) and any other page say so and open "What does it ask you to do?" right there.
+// What it asks: fourteen real checkboxes, by mouse, by keyboard and by thumb; the strongest level leads and no advice comes
+// twice; "None of these" excludes the others; "I already did it" leads to /check; nothing is ever sent. At 390 px the
+// answer stays at hand in a bar at the bottom of the screen, which leads to it.
+//
+// No CSP violation, no script error, no request leaves 127.0.0.1.
 // The space the section takes is measured at 390, 768, 1024 and 1440 px against its placeholder (.ph-try in base.css).
 // Screenshots go to --out. Chrome is found where it usually is, or set CHROME to its path. Exit code 1 if a check fails.
 import { spawn } from 'node:child_process';
@@ -24,8 +33,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildAside } from './explain-preview.mjs';
-import { FAILING, VIDEOS, startVideoPreview } from './video-preview.mjs';
+import { FAILING, POSTS, VIDEOS, startVideoPreview } from './video-preview.mjs';
 import { validateFacts } from '../api/explain.js';
+import { ASKS, combine } from '../src/asks.ts';
 import { C } from '../web/src/content.js';
 import { COPY } from '../web/src/explain/copy.js';
 import { findBareHosts } from '../census/lib.ts';
@@ -49,6 +59,8 @@ if (!existsSync(join(DIST, 'index.html'))) {
 mkdirSync(OUT, { recursive: true });
 
 const L = C.tryit.link;
+const P = C.tryit.post;
+const W = C.tryit.asks;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
 const shots = [];
@@ -107,7 +119,7 @@ async function openTab(cdp, origin, { width = 1440, height = 900, mobile = false
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
   const s = (method, params) => cdp.send(method, params, sessionId);
-  const log = { csp: [], errors: [], blocked: [], video: [], explain: [] };
+  const log = { csp: [], errors: [], blocked: [], video: [], post: [], explain: [] };
   cdp.on((m) => {
     if (m.sessionId !== sessionId) return;
     if (m.method === 'Fetch.requestPaused') {
@@ -116,6 +128,7 @@ async function openTab(cdp, origin, { width = 1440, height = 900, mobile = false
         const path = new URL(request.url).pathname;
         const seen = { method: request.method, body: request.postData ?? '', headers: request.headers };
         if (path === '/api/video') log.video.push(seen);
+        if (path === '/api/post') log.post.push(seen);
         if (path === '/api/explain') log.explain.push(seen);
         s('Fetch.continueRequest', { requestId }).catch(() => {});
       } else {
@@ -127,7 +140,7 @@ async function openTab(cdp, origin, { width = 1440, height = 900, mobile = false
       const text = m.params.entry.text;
       if (/Content Security Policy/i.test(text)) log.csp.push(text);
       // A refused check answers with an error status on purpose (404 not found, 503 quota or off): not a script error.
-      else if (!/favicon|\/api\/video/.test(`${text} ${m.params.entry.url ?? ''}`) && !/status of (?:404|503)/.test(text)) log.errors.push(text);
+      else if (!/favicon|\/api\/(?:video|post)/.test(`${text} ${m.params.entry.url ?? ''}`) && !/status of (?:404|503)/.test(text)) log.errors.push(text);
     } else if (m.method === 'Audits.issueAdded' && m.params.issue.code === 'ContentSecurityPolicyIssue') {
       log.csp.push(JSON.stringify(m.params.issue.details.contentSecurityPolicyIssueDetails ?? {}));
     }
@@ -258,7 +271,8 @@ async function desktop(cdp, url, lang) {
   if (!(await waitFor(tab, `!!document.querySelector('#try .try-modes')`, `${lang}: the checker`))) return;
 
   // The description stays the default, and works as before.
-  check((await tab.evaluate(`[...document.querySelectorAll('#try .try-modes button')].map((b) => b.innerText + ':' + b.getAttribute('aria-pressed')).join()`)) === `${tr(C.tryit.modes.text)}:true,${tr(C.tryit.modes.link)}:false`, `${lang}: "${tr(C.tryit.modes.text)}" | "${tr(C.tryit.modes.link)}", the description first`);
+  const M = C.tryit.modes;
+  check((await tab.evaluate(`[...document.querySelectorAll('#try .try-modes button')].map((b) => b.innerText + ':' + b.getAttribute('aria-pressed')).join()`)) === `${tr(M.text)}:true,${tr(M.link)}:false,${tr(M.asks)}:false`, `${lang}: "${tr(M.text)}" | "${tr(M.link)}" | "${tr(M.asks)}", the description first`);
   const limits = await tab.evaluate(`({ t: document.querySelector('#try input')?.maxLength, d: document.querySelector('#try textarea')?.maxLength })`);
   check(limits.t === 200 && limits.d === 10000, `${lang}: the description form as it was (title first, 200 and 10,000 characters)`);
   await waitFor(tab, `${verdict} === ${JSON.stringify(tr(C.tryit.verdict.lure))}`, `${lang}: the first lure checked in the page`);
@@ -281,12 +295,12 @@ async function desktop(cdp, url, lang) {
   await waitFor(tab, `document.activeElement === document.querySelector('#try .try-link input')`, `${lang}: "${tr(C.tryit.modes.link)}" puts the focus in the link box`);
   const idle = await tab.evaluate(`({ verdict: ${verdict}, steps: document.querySelectorAll('#try .try-howto li').length })`);
   check(idle.verdict === tr(L.idle) && idle.steps === 3, `${lang}: "${tr(L.idle)}" and the three steps`, `${idle.verdict} · ${idle.steps}`);
-  check((await tab.evaluate(`document.querySelector('#try .try-link-note a')?.getAttribute('href')`)) === `/privacy.html#${lang}-video`, `${lang}: the note links to what is sent`);
+  check((await tab.evaluate(`[...document.querySelectorAll('#try .try-link-note a')].map((a) => a.getAttribute('href')).join()`)) === `/privacy.html#${lang}-video,/privacy.html#${lang}-post`, `${lang}: the note links to what is sent, for YouTube and for X and Bluesky`);
   check((await tab.evaluate(`document.querySelector('#try .try-link input').getAttribute('aria-describedby')`)) === 'try-link-note', `${lang}: the box is described by the note`);
   await tab.shot('#try .try-grid', `video-${lang}-desktop-idle.png`);
 
-  // Refused in the page: another site, a channel, nothing. Nothing is sent.
-  for (const [link, msg] of [['https://example.org/watch?v=bltLureVid1', L.errors.notYouTube], ['https://www.youtube.com/@madeupchannel', L.errors.notVideo], ['', L.errors.empty]]) {
+  // Refused in the page: a text that is no link, a channel, nothing. Nothing is sent.
+  for (const [link, msg] of [['Password 1234', L.errors.notLink], ['https://www.youtube.com/@madeupchannel', L.errors.notVideo], ['', L.errors.empty]]) {
     await tab.type(link);
     await tab.key('Enter', 13);
     await waitFor(tab, `${verdict} === ${JSON.stringify(tr(msg.title))}`, `${lang}: "${tr(msg.title)}" for ${link || 'an empty box'}`);
@@ -370,6 +384,225 @@ async function desktop(cdp, url, lang) {
   await tab.close();
 }
 
+// --- a post on X or Bluesky, and the links nobody can read ----------------------------------------------------------------
+
+/** Chooses (or drops) asks with the mouse, or with a thumb. */
+async function choose(tab, ids, options) {
+  for (const id of ids) await tab.click(`#try .asks [data-ask="${id}"]`, options);
+}
+/** The answer as the page shows it. */
+const shownAnswer = `(() => {
+  const a = document.querySelector('#try .ask-answer');
+  const all = (s) => [...a.querySelectorAll(s)].map((e) => e.innerText.replace(/\\s+/g, ' ').trim());
+  return { level: a.dataset.level ?? '', title: all('.ask-verdict')[0] ?? '', asks: [...a.querySelectorAll('.ask-whys li')].map((l) => l.dataset.ask), whys: all('.ask-whys li span'), advice: all(':scope > div:first-child .ask-steps li, :scope > div:first-child .ask-step'), now: all('.ask-now li, .ask-now .ask-step'), href: a.querySelector('.ask-now a')?.getAttribute('href') ?? '', note: all('.ask-note')[0] ?? '' };
+})()`;
+/** Whether that is what src/asks.ts says about these asks. */
+function saysWhat(a, ids, done, lang) {
+  const want = combine(ids, done);
+  const now = want.already;
+  return (
+    a.level === want.level && a.title === want.title[lang] && a.asks.join() === want.asks.map((x) => x.id).join() && a.whys.join() === want.asks.map((x) => x.why[lang]).join() &&
+    a.advice.join() === want.advice.map((x) => x[lang]).join() && a.now.join() === (now?.moves ?? []).map((x) => x[lang]).join() && a.href === (now?.href ?? '') && a.note === (now?.hint?.[lang] ?? '')
+  );
+}
+
+async function posts(cdp, url, lang) {
+  const tr = (v, site) => (typeof v[lang] === 'function' ? v[lang](site) : v[lang]);
+  const other = lang === 'en' ? 'es' : 'en';
+  const tab = await openTab(cdp, url);
+  await tab.go(`${url}/?lang=${lang}#try`);
+  if (!(await waitFor(tab, `!!document.querySelector('#try .try-modes')`, `${lang} posts: the checker`))) return;
+  await tab.click('#try .try-modes button:nth-child(2)');
+  await waitFor(tab, `!!document.querySelector('#try .try-link input')`, `${lang} posts: the link box`);
+  const card = () => tab.evaluate(`(() => { const c = document.querySelector('#try .try-result'); return { all: c.innerText, post: c.querySelector('.try-video')?.innerText ?? '', signals: [...c.querySelectorAll('.try-signals li')].map((l) => l.dataset.signal), quotes: [...c.querySelectorAll('.try-quotes li')].map((l) => l.innerText), evidence: c.querySelector('.try-quotes p')?.innerText ?? '', explain: !!c.querySelector('.explain'), picker: !!c.querySelector('.ask-picker') }; })()`);
+
+  // X: a lure, pasted with a name and a sharing code.
+  await tab.paste('#try .try-link input', `https://x.com/madeup_author/status/${POSTS.x.lure.id}?s=20&t=MadeUpShareCode`);
+  await waitFor(tab, `${verdict} === ${JSON.stringify(tr(C.tryit.verdict.lure))}`, `${lang}: a pasted post on X checked at once`);
+  check(tab.log.post.length === 1 && tab.log.post[0].method === 'POST' && tab.log.post[0].body === `{"platform":"x","id":"${POSTS.x.lure.id}"}`, `${lang}: only the post's number is sent (no name, no sharing code)`, tab.log.post[0]?.body);
+  const lure = await card();
+  check(lure.post.startsWith(tr(P.label)) && lure.post.includes('FREE Fortnite aimbot 2026'), `${lang}: the card shows the start of the post`, lure.post);
+  check(lure.signals.length === 3 && lure.quotes.length === 3 && lure.evidence === tr(P.evidence), `${lang}: its warning signs, quoted "${tr(P.evidence)}"`, lure.signals.join(', '));
+  check(liveLinks(lure.all).length === 0 && !/2026\n|Password: 2026|@[a-z]/i.test(lure.all) && !lure.all.includes('madeup'), `${lang}: no live link, no password and no name in the card`, liveLinks(lure.all).join(', '));
+  check(!lure.explain && !lure.picker, `${lang}: no AI explanation for a post (it only knows videos)`);
+  await tab.shot('#try .try-grid', `post-${lang}-desktop-x-lure.png`);
+  await tab.click(`.hdr .lang button:nth-child(${other === 'en' ? 1 : 2})`);
+  await waitFor(tab, `document.querySelector('#try .try-video')?.innerText.startsWith(${JSON.stringify(P.label[other])})`, `${lang} → ${other}: the post's answer in ${other}`);
+  await tab.click(`.hdr .lang button:nth-child(${lang === 'en' ? 1 : 2})`);
+
+  // An honest post: that proves nothing, and the person can say what it asks.
+  await tab.type(`twitter.com/madeup_author/status/${POSTS.x.fair.id}`);
+  await tab.key('Enter', 13);
+  await waitFor(tab, `${verdict} === ${JSON.stringify(tr(C.tryit.verdict.clean))}`, `${lang}: an honest post has no warning signs`);
+  const fair = await tab.evaluate(`[...document.querySelectorAll('#try .try-none')].map((p) => p.innerText)`);
+  check(fair[0] === tr(P.none) && fair[1] === tr(P.xLinks), `${lang}: ...says that proves nothing, and that X hides where links go`);
+  await tab.click('#try .try-alt');
+  await waitFor(tab, `!!document.querySelector('#try .try-input .asks') && document.activeElement === document.querySelector('#try .try-modes button:nth-child(3)')`, `${lang}: "${tr(P.useAsks)}" opens the third way in, with the focus on its button`);
+  await tab.click('#try .try-modes button:nth-child(2)');
+
+  // Bluesky: by the account's handle; the download is only in the address behind a word.
+  const { handle, did, lure: blueskyLure, fair: blueskyFair } = POSTS.bluesky;
+  await tab.type(`https://bsky.app/profile/${handle}/post/${blueskyLure.rkey}`);
+  await tab.key('Enter', 13);
+  await waitFor(tab, `${verdict} === ${JSON.stringify(tr(C.tryit.verdict.lure))}`, `${lang}: a lure on Bluesky`);
+  check(tab.log.post.at(-1)?.body === JSON.stringify({ platform: 'bluesky', handle, rkey: blueskyLure.rkey }), `${lang}: ...sent as its account and its key`, tab.log.post.at(-1)?.body);
+  const blue = await card();
+  check(blue.signals.includes('file_host') && blue.quotes.some((q) => q.includes('mediafire[.]com/…')) && liveLinks(blue.all).length === 0, `${lang}: ...and the address behind "here" is read, and shown disarmed`, blue.quotes.join(' | '));
+  await tab.type(`bsky.app/profile/${did}/post/${blueskyFair.rkey}`);
+  await tab.key('Enter', 13);
+  await waitFor(tab, `${verdict} === ${JSON.stringify(tr(C.tryit.verdict.clean))}`, `${lang}: an honest post on Bluesky, by the account's id`);
+
+  // What cannot be read opens the choices right there, under a message that names the site.
+  const sent = () => tab.log.post.length + tab.log.video.length;
+  for (const [link, msg, site, asks] of [
+    [`https://x.com/a/status/${POSTS.x.picture.id}`, P.errors.noText, 'X', 1],
+    ['https://x.com/a/status/99', P.errors.notFound, 'X', 1],
+    [`https://x.com/a/status/${POSTS.x.broken.id}`, P.errors.generic, 'X', 1],
+    ['https://discord.gg/madeupcode', P.errors.chat, 'Discord', 0],
+    ['https://example.org/watch?v=bltLureVid1', P.errors.unknownLink, '', 0],
+    ['https://www.tiktok.com/@madeup/video/7000000000000000000', P.errors.closed, 'TikTok', 0],
+  ]) {
+    const before = sent();
+    await tab.type(link);
+    await tab.key('Enter', 13);
+    await waitFor(tab, `${text('#try .try-message')} === ${JSON.stringify(tr(msg.body, site))} && !!document.querySelector('#try .try-result .ask-picker')`, `${lang}: "${tr(msg.title, site)}", with the choices right there, for ${link.replace(/^https:\/\//, '')}`);
+    check((await tab.evaluate(verdict)) === tr(msg.title, site) && sent() === before + asks, `${lang}: ...${asks ? 'after one request' : 'and nothing is sent'}`);
+  }
+  check(await tab.evaluate(`!document.querySelector('#try [aria-live] .asks')`), `${lang}: the choices are outside the live region (not read out one by one)`);
+  await choose(tab, ['link', 'command']);
+  const there = await tab.evaluate(shownAnswer);
+  check(saysWhat(there, ['link', 'command'], false, lang), `${lang}: ...and answered in the same card`, `${there.title}: ${there.asks.join(', ')}`);
+  await tab.shot('#try .try-grid', `asks-${lang}-desktop-tiktok.png`);
+  await tab.click('#try .ask-see');
+  await sleep(900);
+  const seen = await tab.evaluate(`(() => { const a = document.querySelector('#try .ask-answer'); const r = a.getBoundingClientRect(); return { top: Math.round(r.top), focus: document.activeElement === a }; })()`);
+  check(seen.focus && seen.top >= 60 && seen.top < 400, `${lang}: "${tr(W.see)}" leads to the answer and gives it the focus`, `at ${seen.top}px`);
+
+  // Another link starts from no choices. A page of X that is not a post says how to copy one, without the choices.
+  await tab.type('https://vm.tiktok.com/ZMadeUp1/');
+  await tab.key('Enter', 13);
+  await waitFor(tab, `document.querySelectorAll('#try .asks input:checked').length === 0`, `${lang}: another link starts from no choices`);
+  await tab.type('https://x.com/madeup_author');
+  await tab.key('Enter', 13);
+  await waitFor(tab, `${verdict} === ${JSON.stringify(tr(P.errors.notPost.title))} && !document.querySelector('#try .ask-picker')`, `${lang}: "${tr(P.errors.notPost.title)}" for a profile`);
+
+  // Offline: a post says so, and the choices still work.
+  await tab.s('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await tab.type(`https://x.com/a/status/${POSTS.x.fair.id}`);
+  await tab.key('Enter', 13);
+  await waitFor(tab, `${verdict} === ${JSON.stringify(tr(P.errors.offline.title))}`, `${lang}: "${tr(P.errors.offline.title)}" for a post offline`);
+  await choose(tab, ['qr']);
+  check(saysWhat(await tab.evaluate(shownAnswer), ['qr'], false, lang), `${lang}: ...and the choices still answer`);
+  await tab.s('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await noTrouble(tab, `${lang} posts`);
+  await tab.close();
+}
+
+// --- "What does it ask you to do?" ------------------------------------------------------------------------------------------
+
+async function asksDesktop(cdp, url, lang) {
+  const tr = (v) => v[lang];
+  const other = lang === 'en' ? 'es' : 'en';
+  const tab = await openTab(cdp, url);
+  await tab.go(`${url}/?lang=${lang}#try`);
+  if (!(await waitFor(tab, `!!document.querySelector('#try .try-modes')`, `${lang} asks: the checker`))) return;
+  await tab.click('#try .try-modes button:nth-child(3)');
+  await waitFor(tab, `${verdict} === ${JSON.stringify(tr(W.idle.title))}`, `${lang}: "${tr(C.tryit.modes.asks)}" opens the choices`);
+  const form = await tab.evaluate(`(() => { const f = document.querySelector('#try fieldset'); return { legend: f.querySelector('legend').innerText.trim(), described: f.getAttribute('aria-describedby').split(' ').every((id) => document.getElementById(id)), boxes: [...f.querySelectorAll('input')].map((i) => i.type + ':' + i.labels[0]?.innerText.trim() + ':' + !!i.closest('label').querySelector('svg path[d]')) }; })()`);
+  check(form.legend === tr(W.legend) && form.described, `${lang}: a group named "${tr(W.legend)}", with its hint`, form.legend);
+  check(form.boxes.join('|') === ASKS.map((a) => `checkbox:${tr(a.label)}:true`).join('|'), `${lang}: ${ASKS.length} checkboxes, each with its words and its picture`);
+  await tab.shot('#try .try-grid', `asks-${lang}-desktop-idle.png`);
+
+  // One, then more: the strongest level leads, in the module's own words, and no advice twice.
+  await choose(tab, ['link']);
+  check(saysWhat(await tab.evaluate(shownAnswer), ['link'], false, lang), `${lang}: one that honest people ask for too: "${tr(combine(['link']).title)}"`);
+  await choose(tab, ['locked-file', 'antivirus']);
+  const lure = await tab.evaluate(shownAnswer);
+  check(saysWhat(lure, ['link', 'locked-file', 'antivirus'], false, lang), `${lang}: three of a usual lure: "${lure.title}", strongest first`, lure.asks.join(', '));
+  check(new Set(lure.advice).size === lure.advice.length && lure.advice.length === 2, `${lang}: ...with no advice twice`, lure.advice.join(' | '));
+  await tab.shot('#try .try-grid', `asks-${lang}-desktop-stop.png`);
+
+  // "I already did it": what to do now, and the way to /check.
+  await tab.click('#try .ask-already .ask');
+  const done = await tab.evaluate(shownAnswer);
+  check(saysWhat(done, ['link', 'locked-file', 'antivirus'], true, lang) && done.href === '/check', `${lang}: "${tr(W.already)}" says what to do now and leads to /check`, done.now.join(' | '));
+  await tab.shot('#try .try-grid', `asks-${lang}-desktop-done.png`);
+  check((await tab.evaluate(`document.querySelector('#try .ask-see') ? getComputedStyle(document.querySelector('#try .ask-see')).display : 'none'`)) === 'none', `${lang}: no bar on a wide screen, where the answer is beside the list`);
+
+  // The language switch translates the answer; "None of these" and the others exclude each other; "Start again".
+  await tab.click(`.hdr .lang button:nth-child(${other === 'en' ? 1 : 2})`);
+  await waitFor(tab, `${text('#try .ask-verdict')} === ${JSON.stringify(combine(['antivirus']).title[other])}`, `${lang} → ${other}: the answer in ${other}`);
+  check(saysWhat(await tab.evaluate(shownAnswer), ['link', 'locked-file', 'antivirus'], true, other), `${lang} → ${other}: ...every line of it`);
+  await tab.click(`.hdr .lang button:nth-child(${lang === 'en' ? 1 : 2})`);
+  await choose(tab, ['none']);
+  const none = await tab.evaluate(`({ checked: [...document.querySelectorAll('#try .asks input:checked')].map((i) => i.closest('label').dataset.ask).join(), title: ${text('#try .ask-verdict')}, already: !!document.querySelector('#try .ask-already') })`);
+  check(none.checked === 'none' && none.title === tr(combine(['none']).title) && !none.already, `${lang}: "None of these" alone: "${none.title}"`, none.checked);
+  await tab.shot('#try .try-grid', `asks-${lang}-desktop-none.png`);
+  await tab.click('#try .ask-clear');
+  await waitFor(tab, `${verdict} === ${JSON.stringify(tr(W.idle.title))} && !document.querySelector('#try .asks input:checked')`, `${lang}: "${tr(W.clear)}"`);
+
+  // The keyboard alone: Tab goes from one choice to the next, Space chooses, and the focus is seen around the tile.
+  await tab.evaluate(`document.querySelector('#try .try-modes button:nth-child(3)').focus()`);
+  await tab.key('Tab', 9);
+  const first = await tab.evaluate(`(() => { const e = document.activeElement; const s = getComputedStyle(e); const r = e.getBoundingClientRect(); const t = e.closest('.ask').getBoundingClientRect(); return { ask: e.closest('.ask')?.dataset.ask, ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2 && parseFloat(s.opacity) === 1, whole: Math.abs(r.width - t.width) <= 2 && Math.abs(r.height - t.height) <= 2 }; })()`);
+  check(first.ask === ASKS[0].id && first.ring && first.whole, `${lang}: Tab reaches the first choice, with the focus ring around the whole tile`, JSON.stringify(first));
+  for (let i = 0; i < 8; i++) await tab.key('Tab', 9);
+  await tab.key(' ', 32);
+  const byKey = await tab.evaluate(`document.activeElement.closest('.ask')?.dataset.ask + ':' + document.activeElement.checked`);
+  check(byKey === 'qr:true', `${lang}: Space chooses the one with the focus`, byKey);
+  await tab.click('#try .ask-already .ask');
+  const account = await tab.evaluate(shownAnswer);
+  check(saysWhat(account, ['qr'], true, lang) && account.href === '/check#part2' && account.note !== '', `${lang}: with no file in it, the link goes to /check's questions, with how to answer the first`, account.note);
+
+  check(tab.log.video.length + tab.log.post.length + tab.log.explain.length === 0, `${lang}: nothing chosen is ever sent`);
+  check((await tab.evaluate(`Object.keys(localStorage).join() + sessionStorage.length + document.cookie`)) === 'baitline-lang0', `${lang}: nothing chosen is stored`);
+  await noTrouble(tab, `${lang} asks`);
+  await tab.close();
+}
+
+async function asksPhone(cdp, url, lang) {
+  const tr = (v, site) => (typeof v[lang] === 'function' ? v[lang](site) : v[lang]);
+  const touch = { touch: true };
+  const tab = await openTab(cdp, url, { width: 390, height: 844, mobile: true });
+  await tab.go(`${url}/?lang=${lang}#try`);
+  if (!(await waitFor(tab, `!!document.querySelector('#try .try-modes')`, `${lang} phone asks: the checker`))) return;
+  await tab.click('#try .try-modes button:nth-child(3)', touch);
+  await waitFor(tab, `!!document.querySelector('#try .asks')`, `${lang} phone: the choices after a tap`);
+  const size = await tab.evaluate(`(() => { const t = [...document.querySelectorAll('#try .asks .ask')].map((e) => e.getBoundingClientRect()); return { low: Math.min(...t.map((r) => r.height)), narrow: Math.min(...t.map((r) => r.width)), gap: t[1].top - t[0].bottom, page: document.scrollingElement.scrollWidth, cut: [...document.querySelectorAll('#try .ask-label')].filter((e) => e.scrollWidth > e.clientWidth + 1).length }; })()`);
+  check(size.low >= 56 && size.narrow >= 300 && size.gap >= 8, `${lang} phone: choices as wide as the screen and at least ${Math.round(size.low)}px tall, ${size.gap}px apart`);
+  check(size.page <= 390 && size.cut === 0, `${lang} phone: nothing wider than the screen, no words cut`, `${size.page}px`);
+  await tab.shot('#try .try-input', `asks-${lang}-phone-idle.png`);
+
+  // Two taps on two things far from the answer: the bar says it at the bottom of the screen, and leads to it.
+  await choose(tab, ['link', 'antivirus'], touch);
+  const bar = await tab.evaluate(`(() => { const b = document.querySelector('#try .ask-see'); const r = b.getBoundingClientRect(); const on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { text: b.innerText.replace(/\\s+/g, ' ').trim(), bottom: Math.round(innerHeight - r.bottom), height: Math.round(r.height), top: !!on && b.contains(on) }; })()`);
+  check(bar.text.startsWith(tr(combine(['link', 'antivirus']).title)) && bar.bottom >= 0 && bar.bottom <= 40 && bar.height >= 48 && bar.top, `${lang} phone: the answer in a bar at the bottom of the screen`, `"${bar.text}", ${bar.bottom}px from the bottom, ${bar.height}px tall`);
+  const { data } = await tab.s('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(join(OUT, `asks-${lang}-phone-bar.png`), Buffer.from(data, 'base64'));
+  shots.push(join(OUT, `asks-${lang}-phone-bar.png`));
+  await tab.click('#try .ask-see', touch);
+  await sleep(1200);
+  const seen = await tab.evaluate(`(() => { const a = document.querySelector('#try .ask-answer'); const r = a.getBoundingClientRect(); return { top: Math.round(r.top), focus: document.activeElement === a, shown: getComputedStyle(a.closest('.try-result')).opacity }; })()`);
+  check(seen.focus && seen.top >= 60 && seen.top < 400 && Number(seen.shown) === 1, `${lang} phone: "${tr(W.see)}" brings the whole answer into view`, `at ${seen.top}px, opacity ${seen.shown}`);
+  await tab.click('#try .ask-already .ask', touch);
+  const go = await tab.evaluate(`(() => { const r = document.querySelector('#try .ask-now a').getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width) }; })()`);
+  check(go.h >= 48 && go.w >= 250, `${lang} phone: the button to /check is thumb-sized`, `${go.w} × ${go.h}px`);
+  check(saysWhat(await tab.evaluate(shownAnswer), ['link', 'antivirus'], true, lang), `${lang} phone: ...and says what to do now`);
+  await tab.shot('#try .try-result', `asks-${lang}-phone-answer.png`);
+
+  // A TikTok link on the phone: the message, the choices and the answer, one under the other.
+  await tab.click('#try .try-modes button:nth-child(2)', touch);
+  await tab.paste('#try .try-link input', 'https://vm.tiktok.com/ZMadeUp1/');
+  await waitFor(tab, `${text('#try .try-message')} === ${JSON.stringify(tr(P.errors.closed.body, 'TikTok'))} && !!document.querySelector('#try .ask-picker')`, `${lang} phone: a pasted TikTok link opens the choices`);
+  await choose(tab, ['survey'], touch);
+  check(saysWhat(await tab.evaluate(shownAnswer), ['survey'], false, lang), `${lang} phone: ...and answers under them`);
+  check((await tab.evaluate('document.scrollingElement.scrollWidth')) <= 390, `${lang} phone: still nothing wider than the screen`);
+  await tab.shot('#try .try-result', `asks-${lang}-phone-tiktok.png`);
+  check(tab.log.video.length + tab.log.post.length + tab.log.explain.length === 0, `${lang} phone: nothing was sent`);
+  await noTrouble(tab, `${lang} phone asks`);
+  await tab.close();
+}
+
 async function phone(cdp, url, lang) {
   const tr = (v) => v[lang];
   const tab = await openTab(cdp, url, { width: 390, height: 844, mobile: true });
@@ -422,12 +655,15 @@ async function measure(cdp, url, lang, width) {
 const preview = await startVideoPreview({ port: 0, dist: DIST });
 const off = await startVideoPreview({ port: 0, dist: DIST, enabled: false });
 try {
-  console.log(`site with /api/video (stand-in YouTube) and /api/explain on ${preview.url}; screenshots in ${OUT}`);
+  console.log(`site with /api/video, /api/post (stand-in YouTube, X and Bluesky) and /api/explain on ${preview.url}; screenshots in ${OUT}`);
   for (const lang of ['en', 'es']) {
     const cdp = await launch(lang);
     try {
       await desktop(cdp, preview.url, lang);
       await phone(cdp, preview.url, lang);
+      await posts(cdp, preview.url, lang);
+      await asksDesktop(cdp, preview.url, lang);
+      await asksPhone(cdp, preview.url, lang);
       // The kill switch off: the page says so.
       const tab = await openTab(cdp, off.url);
       await tab.go(`${off.url}/?lang=${lang}#try`);
@@ -436,6 +672,9 @@ try {
         await tab.paste('#try .try-link input', 'https://youtu.be/bltLureVid1');
         await waitFor(tab, `${verdict} === ${JSON.stringify(L.errors.disabled.title[lang])}`, `${lang}: "${L.errors.disabled.title[lang]}" with the kill switch off`);
         check(tab.log.video.length === 1, `${lang}: ...after one request, answered "disabled"`);
+        await tab.type(`https://x.com/a/status/${POSTS.x.fair.id}`);
+        await tab.key('Enter', 13);
+        await waitFor(tab, `${verdict} === ${JSON.stringify(P.errors.disabled.title[lang])} && !!document.querySelector('#try .ask-picker')`, `${lang}: "${P.errors.disabled.title[lang]}" for a post, with the choices right there`);
         await noTrouble(tab, `${lang} switched off`);
       }
       await tab.close();
