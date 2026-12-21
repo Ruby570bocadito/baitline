@@ -106,6 +106,8 @@ const IPV4 = /(?<![\p{L}\p{N}.])(?:\d{1,3}\.){3}\d{1,3}(?![\p{L}\p{N}]|\.\d)/gu;
 // A link on an IP address without a scheme (45.12.3.4/x.exe): cut to the address, like any other link.
 const IP_LINK = /(?<![\p{L}\p{N}.])((?:\d{1,3}\.){3}\d{1,3})(?::\d{1,5})?\/[^\s<>"')\]]*/gu;
 
+/** A string with no lone half of a surrogate pair (cut text can end in one). */
+const wellFormed = (s) => (typeof s.toWellFormed === 'function' ? s.toWellFormed() : s);
 /** A link's site, disarmed, and nothing of its path: "mediafire[.]com/…". */
 const siteOf = (host) => (host ? `${defang(host)}/…` : '…');
 
@@ -124,8 +126,7 @@ function cut(s, max) {
  * @param {string} text @param {number} max @param {number} hard
  */
 export function safeText(text, max, hard) {
-  let s = String(text ?? '')
-    .toWellFormed()
+  let s = wellFormed(String(text ?? ''))
     .replace(BLANKS, ' ')
     .replace(HIDDEN, '')
     .replace(FULLWIDTH, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
@@ -148,8 +149,8 @@ export function safeText(text, max, hard) {
  * @returns {{ verdict: 'lure' | 'suspicious' | 'clean', signals: { id: string, quote: string | null }[], title: string }}
  */
 export function analyse(rawTitle, rawDescription, limits = LIMITS) {
-  const title = String(rawTitle ?? '').slice(0, limits.titleChars).toWellFormed();
-  const description = String(rawDescription ?? '').slice(0, limits.descriptionChars).toWellFormed();
+  const title = wellFormed(String(rawTitle ?? '').slice(0, limits.titleChars));
+  const description = wellFormed(String(rawDescription ?? '').slice(0, limits.descriptionChars));
   const { signals, verdict } = scoreVideo(title, description);
   return {
     verdict,
