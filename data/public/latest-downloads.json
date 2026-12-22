@@ -1,0 +1,162 @@
+{
+ "generatedAt": "2026-12-22T21:33:02.702Z",
+ "run": "2026-12-22T2133",
+ "family": "downloads",
+ "signalSet": "v3.0",
+ "querySet": "d1",
+ "windowDays": 60,
+ "queries": 20,
+ "videosSeen": 952,
+ "lures": 49,
+ "suspicious": 75,
+ "lureChannelsOldQuiet": 17,
+ "lureChannels": 49,
+ "control": {
+  "videos": 346,
+  "flaggedAsLure": 0
+ },
+ "talksToAi": {
+  "videos": 0,
+  "channels": 0
+ },
+ "viewsOnLures": 685636,
+ "topics": [
+  {
+   "topic": "cracked-programs",
+   "searches": 4,
+   "videos": 195,
+   "lures": 27,
+   "viewsOnLures": 16000
+  },
+  {
+   "topic": "gta-6-fake-versions",
+   "searches": 4,
+   "videos": 177,
+   "lures": 4,
+   "viewsOnLures": null
+  },
+  {
+   "topic": "premium-apps",
+   "searches": 4,
+   "videos": 196,
+   "lures": 1,
+   "viewsOnLures": null
+  },
+  {
+   "topic": "fake-ai-apps",
+   "searches": 2,
+   "videos": 85,
+   "lures": 0,
+   "viewsOnLures": 0
+  },
+  {
+   "topic": "free-robux-nitro",
+   "searches": 4,
+   "videos": 199,
+   "lures": 15,
+   "viewsOnLures": 3300
+  },
+  {
+   "topic": "fake-mods-extensions",
+   "searches": 2,
+   "videos": 100,
+   "lures": 2,
+   "viewsOnLures": null
+  }
+ ],
+ "topicRule": "videos found by at least one census search of the topic: a video that searches of two topics found counts in both, so the topics do not add up to the totals. A topic with fewer than 5 videos gives no counts (null), and its views on lures are given only with 0 or at least 5 lures",
+ "trackingSince": "2026-12-22T21:33:02.702Z",
+ "tracked": 48,
+ "trackedRemoved": 0,
+ "trackedCleaned": 0,
+ "trackedReopened": 0,
+ "trackerCheck": {
+  "asked": 0,
+  "alive": 0,
+  "removed": 0,
+  "cleaned": 0,
+  "reopened": 0,
+  "unchecked": 0,
+  "rechecked": 0
+ },
+ "liveLureHashes": [
+  "0de314d8fdf2647c",
+  "10ee828f1f1bb44a",
+  "1597c1d1e81e3aa9",
+  "1632736d30a1ca9d",
+  "164d9ecbe8883a8e",
+  "20688726c357ea86",
+  "210b954665672812",
+  "2e36ec68c3d70503",
+  "371a6c1aab5a2a73",
+  "397fadc361e8fac6",
+  "3e99a5cb7e64eb9e",
+  "3edea7464b5bed75",
+  "435658499549f84c",
+  "4908353171becbf7",
+  "5941b8ebae6c20f7",
+  "5cb41b744115e9fb",
+  "5e8f94be65f86af3",
+  "62c79da186ff38e8",
+  "6b7639cf2223bb22",
+  "7048a4920a4012ae",
+  "76b5789e985e5ba4",
+  "8bd48ffa04c523f1",
+  "8d1102e8079b7015",
+  "9013e67691df3d17",
+  "93a70ca1b9de3b70",
+  "952bfd937068e8bc",
+  "9de0a56c546a84a6",
+  "9f0aacf32bf9b61f",
+  "a27c4642ca312545",
+  "a3519acded90b1fe",
+  "b12ba85f96b970be",
+  "b8f11f767d0fbb99",
+  "ba674656f54dbc10",
+  "c10b8e59894e5798",
+  "d02467f2566d621b",
+  "d4d887fdcfb93d29",
+  "daefd4bcd5f9cc7e",
+  "dda714ea90f87422",
+  "de33769fe2ea2d12",
+  "df33b167afedd582",
+  "dfb2dae91cf7cd94",
+  "e15599ae5bfc4a5e",
+  "e2ff5c3fbdf0f45c",
+  "e3b6bdf6a528714a",
+  "e44690f304d98020",
+  "e9e0838e981c5d75",
+  "ee5e83cf09ca819d",
+  "f42bdd407fa8c87c"
+ ],
+ "sharedDestinations": [
+  {
+   "host": "share[.]google",
+   "channels": 5,
+   "videos": 5,
+   "views": 480
+  },
+  {
+   "host": "share[.]google",
+   "channels": 4,
+   "videos": 4,
+   "views": 730
+  },
+  {
+   "host": "other site",
+   "channels": 4,
+   "videos": 4,
+   "views": 520
+  },
+  {
+   "host": "share[.]google",
+   "channels": 4,
+   "videos": 4,
+   "views": 250
+  }
+ ],
+ "rounding": {
+  "sharedDestinations[].views": "two significant figures",
+  "topics[].viewsOnLures": "two significant figures"
+ }
+}

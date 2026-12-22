@@ -1,30 +1,55 @@
 {
- "generatedAt": "2026-12-22T06:50:34.706Z",
+ "generatedAt": "2026-12-22T21:33:02.702Z",
  "scale": "days since publication",
  "trackingSince": "2026-12-21T09:28:27.147Z",
  "tracked": 269,
  "missingPublishDate": 0,
- "removed": 10,
- "stillUp": 259,
+ "removed": 16,
+ "stillUp": 253,
  "cleaned": 0,
  "medianDaysUp": null,
- "steps": [],
- "observedDays": 0.9,
- "observedHours": 21.4,
+ "steps": [
+  {
+   "day": 1.2,
+   "survival": 0.923,
+   "atRisk": 13,
+   "removed": 1
+  },
+  {
+   "day": 1.3,
+   "survival": 0.846,
+   "atRisk": 12,
+   "removed": 1
+  },
+  {
+   "day": 1.3,
+   "survival": 0.769,
+   "atRisk": 11,
+   "removed": 1
+  },
+  {
+   "day": 1.3,
+   "survival": 0.692,
+   "atRisk": 10,
+   "removed": 1
+  }
+ ],
+ "observedDays": 1.5,
+ "observedHours": 36.1,
  "followUp": {
   "from": "2026-12-21T09:28:27.147Z",
-  "to": "2026-12-22T06:50:34.706Z"
+  "to": "2026-12-22T21:33:02.702Z"
  },
  "minAtRisk": 10,
- "removedOffCurve": 10,
- "curveFrom": null,
- "longestObservedDays": 0.9,
+ "removedOffCurve": 12,
+ "curveFrom": 1.2,
+ "longestObservedDays": 1.5,
  "afterFlagged": {
   "scale": "days since the census first flagged the lure",
   "lures": 269,
   "medianDays": null,
   "stillUp": [],
-  "longestDays": 0.9
+  "longestDays": 1.5
  },
  "viewsGainedAfterFlagged": {
   "value": null,
@@ -32,5 +57,41 @@
   "archived": 0,
   "minFollowUpDays": 7,
   "rule": "views at each lure's last sighting minus its views when the census first flagged it, summed over the tracked lures that have both (for at most about 30 days after its flag: then its own numbers are dropped and its gain is kept in a sum); null until the census has followed lures for 7 days and 10 lures count"
+ },
+ "downloads": {
+  "generatedAt": "2026-12-22T21:33:02.702Z",
+  "scale": "days since publication",
+  "trackingSince": "2026-12-22T21:33:02.702Z",
+  "tracked": 48,
+  "missingPublishDate": 0,
+  "removed": 0,
+  "stillUp": 48,
+  "cleaned": 0,
+  "medianDaysUp": null,
+  "steps": [],
+  "observedDays": 0,
+  "observedHours": 0,
+  "followUp": {
+   "from": "2026-12-22T21:33:02.702Z",
+   "to": "2026-12-22T21:33:02.702Z"
+  },
+  "minAtRisk": 10,
+  "removedOffCurve": 0,
+  "curveFrom": null,
+  "longestObservedDays": 0,
+  "afterFlagged": {
+   "scale": "days since the census first flagged the lure",
+   "lures": 48,
+   "medianDays": null,
+   "stillUp": [],
+   "longestDays": 0
+  },
+  "viewsGainedAfterFlagged": {
+   "value": null,
+   "lures": 48,
+   "archived": 0,
+   "minFollowUpDays": 7,
+   "rule": "views at each lure's last sighting minus its views when the census first flagged it, summed over the tracked lures that have both (for at most about 30 days after its flag: then its own numbers are dropped and its gain is kept in a sum); null until the census has followed lures for 7 days and 10 lures count"
+  }
  }
 }
