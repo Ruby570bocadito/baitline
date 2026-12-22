@@ -1,40 +1,32 @@
 <!doctype html>
-<!-- The 404 page (dist/404.html, written by web/vite.site.config.mjs with the hashed names of the site's stylesheet and
-     font in place of %CSS% and %FONT%). Vercel serves it at any missing address, so every path here is absolute.
-     No script and no inline style: the site's CSP applies. -->
+<!-- The 404 page (dist/404.html, written by web/vite.site.config.mjs as it is). Vercel serves it at any missing address,
+     so every path here is absolute. The small fish is lost, and its torch finds the way home: its light is the zero of the
+     404, with one link for each language in it. No script and no inline style: the site's CSP applies. The colours, fonts
+     and buttons are the shell's (web/src/shell, written into the site by its build); the scene is /404.css. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page not found · Baitline</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0F0F0F">
+  <meta name="theme-color" content="#06141B">
   <meta name="referrer" content="strict-origin">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="%CSS%">
-  <link rel="preload" href="%FONT%" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/shell/shell.css">
+  <link rel="stylesheet" href="/404.css">
 </head>
 <body>
-  <div class="page v-buoy">
-    <header class="hdr">
-      <div class="hdr-in">
-        <a class="brand" href="/">Baitline</a>
-      </div>
-    </header>
-    <main>
-      <section class="hero" aria-labelledby="nf-h">
-        <div class="wrap">
-          <h1 id="nf-h">404</h1>
-          <div class="hero-row">
-            <p class="hero-sub">There is nothing at this address. <span lang="es">No hay nada en esta dirección.</span></p>
-            <div class="hero-actions">
-              <a class="btn" href="/">Go to Baitline</a>
-              <a class="btn-ghost" href="/?lang=es" lang="es">Ir a Baitline en español</a>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
+  <header class="top">
+    <div class="wrap"><a class="brand" href="/"><svg class="hook" viewBox="8 2 44 56" aria-hidden="true" focusable="false"><path d="M39 20v22c0 13-20 13-20 0v-6l8 7" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle class="hook-eye" cx="39" cy="14" r="7.5"/></svg>Baitline</a></div>
+  </header>
+  <main class="lost" aria-labelledby="nf-h">
+    <svg class="sea wide" viewBox="0 0 1440 816" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"><path class="four" transform="translate(36 232) scale(0.96)" d="M196 0L40 236H300M224 128V384"/><path class="four" transform="translate(1074 232) scale(0.96)" d="M196 0L40 236H300M224 128V384"/><g class="light"><path class="half" d="M413 47L717.1 44.6A367.4 367.4 0 1 1 358.5 346.2Z"/><path class="lit" d="M386 412A334 334 0 1 1 1054 412A334 334 0 1 1 386 412Z"/></g><g class="mate"><svg x="306" y="26" width="132" height="105" viewBox="0 0 240 190"><g id="mate"><g class="p-tail"><path class="p-fin" d="M54 100C42 74 26 54 10 49C1 47 1 58 5 68C9 82 15 90 15 100C15 110 7 121 4 133C1 145 4 153 13 150C30 144 44 126 54 106Z"/><path class="p-fin-l" d="M44 98C36 82 26 70 15 63C19 78 25 90 29 100C25 112 19 123 15 138C28 129 38 116 44 104Z"/></g><g class="p-bag"><path class="p-bag-d" d="M64 22C67 9 92 4 100 14L106 27L97 30L91 20C86 16 78 18 76 25L72 36Z"/><path class="p-bag-b" d="M42 62C39 40 51 27 70 24L98 21C112 20 120 29 120 42L118 92L48 98Z"/><path class="p-bag-p" d="M50 68C49 59 55 54 63 53L84 50C92 49 97 54 97 62L98 80L54 86Z"/><path class="p-bag-d" d="M61 62L86 59L86 65L62 68Z"/></g><path class="p-body" d="M212 104C212 64 178 36 129 36C84 36 53 62 40 102C50 140 84 166 131 166C180 166 212 143 212 104Z"/><path class="p-shade" d="M43 111C56 145 89 166 131 166C178 166 210 144 212 109C200 134 168 147 131 147C93 147 62 135 43 111Z"/><path class="p-band" d="M107 38C92 64 90 126 104 163C112 165 122 166 131 166C113 128 114 66 130 36C122 36 113 37 107 38ZM74 52C63 74 62 124 72 146L86 156C75 126 76 78 90 43Z"/><path class="p-bag-b" d="M97 41C104 38 110 37 115 37C109 62 109 92 115 118L101 120C95 92 93 62 97 41Z"/><g class="p-side"><path class="p-fin" d="M112 120C92 112 73 116 60 129C68 132 72 135 73 142C80 143 83 147 84 154C101 154 115 144 121 129Z"/><path class="p-fin-l" d="M109 124C96 121 86 123 77 129C84 131 88 136 90 142C100 141 107 136 111 129Z"/></g><path class="p-bag-d" d="M112 37C160 32 204 60 212 100C196 68 160 47 111 47Z"/><circle class="p-ring" cx="191" cy="93" r="23"/><circle class="p-white" cx="191" cy="93" r="18"/><g class="p-look"><circle class="p-black" cx="196.6" cy="97" r="9"/><circle class="p-white" cx="193.54" cy="93.76" r="2.9"/></g><path class="p-lid" d="M167.7 90A23.6 23.6 0 0 1 214.3 88.8Z"/><path class="p-line-s" d="M169.7 90L209.3 88.8"/><circle class="p-ring" cx="152" cy="98" r="30"/><circle class="p-white" cx="152" cy="98" r="25"/><g class="p-look"><circle class="p-black" cx="160" cy="102" r="12.5"/><circle class="p-white" cx="155.75" cy="97.5" r="4.1"/></g><path class="p-lid" d="M121.8 94A30.6 30.6 0 0 1 182.2 92Z"/><path class="p-line-s" d="M123.8 94L180.2 92"/><path class="p-line-s" d="M174 139L191 134"/><g class="p-head"><path class="p-bag-b" d="M147 24L177 19C184 18 188 22 190 28L193 44C194 51 190 55 184 56L158 60C151 61 147 58 146 51L143 34C142 28 143 25 147 24Z"/><path class="p-lamp" d="M179 18C188 17 196 26 198 37C199 48 194 56 186 57C179 56 174 48 173 38C172 28 174 20 179 18Z"/><path class="p-shade" d="M179 18C174 20 172 28 173 38C174 48 179 56 186 57C189 56 191 55 193 52C186 50 182 44 181 36C180 29 182 23 186 20C184 18 181 18 179 18Z"/></g></g></svg></g></svg>
+    <svg class="sea tall" viewBox="0 0 390 772" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"><path class="four" transform="translate(206 30) scale(0.42)" d="M196 0L40 236H300M224 128V384"/><path class="four" transform="translate(28 588) scale(0.42)" d="M196 0L40 236H300M224 128V384"/><g class="light"><path class="half" d="M96 37L340.4 228.8A235.4 235.4 0 1 1 -22.6 324.2Z"/><path class="lit" d="M-19 414A214 214 0 1 1 409 414A214 214 0 1 1 -19 414Z"/></g><g class="mate"><svg x="22" y="22" width="92" height="73" viewBox="0 0 240 190"><use href="#mate"/></svg></g></svg>
+    <div class="way">
+      <h1 id="nf-h">There is nothing at this address.</h1>
+      <p lang="es">No hay nada en esta dirección.</p>
+      <p class="home"><a class="btn" href="/">Go to Baitline</a> <a class="btn" href="/?lang=es" lang="es">Ir a Baitline en español</a></p>
+    </div>
+  </main>
 </body>
 </html>
