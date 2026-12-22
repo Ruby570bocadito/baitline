@@ -1,5 +1,5 @@
-// Lure of the week: writes data/public/week.json from the tracker and the run files in data/runs-private (logic and
-// the full rule in analysis/week-lib.ts).
+// Lure of the week: writes data/public/week.json from the cheats lures of the tracker and the cheats run files in
+// data/runs-private (logic and the full rule in analysis/week-lib.ts).
 //
 //   node analysis/week.ts
 //
@@ -11,10 +11,10 @@
 // its order, the id or a hash of it, a day of publication, views, a description or a link. The log prints the same.
 
 import { join } from 'node:path';
-import { RUNS_DIR, runNames } from '../census/runs.ts';
+import { RUNS_DIR, newestRun } from '../census/runs.ts';
 import { writeWeek } from './week-lib.ts';
 
-if (runNames(RUNS_DIR).length === 0) console.warn(`note: no run file in ${RUNS_DIR}; week.json is kept if it is less than 30 days old`);
+if (!newestRun(RUNS_DIR, 'cheats')) console.warn(`note: no cheats run file in ${RUNS_DIR}; week.json is kept if it is less than 30 days old`);
 const week = writeWeek({ dir: join('data', 'public'), runsDir: RUNS_DIR });
 const l = week.lure;
 const when = l?.publishedIn ? `${l.publishedIn.unit} of ${l.publishedIn.from}` : 'unknown';

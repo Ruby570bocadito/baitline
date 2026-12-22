@@ -6,6 +6,9 @@
 // week. If there is none: the most viewed lure of the last census published in those 14 days; if there is none either,
 // the most viewed lure of the last census, whatever its age. `basis` and `fallbackReason` say which rule picked it.
 //
+// The sheet is about the cheats family (census/families.ts): only its runs, its lures and its last census count, so the
+// runs of the downloads family between them neither pick the lure nor move the week.
+//
 // What is published about it: a category line in place of the title, built only from fixed word lists (the game and
 // the promise found in the title, "free" when the title says it, the year: "Roblox executor · free · 2026"), its
 // signals, its views as an order of magnitude ("tens of thousands"), when it was published no finer than the week,
@@ -23,9 +26,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SIGNALS } from '../src/signals.ts';
+import { familyOf } from '../census/families.ts';
 import { writeFileAtomic } from '../census/files.ts';
 import { RETENTION_DAYS, channelOf, publicHost } from '../census/lib.ts';
-import { readRun, readTracker, runNames, trackingSince } from '../census/runs.ts';
+import { familyTracker, readRun, readTracker, runNames, trackingSince } from '../census/runs.ts';
 import { runTime } from './history-lib.ts';
 
 export const WEEK_DAYS = 7;
@@ -561,22 +565,24 @@ const currentForm = (w: any) =>
   w.rounding?.['lure.viewsBand'] &&
   (!w.lure || ['title', 'id', 'idHash', 'views', 'published', 'games', 'promises'].every((k) => !(k in w.lure)));
 
-/** Reads the tracker and the run files in <runsDir> (data/runs-private), writes <dir>/week.json. With no run file on
- *  disk (a fresh checkout, an evicted cache), a week.json less than 30 days old is kept as it is rather than emptied. */
+/** Reads the cheats lures of the tracker and the cheats run files in <runsDir> (data/runs-private), writes
+ *  <dir>/week.json. With no such run file on disk (a fresh checkout, an evicted cache), a week.json less than 30 days old
+ *  is kept as it is rather than emptied. */
 export function writeWeek(opts: { dir: string; runsDir: string; now?: number }): Week {
   const weekPath = join(opts.dir, 'week.json');
-  const tracker = readTracker(opts.runsDir) ?? { videos: {} };
-  const names = runNames(opts.runsDir);
-  if (names.length === 0 && existsSync(weekPath)) {
+  const runs: RunInput[] = runNames(opts.runsDir).flatMap((run) => {
+    const content = readRun(opts.runsDir, run);
+    return familyOf(content) === 'cheats' ? [{ run, generatedAt: content.generatedAt, videos: content.videos ?? [] }] : [];
+  });
+  if (runs.length === 0 && existsSync(weekPath)) {
     const existing = JSON.parse(readFileSync(weekPath, 'utf8'));
     const age = (opts.now ?? Date.now()) - Date.parse(existing?.generatedAt ?? '');
     if (currentForm(existing) && age <= RETENTION_DAYS * DAY) return existing;
   }
-  const runs: RunInput[] = names.map((run) => {
-    const content = readRun(opts.runsDir, run);
-    return { run, generatedAt: content.generatedAt, videos: content.videos ?? [] };
-  });
-  const week = buildWeek({ tracker, runs, now: opts.now });
+  const tracker = familyTracker(readTracker(opts.runsDir) ?? { videos: {} }, 'cheats');
+  // The week ends at the last cheats census: a downloads census after it refreshed these lures too, but is no new week.
+  const last = runs.at(-1)?.generatedAt;
+  const week = buildWeek({ tracker: last ? { ...tracker, updatedAt: last } : tracker, runs, now: opts.now });
   writeFileAtomic(weekPath, `${JSON.stringify(week, null, 1)}\n`);
   return week;
 }

@@ -1,6 +1,6 @@
 // The files behind the headline numbers: blocklist summaries (no lookup is made), the "talks to AI" finding, the
 // survival file, and data/public/claims.json, the single source of every number the README and the website quote.
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,8 +9,10 @@ import { join } from 'node:path';
 import { chatLinkCount, hostKind, lookupKey, pointsToComment, summarise, type CacheEntry } from '../analysis/reputation.ts';
 import { aiSentences, sentenceAround, talksToAiFinding } from '../analysis/findings.ts';
 import { buildSurvival } from '../analysis/survival.ts';
-import { RUN_LEVEL, buildClaims, keepRunLevel, spanishQueries, twoFigures } from '../analysis/claims.ts';
+import { RUN_LEVEL, WORDS, buildClaims, keepRunLevel, spanishQueries, twoFigures } from '../analysis/claims.ts';
+import { TOPICS } from '../census/query-set.ts';
 import { templateFingerprint } from '../census/templates.ts';
+import { madeUpCensus } from './helpers/made-up-census.ts';
 import { evaluateRound, type RoundInput, type RunVerdict } from '../analysis/evaluate-lib.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -314,6 +316,113 @@ test('claims: channel and template concentration and the Spanish searches, from 
     // network.json of another run is not used.
     writeFileSync(join(pub, 'network.json'), JSON.stringify({ run: 'other', templates: { sharedTemplates: 9 }, coordination: { groups: 9 } }));
     assert.equal(buildClaims(pub).census!.sharedTemplates, null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// --- the downloads family -------------------------------------------------------------------------------------------------
+
+const made = await madeUpCensus();
+after(() => rmSync(made.root, { recursive: true, force: true }));
+const MADE = join(made.root, 'data');
+/** A copy of the made-up census's data to change. */
+function copy(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'baitline-claims-downloads-'));
+  cpSync(MADE, join(dir, 'data'), { recursive: true });
+  return dir;
+}
+
+test('claims.json without a downloads run has no downloads section, and the cheats numbers are the same with or without one', () => {
+  const dir = copy();
+  try {
+    const pub = join(dir, 'data', 'public');
+    const withRun = JSON.parse(JSON.stringify(buildClaims(pub)));
+    rmSync(join(pub, 'latest-downloads.json'));
+    rmSync(join(pub, 'network-downloads.json'));
+    const survival = JSON.parse(readFileSync(join(pub, 'survival.json'), 'utf8'));
+    delete survival.downloads;
+    writeFileSync(join(pub, 'survival.json'), JSON.stringify(survival));
+    const without = JSON.parse(JSON.stringify(buildClaims(pub)));
+    assert.ok(!('downloads' in without) && !('downloads' in without.sources));
+    assert.deepEqual(without.census, withRun.census);
+    assert.deepEqual(without.survival, withRun.survival);
+    assert.deepEqual(without.rules, withRun.rules.slice(0, -1), 'one more rule, on not mixing the two families');
+    assert.match(withRun.rules.at(-1), /never add them up/);
+    assert.deepEqual(Object.keys(without), Object.keys(withRun).filter((k) => k !== 'downloads'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('claims: the downloads section has the same kind of numbers as census, with its own scopes, topics and survival', () => {
+  const c = JSON.parse(JSON.stringify(buildClaims(join(MADE, 'public'))));
+  const { topics, survival, ...downloads } = c.downloads;
+  assert.deepEqual(Object.keys(downloads), Object.keys(c.census));
+  const latest = JSON.parse(readFileSync(join(MADE, 'public', 'latest-downloads.json'), 'utf8'));
+  assert.deepEqual([downloads.run, downloads.querySet, downloads.searches], [latest.run, 'd1', 20]);
+  assert.deepEqual([downloads.videosSeen.value, downloads.lures.value, downloads.lures.of, downloads.viewsOnLures.value], [latest.videosSeen, latest.lures, latest.videosSeen, latest.viewsOnLures]);
+  assert.deepEqual([downloads.spanishSearches.querySet, downloads.spanishSearches.searches], ['d1', 5]);
+  // Its own words: what was searched, not evaluated, never labelled, its own network file.
+  for (const name of Object.values(TOPICS)) assert.ok(downloads.videosSeen.scope.toLowerCase().includes(name.toLowerCase()), `the scope names ${name}`);
+  assert.equal(WORDS.downloads.searches.split(';').length, Object.keys(TOPICS).length);
+  assert.match(downloads.lures.scope, /Not evaluated: the blind evaluation \(evaluation\) measured the flags on the free-cheat searches only/);
+  assert.doesNotMatch(downloads.lures.scope, /evaluation\.precision|evaluation\.recall/);
+  assert.match(downloads.controlFlagged.scope, /none was labelled/);
+  assert.match(downloads.sharedTemplates.scope, /network-downloads\.json/);
+  assert.doesNotMatch(JSON.stringify(c.census), /network-downloads|Not evaluated/);
+  // The counts by topic, as latest-downloads.json gives them, each with its name.
+  assert.deepEqual(topics.counts.map((t: any) => t.name), Object.values(TOPICS));
+  assert.match(topics.scope, /do not add up/);
+  assert.equal(survival.tracked, latest.tracked);
+  assert.equal(c.survival.tracked, JSON.parse(readFileSync(join(MADE, 'public', 'latest.json'), 'utf8')).tracked);
+  assert.match(c.sources.downloads, /^latest-downloads\.json and the run file /);
+});
+
+test('claims: a small downloads run gives no number that isolates one lure; the cheats family keeps its exact form', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'baitline-claims-few-'));
+  try {
+    const pub = join(dir, 'public');
+    mkdirSync(join(dir, 'runs-private'), { recursive: true });
+    mkdirSync(pub, { recursive: true });
+    const run = (name: string, family: string, views: number[]) => {
+      const videos = views.map((v, i) => ({ id: `${name}${i}`, group: 'census', verdict: 'lure', views: v, channelKey: `c${i}`, queries: [] }));
+      writeFileSync(join(dir, 'runs-private', `${name}.json`), JSON.stringify({ generatedAt: `${name.slice(0, 10)}T00:00:00.000Z`, family, signalSet: 'v2.5', videos }));
+      const total = views.reduce((a, b) => a + b, 0);
+      return { generatedAt: `${name.slice(0, 10)}T00:00:00.000Z`, run: name, family, queries: 20, windowDays: 60, videosSeen: views.length, lures: views.length, lureChannels: views.length, viewsOnLures: total, control: { videos: 0, flaggedAsLure: 0 } };
+    };
+    const views = [90001, 80002, 70003, 60004, 50005, 40006, 30007, 20008, 1234]; // 2 lures beside the top 7
+    writeFileSync(join(pub, 'latest.json'), JSON.stringify(run('2026-12-22T0000', 'cheats', views)));
+    writeFileSync(join(pub, 'latest-downloads.json'), JSON.stringify({ ...run('2026-12-23T0000', 'downloads', views), topics: [] }));
+    const c = buildClaims(pub) as any;
+    // Cheats: the median is one lure's exact count and the top 7 leave two, as claims.json always gave them.
+    assert.equal(c.census.medianViewsPerLure.value, 50005);
+    assert.equal(c.census.top7ShareOfViews.views, 420028);
+    // Downloads: the median rounded, and no top 7 while fewer than 5 lures are left beside them.
+    assert.equal(c.downloads.medianViewsPerLure.value, 50000);
+    assert.match(c.downloads.medianViewsPerLure.scope, /rounded to two significant figures/);
+    assert.equal(c.downloads.top7ShareOfViews, null);
+    assert.equal(c.downloads.viewsOnLures.value, 441270, 'the total of the run stays exact');
+    // With enough lures beside the top 7 it comes back.
+    writeFileSync(join(pub, 'latest-downloads.json'), JSON.stringify({ ...run('2026-12-24T0000', 'downloads', [...views, 5, 4, 3]), topics: [] }));
+    assert.equal((buildClaims(pub) as any).downloads.top7ShareOfViews.views, 420028);
+    // One lure alone: its views are the total, so the total is rounded.
+    writeFileSync(join(pub, 'latest-downloads.json'), JSON.stringify({ ...run('2026-12-25T0000', 'downloads', [98765]), viewsOnLures: 99000, topics: [] }));
+    assert.equal((buildClaims(pub) as any).downloads.viewsOnLures.value, 99000);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('claims.ts on a clone without the private run files keeps every published number of both families', () => {
+  const dir = copy();
+  try {
+    const pub = join(dir, 'data', 'public');
+    const before = JSON.parse(readFileSync(join(pub, 'claims.json'), 'utf8'));
+    rmSync(join(dir, 'data', 'runs-private'), { recursive: true, force: true });
+    const now = JSON.parse(JSON.stringify(buildClaims(pub)));
+    assert.deepEqual(now, before);
+    assert.ok(now.downloads.medianViewsPerLure && now.downloads.spanishSearches);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

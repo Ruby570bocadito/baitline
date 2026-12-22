@@ -2,7 +2,7 @@
 //
 //   node analysis/reports.ts plan [--run <run>] [--seed <n>] [--checklist <file outside the repository>] [--force]
 //       Once: one lure per channel (the most viewed of each) for the 30 channels whose lure has the most views, among
-//       the lures the private tracker follows and the newest run file (or --run) saw; the channels are split into
+//       the lures the private tracker follows and the newest cheats run file (or --run) saw; the channels are split into
 //       batches A and B (pairs of similar views, a seeded coin flip each). Writes the plan to data/raw/reports/plan.json
 //       (git-ignored), its SHA-256 commitment and the census keys to data/public/reports.json, and the printable
 //       checklist, with the links, OUTSIDE the repository (by default ../entrega/privado/denuncias.md next to the
@@ -28,7 +28,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
-import { RUNS_DIR, readRun, readTracker, runNames } from '../census/runs.ts';
+import { RUNS_DIR, newestRun, readRun, readTracker } from '../census/runs.ts';
 import { createYouTubeClient } from '../census/youtube.ts';
 import { BATCHES, DESIGN, applyCheck, checklistMarkdown, makePlan, recordBatch, reportSummary, type Batch, type ReportPlan } from './reports-lib.ts';
 
@@ -120,9 +120,10 @@ async function main(): Promise<number> {
       console.error(`no tracker in ${RUNS_DIR}: the plan needs the private census data of this machine`);
       return 1;
     }
-    const run = opt('--run') ?? runNames(RUNS_DIR).at(-1) ?? null;
+    // The experiment is about the lures of the free-cheat searches, so it draws from a run of that family.
+    const run = opt('--run') ?? newestRun(RUNS_DIR, 'cheats')?.name ?? null;
     if (!run) {
-      console.error(`no run file in ${RUNS_DIR}: the plan needs the channel keys of a run`);
+      console.error(`no cheats run file in ${RUNS_DIR}: the plan needs the channel keys of a run`);
       return 1;
     }
     const rows = (readRun(RUNS_DIR, run).videos ?? []).filter((v: any) => typeof v?.id === 'string');
