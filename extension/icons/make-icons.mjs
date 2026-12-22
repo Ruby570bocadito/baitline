@@ -120,7 +120,7 @@ export function png(size, rgba) {
   ]);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (import.meta.main) {
   for (const spec of SIZES) {
     writeFileSync(join(here, `icon${spec.size}.png`), png(spec.size, render(spec)));
     console.log(`wrote extension/icons/icon${spec.size}.png`);
