@@ -22,8 +22,8 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--ground); color: var(--ink); }
-/* Chrome caps a popup at 600 px high; past that only the height may scroll, never the width. */
-html { overflow-x: hidden; }
+/* Chrome caps a popup at 600 px high; past that only the height may scroll, never the width, on a thin bar. */
+html { overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #2F5262 var(--ground); }
 body {
   position: relative;
   width: 340px;

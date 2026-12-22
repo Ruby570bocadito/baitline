@@ -268,9 +268,10 @@
 /* The link whose click is held, lit up like the words of the warning while its choice is open. It is YouTube's own link,
    outside our boxes: the colours are spelled out and win over the page's (12.6:1 on both themes). */
 a.baitline-held {
-  border-radius: 4px;
+  margin: 0 -4px; /* gives back the padding: no word of the page moves */
+  padding: 2px 4px;
+  border-radius: 6px;
   background: #FFCF3F !important;
-  box-shadow: 0 0 0 3px #FFCF3F;
   color: #06141B !important;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
