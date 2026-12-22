@@ -58,9 +58,10 @@
   .intro { display: block; padding-bottom: 6rem; } .intro-side { margin-top: 1.4rem; }
   .stage, .panel { grid-column: 1 / -1; } .panel { position: static; margin-top: 1.5rem; }
 }
-/* The real extension only runs on a computer, so its "I understand, hide this" button never had to fit a phone: here,
-   on a phone, it may wrap (the extension's own stylesheet keeps it on one line). */
+/* The real extension only runs on a computer, so its warning never had to fit a phone: here, on a phone, its title is
+   smaller and its "I understand, hide this" button may wrap (its own stylesheet keeps it on one line). */
 @media (max-width: 520px) {
+  .stage-body .baitline-title { font-size: 19px; line-height: 24px; }
   .stage-body .baitline-button { height: auto; min-height: 36px; padding: 8px 16px; line-height: 20px; white-space: normal; text-align: left; }
   .stage { margin-inline: calc(-1 * var(--margin) + 0.5rem); } .stage > .mate { right: 1.25rem; }
 }
@@ -74,9 +75,10 @@
   color: var(--yt-ink);
   font: 14px/20px Roboto, Arial, sans-serif;
 }
-/* what the frame's stylesheet gives every heading, paragraph and button, taken back inside the imitation */
-.stage-body :is(h2, h3, p, b, strong, a, button, span, div) { letter-spacing: normal; font-stretch: normal; text-wrap: wrap; }
-.stage-body p { max-width: none; }
+/* What the frame's stylesheet gives every heading, paragraph and button, taken back inside the imitation; without weight
+   (:where), so the extension's own stylesheet has the last word on what is its. */
+:where(.stage-body) :is(h2, h3, p, b, strong, a, button, span, div) { letter-spacing: normal; font-stretch: normal; text-wrap: wrap; }
+:where(.stage-body) p { max-width: none; }
 ytd-app, ytd-watch-flexy, ytd-watch-metadata, ytd-comments, ytd-item-section-renderer, ytd-comment-thread-renderer,
 ytd-text-inline-expander, yt-attributed-string, ytw-pinned-comment-badge-renderer { display: block; }
 #movie_player { position: relative; aspect-ratio: 2 / 1; overflow: hidden; border-radius: 12px; background: #000; }
