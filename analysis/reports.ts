@@ -70,7 +70,8 @@ function seedFrom(text: string | undefined): number {
   return Number(text);
 }
 
-/** The plan (private), the public counts, the checklist (outside the repository) and claims.json rebuilt from them. */
+/** The plan (private), the public counts, the checklist (outside the repository) and claims.json rebuilt from them. Run
+ *  from another folder (a test, a rehearsal), nothing of the repository changes: claims.json is only rebuilt in it. */
 function save(plan: ReportPlan, now: string) {
   const path = checklistPath(plan);
   plan.checklist = path;
@@ -82,6 +83,7 @@ function save(plan: ReportPlan, now: string) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, checklistMarkdown(plan, { generatedAt: now }));
   }
+  if (relative(join(REPO, PUB), resolve(PUB)) !== '') return summary;
   const claims = spawnSync(process.execPath, [join(REPO, 'analysis', 'claims.ts')], { cwd: REPO, encoding: 'utf8' });
   if (claims.status !== 0) throw new Error(`reports.json is written, but analysis/claims.ts failed (run it by hand): ${claims.stderr.trim()}`);
   return summary;

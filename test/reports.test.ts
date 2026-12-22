@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { lureHash } from '../census/lib.ts';
@@ -333,6 +333,8 @@ test('reports.ts: plan writes the private plan, reports.json and the checklist o
     writeFileSync(join(priv, '2026-12-20T1529.json'), JSON.stringify({ generatedAt: '2026-12-20T15:29:00.000Z', videos: runRows() }));
     const run = (...args: string[]) => spawnSync(process.execPath, [join(ROOT, 'analysis', 'reports.ts'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, YOUTUBE_API_KEY: '' } });
     const checklist = join(outside, 'denuncias.md');
+    const ownClaims = () => statSync(join(ROOT, 'data', 'public', 'claims.json')).mtimeMs;
+    const untouched = ownClaims();
 
     // The checklist may never land inside the repository or the working folder.
     const inside = run('plan', '--checklist', join(dir, 'denuncias.md'));
@@ -359,6 +361,7 @@ test('reports.ts: plan writes the private plan, reports.json and the checklist o
     assert.equal(JSON.parse(pub).batches[0].planned, 15);
     assert.equal(JSON.parse(pub).preregistration.commitment, saved.commitment.sha256);
     assert.ok(!existsSync(join(dir, 'data', 'public', 'claims.json')), 'claims.json is the census Action\'s to write');
+    assert.equal(ownClaims(), untouched, 'from another folder, the repository\'s own claims.json is not rebuilt');
     assert.equal((readFileSync(checklist, 'utf8').match(/watch\?v=fxRep/g) ?? []).length, 30);
 
     // The batches are drawn once; a committed plan is not drawn again by --force alone.
