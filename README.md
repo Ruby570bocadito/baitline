@@ -2,8 +2,9 @@
 
 [![ci](https://github.com/Ruby570bocadito/baitline/actions/workflows/ci.yml/badge.svg)](https://github.com/Ruby570bocadito/baitline/actions/workflows/ci.yml)
 
-**See the bait before you bite.** Baitline warns students on YouTube right before they click a "free cheat" download,
-the usual bait for programs that steal accounts, and counts those lure videos in a public census.
+**See the bait before you bite.** Baitline warns students on YouTube right before they click a fake download, such as a
+"free cheat", the usual bait for programs that steal accounts, and counts free-cheat and fake-download videos in a
+public census.
 
 ▶ Video: coming soon · [Website](https://baitline.vercel.app) ·
 [Try it without installing](https://baitline.vercel.app/demo) ·
@@ -26,8 +27,9 @@ links are made up, and nothing is downloaded. Recorded by `dev/readme-gif.mjs`.<
 
 <!-- /census:headline -->
 
-A lure is a video that pushes a free cheat download with warning signs, not confirmed malware: Baitline never
-downloads the file. Every number here is in [`data/public/claims.json`](data/public/claims.json), with its scope.
+A lure is a video that pushes a download with warning signs (a free cheat, or another kind such as a cracked program),
+not confirmed malware: Baitline never downloads the file. Every number here is in
+[`data/public/claims.json`](data/public/claims.json), with its scope.
 
 Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) (Middle/High School division).
 
@@ -44,7 +46,9 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
   (Chrome on a computer, in developer mode: [three steps](#install-the-extension)). It is not on the Chrome Web Store
   yet.
 - [x] **A census that runs by itself twice a day** on GitHub Actions ([`census.yml`](.github/workflows/census.yml)), since
-  21 Dec 2026: 20 searches, public metadata only. <!-- census:run -->The numbers on this page come from its latest run, of 22 Dec 2026, 06:50 UTC.<!-- /census:run -->
+  21 Dec 2026: 20 searches a run, public metadata only. One run looks for free cheats and the next, since 22 Dec 2026,
+  for other fake downloads: cracked programs, GTA 6 for PC or phone, premium and AI apps, free Robux and Nitro, mods and
+  extensions. <!-- census:run -->The numbers on this page come from its latest run, of 22 Dec 2026, 06:50 UTC.<!-- /census:run -->
 - [x] **A blind evaluation** of the first signal set on 280 videos ([below](#does-it-work-blind-evaluation) and in
   [`docs/EVALUATION.md`](docs/EVALUATION.md)): all 80 sampled warnings were lures, against a base rate of about 83%,
   and it caught about one lure in four (25.6%; bounds 23.8–32.7%). The labels come from two AI models: no person has
@@ -121,7 +125,7 @@ tool. The text alone cannot tell which.
 ## How it works
 
 ```
-GitHub Action, twice a day ──► YouTube Data API (public metadata only)
+GitHub Action, twice a day ──► YouTube Data API (public metadata only): free cheats, other fake downloads, in turns
                                    │
 census/run.ts ── src/signals.ts (8 signals) ── score ── private tracker (when each lure disappears)
                                    │
@@ -240,7 +244,7 @@ npm install
 npm test                       # signals, census, statistics, extension, "nothing unsafe in published data"
 npm run typecheck              # TypeScript, strict, for the Node code and the extension
 cp .env.example .env           # then put your YouTube Data API key in .env (npm run census reads it)
-npm run census                 # one census run (about 2,800 quota units)
+npm run census                 # one census run, of the searches whose turn it is (about 2,800 quota units)
 npm run analysis               # history (and 30-day retention), survival, network, lure of the week, claims.json
 npm run build:extension        # the extension, into extension/dist
 node dev/e2e-extension.mjs     # the real extension in Chrome on the offline test page, English and Spanish
@@ -281,6 +285,8 @@ public file is described in [docs/DATA.md](docs/DATA.md).
 - What ships is not what was measured: the evaluation measured v1 (warning at 2 or more signals); the extension and the
   census use v2.5, which adds Spanish and was tuned partly on the errors of that evaluation, so only a new sample can
   measure it. The plan for that round is in `docs/ROUND2.md`.
+- The evaluation covers the free-cheat searches only. The searches for other fake downloads use the same rules, but
+  nobody has measured yet how many of those flags are right.
 - Few lures are written in Spanish: the Spanish searches mostly find lures written in English.
 - The extension holds clicks, not the right-click menu or "copy link address", and it reads the normal video page.
 - One census day so far: the survival curve (how long a lure stays up) needs weeks of runs.

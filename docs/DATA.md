@@ -21,9 +21,11 @@ what every field means, and what is never published. Everything here is produced
 - **No exact numbers for one video, channel or link.** Views that describe a single video, channel or shared link are
   rounded to two significant figures (16,008 → 16,000) and dates cut to the day; each file that does so says it
   (`rounding`). An exact count, or a publication time to the second, is unique to one video in a run. Totals over a
-  whole run (`viewsOnLures`, the history) stay exact. The lure of the week goes further (an order of magnitude, a week
-  or coarser: see `week.json`), and a single channel gets a share of the views to two decimals at most: never its
-  views and never its number of videos.
+  whole run (`viewsOnLures`, the history) stay exact, except in a run with fewer than 5 lures, where they are rounded
+  too (over one lure, the total is its exact views). The counts by topic of the downloads family need at least 5 videos,
+  and their views at least 5 lures (see `latest-downloads.json`). The lure of the week goes further (an order of
+  magnitude, a week or coarser: see `week.json`), and a single channel gets a share of the views to two decimals at
+  most: never its views and never its number of videos.
 - **No description**, ever.
 - **No channel.** No channel id and no name is published: many lure channels are hijacked accounts of real creators.
   Inside one run a channel is a key, an HMAC-SHA-256 of its id under a random salt made for that run and never stored:
@@ -35,12 +37,12 @@ what every field means, and what is never published. Everything here is produced
   and so did the first redacted titles (8 of 12 words kept in order, with the day and the views: a date-filtered search
   found the video). The lure of the week's `redactedTitle` is now a category line built only from fixed word lists
   ("Roblox executor · free · 2026"), never from the title's own words.
-- **No video id of a census video.** Live lures appear only as hashes of their ids (`liveLureHashes` in `latest.json`,
-  for the browser extension), and so do the lures of the report experiment (`censusKeys` in `reports.json`, sorted and
-  without their batch, so the removal cohort can leave them out). The tracker, which follows every lure by its video
-  id (the census needs the ids to ask YouTube which lures are still up), is a list of where the live lures are: it
-  stays in the git-ignored `data/runs-private/`, and `data/public/` gets only its aggregates (`latest.json`,
-  `survival.json`).
+- **No video id of a census video.** Live lures appear only as hashes of their ids (`liveLureHashes` in `latest.json`
+  and `latest-downloads.json`, for the browser extension), and so do the lures of the report experiment (`censusKeys` in
+  `reports.json`, sorted and without their batch, so the removal cohort can leave them out). The tracker, which follows
+  every lure by its video id (the census needs the ids to ask YouTube which lures are still up), is a list of where the
+  live lures are: it stays in the git-ignored `data/runs-private/`, and `data/public/` gets only its aggregates
+  (`latest.json`, `survival.json`).
 - **What the hashes do and do not hide.** A `liveLureHashes` entry is the first 16 hex characters of the SHA-256 of a
   video id, with no secret, because the extension must check the open video offline. It keeps the list from being read
   at a glance, not from someone who reruns the census's public searches and hashes the ids they return (a reviewer
@@ -56,11 +58,17 @@ what every field means, and what is never published. Everything here is produced
   the query set (`QUERY_SET` in `census/query-set.ts`: `q1`, `q1.1`, `q2`; see "Searches and quota"). A change of
   searches changes what the counts mean exactly like a change of rules. The two runs of 20 Dec 2026 morning carried no
   query set; the scripts name it from the lists of searches their run files hold (`q1` and `q1.1`).
+- **Every number says which family of searches produced it.** Since 22 Dec 2026 the census has two (`FAMILIES` in
+  `census/families.ts`), one per run, in turns: `cheats` (free cheats, executors and Robux) and `downloads` (the other
+  fake downloads that target young people). Run files, tracker entries, history lines and the summaries record it as
+  `family`; whatever records none is from before that day, and all of that is `cheats`. The two are never added up,
+  compared as one trend or joined in one file's counts: they are what different searches return, and one video can be in
+  both.
 - **Fields are added, not renamed.** On 20 Dec 2026 some were removed or replaced for privacy; they are listed in
   "Changes of 20 Dec 2026" below. `web/sync-data.mjs` and `extension/build.mjs` read these files.
 - **Atomic writes**: each file is written to a temporary file and renamed into place, so nobody reads half a file.
-  A census writes its run file, the tracker and `latest.json` only after every API call succeeded; a failed run
-  changes nothing.
+  A census writes its run file, the tracker and the summary of its family (`latest.json` or `latest-downloads.json`)
+  only after every API call succeeded; a failed run changes nothing, so its family goes again next.
 
 `test/published-data.test.ts` fails the build if a file in `data/public/` holds an `http(s)://` link, a bare domain (a
 dotted host-like token with any ending; the only exceptions are the repository's own file names such as
@@ -77,7 +85,9 @@ private tracker, when present, holds no channel or title and no views it could n
 and `reports.json` hold counts only (no `id`, `videos`, `items`, `title`, `url`, `link`, `channel`, `channelKey`,
 `seed`, `nonce` or `observations` field anywhere, and counts that add up), with `reports.json` naming its lures only as
 sorted census keys and its plan only by a SHA-256; and that no copy of the report experiment's private checklist or plan
-sits in the repository and no file in it (outside `data/raw/` and `data/runs-private/`) links to a census video.
+sits in the repository and no file in it (outside `data/raw/` and `data/runs-private/`) links to a census video. The
+same checks also run on what the real pipeline and analysis publish for a made-up census of both families
+(`test/helpers/made-up-census.ts`), so the files of the downloads family were held to them before its first run.
 `test/query-set.test.ts` fails if a history line has no query set or a change of query set is missing from
 `querySetChanges`, and `test/workflow.test.ts` if the census workflow loses one of its safety rules (pinned actions, no
 git credentials, `main` only, private files cached and backed up only as gpg files, the backup restored only from this
@@ -88,7 +98,7 @@ workflow's own runs).
 | Place | In git | Published | Holds | Kept |
 |---|---|---|---|---|
 | `data/public/` | yes | yes (repository and website) | aggregates and the other files below; no video id of a census video | for good |
-| `data/runs-private/` | no (git-ignored) | no | one run file per census (every video it saw), `tracker.json` (every lure followed, by video id) and `removal-cohort.json` (one run's videos followed 28 days, by video id, with that run's salted channel key) | run files 30 days after the run; the tracker as long as the cache lives, its views dropped after 30 days without refresh; the cohort until 30 days after its last refresh |
+| `data/runs-private/` | no (git-ignored) | no | one run file per census (every video it saw), `tracker.json` (every lure followed, of both families, by video id) and `removal-cohort.json` (one run's videos followed 28 days, by video id, with that run's salted channel key) | run files 30 days after the run; the tracker as long as the cache lives, its views dropped after 30 days without refresh; the cohort until 30 days after its last refresh |
 | GitHub Actions cache `runs-private-gpg-<run id>-<attempt>` | no | no | `data/runs-private/` as a tarball encrypted with gpg (AES-256) under the `RUNS_CACHE_PASSPHRASE` secret, carried from one census to the next | replaced after every census, older caches deleted; evicted by GitHub after 7 days without a census |
 | GitHub Actions artifact `runs-private-backup` | no | no | the same, encrypted the same way, without run files older than 16 days: the backup for an evicted cache | 14 days; older backups deleted after each upload |
 | `data/raw/` | no (git-ignored) | no | raw exports (`BAITLINE_RAW=1`) with defanged descriptions and the raw links; the labelling rounds; `reports/plan.json`, the report experiment's list (by video id, with each channel's salted key from the plan run, never a channel id), its seed, nonce and committed document, and its checks | see Retention |
@@ -114,13 +124,14 @@ hashed links (the cohort: ids, groups, dates, the drawing run's channel key and 
 | File | Written by | When |
 |---|---|---|
 | `data/runs-private/<stamp>.json` | `census/run.ts` | every census (GitHub Action, about twice a day) |
-| `data/runs-private/tracker.json` (private), `latest.json` | `census/run.ts`; `analysis/history.ts` brings an older file to the current form and applies the retention | every census |
-| `data/runs-private/removal-cohort.json` (private) | `census/run.ts` (the first census that finds none draws it; the next 28 days refresh it); `analysis/history.ts` deletes it 30 days after its last refresh | every census |
-| `survival.json`, `removals.json` | `analysis/survival.ts` (`removals.json` only when there is a removal cohort) | after every census |
+| `data/runs-private/tracker.json` (private) | `census/run.ts`; `analysis/history.ts` applies the retention | every census |
+| `latest.json` (the cheats family), `latest-downloads.json` (the downloads family) | `census/run.ts`; `analysis/history.ts` brings an older `latest.json` to the current form | every census, the summary of the family it searched; the other one stays as its own last run left it |
+| `data/runs-private/removal-cohort.json` (private) | `census/run.ts` (the first cheats census that finds none draws it; every census of either family in the next 28 days refreshes it); `analysis/history.ts` deletes it 30 days after its last refresh | every census |
+| `survival.json`, `removals.json` | `analysis/survival.ts` (both families in `survival.json`; `removals.json` only when there is a removal cohort) | after every census |
 | `reports.json` (and `claims.json`, rebuilt by `analysis/claims.ts` right after) | `analysis/reports.ts`, from the private plan in `data/raw/reports/` | by hand: when the plan is drawn, a batch is recorded or a check is made |
-| `network.json` | `analysis/network.ts` | after every census |
+| `network.json`, `network-downloads.json` | `analysis/network.ts`, each from the newest run of its family (the second once the downloads family has run) | after every census |
 | `history.json` (+ retention of run files, of the tracker's views and first-flag views, and of the removal cohort; fills missing `published` and `firstViews` in the tracker) | `analysis/history.ts` | after every census, also when the census is skipped |
-| `week.json` | `analysis/week.ts` | after every census |
+| `week.json` | `analysis/week.ts`, from the cheats runs and lures only | after every census |
 | `evaluation.json`, `evaluation-round-<n>.json` | `analysis/evaluate.ts` | by hand, after a labelling round |
 | `reputation.json`, `reputation-round-<n>.json` | `analysis/reputation.ts` | by hand (URLhaus and VirusTotal lookups) |
 | `findings.json` | `analysis/findings.ts` | by hand |
@@ -134,7 +145,9 @@ warning; it still runs the analysis and the tests, but commits nothing and leave
 ## The GitHub Action and its cache
 
 `.github/workflows/census.yml`, twice a day, never two at once (`concurrency`), on `main` only (a manual run on another
-branch would push data there and save a cache that deletes `main`'s):
+branch would push data there and save a cache that deletes `main`'s). GitHub delays and drops scheduled runs, so a light
+job looks every two hours and a census runs only when the newest run of either family (`generatedAt` of `latest.json` and
+`latest-downloads.json`) is 11 hours old or more:
 
 **Two secrets, created by the author** (Settings → Secrets and variables → Actions; nobody else can, and no file in the
 repository holds them):
@@ -154,9 +167,10 @@ Each run:
    this workflow on `main` of this repository (at most 3 are tried): a pull request's workflow can upload an artifact
    under any name, and such an artifact is never even downloaded. A backup that does not decrypt is never unpacked
    either. With neither, the census starts a new tracker and a new removal cohort.
-2. Runs the census (skipped without the API key), then `history.ts` (history lines and the 30-day retention first),
-   `survival.ts`, `network.ts`, `week.ts`, and last `claims.ts`, which rebuilds `claims.json` from the files the others
-   just wrote. Each copes with an empty or missing `data/runs-private/` and with missing files.
+2. Runs the census (skipped without the API key), of the family whose last run is older (see "Searches and quota"), then
+   `history.ts` (history lines and the 30-day retention first), `survival.ts`, `network.ts`, `week.ts`, and last
+   `claims.ts`, which rebuilds `claims.json` from the files the others just wrote. Each copes with an empty or missing
+   `data/runs-private/` and with missing files.
 3. `npm test`. Nothing is installed: the census, the analysis and the tests use only Node's standard library and the
    repository's own files.
 4. Commits `data/public/` only, and only after a census: an analysis on no fresh data never overwrites the published
@@ -180,9 +194,11 @@ backup is left (none from the last 14 days, or none that decrypts), the run file
 are gone:
 
 - The next census starts a new tracker and records when (`startedAt`). Every lure it finds is first seen again then,
-  and lures removed meanwhile are never known. `latest.json` and `survival.json` say since when the tracker behind
-  their numbers has been tracking (`trackingSince`); the survival curve starts again from that date.
-- It also draws a new removal cohort; `removals.json` keeps the last summary of the lost one under `earlier`.
+  and lures removed meanwhile are never known. `latest.json`, `latest-downloads.json` and `survival.json` say since when
+  the lures behind their numbers have been followed (`trackingSince`, each family since its own first run in the new
+  tracker); the survival curves start again from those dates.
+- The next cheats census also draws a new removal cohort; `removals.json` keeps the last summary of the lost one under
+  `earlier`.
 - `history.json` keeps every line: it holds only aggregates and lives in git.
 - Until a census runs again, the Action commits nothing, so every published file stays as it is. Run by hand without
   the private files, the scripts keep `survival.json`, and `network.json` and `week.json` while less than 30 days old
@@ -190,15 +206,27 @@ are gone:
 
 ## Searches and quota
 
-`census/queries.json` holds the census searches and `census/control-queries.json` the control searches (legitimate
-tutorials that share words and file hosts with lures; their videos are scored but never counted in the census).
-`census/query-set.ts` names every pair of lists the census has used, with the reason and the first run:
+There are two families of searches, and each census run does one: the one whose last run is older, read from
+`latest.json` and `latest-downloads.json` (`nextFamily` in `census/families.ts`). So they take turns, about one run a day
+each; a family that never ran goes first, a run that GitHub delays or drops is simply made next, and a failed run wrote
+nothing, so its family goes again. Every run, of either family, scores its videos with the same rules, searches the last
+60 days, and refreshes the lures of both families and the removal cohort.
 
-| Query set | First run | Census searches | Control searches | Why |
-|---|---|---|---|---|
-| `q1` | `2026-12-20T1135` | 15 English | none | the first census |
-| `q1.1` | `2026-12-20T1147` | the same 15 | 5 English | the control group began |
-| `q2` | `2026-12-20T1529` | the 15 + 5 Spanish | the 5 + 2 Spanish | Spanish premise check of 20 Dec 2026 |
+| Family | Searches for | Census searches | Control searches |
+|---|---|---|---|
+| `cheats` | free cheats, executors and Robux | `census/queries.json` | `census/control-queries.json` |
+| `downloads` | other fake downloads, by topic | `census/downloads-queries.json` | `census/downloads-control-queries.json` |
+
+The control searches are honest videos that share words and subjects with the lures (tutorials, reviews, official
+features); their videos are scored but never counted in the census. `census/query-set.ts` names every pair of lists each
+family has used, with the reason and the first run:
+
+| Query set | Family | First run | Census searches | Control searches | Why |
+|---|---|---|---|---|---|
+| `q1` | `cheats` | `2026-12-20T1135` | 15 English | none | the first census |
+| `q1.1` | `cheats` | `2026-12-20T1147` | the same 15 | 5 English | the control group began |
+| `q2` | `cheats` | `2026-12-20T1529` | the 15 + 5 Spanish | the 5 + 2 Spanish | Spanish premise check of 20 Dec 2026 |
+| `d1` | `downloads` | the family's first (its first line in `history.json`) | 15 English + 5 Spanish | 5 English + 2 Spanish | the downloads family begins, 22 Dec 2026 |
 
 The Spanish census searches of `q2` are `executor roblox gratis`, `hack fortnite gratis descargar`,
 `mod menu gta 5 gratis pc`, `cheat valorant gratis` and `hack minecraft descargar gratis`; the Spanish control searches
@@ -208,29 +236,53 @@ these five found lures the English searches had not found; `descargar executor r
 120 of the 766 census videos and 30 of the 189 lures were found only by a Spanish search; 27 of those 30 lures are
 written in English (the same templates, reached by a Spanish search).
 
-**To change a list**, edit the JSON file and add a new set at the end of `QUERY_SETS` in `census/query-set.ts`: a new
-number before the dot when the census searches change, after the dot when only the control searches change.
-`test/query-set.test.ts` fails while the lists and the newest set disagree, and when two runs a day would cost more
-than 6,000 units. A run made with lists that no set names records `x-<fingerprint>`, never a borrowed name.
+The searches of `d1` are worded as the documented offers of six kinds of fake download that reach young people. A search
+has a topic, the kind's id:
+
+| Topic | Census searches | Control searches | Documented by (checked on 22 Dec 2026) |
+|---|---|---|---|
+| `cracked-programs` | `photoshop crack free download`, `fl studio crack free download`, `windows 11 activator free`, `descargar photoshop gratis crack` | `photoshop tutorial for beginners`, `tutorial fl studio español` | [Check Point, 23 Oct 2025](https://research.checkpoint.com/2025/youtube-ghost-network/) (Photoshop and FL Studio, its most-watched malicious videos); [INCIBE-CERT, 15 Jan 2026](https://www.incibe.es/en/incibe-cert/publications/cybersecurity-highlights/international-cooperation-halts-global-malware-campaign-distributed-kmsauto) (a Windows and Office activator) |
+| `gta-6-fake-versions` | `gta 6 pc free download`, `gta 6 apk download android`, `gta 6 beta download`, `descargar gta 6 para movil gratis` | `gta 6 review ps5` | [Huntress, 10 Dec 2026](https://www.huntress.com/blog/gta-vi-malware) (PC versions on YouTube); [ESET, 13 Nov 2026](https://www.eset.com/blog/en/home-topics/cybersecurity-protection/gta-vi-isnt-out-yet-scams-full-swing/) (an APK). The game is out on PS5 and Xbox Series only |
+| `premium-apps` | `spotify premium apk free`, `capcut pro free download`, `netflix premium apk free`, `capcut pro gratis descargar` | `capcut tutorial for beginners` | [Kaspersky, 23 Sep 2024](https://www.kaspersky.com/blog/necro-infects-android-users/52201/) (a modified Spotify); [McAfee, 7 Oct 2026](https://www.mcafee.com/blogs/other-blogs/mcafee-labs/malicious-apps-google-play-store-adware-campaign/) (apps that copy CapCut or Netflix) |
+| `fake-ai-apps` | `free ai video generator download`, `ai photo to video app free` | `how to use chatgpt for school` | [Mandiant, 27 May 2025](https://cloud.google.com/blog/topics/threat-intelligence/cybercriminals-weaponize-fake-ai-websites) and [Morphisec, 8 May 2025](https://www.morphisec.com/blog/new-noodlophile-stealer-fake-ai-video-generation-platforms/) (mostly on Facebook) |
+| `free-robux-nitro` | `free robux giveaway`, `free discord nitro generator`, `free v bucks generator`, `pavos gratis generador` | `como canjear tarjeta regalo roblox` | [ESET, 22 Sep 2026](https://www.eset.com/blog/en/home-topics/family-safety-online/looking-for-free-robux-heres-whats-real-whats-scam/) (giveaways and generators); [Discord](https://discord.com/safety/securing-your-discord-account) (free Nitro) |
+| `fake-mods-extensions` | `roblox chrome extension free`, `mods minecraft descargar gratis` | `how to install minecraft mods curseforge` | [Check Point, 4 Dec 2026](https://research.checkpoint.com/2026/hidden-infostealers-in-browser-extensions-a-youtube-campaign-targeting-roblox-players/) (extensions for Roblox players on YouTube) and [18 Jun 2025](https://research.checkpoint.com/2025/minecraft-mod-malware-stargazers/) (Minecraft mods) |
+
+None is a search of the cheats family, so the two families stay apart, but one video can answer searches of both. Free
+Robux is searched as a giveaway: `q2` already has the Robux generator, and `robux gratis generador` had found no lure on
+20 Dec 2026. Nobody has labelled what these searches return: the evaluation covers the free-cheat searches only.
+
+**To change a list**, edit the JSON file and add a new set at the end of its family's in `QUERY_SETS` of
+`census/query-set.ts`, and name it in `CURRENT_SET`: a new number before the dot when the census searches change (or one
+moves to another topic), after the dot when only the control searches change. `test/query-set.test.ts` fails while the
+lists and the newest set of their family disagree, and when two runs a day would cost more than 6,000 units. A run made
+with lists that no set names records `x-<fingerprint>`, never a borrowed name.
+
+**A first look at new searches** without touching the repository's data: `npm run census -- --family downloads --out
+<folder>` writes everything under `<folder>/data` (with a tracker of its own) and prints counts only. The folder holds
+API data, titles included, like `data/runs-private/`: keep it out of git and delete it within 30 days. `--family` alone
+does that family's turn in place of the older one.
 
 **Quota.** The YouTube Data API gives 10,000 units a day, reset at midnight Pacific time. `search.list` costs 100 units
 and returns one page of up to 50 videos; `videos.list` and `channels.list` cost 1 unit per call of up to 50 ids.
 
-| Per census run (`q2`) | Upper bound | First `q2` run (`2026-12-20T1529`) |
+| Per census run (`q2`, and `d1`: 27 searches each) | Upper bound | First `q2` run (`2026-12-20T1529`) |
 |---|---|---|
 | Searches: 20 census + 7 control = 27 × 100 | 2,700 | 2,700 |
 | Video details: at most 50 new ids per search, 50 ids per call | 27 | 23 (1,101 videos) |
 | Channel details: at most one call per video call | 27 | 15 |
-| Tracker refresh: 50 tracked lures per call, plus re-checks of removed ones | 100 allowed (5,000 lures) | 1 (22 lures asked) |
+| Tracker refresh: 50 tracked lures of both families per call, plus re-checks of removed ones | 100 allowed (5,000 lures) | 1 (22 lures asked) |
 | Removal cohort refresh (28 days after its draw): at most 400 ids, 50 per call, part=status; ids that the search or the tracker refresh already settled are not asked | 8 | 0 (no cohort yet) |
-| **One run** | **2,862** | **2,739** (66 requests) |
-| **A day: two runs at most, 11 hours apart or more** | **5,724** | about 5,480 |
+| **One run of the cheats family (`q2`)** | **2,862** | **2,739** (66 requests) |
+| **One run of the downloads family (`d1`)** | **2,862** | not run yet; about the same |
+| **A day: two runs at most, 11 hours apart or more, usually one of each** | **5,724** | about 5,480 |
 
 A day of scheduled census stays under 6,000 units, which leaves at least 4,276 for a manual run (`workflow_dispatch`,
-about 2,750) and checks. Each extra search costs 204 units a day (two runs of 100 + 2): the list can grow by one search at
-most before the bound passes 6,000. Before `q2` (20 searches) a day cost at most 4,280 units. The report experiment's
-checks (`analysis/reports.ts check`, run by hand) cost 1 unit each: one call for its 30 ids. `test/query-set.test.ts`
-computes the same bound (2,862 a run) and fails above 6,000 a day.
+about 2,750) and checks. Each extra search in a family costs 102 units in each of its runs, and the bound of a day
+counts two runs of the dearer family, so each list can grow by one search at most before it passes 6,000. Before `q2`
+(20 searches) a day cost at most 4,280 units. The report experiment's checks (`analysis/reports.ts check`, run by hand)
+cost 1 unit each: one call for its 30 ids. `test/query-set.test.ts` computes the same bound (2,862 a run, of either
+family) and fails above 6,000 a day.
 
 ## Files and fields
 
@@ -241,7 +293,9 @@ Kept 30 days (see Retention). `<stamp>` is the UTC time of the run, e.g. `2026-1
 | Field | Meaning |
 |---|---|
 | `generatedAt` | time of the run (ISO 8601) |
-| `queries`, `controlQueries` | the census searches and the control searches (legitimate tutorials) |
+| `family` | the family of its searches, `cheats` or `downloads`; runs from before 22 Dec 2026 have none and are `cheats` |
+| `queries`, `controlQueries` | the census searches and the control searches (honest videos on the same subjects) |
+| `topics` | the topic id of every search, census and control (`downloads` only) |
 | `querySet` | name of those two lists (`q2`; see "Searches and quota"); lists that no set names are recorded as `x-<fingerprint>` |
 | `windowDays` | only videos published in this many days before the run are searched (60) |
 | `signalSet` | version of the signal rules that scored the run (`v2.5`) |
@@ -278,10 +332,13 @@ never meet.
 
 ### `data/runs-private/tracker.json` — every lure followed, and what became of it (not published)
 
-`startedAt` (the census that began this tracker; a lost cache starts a new one), `updatedAt` (last census),
-`gainArchive` (below; absent until it holds something) and `videos`, keyed by video id. Only census lures are tracked,
-never control videos. It is not published because its ids, with `removedAt: null`, list where the live lures are;
-`latest.json` and `survival.json` publish its aggregates.
+`startedAt` (the census that began this tracker; a lost cache starts a new one), `updatedAt` (last census, of either
+family), `gainArchive` (below, the cheats family's; absent until it holds something), `families` (the same two numbers of
+the downloads family: `downloads.startedAt`, its first run in this tracker, and `downloads.gainArchive`; also
+`cheats.startedAt` when a downloads run began the tracker) and `videos`, keyed by video id. It follows the lures of both
+families, and every census checks all of them, whichever family it searched. Only census lures are tracked, never
+control videos. It is not published because its ids, with `removedAt: null`, list where the live lures are;
+`latest.json`, `latest-downloads.json` and `survival.json` publish its aggregates.
 
 | Field | Meaning |
 |---|---|
@@ -295,26 +352,29 @@ never control videos. It is not published because its ids, with `removedAt: null
 | `views` | views at `lastAlive`; dropped once `lastAlive` is more than 30 days old |
 | `firstViews` | views at `firstSeen`, when the census first flagged it: where "views gained after the flag" starts. Never refreshed, so dropped once `firstSeen` is more than 30 days old; its gain then moves into `gainArchive` |
 | `signals`, `signalSet` | the signals that flagged it at first sight, and the set they belong to |
+| `family` | the family whose census first flagged it, for good: a run of the other family may find it again, but it counts once, in this one. Entries from before 22 Dec 2026 are `cheats` |
 
-`gainArchive` (`lures`, `views`) is a running sum, never per video: when an entry's `firstViews` is dropped, its
-`views − firstViews` is added to `views` and `lures` grows by one. So each lure counts for about its first 30 days after
-the flag, and `survival.json` can keep quoting the views gained by every lure the tracker has followed. `views` can be
-negative for a lure whose count went down (YouTube removes invalid views). Entries written before 20 Dec 2026, evening,
-have no `firstViews`: `analysis/history.ts` copies it from the first run file at or after their `firstSeen` that saw
-the video (a later run gives a smaller gain, never a larger one), as long as their first flag is less than 30 days old.
+`gainArchive` (`lures`, `views`) is a running sum of one family, never per video: when an entry's `firstViews` is
+dropped, its `views − firstViews` is added to `views` and `lures` grows by one. So each lure counts for about its first
+30 days after the flag, and `survival.json` can keep quoting the views gained by every lure the tracker has followed.
+`views` can be negative for a lure whose count went down (YouTube removes invalid views). Entries written before 20 Dec
+2026, evening, have no `firstViews`: `analysis/history.ts` copies it from the first run file at or after their
+`firstSeen` that saw the video (a later run gives a smaller gain, never a larger one), as long as their first flag is
+less than 30 days old.
 
 How every census updates it:
 
 - A tracked video that the census searches found is public: `lastAlive`, `views` and a missing `published` come from
   its row; a removed one is re-opened; one that is no longer a lure is closed as cleaned (and re-opened if a later
   search finds it as a lure again). New census lures join with their first sight.
-- Every other open lure is asked about with `videos.list` and `part=snippet,status,statistics`, 50 ids per call (1
-  quota unit per call). A public one gets `lastAlive`, `views` and a missing `published`, and is re-scored with the
-  current signals from its title and description: not a lure any more, it is closed as cleaned. One that is missing or
-  not public is marked removed, except: a chunk whose answer is not a list, or is empty for 10 or more open lures, is a
-  glitch and marks none of its lures removed; a video that this census's own search returned is never marked removed;
-  an answer without a status marks nothing. Those lures are counted as `unchecked` in `latest.json` and asked again at
-  the next census. If every chunk of 10 or more open lures fails, the census refuses to write anything.
+- Every other open lure, of either family, is asked about with `videos.list` and `part=snippet,status,statistics`, 50
+  ids per call (1 quota unit per call). A public one gets `lastAlive`, `views` and a missing `published`, and is
+  re-scored with the current signals from its title and description: not a lure any more, it is closed as cleaned. One
+  that is missing or not public is marked removed, except: a chunk whose answer is not a list, or is empty for 10 or
+  more open lures, is a glitch and marks none of its lures removed; a video that this census's own search returned is
+  never marked removed; an answer without a status marks nothing. Those lures are counted as `unchecked` in
+  `latest.json` and asked again at the next census. If every chunk of 10 or more open lures fails, the census refuses to
+  write anything.
 - Lures marked removed in the last 30 days are asked again, in chunks of their own; one that is public and a lure again
   is re-opened (this also undoes a wrong removal).
 - Entries written before 20 Dec 2026 lose their `channelId` and get `signalSet` v1. A tracker without `startedAt`
@@ -328,15 +388,17 @@ Removal as a weak external label (`census/cohort.ts`): if YouTube removes the vi
 ones it does not flag, that is a label from outside Baitline and outside any AI model. A weak one, because YouTube
 removes videos for many reasons and leaves many lures up.
 
-The first census that finds no cohort draws one from its own census rows (control videos never), if it has at least 10
-lures and 10 videos it did not flag: every lure (a random 250 if there are more), a random 75 of its `suspicious`
-videos (1 signal) and a random 75 of its `clean` ones (no signal), with a seed of its own. The group is Baitline's
-verdict at that run and never changes. For the next 28 days every census refreshes it, after the tracker: ids that its
-own search found are up; ids that the tracker's refresh just settled take that answer; the rest are asked with
-`videos.list` and `part=status` only, 50 ids per call (at most 8 calls). A video is removed at the first census that
-finds it missing or not public; one found public again is re-opened. A chunk whose answer is not a list, or is empty
-for 10 or more ids, and an answer without a status, mark nothing. After 28 days nothing is asked or rewritten, and
-`analysis/history.ts` deletes the file 30 days after its last refresh; the next census then draws a new cohort.
+The first cheats census that finds no cohort draws one from its own census rows (control videos never), if it has at
+least 10 lures and 10 videos it did not flag: every lure (a random 250 if there are more), a random 75 of its
+`suspicious` videos (1 signal) and a random 75 of its `clean` ones (no signal), with a seed of its own. A downloads
+census never draws one, so the cohort is always a sample of the free-cheat searches, like the one drawn on 21 Dec 2026.
+The group is Baitline's verdict at that run and never changes. For the next 28 days every census, of either family,
+refreshes it, after the tracker: ids that its own search found are up; ids that the tracker's refresh just settled take
+that answer; the rest are asked with `videos.list` and `part=status` only, 50 ids per call (at most 8 calls). A video is
+removed at the first census that finds it missing or not public; one found public again is re-opened. A chunk whose
+answer is not a list, or is empty for 10 or more ids, and an answer without a status, mark nothing. After 28 days
+nothing is asked or rewritten, and `analysis/history.ts` deletes the file 30 days after its last refresh; the next
+cheats census then draws a new cohort.
 
 The author's report experiment makes YouTube remove some lures for a reason other than Baitline's flag, so the draw
 marks them: `reports.json` (next to `latest.json`) publishes the census keys of the experiment's lures, and every
@@ -358,52 +420,72 @@ inside the cohort only, never with another run.
 | `updatedAt` | the last census that refreshed it |
 | `videos` | keyed by video id: `group`, `lastAlive`, `removedAt` (`null` while public), `reopenedAt` (absent if never), `channel` (the drawing run's salted channel key), `reported` (`true` for a lure of the report experiment), `sameChannelAsReported` (`true` for another video of a reported lure's channel) |
 
-### `latest.json` — the summary of the last census
+### `latest.json` — the summary of the cheats family's last census
 
-`generatedAt`, `run` (name of the run file), `signalSet`, `querySet`, `windowDays`, `queries` (number of census searches),
-`videosSeen`, `lures`, `suspicious`, `lureChannels`, `lureChannelsOldQuiet`, `control` (`videos`, `flaggedAsLure`),
-`talksToAi` (`videos`, `channels` with the "talks to AI" signal), `viewsOnLures`, `trackingSince` (when the tracker
-behind the next counts began; see "If the cache is lost"), `tracked`, `trackedRemoved`,
-`trackedCleaned`, `trackedReopened`, `trackerCheck` (what this census's refresh did: `asked` open lures, `alive`,
-`removed`, `cleaned`, `reopened`, `unchecked`, `rechecked` removed lures; `null` when unknown), `liveLureHashes`,
-`sharedDestinations[]` (one entry per link used by 2 or more lure channels in this run, most channels first: `host`, a
-generic host or `other site`; `channels`; `videos`; `views`, rounded; no key), and `rounding`
-(`sharedDestinations[].views`: two significant figures).
+`generatedAt`, `run` (name of the run file), `family` (`cheats`; absent before 22 Dec 2026), `signalSet`, `querySet`,
+`windowDays`, `queries` (number of census searches), `videosSeen`, `lures`, `suspicious`, `lureChannels`,
+`lureChannelsOldQuiet`, `control` (`videos`, `flaggedAsLure`), `talksToAi` (`videos`, `channels` with the "talks to AI"
+signal), `viewsOnLures`, `trackingSince` (when the tracker behind the next counts began; see "If the cache is lost"),
+`tracked`, `trackedRemoved`, `trackedCleaned`, `trackedReopened`, `trackerCheck` (what this census's refresh did to the
+lures of this family: `asked` open lures, `alive`, `removed`, `cleaned`, `reopened`, `unchecked`, `rechecked` removed
+lures; `null` when unknown), `liveLureHashes`, `sharedDestinations[]` (one entry per link used by 2 or more lure
+channels in this run, most channels first: `host`, a generic host or `other site`; `channels`; `videos`; `views`,
+rounded; no key), and `rounding` (`sharedDestinations[].views`: two significant figures).
 
-`liveLureHashes` is the list the browser extension ships with: for every lure still followed (not removed, not
-cleaned), the first 16 hex characters of the SHA-256 of its video id in UTF-8, sorted. The extension hashes the id of
-the open video the same way and looks it up, so its bundled list names no video. It replaces `liveLureIds`. What the
-hashes hide, and what they cannot, is in "Rules for every published file".
+The tracked counts, `trackerCheck` and `liveLureHashes` are of the lures this family first flagged. A downloads census
+after this one checks them too, but writes only its own summary: this file changes at the next cheats census.
+
+`liveLureHashes` is the list the browser extension ships with, joined with that of `latest-downloads.json`: for every
+lure still followed (not removed, not cleaned), the first 16 hex characters of the SHA-256 of its video id in UTF-8,
+sorted. The extension hashes the id of the open video the same way and looks it up, so its bundled list names no video.
+It replaces `liveLureIds`. What the hashes hide, and what they cannot, is in "Rules for every published file".
 
 The file of run `2026-12-20T1147` was brought to this form without a new census: `liveLureHashes` and `signalSet` v1;
 `trackingSince`, `trackedCleaned`, `trackedReopened` and `trackerCheck` appear with the next census. An older file's
 `sharedDestinations` (with a key, any host and exact views) is rewritten to the form above by `analysis/history.ts`.
 
+### `latest-downloads.json` — the summary of the downloads family's last census
+
+Exists since that family's first run. The same fields as `latest.json`, for its own run, searches and lures (`family` is
+`downloads`; `trackingSince` is that first run, or the first one of a new tracker), plus the counts by topic:
+
+| Field | Meaning |
+|---|---|
+| `topics[]` | one entry per topic, in the order of the searches: `topic` (its id), `searches` (its census searches), `videos` (distinct census videos at least one of them found), `lures` (flagged among them) and `viewsOnLures` (rounded to two significant figures) |
+| `topicRule` | the rule in words |
+
+A video that searches of two topics found counts in both, so the topics do not add up to the run's totals; videos only
+the control searches found count in none. A topic with fewer than 5 videos gives no counts (`null`), and the views on its
+lures are given only with 0 or at least 5 of them, so no small count points at a single video.
+
 ### `history.json` — one line per census, kept for good
 
 `updatedAt` (date of the newest run in it), `retentionDays`, `note`, `signalSetChanges[]`, `querySetChanges[]`, and
-`runs[]`, one line per run, oldest first: `run`, `date`, `signalSet`, `querySet`, `queries`, `videosSeen`, `lures`,
-`suspicious`, `viewsOnLures`, `lureChannels`, `sharedDestinations` (links shared by 2 or more lure channels),
-`control` (`videos`, `flaggedAsLure`; `null` before the control group existed). Only counts and sums: no video,
-channel or title. A line is recomputed while its run file exists and kept as it is after the run file is deleted; a
-kept line without a query set would say `unknown` (none does: the lines of the two morning runs of 20 Dec 2026 got
-theirs from their run files).
+`runs[]`, one line per run, oldest first: `run`, `date`, `family` (absent on the lines of runs from before 22 Dec 2026,
+which are `cheats`), `signalSet`, `querySet`, `queries`, `videosSeen`, `lures`, `suspicious`, `viewsOnLures`,
+`lureChannels`, `sharedDestinations` (links shared by 2 or more lure channels), `control` (`videos`, `flaggedAsLure`;
+`null` before the control group existed). Only counts and sums: no video, channel or title. A line is recomputed while
+its run file exists and kept as it is after the run file is deleted; a kept line without a query set would say `unknown`
+(none does: the lines of the two morning runs of 20 Dec 2026 got theirs from their run files).
 
-Counts are comparable only between runs with the same `signalSet` and the same `querySet`. `signalSetChanges` and
-`querySetChanges` list each change (`run`: the first run scored with the new set or searched with the new list, `date`,
-`from`, `to`): a chart must break its lines there and say so, never draw the jump as a trend. A query set that changes
-only after the dot (`q1` → `q1.1`) changed only the control searches: census counts stay comparable across it, control
-counts do not. On 20 Dec 2026: `q1` → `q1.1` at `2026-12-20T1147` (the control group began), and `v1` → `v2.2` and
-`q1.1` → `q2` together at `2026-12-20T1529` (Spanish signals and Spanish searches).
+Counts are comparable only between runs of the same family, with the same `signalSet` and the same `querySet`; the runs
+of the two families alternate in the list, so a chart takes the lines of one family (the website's shows `cheats`).
+`signalSetChanges` and `querySetChanges` list each change (`run`: the first run of its family scored with the new set or
+searched with the new list, `date`, `family` when it is not `cheats`, `from`, `to`), one family at a time: a chart must
+break its lines there and say so, never draw the jump as a trend. A query set that changes only after the dot (`q1` →
+`q1.1`) changed only the control searches: census counts stay comparable across it, control counts do not. On 20 Dec
+2026: `q1` → `q1.1` at `2026-12-20T1147` (the control group began), and `v1` → `v2.2` and `q1.1` → `q2` together at
+`2026-12-20T1529` (Spanish signals and Spanish searches).
 
 ### `week.json` — lure of the week
 
-The lure: the census lure with the most views among those that the census first saw (in any run, whatever their verdict
-then, or the tracker's first sight if earlier) in the 7 days before the last census and that were published in the 14
-days before it. If there is none, the most viewed lure of the last census published in those 14 days; if there is
-none either, the most viewed lure of the last census, whatever its age. So a six-week-old video is not called "new this
-week" because the census only started, or a rule change only flagged it, this week. A lure closed as cleaned is never
-picked.
+For now it is about the cheats family only: its runs, its lures and its last census (the runs of the downloads family in
+between change nothing in it). The lure: the census lure with the most views among those that the census first saw (in
+any run, whatever their verdict then, or the tracker's first sight if earlier) in the 7 days before the last census and
+that were published in the 14 days before it. If there is none, the most viewed lure of the last census published in
+those 14 days; if there is none either, the most viewed lure of the last census, whatever its age. So a six-week-old
+video is not called "new this week" because the census only started, or a rule change only flagged it, this week. A lure
+closed as cleaned is never picked.
 
 | Field | Meaning |
 |---|---|
@@ -450,10 +532,11 @@ the video, not impossible. Say "hard to trace", never "it cannot lead to the vid
 `analysis/week-lib.ts`. With no run file on disk, a `week.json` less than 30 days old and in the current form is kept as
 it is; an older form (with `views`, `published` or a title) never is.
 
-### `network.json` — channels tied by a shared download link or a shared description template
+### `network.json`, `network-downloads.json` — channels tied by a shared download link or a shared description template
 
-From the newest run file only: channel keys are salted per run, so runs are never joined. Three pictures of
-coordination, from narrow to wide:
+One file per family, with the same fields; `network-downloads.json` exists since that family's first run. Each comes
+from the newest run file of its family only: channel keys are salted per run, so runs are never joined. Three pictures
+of coordination, from narrow to wide:
 
 - **Link clusters**: channels that hand out the same download link. `lureVideos`, `lureChannels`,
   `channelsInSharedClusters`, `sharedDestinations` (links used by 2 or more channels), `largestCluster` and `clusters[]`
@@ -485,7 +568,9 @@ less than 30 days old is kept as it is.
 - `survival.json`: Kaplan–Meier on the private tracker, in days since publication with delayed entry (`tracked`,
   `missingPublishDate`, `removed`, `stillUp`, `medianDaysUp`, `steps[]` of `day`, `survival`, `atRisk`, `removed`,
   `observedDays`), and `trackingSince`: when the tracker behind it began (a lost cache starts a new tracker, and the
-  curve starts again from that date). Aggregates only, no video id. Without any tracker the file is left as it was.
+  curve starts again from that date). Aggregates only, no video id. Without any tracker the file is left as it was. The
+  top level is the cheats family's lures; once the tracker follows lures the downloads family first flagged, `downloads`
+  holds the same block for them (since that family's first run). Every census checks the lures of both.
   See the section below for its other later fields, and two that make the January sentence ("the census followed N
   lures for D days: half were removed within X days of being flagged, and they gained Y views after Baitline flagged
   them"):
@@ -823,6 +908,35 @@ website and anyone reading these files:
   failed: `claims.json` still showed no check, so `npm run analysis` on a fresh clone changed it. Every command that
   rewrites `reports.json` now runs `analysis/claims.ts` after it; commit the two together, never while a census is running.
 
+## Changes of 22 Dec 2026 (a second family of searches: other fake downloads)
+
+The census no longer looks only for free cheats. A second family of 20 searches (`downloads`, query set `d1`, "Searches
+and quota") looks for the other fake downloads that reach young people, with a topic for each search and 7 control
+searches of its own. The free-cheat searches (`q2`) are unchanged, so their history stays comparable.
+
+- **Runs take turns**: each census does the family whose last run is older, so the first one after this change does
+  `downloads`, and each family is searched about once a day instead of the free cheats twice. The Action's look for a due
+  census reads the newest run of either family. The bound of a run, 2,862 units, is the same for both.
+- **New files**: `latest-downloads.json` (the summary of the downloads family, with counts by topic) and
+  `network-downloads.json`. `latest.json`, `network.json`, `week.json` and `removals.json` stay on the cheats family, and
+  the website's trend chart shows its runs only.
+- **`family`** is recorded in run files, tracker entries, `latest.json` (and `latest-downloads.json`) and new
+  `history.json` lines. Whatever records none is `cheats`; older lines are not rewritten. `signalSetChanges` and
+  `querySetChanges` follow one family at a time and name it when it is not `cheats`.
+- **The tracker** follows the lures of both families, each in the family that first flagged it, and every census checks
+  all of them. It gained `families` at the top (the downloads family's start and archive of gains).
+- **`survival.json`** gained the `downloads` block; its other fields are the cheats lures, as before.
+- **The removal cohort** is not changed: the one drawn on 21 Dec 2026 is refreshed by every census, of either family, as
+  before. Only a cheats census may draw a new one.
+- **`claims.json`** gained `downloads` (absent until the first run of that family), and `sources.downloads` and one more
+  rule with it. `census` is as it was.
+- **Totals over fewer than 5 lures** are rounded to two significant figures in the summaries, the history and
+  `claims.json`. No run so far had fewer than 139.
+- **The extension** bundles the live lures of both families, with the date of each (`downloadsGeneratedAt` in its
+  `census.json`), and its popup shows both dates.
+- **The README** gets one line and a short table for the downloads family after its first run, written by
+  `dev/readme-census.mjs` like the rest.
+
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 
 ### `claims.json`: the numbers Baitline may quote
@@ -830,7 +944,8 @@ website and anyone reading these files:
 Written by `analysis/claims.ts` (the census Action runs it after every census) and again at the end of
 `analysis/evaluate.ts`, `analysis/reputation.ts` and `analysis/findings.ts`, from `latest.json` and the run file it
 names, `network.json` (same run), `evaluation.json`, `reputation.json`, `survival.json`, `findings.json`,
-`removals.json` and `reports.json`. `analysis/reports.ts` does not write it (it writes `reports.json` only), so the
+`removals.json` and `reports.json`, and for `downloads` from `latest-downloads.json`, its run file,
+`network-downloads.json` and the `downloads` block of `survival.json`. `analysis/reports.ts` does not write it (it writes `reports.json` only), so the
 author's commits and the census bot's never edit it at once; `reportExperiment` follows `reports.json` at the next
 census. It has no timestamp of its own, so rebuilding it from the same files changes nothing. **The README and the
 website should quote a headline number only from this file, with its scope.**
@@ -844,15 +959,16 @@ figures kept that way are brought to today's form first (no views, no video coun
 decimals).
 
 Top level: `about`, `rules` (how to word the numbers, including which comparisons are shown), `ships` (the live
-signal set and the extension's operating points, not evaluated), `sources`, then six sections. A claim is an object with `value`,
-its denominator (`of`, or the counts behind it), `ci95` and `interval` (the method) where there is an interval,
+signal set and the extension's operating points, not evaluated), `sources`, then the sections below. A claim is an
+object with `value`, its denominator (`of`, or the counts behind it), `ci95` and `interval` (the method) where there is an interval,
 `bounds` where undecided labels could move it, and `scope`: the exact population and meaning. Shares are fractions
-rounded to 3 decimals (0.256 = 25.6 %). A section is null when its source file is missing; census claims that need the
-run file are null once the run file is gone.
+rounded to 3 decimals (0.256 = 25.6 %). A section is null when its source file is missing (`downloads` is absent until
+that family's first run); census claims that need the run file are null once the run file is gone.
 
 | Section | Claims |
 |---|---|
 | `census` | `run`, `date`, `searches`, `windowDays`, `signalSet`, `querySet`, `rule`; `videosSeen`, `lures`, `viewsOnLures`, `medianViewsPerLure`, `top7ShareOfViews`, `luresHoldingHalfOfViews`, `topChannelShareOfViews` (a share to two decimals: no views and no video count of a single channel) and `top2ChannelsShareOfViews` (a share to two decimals, and the two channels' flagged lures together), `lureChannels`, `controlFlagged` (control videos Baitline flagged: unlabelled, so not a false-alarm rate), `sharedTemplates`, `coordination` and `largestSharedLink` (from `network.json` for the same run), `mostViewedTemplateShareOfViews` (exact share from the run file, no views; `channels`, `videos`, and `topTwoChannels`: `share` of the template's views held by its two channels with the most, to two decimals, and their `videos` together), `spanishSearches` (flagged lures found by at least one Spanish search, and only by Spanish searches; the language of the descriptions is not recorded) |
+| `downloads` | the last run of the downloads family (absent before its first): the claims of `census` with their own scopes (other searches; not evaluated; its controls not labelled), its median rounded to two significant figures and no `top7ShareOfViews` while fewer than 5 lures are left beside the top 7 (the exact total minus the top 7 would give theirs); `topics` (`counts[]`: `name` and the fields of `latest-downloads.json`'s `topics[]`; `scope`) and `survival` (the claims of `survival` for its lures, or `null`). A rule says never to add it to `census`, draw both as one trend, or quote the evaluation for it |
 | `evaluation` | `labels` (annotators, `sameModelFamily`, `humanLabelled`, `humanAdjudicated`, agreement and kappa on the sample, per stratum and `agreementCensusWeighted`/`kappaCensusWeighted`, `sameDecidedLabel`, disputes, undecided videos, `aiAddressedText`), `provenance` (what was measured, how the threshold was set, what was tuned on round 1, what ships), `precision` (exact Clopper–Pearson, with counts and `channelsAsUnit`), `baseline` (flag every video), `prevalence` (with `estimatedLures` and `leanToDecided`), `recall` (central, `ci95`, `bounds`, `leanToDecided`), `controlFalseAlarms` (exact, with `channelsAsUnit`), `exploratoryOneSignal`, `blocklists` (`allLures`, `luresWithLookedUpLink`, `luresWithoutLookedUpLink`, `hitsByGranularity`, `genericHostLinks`, `domains`, `lookups`, `differences`: paired, with `clear`), `sensitivity` (`leanToDecided`, `withoutPremise`), `missedLures` (by number of signals, by single signal, by how the download is handed out) |
 | `survival` | `tracked`, `withPublishDate`, `removed`, `followUp` (`from`, `to`, `days`, `hours`), `curve`, `medianDaysUp`, `status`; `afterFlagged` (`medianDays`, `stillUp[]`, `lures`: days since the first flag), `viewsGainedAfterFlagged` (`value`, `lures`; `null` value until 7 days of follow-up), and `sentence`: the January sentence built only from the numbers that are ready ("The census followed N lures for D days: half of them were removed within X days of being flagged, and they gained Y views after Baitline flagged them"; with fewer than half removed, the share still up at the longest day that is ready), `null` until one of them is |
 | `talksToAi` | `sentence`, `videos`, `channels`, `views`, `topChannelVideos`, `distinctWordings`, `games`, `flaggedByV1Signals`, `otherSignalsNow`, `anyInstructionToAi`, `labelled`, `reading` |
