@@ -29,6 +29,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileBundle, fileProblems, formatMessage } from '../extension/src/messages.ts';
+import { contrastOf, lowest } from './contrast.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const EXT = join(ROOT, 'extension');
@@ -245,30 +246,6 @@ const RECORDER = `(() => {
   }).observe(document, { childList: true, subtree: true });
   try { new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) seen.shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch {}
 })();`;
-/** The contrast of every text under `roots`, with the colours the browser uses: the ink over what is behind it. */
-const CONTRAST = (roots) => `(() => {
-  const read = (c) => { const n = (c.match(/[\\d.]+/g) ?? []).map(Number); return [n[0] ?? 0, n[1] ?? 0, n[2] ?? 0, n[3] ?? 1]; };
-  const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3]));
-  const light = (c) => { const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const behind = (e) => {
-    const layers = [];
-    for (let n = e; n; n = n.parentElement) { const c = read(getComputedStyle(n).backgroundColor); if (c[3] > 0) layers.push(c); if (c[3] === 1) break; }
-    return layers.reverse().reduce((under, top) => over(top, under), [255, 255, 255]);
-  };
-  const found = [];
-  for (const root of document.querySelectorAll(${JSON.stringify(roots)})) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
-      const e = t.parentElement;
-      const style = getComputedStyle(e);
-      if (!t.data.trim() || !e.getClientRects().length || parseFloat(style.fontSize) === 0) continue; // "→" is drawn, not written
-      const back = behind(e);
-      const [a, b] = [light(over(read(style.color), back)), light(back)].sort((x, y) => y - x);
-      found.push({ text: t.data.trim().slice(0, 40), ratio: Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100, button: !!e.closest('button') });
-    }
-  }
-  return found;
-})()`;
 /** Every Baitline tag on the page: the video it was drawn for, the video of the thumbnail it sits on, and where. */
 const TAGS = `(() => [...document.querySelectorAll('.baitline-tag')].map((tag) => {
   const link = tag.previousElementSibling && tag.previousElementSibling.matches('a[href]') ? tag.previousElementSibling : tag.parentElement.querySelector('a[href*="/watch?v="]');
@@ -383,7 +360,7 @@ async function run(lang, { compare = false } = {}) {
   /** Every text measured so far, with where it was. */
   const contrasts = [];
   const measure = async (page, where, roots) => {
-    const found = await page.evaluate(CONTRAST(roots));
+    const found = await page.evaluate(contrastOf(roots));
     if (found.length === 0) problems.push(`nothing to measure: ${where}`);
     contrasts.push(...found.map((f) => ({ ...f, where })));
   };
@@ -945,7 +922,6 @@ async function run(lang, { compare = false } = {}) {
 
     // 20. The contrast of everything measured on the way.
     {
-      const lowest = (list) => list.reduce((a, b) => (b.ratio < a.ratio ? b : a), { ratio: 99 });
       const [texts, buttons] = [contrasts.filter((c) => !c.button), contrasts.filter((c) => c.button)];
       const [t, b] = [lowest(texts), lowest(buttons)];
       check(texts.length > 60 && t.ratio >= 7, `every text at 7:1 or more, on both themes and in every popup: ${texts.length} measured, the lowest ${t.ratio}:1 ("${t.text}", ${t.where})`, JSON.stringify(texts.filter((c) => c.ratio < 7)));

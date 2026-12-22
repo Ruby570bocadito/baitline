@@ -31,6 +31,7 @@
 //
 //   npm run build:extension && node dev/e2e-youtube.mjs        English (in a Spanish Chrome), then Spanish chosen live
 //   node dev/e2e-youtube.mjs --lang=es --headed                 Spanish chosen first (in an English Chrome), visible window
+//   node dev/e2e-youtube.mjs --theme=dark                       on YouTube's dark theme, chosen by its cookie; light otherwise
 //   node dev/e2e-youtube.mjs --ext=<folder>                     an unzipped store package instead of extension/
 //   node dev/e2e-youtube.mjs --also-ext=<folder>                also load another extension (the blur for filming)
 //   node dev/e2e-youtube.mjs --allow-accounts                   only if YouTube ever insists on accounts.google.com for consent
@@ -45,6 +46,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileBundle, formatMessage } from '../extension/src/messages.ts';
+import { contrastOf, lowest } from './contrast.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const EXT = join(ROOT, 'extension');
@@ -59,6 +61,7 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const LANGS = (option('lang') ?? 'en').split(',');
 const HEADED = args.includes('--headed');
+const THEME = option('theme') ?? 'light';
 const LOAD = option('ext') ?? EXT;
 /** Another unpacked extension to load next to Baitline, e.g. the blur used when filming the demo (--also-ext=<folder>). */
 const ALSO = option('also-ext');
@@ -505,6 +508,8 @@ async function run(lang) {
     await page.s('Runtime.enable');
     await page.s('Log.enable');
     await page.s('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER });
+    // YouTube's own "Dark theme" setting, which it keeps in this cookie; only in this temporary profile.
+    if (THEME === 'dark') await page.s('Network.setCookie', { name: 'PREF', value: 'f6=400', domain: '.youtube.com', path: '/', secure: true });
     let worker = null;
     for (let i = 0; i < 50 && !worker; i++) {
       worker = (await cdp.send('Target.getTargets')).targetInfos.find((t) => t.type === 'service_worker' && t.url.startsWith(`chrome-extension://${extId}/`));
@@ -714,7 +719,9 @@ async function run(lang) {
       check(s?.state.kind === 'lure' && s.state.tracked && s.badge === '!', `${label}: state "lure, on the census list" and the "!" badge`, JSON.stringify(s && { kind: s.state.kind, tracked: s.state.tracked, signals: s.state.signals, badge: s.badge }));
       const boxes = (await page.evaluate(`window.__baitlineSeen?.boxes ?? []`).catch(() => [])).filter((b) => !b.kind.includes('choice'));
       check(boxes.length > 0 && boxes.every((b) => b.lang === lang) && s?.title === msg('actionTitleLure'), `${label}: every box drawn since the page loaded was in ${lang} (${boxes.length}), and so is the tooltip`, JSON.stringify({ boxes, title: s?.title }));
+      await sleep(500); // past its short entrance
       await shot(page, `${lang}-lure-${checked.length + 1}-warning.png`);
+      const words = await page.evaluate(contrastOf('.baitline-banner'));
 
       let link = await findDescriptionLink();
       if (!link) {
@@ -727,6 +734,7 @@ async function run(lang) {
         await sleep(1500);
         check(choice?.shown && choice.text.startsWith(choiceText) && choice.text.includes(link.host) && leavesSince(t0).length === 0 && extraTabs.size === 0, `${label}: the click on its link to ${defang(link.host)} is held, and the choice names the host`, JSON.stringify({ choice, left: leavesSince(t0) }));
         await shot(page, `${lang}-lure-${checked.length + 1}-choice.png`);
+        words.push(...(await page.evaluate(contrastOf('.baitline-choice, a.baitline-held'))));
         check(choice?.focus, `${label}: "Take me back" has the focus`);
         if (choice) await click(page, `document.querySelector('.baitline-choice-back')`, '"Take me back"');
         check(!(await page.evaluate(CHOICE)) && leavesSince(t0).length === 0, `${label}: "Take me back" closes it, nothing opens`);
@@ -752,6 +760,13 @@ async function run(lang) {
         check(left.length >= 1 && left.every((l) => l.host === link.host || l.host === '?'), `${label}: "Open anyway" lets the page try to leave (${left.map((l) => `${l.how} → ${defang(l.host)} in ${l.tab}`).join(', ') || 'no attempt'}), and the check cancels it before anything loads`, JSON.stringify(left));
         await closeExtraTabs();
         if ((await currentId()) !== lure.id || !(await page.evaluate(READY).catch(() => false))) await open(lure.id); // it left in this tab
+      }
+
+      // The look on YouTube's own page, with all of its styles around: its theme, and the contrast of every word.
+      {
+        const dark = await page.evaluate(`document.documentElement.hasAttribute('dark')`);
+        const [t, b] = [lowest(words.filter((w) => !w.button)), lowest(words.filter((w) => w.button))];
+        check(dark === (THEME === 'dark') && t.ratio >= 7 && b.ratio >= 4.5 && words.length >= 8, `${label}: on YouTube's ${dark ? 'dark' : 'light'} theme, ${words.length} texts measured: the lowest contrast is ${t.ratio}:1, and ${b.ratio}:1 on a button`, JSON.stringify({ dark, texts: words.length, low: words.filter((w) => w.ratio < 7).map((w) => w.ratio) }));
       }
 
       // The pinned comment, when the video has comments and one is pinned.
