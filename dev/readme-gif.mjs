@@ -290,7 +290,7 @@ async function main() {
     await waitFor(page, `!document.querySelector('.baitline-choice')`, 'the choice to close');
     if (await opened()) throw new Error('the link opened');
     await ui(`ring()`);
-    await step('5', 'Back on the video. The link never opened.', back.x + 70, back.y - 8);
+    await step('6', 'Back on the video. The link never opened.', back.x + 70, back.y - 8);
     await capture(1500);
   } finally {
     await cdp.close();

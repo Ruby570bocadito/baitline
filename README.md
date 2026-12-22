@@ -244,6 +244,11 @@ Chrome on a computer. Until it is on the Chrome Web Store:
 2. Open `chrome://extensions` and turn on Developer mode.
 3. Click "Load unpacked" and choose that folder.
 
+Fake extensions are spread the same way, with Developer mode ([Check Point, 4 Dec
+2026](https://research.checkpoint.com/2026/hidden-infostealers-in-browser-extensions-a-youtube-campaign-targeting-roblox-players/)),
+so install it only if you, or someone you trust, can read its code, and only from this repository. For everyone else
+there is the [checker on the website](https://baitline.vercel.app#check).
+
 To build it yourself instead: `npm install`, `npm run build:extension`, then load the `extension` folder.
 
 It only runs on youtube.com (Chrome asks you to allow that when you install it) and sends nothing anywhere. It is in
@@ -265,6 +270,8 @@ npm run build:extension        # the extension, into extension/dist
 node dev/e2e-extension.mjs     # the real extension in Chrome on the offline test page, English and Spanish
 node dev/readme-gif.mjs        # this README's GIF (from the test page) and template picture (from claims.json)
 npm run web:build              # the website, into web/dist
+node dev/home-check.mjs        # the home page in Chrome: game, keyboard, phone sizes, less motion, no scripts (5 minutes)
+node web/check-pages.mjs       # /demo, /week, the privacy policy and the 404 in Chrome; web/verify-check.mjs does /check
 ```
 
 `npm run evaluate` rebuilds the evaluation from the private labels, which are not in the repository (they hold raw
@@ -298,9 +305,9 @@ public file is described in [docs/DATA.md](docs/DATA.md).
   contain sentences written for AI readers. A batch for human labelling is ready (`dev/label.html`); until it is done,
   every number above rests on the two models.
 - A lure is judged from its text: no file was downloaded to confirm any of them.
-- What ships is not what was measured: the evaluation measured v1 (warning at 2 or more signals); the census uses
-  v3.0 and the extension carries it from its next release (0.4.0 has v2.5); both were tuned partly on the errors of that
-  evaluation and on later runs, so only a new sample can measure them. The plan for that round is in `docs/ROUND2.md`.
+- What ships is not what was measured: the evaluation measured v1 (warning at 2 or more signals). The census and the
+  extension (since 0.5.0) use v3.0, tuned partly on the errors of that evaluation and on later runs, so only a new
+  sample can measure it. The plan for that round is in `docs/ROUND2.md`.
 - The evaluation covers the free-cheat searches only. The searches for other fake downloads use the same rules, but
   nobody has measured yet how many of those flags are right.
 - Few lures are written in Spanish: the Spanish searches mostly find lures written in English.
