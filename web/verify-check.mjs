@@ -255,7 +255,7 @@ async function pointOf(tab, selector) {
   return tab.evaluate(`(() => {
     const e = document.querySelector(${JSON.stringify(selector)});
     if (!e) return null;
-    e.scrollIntoView({ block: 'center' });
+    e.scrollIntoView({ block: 'center', behavior: 'instant' }); // the page scrolls smoothly; the click must not wait for it
     const r = e.getBoundingClientRect();
     return { x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2 };
   })()`);
@@ -451,16 +451,23 @@ async function checkPart1(tab, lang, origin) {
   await click(tab, `[data-set-lang="${lang}"]`);
 }
 
-async function answer(tab, a, touch = false) {
+async function answer(tab, a, { touch = false, oneByOne = false } = {}) {
   await tab.evaluate(`document.querySelector('#quiz').reset(); true`);
-  for (const [name, value] of [['ran', a.ran], ['where', a.where], ['when', a.when], ...a.accounts.map((x) => ['accounts', x])]) {
-    await click(tab, `#quiz input[name="${name}"][value="${value}"]`, { touch });
+  await sleep(50);
+  const steps = [['ran', [a.ran]], ['where', [a.where]], ['accounts', a.accounts], ['when', [a.when]]];
+  for (const [i, [name, values]] of steps.entries()) {
+    for (const value of values) await click(tab, `#quiz input[name="${name}"][value="${value}"]`, { touch });
+    // On a phone the questions come one at a time, with "Next" between them.
+    if (oneByOne && i < steps.length - 1) await click(tab, '#quiz-next', { touch });
   }
   await click(tab, '#quiz button[type="submit"]', { touch });
 }
+/** The questions that can be seen, by their place. */
+const seenQuestions = (tab) => tab.evaluate(`[...document.querySelectorAll('#quiz fieldset')].flatMap((f, i) => (f.getClientRects().length ? [i + 1] : []))`);
 
 async function checkPart2(tab, lang) {
   const L = (v) => v[lang];
+  check(JSON.stringify(await seenQuestions(tab)) === '[1,2,3,4]', `/check (${lang}): the four questions are all there on a computer`);
   // Nothing answered: the first question says so and gets the focus.
   await tab.evaluate(`document.querySelector('#quiz').reset(); document.querySelector('#part2').scrollIntoView(); true`);
   await click(tab, '#quiz button[type="submit"]');
@@ -477,7 +484,7 @@ async function checkPart2(tab, lang) {
   const text = await tab.evaluate(`document.querySelector('#plan').textContent`);
   check(text.includes('017') && text.includes('Discord') && text.includes('Roblox') && text.includes('passwords.google.com'), `/check (${lang}): personalised (Discord, Roblox, Google) with INCIBE's 017`);
   check(await tab.evaluate(`document.activeElement?.id === 'plan-h'`), `/check (${lang}): the focus moves to the steps`);
-  check(!tab.log.requests.some((u) => !/\/(check|static|favicon)/.test(new URL(u).pathname)), `/check (${lang}): nothing was sent`, tab.log.requests.filter((u) => !/\/(check|static|favicon)/.test(new URL(u).pathname)).slice(0, 2).join(' | '));
+  check(!tab.log.requests.some((u) => !/\/(check|shell|static|favicon)/.test(new URL(u).pathname)), `/check (${lang}): nothing was sent`, tab.log.requests.filter((u) => !/\/(check|shell|static|favicon)/.test(new URL(u).pathname)).slice(0, 2).join(' | '));
   await tab.evaluate(`document.querySelector('#plan').scrollIntoView({ block: 'start' })`);
   await tab.shot(`check-${lang}-steps.png`);
 
@@ -569,11 +576,22 @@ async function checkPhone(cdp, origin, lang) {
   await phone.shot(`check-${lang}-phone-nested.png`);
   await give(phone, 'S.lockedZipWithExe()', 'FortniteCheat_v2_UNDETECTED_2026_free_download.zip');
   await waitFor(phone, `${resultShown} && document.querySelector('#archive-h') && !document.querySelector('#nested-h')`, `/check on a phone (${lang}): back to the first report`);
-  await answer(phone, { ran: 'yes', where: 'own', accounts: ['discord', 'steam'], when: 'hour' }, true);
+  // Part 2, one question at a time: "Next" waits for an answer, "Back" goes back and keeps it, the third may be empty.
+  const at = () => seenQuestions(phone).then((q) => q.join());
+  check((await at()) === '1', `/check on a phone (${lang}): one question at a time, the first`);
+  await click(phone, '#quiz-next', { touch: true });
+  check((await at()) === '1' && (await phone.evaluate(`document.querySelector('#quiz-error').textContent`)) === T.part2.missing[lang](1), `/check on a phone (${lang}): "${T.part2.next[lang]}" without an answer asks for it`);
+  await click(phone, '#quiz input[value="yes"]', { touch: true });
+  await click(phone, '#quiz-next', { touch: true });
+  check((await at()) === '2' && (await phone.evaluate(`document.activeElement === document.querySelectorAll('#quiz fieldset')[1]`)), `/check on a phone (${lang}): then the second, and the focus moves to it`);
+  await phone.shot(`check-${lang}-phone-question.png`);
+  await click(phone, '#quiz-back', { touch: true });
+  check((await at()) === '1' && (await phone.evaluate(`document.querySelector('#quiz input[value="yes"]').checked`)), `/check on a phone (${lang}): "${T.part2.back[lang]}" goes back and keeps the answer`);
+  await answer(phone, { ran: 'yes', where: 'own', accounts: ['discord', 'steam'], when: 'hour' }, { touch: true, oneByOne: true });
   await waitFor(phone, `!document.querySelector('#plan').hidden`, `/check on a phone (${lang}): the steps after tapping`);
   check((await phone.evaluate('document.scrollingElement.scrollWidth')) <= 390, `/check on a phone (${lang}): the steps fit the screen`);
-  const target = await phone.evaluate(`Math.min(...[...document.querySelectorAll('.opt, .btn, .lang button, .jump a')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height))`);
-  check(target >= 32, `/check on a phone (${lang}): touch targets are at least 32 px high`, `${Math.round(target)} px`);
+  const target = await phone.evaluate(`Math.min(...[...document.querySelectorAll('.opt, .btn, .link, .quiet, .lang button, .jump a, summary')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height))`);
+  check(target >= 44, `/check on a phone (${lang}): touch targets are at least 44 px high`, `${Math.round(target)} px`);
   await phone.evaluate(`document.querySelector('#plan').scrollIntoView({ block: 'start' })`);
   await phone.shot(`check-${lang}-phone-steps.png`);
   await clean(phone, `/check on a phone (${lang})`);

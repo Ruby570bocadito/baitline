@@ -794,6 +794,8 @@ export const T = {
         },
       },
     },
+    next: { en: 'Next', es: 'Siguiente' },
+    back: { en: 'Back', es: 'Atrás' },
     submit: { en: 'Show my steps', es: 'Ver mis pasos' },
     planTitle: { en: 'Your steps, in order', es: 'Tus pasos, en orden' },
     planSheet: { en: 'Steps after a fake-cheat download', es: 'Pasos tras descargar un cheat falso' },
