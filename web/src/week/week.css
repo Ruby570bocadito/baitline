@@ -2,6 +2,8 @@
    from the back of a class when a teacher projects it; printed, that sheet alone on one A4 page. Yellow is the bait here
    too: the kind of video is marked in it. The frame (fonts, buttons, header, fish) is web/src/shell/shell.css. No url()
    here: the page loads nothing from it. */
+/* With the print button in the header there is no room for the three links on a tablet; the footer has them. */
+@media screen and (max-width: 960px) { .top nav:not(.lang) { display: none; } .top .brand { margin-right: auto; } }
 @media screen and (max-width: 760px) { .top .wrap { flex-wrap: wrap; padding-bottom: 0.75rem; } .top [data-print] { flex: 1 1 100%; } }
 
 /* --- the light the sheet lies in: the fish holds the torch, and the paper is in its beam --- */
@@ -21,7 +23,7 @@
 .sheet h1 { font-size: clamp(2.6rem, 0.9rem + 6.1vw, 7.25rem); line-height: 0.92; letter-spacing: -0.045em; }
 .sheet-week { margin-top: 0.7em; }
 .sheet-label { margin-top: 1.5em; }
-.sheet-title { margin-top: 0.25em; font-size: 1.5em; font-weight: 760; line-height: 1.32; letter-spacing: -0.02em; }
+.sheet-title { margin-top: 0.25em; font-size: 1.5em; font-weight: 760; line-height: 1.32; letter-spacing: -0.02em; text-wrap: balance; }
 .sheet-title mark { padding: 0.08em 0.36em 0.16em; border-radius: 0.36em; background: var(--lamp); color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .sheet-note { margin-top: 0.8em; font-size: max(1rem, 0.68em); line-height: 1.4; }
 .sheet-brand { grid-area: 1 / 2; justify-self: end; display: inline-flex; align-items: center; gap: 0.35em; font-weight: 800; font-stretch: 108%; letter-spacing: -0.035em; align-self: start; }

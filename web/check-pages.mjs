@@ -378,7 +378,8 @@ async function checkWeek(cdp, origin, lang, homeCard) {
   check(text.includes(L(WEEK.tutor)), `/week (${lang}): the line for tutors`);
   check(text.includes(L(WEEK.notAntivirus)) && text.includes(L(C.schools.titleLabel)), `/week (${lang}): says it is not an antivirus and labels the cut title`);
   check(/\b017\b/.test(text), `/week (${lang}): the helpline for Spain`);
-  const missing = homeCard.filter((line) => !text.includes(line));
+  const plain = (s) => s.replace(/[“”]/g, '"').replace(/\u00a0/g, ' '); // the sheet has the printer's quotes, and its dots stay at the end of a line
+  const missing = homeCard.filter((line) => !plain(text).includes(plain(line)));
   check(homeCard.length > 5 && missing.length === 0, `/week (${lang}): says what the site's lure card says`, missing.slice(0, 2).join(' | '));
   check(await tab.evaluate(`!document.querySelector('[data-print]').hidden && getComputedStyle(document.querySelector('[data-print]')).display !== 'none'`), `/week (${lang}): the print button is there`);
   // Read from the back of a class. On a projector 1280px wide a CSS pixel is 0.75pt of a 16:9 slide, so these are the usual

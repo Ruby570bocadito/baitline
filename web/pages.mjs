@@ -216,7 +216,9 @@ function sheet(lang, data, example) {
   const dates = new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const week = data.week?.weekFrom && data.week?.weekTo ? WEEK.week[lang](dates.formatRange(new Date(data.week.weekFrom), new Date(data.week.weekTo))) : '';
   const census = data.census?.generatedAt ? WEEK.census[lang](dates.format(new Date(data.census.generatedAt))) : '';
-  const list = (items, tag = 'ul') => `<${tag}>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</${tag}>`;
+  // The labels of the signs have typewriter quotes in English; on paper they are the printer's, as the Spanish ones are.
+  const quotes = (text) => (lang === 'en' ? text.replace(/"([^"]*)"/g, '“$1”') : text);
+  const list = (items, tag = 'ul') => `<${tag}>${items.map((i) => `<li>${esc(quotes(i))}</li>`).join('')}</${tag}>`;
   // "Infostealer: a program that…": the word in bold, so it can be found from the back of the room.
   const words = (items) => `<ul>${items.map((i) => `<li>${esc(i).replace(/^([^:]{2,40}:)/, '<b>$1</b>')}</li>`).join('')}</ul>`;
   const help = esc(WEEK.helpLink);
@@ -227,14 +229,14 @@ function sheet(lang, data, example) {
         <h1 id="sheet-${lang}">${esc(card.heading)}</h1>
         <p class="sheet-week">${esc(week)}</p>
         <p class="sheet-label">${esc(card.labels.title)}</p>
-        <p class="sheet-title"><mark>${esc(card.title)}</mark></p>
+        <p class="sheet-title"><mark>${esc(card.title.replace(/ ·/g, '\u00a0·'))}</mark></p>
         <p class="sheet-note">${esc(card.note ?? pick(WEEK.example, lang))}</p>
         <p class="sheet-brand">${hook()}Baitline</p>
         ${art(creature.box, creature.svg, { tone: 'on-bright', cls: 'creature', label: pick(creature.alt, lang) })}
       </div>
       <dl class="sheet-list">
         <div class="promised"><dt>${esc(card.labels.promised)}</dt><dd>${esc(card.promised)}</dd></div>
-        <div class="hooks"><dt>${esc(card.labels.hook)}</dt><dd>${card.hookLead ? `${esc(card.hookLead)}${list(card.signs)}` : esc(card.hookText)}</dd></div>
+        <div class="hooks"><dt>${esc(card.labels.hook)}</dt><dd>${card.hookLead ? `${esc(card.hookLead)}${list(card.signs)}` : esc(quotes(card.hookText))}</dd></div>
         <div class="say"><dt>${esc(card.labels.say)}</dt><dd>${esc(card.say)}</dd></div>
         <div class="ask"><dt>${esc(card.labels.questions)}</dt><dd>${list(card.questions, 'ol')}</dd></div>
         <div class="words"><dt>${esc(card.labels.glossary)}</dt><dd>${words(card.glossary)}</dd></div>
