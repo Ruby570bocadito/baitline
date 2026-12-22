@@ -101,5 +101,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const port = Number(argv.find((a, i) => /^\d+$/.test(a) && argv[i - 1] !== '--dist') ?? 4330);
   const dist = argv.includes('--build') ? buildAside() : argv.includes('--dist') ? resolve(argv[argv.indexOf('--dist') + 1]) : undefined;
   const { url } = await startExplainPreview({ port, live, dist });
-  console.log(`web/dist with /api/explain (${live ? 'LIVE: Meta Model API' : 'stand-in model, no cost'}) on ${url}  ·  ${url}/?lang=en#try  ·  ${url}/?lang=es#try`);
+  console.log(`web/dist with /api/explain (${live ? 'LIVE: Meta Model API' : 'stand-in model, no cost'}) on ${url}  ·  ${url}/?lang=en#check  ·  ${url}/?lang=es#check`);
 }
