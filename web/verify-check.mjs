@@ -280,6 +280,16 @@ async function click(tab, selector, { touch = false } = {}) {
   return true;
 }
 
+/** Waits until the page stands still (it goes to the answer by itself): a tap on a moving page only stops it. */
+async function still(tab) {
+  for (let last = -1, i = 0; i < 40; i++) {
+    const y = await tab.evaluate('scrollY');
+    if (y === last) return;
+    last = y;
+    await sleep(100);
+  }
+}
+
 async function key(tab, name, shift = false) {
   const codes = { Enter: 13, Escape: 27, Tab: 9, ' ': 32, ArrowDown: 40 };
   const code = name === ' ' ? 'Space' : name;
@@ -324,6 +334,9 @@ async function give(tab, make, name, how = 'input') {
 const verdict = (tab) => tab.evaluate(`document.querySelector('.verdict-text')?.textContent ?? ''`);
 const resultShown = `!document.querySelector('#result').hidden && !!document.querySelector('.verdict-text')`;
 const signTitles = (tab) => tab.evaluate(`[...document.querySelectorAll('.signs .sign b')].map((b) => b.textContent)`);
+
+/** The names under the pictures of the X-ray, as they are seen. */
+const xrayNames = (tab) => tab.evaluate(`[...document.querySelectorAll('.inside .thing bdi')].map((b) => ({ text: b.innerText.replace(/\\n/g, ''), clipped: [b, ...b.children].some((e) => e.scrollWidth > e.clientWidth + 1), size: parseFloat(getComputedStyle(b).fontSize) }))`);
 
 async function checkPart1(tab, lang, origin) {
   const L = (v) => v[lang];
@@ -395,6 +408,12 @@ async function checkPart1(tab, lang, origin) {
   check((await tab.evaluate(`document.querySelector('.nested-name')?.textContent`)) === 'Part2.zip', `/check (${lang}): ...under the inner archive's name`);
   await tab.evaluate(`document.querySelector('#bench').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await tab.shot(`check-${lang}-nested.png`, true);
+
+  // More things than fit in the X-ray: what is not drawn is counted, in sight.
+  await give(tab, `S.zip([...Array(12)].map((_, i) => ({ name: 'pack/skin_' + i + '.png', data: S.noise(60, i + 1) })))`, 'skins.zip');
+  await waitFor(tab, `${resultShown} && document.querySelector('.result-file').textContent.includes('skins')`, `/check (${lang}): the report of a ZIP with 12 pictures`);
+  const crowd = await tab.evaluate(`(() => { const r = document.querySelector('.inside .thing.rest'), b = r?.getBoundingClientRect(); return { drawn: document.querySelectorAll('.inside .thing:not(.rest)').length, rest: r?.textContent ?? '', seen: !!b && b.width > 10 && b.height > 10 && getComputedStyle(r).visibility === 'visible' }; })()`);
+  check(crowd.seen && crowd.drawn + Number(crowd.rest.slice(1)) === 12, `/check (${lang}): the X-ray counts the things it does not draw`, JSON.stringify(crowd));
 
   // A right-to-left override in the name.
   await give(tab, 'S.pe()', 'Fortnite_Hack\u202Egpj.exe');
@@ -495,10 +514,13 @@ async function checkPart2(tab, lang) {
     writeFileSync(join(OUT, name), pdf);
     const raw = pdf.toString('latin1');
     const box = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(raw);
-    return { pages: (raw.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length, a4: !!box && Math.abs(Number(box[1]) - 595.3) < 2 && Math.abs(Number(box[2]) - 841.9) < 2 };
+    // How strong the ink is: printed while the steps fade in, the whole sheet would come out grey.
+    const ink = Math.min(...[...raw.matchAll(/\/ca\s+([\d.]+)/g)].map((m) => Number(m[1])));
+    return { pages: (raw.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length, a4: !!box && Math.abs(Number(box[1]) - 595.3) < 2 && Math.abs(Number(box[2]) - 841.9) < 2, ink };
   };
   let printed = await pages(`check-${lang}-steps.pdf`);
   check(printed.pages === 1 && printed.a4, `/check (${lang}): the steps print on one A4 page`, `${printed.pages} page(s)`);
+  check(printed.ink === 1, `/check (${lang}): ...in full black, however soon Print is pressed`, `opacity ${printed.ink}`);
   await answer(tab, { ran: 'unsure', where: 'family', accounts: ['discord', 'roblox', 'epic', 'steam', 'google', 'email', 'cards'], when: 'week' });
   await waitFor(tab, `document.querySelectorAll('.plan-steps > li').length >= 10`, `/check (${lang}): the longest list`);
   printed = await pages(`check-${lang}-steps-longest.pdf`);
@@ -550,6 +572,8 @@ async function checkPhone(cdp, origin, lang) {
   await phone.go(`${origin}/check?lang=${lang}`);
   check((await phone.evaluate('document.scrollingElement.scrollWidth')) <= 390, `/check on a phone (${lang}): nothing wider than the screen`);
   await phone.shot(`check-${lang}-phone-top.png`);
+  const button = await phone.evaluate(`Math.round(document.querySelector('label[for="file"]').getBoundingClientRect().bottom)`);
+  check(button > 0 && button <= 844, `/check on a phone (${lang}): the button to choose the file is on the first screen`, `its end at ${button} px of 844`);
   await give(phone, 'S.lockedZipWithExe()', 'FortniteCheat_v2_UNDETECTED_2026_free_download.zip');
   await waitFor(phone, resultShown, `/check on a phone (${lang}): the report`);
   check((await verdict(phone)) === T.headlines.lockedProgram[lang]('ZIP'), `/check on a phone (${lang}): the locked ZIP's report`);
@@ -572,10 +596,14 @@ async function checkPhone(cdp, origin, lang) {
   check((await phone.evaluate('document.scrollingElement.scrollWidth')) <= 390, `/check on a phone (${lang}): the nested list fits the screen`, `${await phone.evaluate('document.scrollingElement.scrollWidth')} px`);
   const nestedTable = await phone.evaluate(`(() => { const w = document.querySelector('#nested-h ~ .table-wrap'); return w ? { scroll: w.scrollWidth, client: w.clientWidth } : null; })()`);
   check(nestedTable && nestedTable.scroll <= nestedTable.client, `/check on a phone (${lang}): ...without scrolling sideways`, nestedTable ? `${nestedTable.scroll} / ${nestedTable.client} px` : 'no table');
+  // The X-ray: a name too long for its picture is cut in the middle, so its ending, the part that matters, is always read.
+  const drawn = await xrayNames(phone);
+  check(drawn.length === 1 && /^Part.+….+\.zip$/.test(drawn[0].text) && !drawn[0].clipped && drawn[0].size >= 13, `/check on a phone (${lang}): the X-ray shows a long name with its ending`, JSON.stringify(drawn));
   await phone.evaluate(`document.querySelector('#nested-h').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await phone.shot(`check-${lang}-phone-nested.png`);
   await give(phone, 'S.lockedZipWithExe()', 'FortniteCheat_v2_UNDETECTED_2026_free_download.zip');
   await waitFor(phone, `${resultShown} && document.querySelector('#archive-h') && !document.querySelector('#nested-h')`, `/check on a phone (${lang}): back to the first report`);
+  await still(phone);
   // Part 2, one question at a time: "Next" waits for an answer, "Back" goes back and keeps it, the third may be empty.
   const at = () => seenQuestions(phone).then((q) => q.join());
   check((await at()) === '1', `/check on a phone (${lang}): one question at a time, the first`);
