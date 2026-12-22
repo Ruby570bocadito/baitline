@@ -18,10 +18,12 @@
 //
 // Environment on Vercel: MODEL_API_KEY (secret), EXPLAIN_ENABLED=1; optional EXPLAIN_MODEL (one of MODELS),
 // EXPLAIN_DAILY_CAP (upstream calls a day per instance), EXPLAIN_ORIGINS (more allowed origins, comma-separated).
-// No dependencies, no imports: this one file is the whole function.
+// No dependencies; its limits are the ones every function uses, api/_limits.js.
 //
 // Tests: test/explain.test.ts (no network). Live, by hand: dev/explain-smoke.mjs and dev/explain-compare.mjs. The button
 // on a local copy of the site: dev/explain-preview.mjs. The browser side: web/src/explain/.
+
+import { createBudget, createCache, createLimiter, ipKey, toMidnight } from './_limits.js';
 
 export const SITE = 'https://baitline.vercel.app';
 export const API_BASE = 'https://api.meta.ai/v1';
@@ -732,120 +734,6 @@ export async function callModel(o) {
     reasoning: Number(u.completion_tokens_details?.reasoning_tokens) || 0,
   };
   return { ok: /** @type {const} */ (true), text, usage, model: typeof data.model === 'string' ? data.model : o.model, ms: ms() };
-}
-
-// --- limits ------------------------------------------------------------------------------------------------------------
-
-const dayOf = (t) => new Date(t).toISOString().slice(0, 10);
-/** Seconds to the next UTC midnight (at least 1). */
-const toMidnight = (t) => Math.max(1, Math.ceil((Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth(), new Date(t).getUTCDate() + 1) - t) / 1000));
-
-/** A token bucket per key (perMinute, refilled over a minute) and a count per UTC day. The oldest key is forgotten
- *  first when maxKeys are remembered, and every key at the end of the UTC day: no IP is kept past midnight.
- *  @param {{ perMinute?: number, perDay?: number, maxKeys?: number, now?: () => number }} [options] */
-export function createLimiter({ perMinute = LIMITS.perMinute, perDay = LIMITS.perDay, maxKeys = LIMITS.maxKeys, now = Date.now } = {}) {
-  const keys = new Map();
-  let today = '';
-  return {
-    /** @returns {{ ok: true } | { ok: false, reason: 'minute' | 'day', retryAfter: number }} */
-    take(key) {
-      const t = now();
-      const day = dayOf(t);
-      if (day !== today) {
-        keys.clear();
-        today = day;
-      }
-      let b = keys.get(key);
-      if (b) keys.delete(key);
-      else {
-        while (keys.size >= maxKeys) keys.delete(keys.keys().next().value);
-        b = { tokens: perMinute, at: t, day, count: 0 };
-      }
-      keys.set(key, b);
-      b.tokens = Math.min(perMinute, b.tokens + (Math.max(0, t - b.at) / 60_000) * perMinute);
-      b.at = t;
-      if (b.day !== day) {
-        b.day = day;
-        b.count = 0;
-      }
-      if (b.count >= perDay) return { ok: false, reason: 'day', retryAfter: toMidnight(t) };
-      if (b.tokens < 1) return { ok: false, reason: 'minute', retryAfter: Math.max(1, Math.ceil(((1 - b.tokens) / perMinute) * 60)) };
-      b.tokens -= 1;
-      b.count += 1;
-      return { ok: true };
-    },
-    size: () => keys.size,
-  };
-}
-
-/** The upstream calls left today (UTC) for this instance.
- *  @param {{ cap?: number, now?: () => number }} [options] */
-export function createBudget({ cap = LIMITS.dailyCap, now = Date.now } = {}) {
-  let day = '';
-  let used = 0;
-  const roll = () => {
-    const d = dayOf(now());
-    if (d !== day) {
-      day = d;
-      used = 0;
-    }
-  };
-  return {
-    spend() {
-      roll();
-      if (used >= cap) return false;
-      used += 1;
-      return true;
-    },
-    used() {
-      roll();
-      return used;
-    },
-  };
-}
-
-/** @param {{ size?: number, ttl?: number, now?: () => number }} [options] */
-function createCache({ size = LIMITS.cacheSize, ttl = LIMITS.cacheMs, now = Date.now } = {}) {
-  const m = new Map();
-  return {
-    get(k) {
-      const e = m.get(k);
-      if (!e) return null;
-      m.delete(k);
-      if (now() - e.at > ttl) return null;
-      m.set(k, e);
-      return e.value;
-    },
-    set(k, value) {
-      m.delete(k);
-      while (m.size >= size) m.delete(m.keys().next().value);
-      m.set(k, { value, at: now() });
-    },
-    size: () => m.size,
-  };
-}
-
-/** The key an IP is counted under: IPv4 as it is, IPv6 by its /64 (one household or phone gets one), an IPv4 written as
- *  IPv6 (::ffff:1.2.3.4) as IPv4. */
-export function ipKey(/** @type {string} */ ip) {
-  let s = String(ip ?? '').trim().toLowerCase().replace(/%.*$/, '');
-  if (s.startsWith('[') && s.endsWith(']')) s = s.slice(1, -1);
-  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(s);
-  if (mapped) s = mapped[1];
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(s)) return s;
-  if (s.includes(':') && /^[0-9a-f:]+$/.test(s)) {
-    const halves = s.split('::');
-    if (halves.length <= 2) {
-      const head = halves[0] ? halves[0].split(':') : [];
-      const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
-      const fill = 8 - head.length - tail.length;
-      if ((halves.length === 2 ? fill >= 1 : fill === 0) && [...head, ...tail].every((g) => /^[0-9a-f]{1,4}$/.test(g))) {
-        const groups = [...head, ...Array(Math.max(0, fill)).fill('0'), ...tail].map((g) => parseInt(g, 16).toString(16));
-        return `${groups.slice(0, 4).join(':')}::/64`;
-      }
-    }
-  }
-  return s.slice(0, 64) || 'unknown';
 }
 
 // --- the handler -------------------------------------------------------------------------------------------------------
