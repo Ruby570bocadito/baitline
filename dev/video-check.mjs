@@ -15,7 +15,8 @@
 // A YouTube link, at 1440 px: "A link" opens the form with the focus in it; a channel or a text that is no link is refused
 // in the page, with nothing sent; a link pasted into the box is checked at once and only {"id": "<id>"} leaves the browser
 // (not the "si" code, not the time); the answer shows the verdict, the signs and the extension's quoted lines with no live
-// link in them, and "Explain it to me" sends only listed facts; an honest video, a video not found, the quota spent,
+// link in them, and "Explain it to me", in a build that has it (web/explain-on.mjs, --build), sends only listed facts; an
+// honest video, a video not found, the quota spent,
 // YouTube failing and being offline each say so; "Paste the description instead" goes back to the text; switching the
 // language translates the answer. At 390 px on a touch screen: the form is thumb-sized, nothing is wider than the screen
 // and the answer is brought into view. With the kill switch off, the page says link checks are off.
@@ -41,6 +42,7 @@ import { ASKS, combine } from '../src/asks.ts';
 import { T } from '../web/src/abismo/copy.js';
 import { PARTS } from '../web/src/abismo/places.js';
 import { TRYIT } from '../web/src/content.js';
+import { EXPLAIN_ON } from '../web/explain-on.mjs';
 import { COPY } from '../web/src/explain/copy.js';
 import { findBareHosts } from '../census/lib.ts';
 
@@ -52,6 +54,8 @@ if (!existsSync(join(DIST, 'index.html'))) {
   process.exit(1);
 }
 
+/** Whether the build under test has "Explain it to me": one made aside always does. */
+const WITH_EXPLAIN = flag('build') || EXPLAIN_ON;
 const K = T.check;
 const { link: L, post: P, asks: W } = TRYIT;
 const J = JSON.stringify;
@@ -156,17 +160,20 @@ async function desktop(cdp, url, lang) {
   await tab.shot('#check .bench-check', `video-${lang}-desktop-lure.png`);
 
   // "Explain it to me": the same widget as on /check, the same facts, never the text.
-  await tab.click('#check .explain-more summary');
-  await tab.click('#check .explain-go');
-  await tab.waitFor(`!document.querySelector('#check .explain-out').hidden`, `${lang}: the explanation`);
-  let facts = null;
-  try {
-    facts = JSON.parse(explain[0]?.body ?? '');
-  } catch {
-    /* checked below */
+  check(!!lure.explain === WITH_EXPLAIN, `${lang}: ${WITH_EXPLAIN ? 'an explanation is offered' : 'no explanation is offered while its switch is off'}`);
+  if (WITH_EXPLAIN) {
+    await tab.click('#check .explain-more summary');
+    await tab.click('#check .explain-go');
+    await tab.waitFor(`!document.querySelector('#check .explain-out').hidden`, `${lang}: the explanation`);
+    let facts = null;
+    try {
+      facts = JSON.parse(explain[0]?.body ?? '');
+    } catch {
+      /* checked below */
+    }
+    check(explain.length === 1 && !!facts && validateFacts(facts).ok && facts.context === 'video' && facts.lang === lang, `${lang}: "${COPY[lang].button}" sends only listed facts`, explain[0]?.body);
+    check(J(facts?.signals) === J(lure.signals), `${lang}: ...the signs of the video`);
   }
-  check(explain.length === 1 && !!facts && validateFacts(facts).ok && facts.context === 'video' && facts.lang === lang, `${lang}: "${COPY[lang].button}" sends only listed facts`, explain[0]?.body);
-  check(J(facts?.signals) === J(lure.signals), `${lang}: ...the signs of the video`);
 
   // The language switch translates the answer.
   await tab.click(switchTo(other));

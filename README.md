@@ -66,9 +66,10 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
   never uploading or running it: what it really is, a locked archive, a program hidden inside, padding to dodge
   scanners, traces of account theft, and its SHA-256 to look up on VirusTotal. Four questions then give your steps in
   order.
-- [x] **An optional explanation by an AI model** (Meta Muse Ember) on the site, written for your age and your case. It
-  receives only the warning signs Baitline found, from fixed lists: never a title, a description, a file or anything
-  typed, so a lure's text cannot steer it. The decision stays with the rules.
+- [x] **An optional explanation by an AI model** (Meta Muse Ember), written for your age and your case. It is switched
+  off on the site at the moment ([`web/explain-on.mjs`](web/explain-on.mjs)). When it is on, it receives only the
+  warning signs Baitline found, from fixed lists: never a title, a description, a file or anything typed, so a lure's
+  text cannot steer it. The decision stays with the rules.
 - [x] **Tests, strict type checking and CI** on every push (the badge above).
 
 ## Who it is for
@@ -325,7 +326,8 @@ Baitline was built with Claude Code (Anthropic) as a pair programmer, and the sp
   in code: no image generator), ran the census, the analyses and the checks, played the two annotators of the
   evaluation, and played the reviewers of four critical review rounds (a judge, a skeptical researcher, an engineer and
   a panel of students, parents and teachers).
-- **Meta Muse Ember** writes the website's optional "Explain it to me", from fixed facts only (see above).
+- **Meta Muse Ember** writes the website's optional "Explain it to me" when it is switched on, from fixed facts only
+  (see above).
 - **I** chose the problem and the idea, approved the plan, chose the visual design among three versions, set up the
   API accounts, asked for the review rounds, and decided what gets published.
 - **No model made up a number**: every figure comes from running the scripts (the evaluation's labels come from the

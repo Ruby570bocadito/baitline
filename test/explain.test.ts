@@ -2,6 +2,7 @@
 // templates, chosen by enumerated facts. These tests make no network request: the model's API is a fake fetch.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer, request, type Server, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
@@ -452,6 +453,20 @@ test('only from the site’s own pages', async () => {
   const prod = createHandler({ env: { ...ENV, VERCEL_ENV: 'production' }, fetch: upstream().fetch as any });
   current = prod;
   assert.equal((await post(VIDEO, { origin: 'http://localhost:4320' })).status, 403, 'local pages are refused in production');
+});
+
+test('the switch of the site: while the button is off, /check, the privacy page and the README say nothing else', () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const on = /^const SITE = (true|false);$/m.exec(read('web/explain-on.mjs'))?.[1] === 'true';
+  const policy = read('web/public/privacy.html');
+  for (const [words, times] of [[/switched off at the moment/g, 2], [/está apagado en este momento/g, 2]] as const) {
+    assert.equal(policy.match(words)?.length ?? 0, on ? 0 : times, `the privacy page: ${words}`);
+  }
+  assert.equal(/switched\s+off on the site at the moment/.test(read('README.md')), !on, 'the README');
+  for (const lang of ['en', 'es'] as const) {
+    assert.doesNotMatch(CHECK_TEXT.part2.intro[lang], /Meta/, 'without the button, the answers go nowhere');
+    assert.match(CHECK_TEXT.part2.introExplain[lang], /Meta/, 'with it, the page says who gets them');
+  }
 });
 
 test('the kill switch: nothing is called unless EXPLAIN_ENABLED is exactly "1"', async () => {

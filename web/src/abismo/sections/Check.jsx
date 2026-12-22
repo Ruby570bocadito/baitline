@@ -13,6 +13,7 @@ import { ASKS, combine, toggle } from '../../../../src/asks.ts';
 import { reasonKey } from '../../../../extension/src/logic.ts';
 import { TRYIT } from '../../content.js';
 import { Explain } from '../../explain/Explain.jsx';
+import { EXPLAIN_ON } from '../../explain/on.js';
 import { MAX_INPUT, onlyTarget, readTarget } from '../../video/link.js';
 import { SITE, messageKey, needsAsks, useAnswerFacts, useLinkCheck, wayOut } from '../../video/useLinkCheck.js';
 import { T } from '../copy.js';
@@ -314,7 +315,7 @@ function Bench() {
         <div className="answer" ref={answerBox} tabIndex={-1} data-level={level}>
           <div className="says" aria-live="polite" key={turn}>{answer}</div>
           {/* Outside the live region: the explanation has its own status line and takes the focus when it arrives. */}
-          {explain && <details className="explain-more"><summary>{tr(K.explain)}</summary><Explain key={mode} lang={lang} facts={explain} /></details>}
+          {EXPLAIN_ON && explain && <details className="explain-more"><summary>{tr(K.explain)}</summary><Explain key={mode} lang={lang} facts={explain} /></details>}
         </div>
       </div>
     </div>

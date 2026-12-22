@@ -2,10 +2,12 @@
 // serves it (dev/explain-preview.mjs: every header of vercel.json, the CSP included) with /api/explain answered by
 // api/explain.js.
 //
-//   node dev/explain-check.mjs [--build | --dist <folder>] [--live] [--out <folder>] [--headed]
+//   node dev/explain-check.mjs [--dist <folder>] [--live] [--out <folder>] [--headed]
 //
-// --build builds the site aside first (dev/explain-preview.mjs buildAside: web/dist is not touched); --dist serves an
-// existing build; with neither it serves web/dist (npm run web:build).
+// It builds the site aside first, with the button in it whatever the switch says (dev/explain-preview.mjs buildAside:
+// web/dist is not touched); --dist serves an existing build that has the button. Last, it looks at the site's own build,
+// web/dist (npm run web:build), if there is one: while the switch of web/explain-on.mjs is off, neither the home page nor
+// /check shows the button or names the model.
 //
 // For English and Spanish: the button waits, folded, under the answer to a text, with the page's words; pressing it sends
 // only facts from the fixed lists (the request body is read as it leaves the browser: not a word of the text), and the
@@ -22,13 +24,15 @@ import { T } from '../web/src/abismo/copy.js';
 import { COPY } from '../web/src/explain/copy.js';
 import { check, done, flag, launch, openTab, option, outFolder, text } from './chrome.mjs';
 import { buildAside, startExplainPreview } from './explain-preview.mjs';
+import { EXPLAIN_ON } from '../web/explain-on.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const LIVE = flag('live');
 const OUT = outFolder('baitline-explain');
-const DIST = flag('build') ? buildAside() : resolve(option('dist') ?? join(ROOT, 'web', 'dist'));
+const DIST = option('dist') ? resolve(option('dist')) : buildAside();
+const SITE = join(ROOT, 'web', 'dist');
 if (!existsSync(join(DIST, 'index.html'))) {
-  console.error(`No built site in ${DIST}: npm run web:build, or --build`);
+  console.error(`No built site in ${DIST}`);
   process.exit(1);
 }
 
@@ -132,11 +136,40 @@ async function run(lang, url) {
   }
 }
 
+/** The site's own build does what the switch says, on both pages. */
+async function site(lang, url) {
+  const cdp = await launch(lang);
+  const word = EXPLAIN_ON ? 'on' : 'off';
+  try {
+    const home = await openTab(cdp, url, { out: OUT });
+    await home.go(`${url}/?lang=${lang}#check`);
+    await home.waitFor(`document.querySelectorAll('#check .answer .signs li').length > 1`, `${lang}, the site: the checker with its made-up lure`);
+    check((await home.evaluate(`!!document.querySelector('#check .explain-more')`)) === EXPLAIN_ON, `${lang}, the site: the switch is ${word}, and so is the button of the home page`);
+    await home.close();
+    const file = await openTab(cdp, url, { out: OUT });
+    await file.go(`${url}/check?lang=${lang}`);
+    const seen = await file.evaluate(`({ box: !!document.querySelector('#explain'), named: /\\bMeta\\b/.test(document.querySelector('main').textContent) })`);
+    check(seen.box === EXPLAIN_ON && seen.named === EXPLAIN_ON, `${lang}, the site: ...and /check ${EXPLAIN_ON ? 'offers it too' : 'neither offers it nor names the model'}`, J(seen));
+    await file.noTrouble(`${lang}, the site`);
+    await file.close();
+  } finally {
+    await cdp.close();
+  }
+}
+
 const preview = await startExplainPreview({ port: 0, live: LIVE, dist: DIST });
 try {
   console.log(`site with /api/explain on ${preview.url} (${LIVE ? 'LIVE model' : 'stand-in model'}); pictures in ${OUT}`);
   for (const lang of ['en', 'es']) await run(lang, preview.url);
 } finally {
   await preview.close();
+}
+if (existsSync(join(SITE, 'check', 'index.html'))) {
+  const own = await startExplainPreview({ port: 0, dist: SITE });
+  try {
+    for (const lang of ['en', 'es']) await site(lang, own.url);
+  } finally {
+    await own.close();
+  }
 }
 done(shots);

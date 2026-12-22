@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import { copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { define } from './explain-on.mjs';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 /** A module loaded by Node itself (not bundled into this config), so it reads the repository's files as they are. */
@@ -87,6 +88,7 @@ export default defineConfig({
   root: here('./site'),
   base: './',
   publicDir: here('./public'),
+  define, // whether "Explain it to me" is offered
   plugins: [react(), facts(), firstScreen(), preloadFirstFonts(), extraPages()],
   server: { port: 5191, fs: { allow: [here('..')] } },
   build: {

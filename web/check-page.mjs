@@ -17,6 +17,7 @@ import { build } from 'esbuild';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EXPLAIN_ON, define } from './explain-on.mjs';
 import { ITEMS, OUTLINE, VESSELS, VESSEL_BOX } from './src/check/art.js';
 import { CHOICES } from './src/check/steps.js';
 import { T } from './src/check/text.js';
@@ -123,7 +124,7 @@ ${head({ path: '/check', title: P.docTitle, description: P.description, shell, c
     <section class="part2" id="part2" aria-labelledby="part2-h">
       <div class="wrap open-top">
         <h2 id="part2-h">${disc(2)}<span class="visually-hidden">2. </span>${both(T.part2.title)}</h2>
-        <p class="part-intro">${both(T.part2.intro)}</p>
+        <p class="part-intro">${both(EXPLAIN_ON ? T.part2.introExplain : T.part2.intro)}</p>
       </div>
       <form class="quiz" id="quiz" data-step="1" novalidate>
         <div class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -137,8 +138,7 @@ ${head({ path: '/check', title: P.docTitle, description: P.description, shell, c
         <div class="mate guide" aria-hidden="true">${fish('curious', { every: true })}</div>
       </form>
       <section class="plan on-light" id="plan" aria-labelledby="plan-h" hidden></section>
-      <div class="wrap explain-wrap" id="explain" hidden></div>
-    </section>
+${EXPLAIN_ON ? '      <div class="wrap explain-wrap" id="explain" hidden></div>\n' : ''}    </section>
   </main>
   ${footer({ here: '/check', first: [['/#help', P.home]] })}
   ${drawings()}
@@ -171,9 +171,9 @@ export async function buildCheck(out = join(HERE, 'dist')) {
   mkdirSync(dir, { recursive: true });
   const common = { bundle: true, format: 'iife', target: ['es2020'], legalComments: 'none', logLevel: 'warning', minify: true };
   await build({ ...common, entryPoints: [join(HERE, 'src', 'page-head.js')], outfile: join(dir, 'lang.js') });
-  await build({ ...common, entryPoints: [join(HERE, 'src', 'check', 'page.js')], outfile: join(dir, 'page.js') });
+  await build({ ...common, entryPoints: [join(HERE, 'src', 'check', 'page.js')], define, outfile: join(dir, 'page.js') });
   await build({ ...common, entryPoints: [join(HERE, 'src', 'check', 'worker.js')], outfile: join(dir, 'worker.js') });
-  const css = squeeze([join(HERE, 'src', 'explain', 'explain.css'), join(HERE, 'src', 'check', 'check.css')].map((f) => readFileSync(f, 'utf8')).join('\n'));
+  const css = squeeze([...(EXPLAIN_ON ? [join(HERE, 'src', 'explain', 'explain.css')] : []), join(HERE, 'src', 'check', 'check.css')].map((f) => readFileSync(f, 'utf8')).join('\n'));
   if (/url\(|@import/.test(css)) throw new Error('/check: its stylesheet loads nothing; the fonts belong to the shell');
   writeFileSync(join(dir, 'check.css'), css);
   const htmlText = page({ shell });

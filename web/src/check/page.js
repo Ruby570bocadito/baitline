@@ -16,6 +16,7 @@ import { RULES, summarize, typeLabel } from './summary.js';
 import { T, count, decimal, percent, size } from './text.js';
 import { picture } from './xray.js';
 import { fileFacts, mountExplain } from '../explain/index.js';
+import { EXPLAIN_ON } from '../explain/on.js';
 
 const html = document.documentElement;
 /** @returns {'en' | 'es'} */
@@ -42,14 +43,18 @@ const state = {
   name: '',
 };
 
-// The optional AI explanation (web/src/explain): it gets only the listed facts of the report and the answers, never the
-// file, its name or anything typed. Set up before showLang() runs, which updates it.
+// The optional AI explanation (web/src/explain), in a build that offers it: it gets only the listed facts of the report
+// and the answers, never the file, its name or anything typed. Set up before showLang() runs, which updates it.
 const explainBox = /** @type {HTMLElement} */ ($('#explain'));
-const explain = mountExplain(explainBox, { lang: lang() });
+const explain = EXPLAIN_ON ? mountExplain(explainBox, { lang: lang() }) : null;
 function updateExplain() {
+  if (!explain) return;
   const r = state.report;
   explainBox.hidden = !r;
-  if (!r) return explain.update({ facts: null });
+  if (!r) {
+    explain.update({ facts: null });
+    return;
+  }
   const sum = summarize(r);
   explain.update({ lang: lang(), facts: fileFacts({ signs: [...sum.signs, ...sum.notes], indicators: r.indicators, answers: state.answers }) });
 }
