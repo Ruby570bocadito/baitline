@@ -14,6 +14,7 @@ import * as BUNDLE from '../api/_signals.js';
 import { MAX_INPUT, onlyTarget, readTarget } from '../web/src/video/link.js';
 import { ENDPOINT, MESSAGE, checkVideo } from '../web/src/video/client.js';
 import { C, SIGNAL_LABELS } from '../web/src/content.js';
+import { T as HOME } from '../web/src/abismo/copy.js';
 import { SIGNAL_SET, SIGNALS, scoreVideo } from '../src/signals.ts';
 import { evidence, MAX_QUOTES, QUOTE_MAX } from '../extension/src/logic.ts';
 import { findBareHosts } from '../census/lib.ts';
@@ -762,7 +763,7 @@ test('every state has its words in English and Spanish, and every error code a m
     } else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`);
   };
   walk(L, 'tryit.link');
-  walk(C.tryit.modes, 'tryit.modes');
+  walk(HOME.check.tabs, 'the three ways to ask');
   // One sign next to "Looks like a lure" says why one is enough; next to a small note it does not.
   assert.equal(C.tryit.found.en(1, 'lure'), 'One warning sign, and this one is enough');
   assert.equal(C.tryit.found.es(1, 'lure'), 'Una señal de alarma, y con esta basta');

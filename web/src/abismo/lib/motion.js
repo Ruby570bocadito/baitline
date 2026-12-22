@@ -1,7 +1,8 @@
 // The page's movement: one clock for everything that runs every frame, springs, and entrances.
 import { useEffect, useState } from 'react';
 
-const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
+// At build time the first screen is drawn in Node (first/screen.jsx), where there is no window to ask.
+const calmQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: true, addEventListener() {}, removeEventListener() {} };
 export const calm = () => calmQuery.matches;
 export function useCalm() {
   const [c, set] = useState(calmQuery.matches);

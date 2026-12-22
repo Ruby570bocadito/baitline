@@ -209,10 +209,13 @@ test('choosing and dropping: "none of these" and the others exclude each other',
 });
 
 test('the page has a picture for every ask, and its own words in both languages', () => {
-  const picker = readFileSync(join(ROOT, 'web', 'src', 'AskPicker.jsx'), 'utf8');
-  const drawings = picker.slice(picker.indexOf('const PICTURES'), picker.indexOf('};', picker.indexOf('const PICTURES')));
-  for (const a of ASKS) assert.match(drawings, new RegExp(`^  '?${a.icon}'?:`, 'm'), `${a.id}: a picture named ${a.icon}`);
-  for (const l of Object.keys(LEVELS)) assert.match(drawings, new RegExp(`^  '?level-${l}'?:`, 'm'), `a picture for the level ${l}`);
+  const icons = readFileSync(join(ROOT, 'web', 'src', 'abismo', 'sections', 'AskIcon.jsx'), 'utf8');
+  const drawings = icons.slice(icons.indexOf('const P = {'), icons.indexOf('};'));
+  for (const a of ASKS) assert.match(drawings, new RegExp(`^  '?${a.icon}'?: 'M`, 'm'), `${a.id}: a picture named ${a.icon}`);
+  // The checker says how bad it is with its light and the companion's face, one for each level.
+  const checker = readFileSync(join(ROOT, 'web', 'src', 'abismo', 'sections', 'Check.jsx'), 'utf8');
+  const faces = checker.match(/const mood = \{([^}]+)\}/)?.[1] ?? '';
+  for (const l of Object.keys(LEVELS)) assert.match(faces, new RegExp(`\\b${l}: '`), `a face for the level ${l}`);
   const walk = (v: any, path: string) => {
     if (v && typeof v === 'object' && 'en' in v) {
       for (const l of LANGS) assert.ok(typeof v[l] === 'string' && v[l].trim().length > 0, `${path}.${l}`);
