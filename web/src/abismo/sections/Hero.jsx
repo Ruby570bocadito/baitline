@@ -32,7 +32,7 @@ export function Hero() {
     const q = (s) => el.querySelector(s);
     const all = (s) => [...el.querySelectorAll(s)];
     const parts = {
-      half: q('.layer.half'), lit: q('.layer.lit'), fish: q('.layer.dark .angler'), rods: all('.rod-line'), glows: all('.glow'),
+      half: q('.layer.half'), lit: q('.layer.lit'), fish: q('.layer.dark .angler'), rods: all('.rod-line'), glows: all('.glow'), pupils: all('.a-pupil'), far: all('.a-pupil-far'),
       lure: q('.lure'), pal: q('.torch'), labels: all('.find'), finds: q('.finds'), copy: q('.hero-copy'),
     };
     const s = {
@@ -93,8 +93,9 @@ export function Hero() {
       const g = s.lh / 2;
       for (const p of parts.glows) { p.setAttribute('cx', lx); p.setAttribute('cy', ly + g); }
       const ex = pal.x - s.eye.x, ey = pal.y - s.eye.y, en = Math.hypot(ex, ey) || 1;
-      el.style.setProperty('--ex', `${(ex / en) * 15}px`);
-      el.style.setProperty('--ey', `${(ey / en) * 11}px`);
+      // On the eyes themselves: a variable on the scene would restyle its hundreds of parts at every frame.
+      for (const p of parts.pupils) p.style.transform = `translate(${(ex / en) * 15}px, ${(ey / en) * 11}px)`;
+      for (const p of parts.far) p.style.transform = `translate(${(ex / en) * 8.25}px, ${(ey / en) * 6}px)`;
       el.classList.toggle('glare', r > 40 && Math.hypot(c.x - s.eye.x, c.y - s.eye.y) < r * 0.62);
       el.classList.toggle('lure-lit', r > 40 && Math.hypot(c.x - lx, c.y - ly - g) < r * 0.9);
       let best = null;

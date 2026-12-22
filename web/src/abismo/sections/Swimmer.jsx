@@ -36,10 +36,13 @@ export function Swimmer() {
       }).filter((p) => p.w > 0);
       s.heroH = hero.offsetHeight;
     };
+    // Asking the window for these makes it lay the page out there and then: not at every frame.
+    const view = { y: scrollY, h: innerHeight };
+    const look = () => { view.y = scrollY; view.h = innerHeight; };
     const place = () => { el.style.transform = `translate(${s.x.x - s.w.x / 2}px, ${s.y.x - s.w.x * 0.4}px)`; };
     const step = (t, dt) => {
-      const mid = scrollY + innerHeight * 0.46;
-      const home = scrollY < s.heroH * 0.5;
+      const mid = view.y + view.h * 0.46;
+      const home = view.y < s.heroH * 0.5;
       if (home && !s.out) return;
       if (t - s.read > 0.35) { s.read = t; measure(); }
       let to, mood;
@@ -60,7 +63,7 @@ export function Swimmer() {
         }
       }
       // It never falls a whole screen behind: it catches up from just outside the view.
-      const far = to.y - s.y.x, reach = innerHeight * 1.1;
+      const far = to.y - s.y.x, reach = view.h * 1.1;
       if (Math.abs(far) > reach) { s.y.x = to.y - Math.sign(far) * reach; }
       const dock = to.p?.dataset.dock !== undefined;
       spring(s.x, to.x, 16, 6.6, dt); spring(s.y, to.y + (dock ? 0 : Math.sin(t * 1.7) * 6), 16, 6.6, dt); spring(s.w, to.w, 20, 9, dt);
@@ -92,8 +95,10 @@ export function Swimmer() {
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(page);
+    addEventListener('scroll', look, { passive: true });
+    addEventListener('resize', look);
     const stop = every(step);
-    return () => { stop(); ro.disconnect(); torch.classList.remove('gone'); };
+    return () => { stop(); ro.disconnect(); removeEventListener('scroll', look); removeEventListener('resize', look); torch.classList.remove('gone'); };
   }, [still]);
   if (still) return null;
   return <div className="swimmer" ref={ref} aria-hidden="true"><Art box={PAL_BOX} svg={PAL} data-mood="curious" /></div>;
