@@ -8,8 +8,9 @@
 // mouse, by dragging, with the arrow keys and with a finger, and every answer shows the words that give it away and its
 // one reason; the second round is not the first; a link to any part, old addresses included, lands on it; the Tab key
 // walks the whole page, always on something that can be seen and with its focus ring; the pieces of the extension fold,
-// hold the link and say what happened; nothing is wider than the screen from 320 to 1920 px; with less motion the page
-// has everything at once and the game is a list of answers; and without scripts it can still be read. No CSP violation, a
+// hold the link and say what happened; from 320 to 1920 px nothing is wider than the screen, and the fish, a label or a
+// step never lies on a line of text; with less motion the page has everything at once and the game is a list of answers;
+// and without scripts it can still be read. No CSP violation, a
 // clean console, no request leaves 127.0.0.1. With --axe (axe-core's file: npm i axe-core anywhere outside this repo) the
 // whole page is audited too, on a computer and on a phone. It takes some five minutes; --only runs the parts named, of
 // language, game, anchors, keyboard, pieces, widths, calm, plain and audit. Pictures go to --out. Exit code 1 if a check
@@ -45,6 +46,27 @@ async function finish(tab, where) {
 }
 /** Every part drawn. */
 const whole = (tab, what) => tab.waitFor(`document.querySelectorAll('.later').length === 0 && !!document.querySelector('footer')`, `${what}: every part`, 20000);
+
+/** The fish at each of its places, the labels and the steps, whichever lies on a line of text that can be seen. */
+const COVERED = `(() => {
+  const lines = [], walk = document.createTreeWalker(document.querySelector('.page'), NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const e = n.parentElement, what = n.nodeValue.trim();
+    if (what.length < 2 || e.closest('svg, .sr, .skip, dialog, [aria-hidden="true"], details:not([open]) > :not(summary)') || getComputedStyle(e).visibility === 'hidden') continue;
+    const clips = [];
+    for (let a = e; a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowY !== 'visible') clips.push(a.getBoundingClientRect());
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) if (r.width > 3 && !clips.some((c) => r.top + r.height / 2 > c.bottom || r.top + r.height / 2 < c.top)) lines.push({ e, what, r });
+  }
+  const out = [];
+  for (const e of document.querySelectorAll('[data-perch], .shout, .xray li, .stair')) {
+    const b = e.getBoundingClientRect(), dx = b.width * 0.04, dy = b.height * 0.04; // a label is tilted: its corners are air
+    const on = b.width && lines.find(({ e: t, r }) => !e.contains(t) && Math.min(b.right - dx, r.right) - Math.max(b.left + dx, r.left) > 3 && Math.min(b.bottom - dy, r.bottom) - Math.max(b.top + dy, r.top) > 5);
+    if (on) out.push((e.dataset.perch ? 'the fish' : e.innerText.trim().slice(0, 20)) + ' on "' + on.what.slice(0, 26) + '" (' + (e.closest('.kind, section, footer')?.id ?? '') + ')');
+  }
+  return out;
+})()`;
 
 // --- the language, before anything is painted ------------------------------------------------------------------------------
 
@@ -102,10 +124,19 @@ async function round(tab, lang, n, where, how, onwards) {
   check((await tab.evaluate(`[...document.querySelectorAll('.tally li')].map((l) => l.className).join()`)) === cards.map((_, i) => (i === 2 ? 'missed' : 'got')).join(), `${where}: the five dots tell which one was missed`);
 }
 
+/** The page as it moves: what waits below to float up is put in its place first. */
+async function clear(tab, where) {
+  await tab.evaluate(`document.querySelectorAll('[data-wait]').forEach((e) => e.removeAttribute('data-wait'))`);
+  await sleep(200);
+  const on = await tab.evaluate(COVERED);
+  check(on.length === 0, `${where}: no fish, label or step lies on a line of text`, on.slice(0, 4).join(' · '));
+}
+
 async function game(cdp, url, lang) {
   const tab = await open(cdp, url);
   await tab.go(`${url}/?lang=${lang}#game`);
   await whole(tab, `${lang} game`);
+  await clear(tab, `${lang} game`);
   await round(tab, lang, 0, `${lang} mouse`, (say) => tab.click(`.pick-${say}`), () => tab.click('.game-turn .next'));
   check((await tab.evaluate(`document.activeElement?.classList.contains('result')`)) === true, `${lang}: the result takes the focus`);
   await tab.shot('#game .game-grid', `game-${lang}-result.png`);
@@ -130,6 +161,7 @@ async function game(cdp, url, lang) {
   const phone = await open(cdp, url, PHONE);
   await phone.go(`${url}/?lang=${lang}#game`);
   await whole(phone, `${lang} phone game`);
+  await clear(phone, `${lang} phone game`);
   await round(phone, lang, 0, `${lang} finger`, (say, i) => (i % 2 ? phone.click(`.pick-${say}`) : phone.drag('.card.top', say === 'bait' ? -150 : 150)), () => phone.click('.game-turn .next'));
   await finish(phone, `${lang} phone game`);
 }
@@ -224,19 +256,23 @@ async function pieces(cdp, url, lang) {
 // --- widths, less motion, no scripts, and axe-core ---------------------------------------------------------------------------
 
 async function widths(cdp, url, lang) {
-  const wide = [];
+  const wide = [], covered = [];
   const all = [320, 360, 390, 600, 768, 900, 1024, 1280, 1440, 1920];
   for (const width of all) {
     const tab = await open(cdp, url, { width, height: width < 600 ? 780 : 900, mobile: width < 600, calm: true });
     await tab.go(`${url}/?lang=${lang}`);
     await whole(tab, `${lang} ${width}px`);
+    await sleep(300);
+    const on = await tab.evaluate(COVERED);
     await tab.evaluate(`document.querySelectorAll('details').forEach((d) => { d.open = true; })`);
     await sleep(300);
+    covered.push(...[...new Set([...on, ...(await tab.evaluate(COVERED))])].map((x) => `${width}px: ${x}`));
     const at = await tab.evaluate(`(() => { const w = document.documentElement.clientWidth; const out = [...document.querySelectorAll('main :is(h1, h2, h3, p, li, a, button, input, textarea, label, summary), footer :is(h2, p, a, button, summary)')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 1 || r.left < -1) && !e.closest('[aria-hidden="true"], .sr, .skip'); }); return { page: document.scrollingElement.scrollWidth, out: out.slice(0, 3).map((e) => e.tagName + ' ' + e.innerText.slice(0, 24)) }; })()`);
     if (at.page > width || at.out.length) wide.push(`${width}px: ${at.page}px wide, ${at.out.join(' / ')}`);
     await tab.close();
   }
   check(wide.length === 0, `${lang}: nothing is wider than the screen at ${all.join(', ')} px`, wide.join(' · '));
+  check(covered.length === 0, `${lang}: ...and no fish, label or step lies on a line of text, folded or open`, covered.slice(0, 6).join(' · '));
 }
 
 async function calm(cdp, url, lang) {
