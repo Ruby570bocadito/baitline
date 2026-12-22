@@ -612,7 +612,7 @@ async function run(lang, { compare = false } = {}) {
     check(pop.info.title === msg('popupClean') && pop.info.body === msg('popupCleanBody') && pop.info.tone.includes('tone-clean') && pop.info.picture === 'clean', 'popup on a clean video: "no typical warning signs, that doesn’t make it safe"', JSON.stringify(pop.info));
     await pop.close();
 
-    // 10. One warning sign: a smaller amber caution note, no pinned-comment note, no held clicks, no badge.
+    // 10. One warning sign: a smaller caution note with a yellow edge, no pinned-comment note, no held clicks, no badge.
     s = await go('fixture-one');
     await waitFor(page, `!!document.querySelector('#baitline-banner.baitline-caution .baitline-quote')`, 'the caution note');
     const caution = await page.evaluate(BANNER);

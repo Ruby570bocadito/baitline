@@ -24,8 +24,8 @@ read), it:
   the only way through;
 - shows a "!" badge on its toolbar button.
 
-On a video with **exactly one warning sign** it shows a smaller amber note instead ("One warning sign. Be careful with
-downloads here.", with the line that set it off) and holds nothing. The popup tells the state of the current tab, and
+On a video with **exactly one warning sign** it shows a smaller note with a yellow edge instead ("One warning sign. Be
+careful with downloads here.", with the line that set it off) and holds nothing. The popup tells the state of the current tab, and
 never calls a video safe: with no sign it says "No typical warning signs. That doesn’t make it safe."
 
 ### Tags on the lists, before a video is opened
@@ -44,6 +44,30 @@ the thumbnail's own box (its top left corner), so nothing on the page moves, and
 YouTube's link. Playlists, mixes and Shorts get no tag (the tag is about one video). No new permission, no network.
 `dev/lists.html` (search results and home feed) and `dev/watch.html?next=on` ("up next") test it offline with made-up
 ids; `dev/e2e-youtube.mjs` counts the tags on the results of a census search and on "up next" of each lure, read only.
+
+### The look
+
+It is the website's ("Abismo"): the prettiest light in the deep sea is a lure, and Baitline is the torch that shows what
+holds it. Three colours, each with one job everywhere:
+
+| Colour | Its job |
+|---|---|
+| Yellow `#FFCF3F` | **The bait**: the video's own words, the link being held, the tag, the edge of the one-sign note, the lamp of the hook |
+| Coral `#FF7A6B` | **The trap**: the edge of the warning, the arrow to why each line gives it away, the "!" badge |
+| White `#F2F6F7` | **Baitline**: what it says and its buttons, first of all the big "Take me back" |
+
+- **On YouTube** (`content.css`): one panel of deep water, `#12303D`, the same on the light and dark themes, so it is
+  always Baitline and never looks like a part of YouTube or an ad. YouTube's own font; nothing is loaded. The companion
+  fish sits still in the corner of the warning (alarmed) and of the one-sign note (doubtful). The layout follows the width
+  of the panel (container queries): reasons beside their quotes, or under them. The entrance is a fade of 0.3 s, none with
+  reduced motion.
+- **In the popup** (`popup.css`, `src/scene.ts`): the fish holds its light on what Baitline found in the tab. The
+  anglerfish behind the bait on a lure; a bait on its line with one sign; only water without signs, where the fish keeps
+  looking and never smiles, because no sign does not make a video safe; a video to open when there is none. The light
+  opens with the popup and follows the pointer; with reduced motion it stands still.
+- **The icons**: the hook with its lamp on a tile of water, drawn for each size from the one shape in `src/mark.ts`.
+- Measured by `dev/e2e-extension.mjs` as the browser draws it, on both themes, on the lists and in every popup: the
+  lowest contrast is 8.8:1 in a text and 8.3:1 in a button.
 
 ### Two languages, English by default
 
@@ -119,7 +143,7 @@ The privacy policy is `web/public/privacy.html` (https://baitline.vercel.app/pri
 
 `store/` has the whole listing (`listing-en.md`: description, single purpose, permission justifications, remote code
 and data-use answers), its Spanish text (`listing-es.md`), the screenshots and promo tiles (`store/images/`, made by
-`node dev/store-shots.mjs` from the offline fixture), and the checklist of what only the author can do in the developer
+`node dev/store-shots.mjs` from the offline fixture, with the language chosen in the popup), and the checklist of what only the author can do in the developer
 dashboard (`store/README.md`: the US$5 registration, the upload, the privacy policy URL). The store offers a listing
 per locale of the package, and the package has only English, so the listing is in English and says the extension also
 speaks Spanish.
@@ -153,10 +177,13 @@ speaks Spanish.
 | `src/logic.ts`, `src/census.ts`, `src/youtube.ts` | Pure decisions (state, readings, quotes, popup text, link targets, census hashes), unit-tested in Node. |
 | `src/i18n.ts`, `src/messages.ts` | The language: the bundled words, the saved choice (`chrome.storage.local`), and Chrome's rules for filling a message. Unit-tested in Node (`test/extension-i18n.test.ts`). |
 | `_locales/en/messages.json`, `i18n/es.json` | The words, in English (also Chrome's, for the manifest) and in Spanish. |
-| `src/mark.ts` | The Baitline hook icon (the signal rules and their quoted spans live only in `src/signals.ts`). |
-| `src/popup.ts`, `popup.html`, `popup.css` | The toolbar popup, in the site's palette and typefaces (bundled, OFL), with the choice of language. |
+| `src/mark.ts` | The Baitline hook: the one set of numbers behind the mark on the page, in the popup and in the icons. |
+| `src/fish.ts` | The companion fish and its five faces, as SVG elements (no markup is parsed). |
+| `src/popup.ts`, `popup.html`, `popup.css` | The toolbar popup, with the choice of language. |
+| `src/scene.ts`, `src/angler.ts` | The popup's picture: the fish, its light and what it finds. |
+| `fonts/` | The popup's typeface, Google Sans Flex, cut to Latin (33 KB) with its licence (OFL). |
 | `src/background.ts` | Sets the per-tab badge and tooltip, and the default tooltip, in the chosen language. |
-| `icons/make-icons.mjs` | Draws `icons/icon{16,32,48,128}.png` from the hook of `web/public/favicon.svg`. |
+| `icons/make-icons.mjs` | Draws `icons/icon{16,32,48,128}.png` from the hook of `src/mark.ts`. |
 | `build.mjs`, `pack.mjs`, `zip.mjs` | Build into `dist/`; write `dist-zip/baitline-extension-<version>.zip` for the store. |
 | `store/` | The Chrome Web Store listing, pictures and checklist (not part of the package). |
 
@@ -170,7 +197,8 @@ npm test                         # includes test/extension.test.ts and test/exte
 node dev/serve.mjs               # http://localhost:4317/dev/watch.html (EN | ES there, or in the popup preview), /dev/popups.html for every popup
 node dev/e2e-extension.mjs       # the real extension in Chrome on the fixture, offline, English and Spanish
 node dev/store-shots.mjs         # the store pictures in extension/store/images/, from the fixture, offline
-node dev/e2e-youtube.mjs         # the real extension on real YouTube, read-only (your machine only, never in CI)
+node dev/e2e-youtube.mjs         # the real extension on real YouTube, read-only (your machine only, never in CI);
+                                 # --lang=en,es for both languages, --theme=dark for YouTube's dark theme
 ```
 
 `dev/e2e-extension.mjs` loads the extension through the DevTools protocol and answers every request of the page
@@ -182,8 +210,9 @@ clicks made before the verdict and the side-panel layout, in both languages. Eac
 language: in a Spanish Chrome the extension must be English (name, description, tooltip, page, popup) until "Español"
 is chosen in the popup; then the warning, the notes, an open held-link box, the popup and the tooltips must turn Spanish
 at once, with no reload, and back to English with the keyboard. In the Spanish run nothing may ever be drawn in English
-first. The first run also compares Chrome's own `chrome.i18n.getMessage` with `src/messages.ts` on every rule and both
-files, through probe extensions it writes to a temporary folder. Pass `--ext=<folder>` to check an unzipped store
+first. It also measures the look: the contrast of every text and button Baitline shows (`dev/contrast.mjs`), the colours
+of each box, and that the popup fits in Chrome's 600 px. The first run compares Chrome's own `chrome.i18n.getMessage` with
+`src/messages.ts` on every rule and both files, through probe extensions it writes to a temporary folder. Pass `--ext=<folder>` to check an unzipped store
 package instead of `extension/`.
 
 `dev/e2e-youtube.mjs` checks the same things on **real YouTube**: a famous clean video and two live lures of the census,

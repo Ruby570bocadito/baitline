@@ -9,11 +9,13 @@ need his Google account, a payment and his acceptance of Google's terms.
 | `listing-es.md` | The same listing in Spanish, to read. The store shows a listing for each locale of the package, and the package has only English, so it cannot be uploaded as a second language. |
 | `images/{en,es}-1-warning.png`, `-2-held-link.png`, `-3-popup.png` | Screenshots, 1280×800, 24-bit PNG, three per language, in this order (the English ones go to the store). |
 | `images/{en,es}-promo-440x280.png` | Small promo tile, 440×280. |
+| `fonts/roboto.woff2` | The font YouTube loads on its pages, cut to Latin (OFL): the offline fixture uses it, so the pictures look like YouTube. Not in the package. |
 | `../icons/icon128.png` | Store icon, 128×128. |
 | `../dist-zip/baitline-extension-<version>.zip` | The package to upload (`node extension/pack.mjs`; not in git). |
 
-The pictures are made from the offline fixture with the built extension: `npm run build:extension && node
-dev/store-shots.mjs`. Make them again whenever the warning, the choice, the popup or their texts change.
+The pictures are made from the offline fixture with the built extension, with the language chosen in its popup: `npm run
+build:extension && node dev/store-shots.mjs`. Make them again whenever the warning, the choice, the popup or their texts
+change.
 
 ## Checklist for the author
 
