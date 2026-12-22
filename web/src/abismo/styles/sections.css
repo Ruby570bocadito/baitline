@@ -37,14 +37,16 @@
 .figures > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .figures dd { font-weight: 800; font-stretch: 104%; font-size: var(--s-h1); line-height: 0.95; letter-spacing: -0.05em; font-variant-numeric: lining-nums; }
 .figures .lit dd { color: var(--lamp); }
-.figures dt { margin-top: 0.4rem; max-width: 24ch; font-size: var(--s-body); line-height: 1.3; }
+.figures dt { margin-top: 0.4rem; max-width: 24ch; font-size: var(--s-body); line-height: 1.3; text-wrap: balance; }
 .when { margin-top: 1.1rem; max-width: none; }
 .honest { margin-top: 0.5rem; } .honest .fold-in { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem clamp(1.5rem, 4vw, 4rem); }
 @media (min-width: 900px) {
-  .two .families { display: grid; grid-template-columns: 1fr 1fr; margin-top: 1.5rem; }
-  .two .family .wrap { padding-inline: var(--margin) calc(var(--margin) * 0.5); } .two .family + .family .wrap { padding-inline: calc(var(--margin) * 0.5) var(--margin); }
+  /* Name, shoal, figures and date share their rows, so the two families line up whatever their words take. */
+  .two .families { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); margin-top: 1.5rem; }
+  .two .family { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; grid-row: span 4; }
+  .two .family > .wrap { margin-inline: 0; padding-inline: var(--margin) calc(var(--margin) * 0.5); } .two .family + .family > .wrap { padding-inline: calc(var(--margin) * 0.5) var(--margin); }
   .two .shoal { height: clamp(230px, 20vw, 360px); }
-  .two .figures { grid-template-columns: 2.2fr 3fr 4.4fr; } .two .figures dd { font-size: var(--s-title); } .two .figures dt { font-size: var(--s-small); }
+  .two .figures { grid-template-columns: 2.2fr 3fr 4.4fr; } .two .figures dd { font-size: var(--s-title); } .two .figures dt { font-size: var(--s-small); } .two .figures > :last-child dt { max-width: none; }
 }
 .family-name h3 { font-size: var(--s-lead); } .family-name p { margin-top: 0.3rem; }
 

@@ -29,8 +29,12 @@ const EXAMPLE = {
 };
 
 /** The numbers of one family of searches that the page shows; their scopes are in the words around them (copy.js). `half` is
- *  how few of the lures hold half of the views, so the total is never read as if every lure had many. */
-const numbers = (c) => ({ date: c.date, days: c.windowDays, seen: c.videosSeen.value, lures: c.lures.value, views: c.viewsOnLures.value, half: c.luresHoldingHalfOfViews?.value ?? null });
+ *  how few of the lures hold half of the views, so the total is never read as if every lure had many; `region`, the country
+ *  the searches were asked as, null for a run that named none. */
+const numbers = (c) => ({
+  date: c.date, days: c.windowDays, region: c.region ?? null,
+  seen: c.videosSeen.value, lures: c.lures.value, views: c.viewsOnLures.value, half: c.luresHoldingHalfOfViews?.value ?? null,
+});
 
 export function repoFacts({ root = ROOT, data = join(root, 'data', 'public') } = {}) {
   const claims = json(data, 'claims.json');

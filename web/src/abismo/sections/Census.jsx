@@ -13,6 +13,8 @@ import { Fold, Out } from '../ui.jsx';
 const C = T.census;
 const FAMILIES = [['cheats', FACTS.census], ['downloads', FACTS.downloads]].filter(([, n]) => n);
 const TWO = FAMILIES.length > 1;
+/** The searches behind every number shown were asked as from the United States (docs/DATA.md, "Searches and quota"). */
+const FROM_US = FAMILIES.every(([, n]) => n.region === 'US');
 
 /** Places for n fish inside a long leaf shape, evenly spread, and which of them carry a lamp. */
 function shoal(n, lit, w, h, seed) {
@@ -118,14 +120,12 @@ function Family({ id, n, i }) {
     <div className={`family family-${id}`}>
       {TWO && <div className="wrap family-name" data-rise><h3>{tr(C.families[id])}</h3><p>{tr(C.what[id])}</p></div>}
       <Shoal numbers={n} seed={753 + i * 91} label={tr(C.shoal)(num(n.seen), num(n.lures))} />
-      <div className="wrap">
-        <dl className="figures">
-          <div data-rise><dt>{tr(C.seen)}</dt><dd>{num(n.seen)}</dd></div>
-          <div className="lit" data-rise style={{ '--i': 1 }}><dt>{tr(C.lures)}</dt><dd>{num(n.lures)}</dd></div>
-          <div data-rise style={{ '--i': 2 }}><dt>{tr(C.views)(n.half)}</dt><dd>{num(n.views)}</dd></div>
-        </dl>
-        <p className="small when" data-rise>{tr(C.date)(day(n.date), n.days)}</p>
-      </div>
+      <dl className="wrap figures">
+        <div data-rise><dt>{tr(C.seen)}</dt><dd>{num(n.seen)}</dd></div>
+        <div className="lit" data-rise style={{ '--i': 1 }}><dt>{tr(C.lures)}</dt><dd>{num(n.lures)}</dd></div>
+        <div data-rise style={{ '--i': 2 }}><dt>{tr(C.views)(n.half)}</dt><dd>{num(n.views)}</dd></div>
+      </dl>
+      <p className="wrap small when" data-rise>{tr(C.date)(day(n.date), n.days)}</p>
     </div>
   );
 }
@@ -144,6 +144,7 @@ export function Census() {
           <p>{tr(C.eval)(num(FACTS.evaluation.sample), FACTS.evaluation)}</p>
           <p>{tr(C.miss)}</p>
           {TWO && <p>{tr(C.unmeasured)} {tr(C.apart)}</p>}
+          <p>{tr(C.reads)}{FROM_US && ` ${tr(C.country)}`}</p>
           <p><Out href={`${REPO}/blob/main/docs/EVALUATION.md`}>{tr(C.full)}</Out></p>
         </Fold>
       </div>

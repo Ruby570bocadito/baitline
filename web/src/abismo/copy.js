@@ -294,12 +294,20 @@ export const T = {
     seen: { en: 'videos checked', es: 'vídeos revisados' },
     lures: { en: 'flagged as bait: Baitline’s own verdict', es: 'marcados como cebo: el veredicto es de Baitline' },
     views: {
-      en: (half) => `views on those videos${!half ? '' : half === 1 ? ', at least half on a single one' : `, half of them on just ${half}`}: views, not people`,
-      es: (half) => `visitas en esos vídeos${!half ? '' : half === 1 ? ', al menos la mitad en uno solo' : `, la mitad en solo ${half}`}: visitas, no personas`,
+      en: (half) => `views on those videos, not people${!half ? '' : half === 1 ? '; at least half on a single one' : `; half of them on just ${half}`}`,
+      es: (half) => `visitas en esos vídeos, no personas${!half ? '' : half === 1 ? '; al menos la mitad en uno solo' : `; la mitad en solo ${half}`}`,
     },
     date: {
-      en: (d, days) => `Census of ${d}: videos published in the ${days} days before. It reads public titles and descriptions, nothing else.`,
-      es: (d, days) => `Censo del ${d}: vídeos publicados en los ${days} días anteriores. Solo lee títulos y descripciones públicas.`,
+      en: (d, days) => `Census of ${d}: videos published in the ${days} days before.`,
+      es: (d, days) => `Censo del ${d}: vídeos publicados en los ${days} días anteriores.`,
+    },
+    reads: {
+      en: 'The census reads public titles and descriptions only: it opens no link and downloads nothing.',
+      es: 'El censo solo lee títulos y descripciones públicas: no abre ningún enlace ni descarga nada.',
+    },
+    country: {
+      en: 'YouTube answers differently in each country, and these searches are asked as from the United States: students elsewhere may meet other lures.',
+      es: 'YouTube responde distinto en cada país, y estas búsquedas se hacen como desde Estados Unidos: en otros países pueden salir otros cebos.',
     },
     apart: { en: 'The two counts are not added up: one video can be in both.', es: 'Las dos cuentas no se suman: un vídeo puede estar en las dos.' },
     how: { en: 'How we know, and what we miss', es: 'Cómo lo sabemos y qué se nos escapa' },
