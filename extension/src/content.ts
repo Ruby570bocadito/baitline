@@ -8,6 +8,7 @@
 // It makes no network requests.
 
 import { hashes } from '../dist/census.json';
+import { stepText } from '../../src/command-text.ts';
 import { censusKey } from './census.ts';
 import { language, loadLanguage, onLanguageChange, t } from './i18n.ts';
 import {
@@ -174,7 +175,8 @@ function evidenceItem(row: Evidence): HTMLLIElement {
   const arrow = el('span', 'baitline-arrow', '→');
   arrow.setAttribute('aria-hidden', 'true');
   const reason = el('span', 'baitline-reason');
-  reason.append(arrow, t(row.text));
+  // A command says what it would do, and why this one sign is enough for the full warning.
+  reason.append(arrow, row.step ? `${stepText(row.step, language())} ${t('commandEnough')}` : t(row.text));
   li.append(el('span', 'baitline-quote', t('quote', [row.quote])), reason);
   return li;
 }

@@ -9,8 +9,8 @@ On a video with **two or more warning signs, or on the census list** (even when 
 read), it:
 
 - shows a warning above the description: "Careful: this download can steal your accounts" when the video offers a
-  download (an archive password, a file host, a shortened link, a chat download, a link in the pinned comment or a request
-  to turn off the antivirus), and "Careful: free cheats like this are a common way to steal accounts" when it does not.
+  download (an archive password, a file host, a shortened link, a chat download, a link in a comment or a post, or a
+  request to turn off the antivirus), and "Careful: videos like this are a common way to steal accounts" when it does not.
   The folded line, the toolbar tooltip and the popup follow the same rule. It also says what can be lost (Discord,
   Roblox, Epic and Steam accounts and items, passwords and cards saved in the browser, and the friends who get the
   same link), and up to three **quotes of this video's own lines** with why each one gives it away

@@ -5,16 +5,18 @@
     "message": "Flags YouTube videos that push free cheat downloads, the bait often used to spread account-stealing programs. Runs on your device.",
     "description": "Store and chrome://extensions description. At most 132 characters. Baitline never checks a file: say it flags videos that push free cheat downloads (the bait), never that it finds programs that steal accounts."
   },
-  "actionTitle": { "message": "Baitline: flags YouTube videos that push free cheat downloads", "description": "Tooltip of the toolbar button." },
+  "actionTitle": { "message": "Baitline: flags YouTube videos with downloads that look dangerous", "description": "Tooltip of the toolbar button." },
   "actionTitleLure": { "message": "Baitline: this download can steal your accounts", "description": "Tooltip of the toolbar button on a video with the full warning." },
-  "actionTitleLureCheat": { "message": "Baitline: free cheats like this are a common way to steal accounts", "description": "Tooltip of the toolbar button on a video with the full warning but no download offered." },
+  "actionTitleLureVideo": { "message": "Baitline: videos like this are a common way to steal accounts", "description": "Tooltip of the toolbar button on a video with the full warning but no download offered." },
+  "actionTitleLureCommand": { "message": "Baitline: this command can steal your accounts", "description": "Tooltip of the toolbar button on a video that asks you to paste or run a command." },
   "actionTitleCaution": { "message": "Baitline: one warning sign on this video", "description": "Tooltip of the toolbar button on a video with one warning sign." },
 
   "bannerTitle": { "message": "Careful: this download can steal your accounts", "description": "Title of the warning above the video description. Written for a 14-year-old gamer: no scores, no jargon." },
-  "bannerTitleCheat": { "message": "Careful: free cheats like this are a common way to steal accounts", "description": "Title of the warning when the video promotes a free cheat but nothing in it offers a download (no archive password, file host, shortened link, chat download, pinned-comment link or antivirus request). Must not say there is a download." },
+  "bannerTitleVideo": { "message": "Careful: videos like this are a common way to steal accounts", "description": "Title of the warning when nothing in the video offers a download, or its text cannot be read. It stands for every kind of fake download (cheats, cracks, premium apps, GTA 6 for PC...), so it names none (no archive password, file host, shortened link, chat download, pinned-comment link or antivirus request). Must not say there is a download." },
+  "bannerTitleCommand": { "message": "Careful: this command can steal your accounts", "description": "Title of the warning when the video asks you to paste or run a command. There may be no download link at all, so it says command." },
   "bannerLead": {
-    "message": "Free cheats like this often hide a program that takes your Discord, Roblox, Epic and Steam accounts, with all your skins and items, plus the passwords and cards saved in your browser. Two-step verification won’t stop it.",
-    "description": "What the student can lose, in their words."
+    "message": "Free downloads like this often hide a program that takes your Discord, Roblox, Epic and Steam accounts, with all your skins and items, plus the passwords and cards saved in your browser. Two-step verification won’t stop it.",
+    "description": "What the student can lose, in their words. It must be true for every kind of fake download, not only cheats."
   },
   "bannerSpread": { "message": "And they can use your account to send this same link to your friends.", "description": "Shown in bold after bannerLead." },
   "bannerEvidence": { "message": "What gives it away in this video:", "description": "Line above the quotes from the video's own description and the warning signs." },
@@ -23,7 +25,8 @@
   "bannerDismiss": { "message": "I understand, hide this (links stay held)", "description": "Button that folds the warning into one line. Esc does the same. Links stay held, and the button says so." },
   "bannerPrivacy": { "message": "Checked on your device. Nothing was sent.", "description": "Privacy line under the warning." },
   "bannerCollapsed": { "message": "Baitline: this download can steal your accounts", "description": "The warning folded into one line after the student hid it." },
-  "bannerCollapsedCheat": { "message": "Baitline: free cheats like this are a common way to steal accounts", "description": "The warning folded into one line, for a video that offers no download." },
+  "bannerCollapsedVideo": { "message": "Baitline: videos like this are a common way to steal accounts", "description": "The warning folded into one line, for a video that offers no download." },
+  "bannerCollapsedCommand": { "message": "Baitline: this command can steal your accounts", "description": "The warning folded into one line, for a video that asks you to paste or run a command." },
   "bannerShow": { "message": "Show the warning", "description": "Button that unfolds the warning again." },
 
   "quote": {
@@ -31,13 +34,21 @@
     "description": "Words quoted from the video's title or description. Use the quotation marks of the language.",
     "placeholders": { "quote": { "content": "$1", "example": "Password: …" } }
   },
+  "commandEnough": { "message": "One sign like this is enough: a command can do anything on your computer.", "description": "After what a quoted command would do (src/command-text.ts), in the full warning: says why this single sign is enough for it." },
+  "reason_run_command": { "message": "a command like this can do anything on your computer, so this one sign is enough", "description": "Why a quoted command, or a request to paste one, is a warning sign, where what it does is not said (the website). Says why one sign is enough." },
+  "reason_fake_release": { "message": "GTA 6 has no official version for PC or phone: it’s only out on PS5 and Xbox Series X|S", "description": "Why a quoted GTA 6 download for PC or phone is a warning sign (checked on Rockstar’s own pages on 22 Dec 2026). Say \"no official version\", never that it does not exist: leaks and fan attempts are reported." },
   "reason_archive_password": { "message": "the password is there so your antivirus can’t look inside", "description": "Why a quoted archive password is a warning sign. Starts lower case: it follows the quote and an arrow." },
   "reason_disable_antivirus": { "message": "a safe download never needs your antivirus off", "description": "Why a quoted request to turn off the antivirus is a warning sign." },
+  "reason_smartscreen": { "message": "SmartScreen is Windows’ warning about files like this one", "description": "Why a quoted request to turn off SmartScreen is a warning sign." },
+  "reason_exclusion": { "message": "that tells your antivirus not to look at this file", "description": "Why a quoted request to add an exclusion or exception to the antivirus is a warning sign." },
+  "reason_unknown_sources": { "message": "that skips the checks of your phone’s app store", "description": "Why a quoted request to allow apps from unknown sources is a warning sign." },
+  "reason_developer_mode": { "message": "that installs it without the checks of the official store", "description": "Why a quoted request to turn on Developer mode, or to load an unpacked extension, is a warning sign." },
+  "reason_protection": { "message": "a safe download never needs that protection off", "description": "Why a quoted request to turn off another protection (Play Protect, Windows Security) is a warning sign." },
   "reason_link_shortener": { "message": "the short link hides where the download really comes from", "description": "Why a quoted shortened link is a warning sign." },
   "reason_file_host": { "message": "anyone can upload anything there, and nobody checks it", "description": "Why a quoted link to a file-sharing site is a warning sign." },
   "reason_undetected_claim": { "message": "nobody can promise that: it’s the line that gets you to download", "description": "Why a quoted \"undetected\", \"no ban\" or \"virus free\" claim is a warning sign." },
-  "reason_clean_claim": { "message": "clean files never need your antivirus off", "description": "Why \"files are completely clean\" or \"virus free\" is a warning sign on a video that also asks to turn off the antivirus." },
-  "reason_link_in_pinned_comment": { "message": "hiding the link in a comment is a classic trick of these scams", "description": "Why quoted \"link in the pinned comment\" is a warning sign." },
+  "reason_clean_claim": { "message": "clean files never ask you to turn a protection off", "description": "Why \"files are completely clean\" or \"virus free\" is a warning sign on a video that also asks to turn off the antivirus or another protection." },
+  "reason_link_in_pinned_comment": { "message": "hiding the link in a comment or a post is a classic trick of these scams", "description": "Why quoted \"link in the pinned comment\" or a link to a post of the channel (youtube.com/post/...) is a warning sign." },
   "reason_chat_download": { "message": "files handed out in chats skip every check", "description": "Why a quoted Discord or Telegram download is a warning sign." },
   "reason_talks_to_ai": { "message": "this sentence seems written for AI readers, such as automated moderators, not for you", "description": "Why a quoted sentence addressed to an AI reader is a warning sign. Do not claim it fools anyone: it seems written for AI readers." },
 
@@ -76,7 +87,8 @@
   "tagLabel": { "message": "Baitline: this video is on the census list of lure videos", "description": "What a screen reader says for that tag. A full sentence." },
 
   "popupLure": { "message": "Careful: this download can steal your accounts", "description": "Popup title on a video with the full warning." },
-  "popupLureCheat": { "message": "Careful: free cheats like this are a common way to steal accounts", "description": "Popup title on a video with the full warning but no download offered." },
+  "popupLureVideo": { "message": "Careful: videos like this are a common way to steal accounts", "description": "Popup title on a video with the full warning but no download offered." },
+  "popupLureCommand": { "message": "Careful: this command can steal your accounts", "description": "Popup title on a video that asks you to paste or run a command." },
   "popupLureBody": { "message": "Warning signs in this video:", "description": "Popup line above the warning signs found." },
   "popupShowAgain": { "message": "Show the warning again", "description": "Popup button when the student hid the warning on the page." },
   "popupCaution": { "message": "One warning sign. Be careful with downloads here.", "description": "Popup title when the video has a single warning sign." },
@@ -96,12 +108,14 @@
   "popupSource": { "message": "Source code on GitHub", "description": "Link to the repository." },
   "popupLanguage": { "message": "Language", "description": "Accessible name of the choice of language in the popup. The two choices are always written in their own language: \"English\" and \"Español\"." },
 
+  "signal_run_command": { "message": "Asks you to paste or run a command: it can do anything on your computer, so this sign alone is enough", "description": "Warning sign. The one sign that gives the full warning on its own: it says why." },
+  "signal_fake_release": { "message": "Offers a game that has no official version for that device", "description": "Warning sign. Say \"no official version\", never that it does not exist." },
   "signal_archive_password": { "message": "Locks the file in a ZIP with a password, so antivirus can’t scan it", "description": "Warning sign. Worded as a danger, never as a feature." },
-  "signal_disable_antivirus": { "message": "Asks you to turn off your antivirus: safe files never do", "description": "Warning sign." },
+  "signal_disable_antivirus": { "message": "Asks you to turn off your antivirus or another protection: safe files never do", "description": "Warning sign." },
   "signal_link_shortener": { "message": "Hides where the download really comes from behind a short link", "description": "Warning sign." },
   "signal_file_host": { "message": "The download is a file on a sharing site that nobody checks", "description": "Warning sign." },
   "signal_undetected_claim": { "message": "Claims “undetected” or “virus free”, which nobody can promise", "description": "Warning sign. Must not read as a selling point." },
-  "signal_link_in_pinned_comment": { "message": "Hides the download link in a pinned comment", "description": "Warning sign." },
+  "signal_link_in_pinned_comment": { "message": "Hides the download link in a comment or a post", "description": "Warning sign." },
   "signal_chat_download": { "message": "Hands out the download in a Discord or Telegram chat, with no checks", "description": "Warning sign." },
   "signal_talks_to_ai": { "message": "Has a line that seems written for AI readers, not for you", "description": "Warning sign." }
 }

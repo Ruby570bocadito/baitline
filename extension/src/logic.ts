@@ -3,8 +3,11 @@
 // No DOM and no chrome.* APIs here, so test/extension.test.ts runs it in Node. Texts are message keys
 // (extension/_locales); the caller translates them.
 
+import { quoteCommand, type Step } from '../../src/command.ts';
 import { hostOf } from '../../src/defang.ts';
-import { SIGNALS, isChatHost, isFileHost, isShortener, scoreVideo, signalSpans, type SignalId } from '../../src/signals.ts';
+import {
+  SIGNALS, commandsIn, isChatHost, isFileHost, isShortener, linksIn, normalise, passwordsIn, scoreVideo, signalSpans, withoutPasswords, type SignalId,
+} from '../../src/signals.ts';
 import { displayHost, linkTarget, watchVideoId } from './youtube.ts';
 
 export interface Video {
@@ -47,7 +50,8 @@ export interface Reading {
   from: 'bridge' | 'page';
 }
 
-const signsIn = (v: Video) => scoreVideo(v.title, v.description).signals.length;
+/** What a reading's signs add up to (a strong one counts as two), so a reading that turns a note into a warning wins. */
+const signsIn = (v: Video) => scoreVideo(v.title, v.description).score;
 
 /**
  * Which reading of the open video to keep when another one arrives during a visit to it. Any script on YouTube can send
@@ -84,8 +88,8 @@ export interface Context {
 
 /**
  * The state of the page at href. The census list comes first: a listed video gets the full warning even while (or if
- * ever) its title and description cannot be read. Otherwise its own text decides: 2 or more signals is a lure (the
- * census rule), exactly one is a caution, none is clean.
+ * ever) its title and description cannot be read. Otherwise its own text decides: 2 or more signals, or a strong one alone,
+ * is a lure (the census rule), exactly one is a caution, none is clean.
  */
 export function tabState(href: string, video: Video | null, ctx: Context): TabState {
   const id = watchVideoId(href);
@@ -99,27 +103,34 @@ export function tabState(href: string, video: Video | null, ctx: Context): TabSt
   return { kind: 'clean', videoId: id, signals: [] };
 }
 
-/** The signals that mean the video offers a download: a locked archive, a file host, a shortened link, a chat download, a
- *  link in the pinned comment, or a request to turn off the antivirus. */
-const DOWNLOAD_SIGNALS: readonly SignalId[] = ['archive_password', 'file_host', 'link_shortener', 'chat_download', 'link_in_pinned_comment', 'disable_antivirus'];
+/** The signals that mean the video offers a download: a command that brings one, a game with no official version for that
+ *  device, a locked archive, a file host, a shortened link, a chat download, a link in a comment or a post, or a request to
+ *  turn off a protection. */
+const DOWNLOAD_SIGNALS: readonly SignalId[] = [
+  'run_command', 'fake_release', 'archive_password', 'file_host', 'link_shortener', 'chat_download', 'link_in_pinned_comment', 'disable_antivirus',
+];
 
 /** Whether the evidence shows a download being offered. Without it (only "undetected" claims, a sentence for AI readers, or
  *  a census listing whose text cannot be read) the warning must not say there is a download. */
 export const offersDownload = (signals: readonly SignalId[]): boolean => signals.some((s) => DOWNLOAD_SIGNALS.includes(s));
 
-/** Which title the warning, its folded line, the popup and the toolbar tooltip use: the download one only when a download
- *  is offered, else the one about free cheats. */
+/** Which title the warning, its folded line, the popup and the toolbar tooltip use: the one about a command when the video
+ *  asks for one (there may be no download link at all), the download one only when a download is offered, else the one
+ *  about videos like this one, true for every kind of fake download and for a listed video nobody can read. */
 export function lureTitleKey(signals: readonly SignalId[], base: 'banner' | 'bannerCollapsed' | 'popup' | 'action'): string {
+  if (signals.includes('run_command')) {
+    return { banner: 'bannerTitleCommand', bannerCollapsed: 'bannerCollapsedCommand', popup: 'popupLureCommand', action: 'actionTitleLureCommand' }[base];
+  }
   const dl = offersDownload(signals);
   switch (base) {
     case 'banner':
-      return dl ? 'bannerTitle' : 'bannerTitleCheat';
+      return dl ? 'bannerTitle' : 'bannerTitleVideo';
     case 'bannerCollapsed':
-      return dl ? 'bannerCollapsed' : 'bannerCollapsedCheat';
+      return dl ? 'bannerCollapsed' : 'bannerCollapsedVideo';
     case 'popup':
-      return dl ? 'popupLure' : 'popupLureCheat';
+      return dl ? 'popupLure' : 'popupLureVideo';
     case 'action':
-      return dl ? 'actionTitleLure' : 'actionTitleLureCheat';
+      return dl ? 'actionTitleLure' : 'actionTitleLureVideo';
   }
 }
 
@@ -131,7 +142,7 @@ export interface Line {
 
 const line = (key: string, ...subs: string[]): Line => ({ key, subs });
 
-/** The signal's label, worded as a warning ("Hides the download link in a pinned comment"). */
+/** The signal's label, worded as a warning ("Hides the download link in a comment or a post"). */
 export const signalKey = (id: SignalId): string => `signal_${id}`;
 
 /** Signals in the order of src/signals.ts, whatever order they came in. */
@@ -149,17 +160,30 @@ export const QUOTE_MAX = 60;
 const LINK = /\b(?:hxxps?|https?):\/\/(?:\[\.\]|[^\s<>"'()[\]])+/gi;
 const linkHost = (link: string) => hostOf(link.replace(/[.,;:!?]+$/, '').replace(/^hxxp/i, 'http').replace(/\[\.\]/g, '.'));
 
+/** Some words with every link cut to its site ("mediafire.com/…"): written in full, without "https://" ("discord.gg/abc"),
+ *  defanged, hidden or broken up ("www .mediafire .com/file/abc"). */
+function sitesOnly(words: string): string {
+  const site = (host: string | null) => (host ? `${host}/…` : '…');
+  let out = '';
+  let at = 0;
+  for (const l of [...linksIn(words)].sort((a, b) => a.start - b.start || b.end - a.end)) {
+    if (l.start < at) continue;
+    out += words.slice(at, l.start) + site(hostOf(l.url));
+    at = l.end;
+  }
+  return (out + words.slice(at)).replace(LINK, (link) => site(linkHost(link))).replace(/…[.,;:!?]+$/, '…');
+}
+
 /**
  * The words behind a signal, made fit to show: links become their site ("mediafire.com/…"), an archive password is
- * never repeated ("Password: …"), spaces are folded and anything long is cut at a word.
+ * never repeated ("Password: …"), spaces are folded and anything long is cut at a word. A command keeps its words, with
+ * its addresses disarmed ("irm example[.]com/… | iex").
  */
 export function quoteOf(raw: string, signal: SignalId): string {
-  let q = raw.replace(LINK, (link) => {
-    const host = linkHost(link);
-    return host ? `${host}/…` : '…';
-  });
+  if (signal === 'run_command') return quoteCommand(raw, QUOTE_MAX);
+  let q = sitesOnly(raw);
   if (signal === 'archive_password') q = q.replace(/([:：=])\s*\S+\s*$/, '$1 …');
-  q = q.replace(/\s+/g, ' ').replace(/^[\s:：=*_|>•·–—-]+/, '').replace(/[\s*_]+$/, '');
+  q = q.replace(/\s+/g, ' ').replace(/^[\s:：=*_|>•·–—-]+/, '').replace(/[\s*_,;]+$/, '');
   if (q.length > QUOTE_MAX) {
     const cut = q.slice(0, QUOTE_MAX - 1);
     const space = cut.lastIndexOf(' ');
@@ -168,8 +192,34 @@ export function quoteOf(raw: string, signal: SignalId): string {
   return q;
 }
 
+/** Longest stretch of a video read for one quote, in characters: far more than is shown. */
+const QUOTE_FROM = 400;
+
+/** The words from start to end of a text, made fit to show (quoteOf) and without any of the video's passwords: hidden before
+ *  the quote is cut, so no half of one is left, and again after it. Null when nothing is left to read. */
+function quoteFrom(text: string, start: number, end: number, signal: SignalId, passwords: readonly string[]): string | null {
+  let raw = text.slice(start, Math.min(end, start + QUOTE_FROM));
+  if (raw.length < end - start) raw = raw.replace(/(?<=\s)\S+$/, '');
+  const quote = withoutPasswords(quoteOf(withoutPasswords(raw, passwords), signal), passwords);
+  return /[\p{L}\p{N}]/u.test(quote) ? quote : null;
+}
+
+/** The protections disable_antivirus reads besides the antivirus, each with its own reason: the line says what was asked. */
+const PROTECTIONS: readonly [asked: RegExp, reason: string][] = [
+  [/smart ?screen/i, 'reason_smartscreen'],
+  [/unknown|untrusted|desconocid/i, 'reason_unknown_sources'],
+  [/developer mode|desarrollador|unpacked|descomprimida|sin empaquetar|chrome:/i, 'reason_developer_mode'],
+  [/exclusi|excep|white ?list/i, 'reason_exclusion'],
+  [/play protect|windows security|seguridad de windows|threat|tamper|protecci[oó]n contra/i, 'reason_protection'],
+];
+
 /** Why the quoted words are a warning sign, as a message key ("reason_…"). */
 export function reasonKey(signal: SignalId, quote: string, signals: readonly SignalId[]): string {
+  if (signal === 'disable_antivirus') {
+    const words = normalise(quote).text;
+    const other = PROTECTIONS.find(([asked]) => asked.test(words));
+    if (other) return other[1];
+  }
   // "files are completely clean" next to "turn off your antivirus": the two lines answer each other.
   if (signal === 'undetected_claim' && signals.includes('disable_antivirus') && /clean|virus|safe/i.test(quote)) return 'reason_clean_claim';
   return `reason_${signal}`;
@@ -182,27 +232,43 @@ export interface Evidence {
   quote: string | null;
   /** Message key: why the quote is a warning sign, or the signal's label when there is no quote. */
   text: string;
+  /** For a quoted command: what it would do, to say instead of text (stepText() in src/command-text.ts). */
+  step?: Step;
 }
 
 /**
  * The evidence for a warning: for the first MAX_QUOTES signals (in census order) that can be quoted, the first stretch of
- * the description (else the title) behind them, with a one-line reason; then the other signals by their label.
+ * the description (else the title) behind them, with a one-line reason; then the other signals by their label. No quote
+ * holds a password of the video, whatever signal it is for.
  */
 export function evidence(video: Video | null, signals: readonly SignalId[]): Evidence[] {
   const ordered = orderSignals(signals);
   const found = new Map<SignalId, string>();
-  if (video) {
+  let step: Step | undefined;
+  if (video && ordered.length > 0) {
+    const passwords = [...new Set([...passwordsIn(video.description), ...passwordsIn(video.title)])];
+    const keep = (text: string, start: number, end: number, signal: SignalId) => {
+      const quote = found.has(signal) ? null : quoteFrom(text, start, end, signal, passwords);
+      if (quote) found.set(signal, quote);
+    };
     for (const text of [video.description, video.title]) {
-      for (const span of signalSpans(text, ordered)) {
-        if (!found.has(span.signal)) found.set(span.signal, quoteOf(text.slice(span.start, span.end), span.signal));
+      if (ordered.includes('run_command') && !step) {
+        // The command itself, when the text shows it, before an instruction to paste one.
+        const commands = commandsIn(text);
+        const c = commands.find((x) => x.kind === 'command') ?? commands[0];
+        if (c) {
+          step = c.steps[0];
+          keep(text, c.start, c.end, 'run_command');
+        }
       }
+      for (const span of signalSpans(text, ordered)) keep(text, span.start, span.end, span.signal);
     }
   }
   const quoted = ordered.filter((id) => found.get(id)).slice(0, MAX_QUOTES);
   return [
     ...quoted.map((signal) => {
       const quote = found.get(signal) as string;
-      return { signal, quote, text: reasonKey(signal, quote, ordered) };
+      return { signal, quote, text: reasonKey(signal, quote, ordered), ...(signal === 'run_command' && step ? { step } : {}) };
     }),
     ...ordered.filter((id) => !quoted.includes(id)).map((signal) => ({ signal, quote: null, text: signalKey(signal) })),
   ];

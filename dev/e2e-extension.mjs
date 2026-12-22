@@ -600,19 +600,19 @@ async function run(lang, { compare = false } = {}) {
     check(pop.info.title === msg('popupCaution') && JSON.stringify(pop.info.items) === JSON.stringify([msg('signal_file_host')]) && pop.info.tone.includes('tone-caution'), 'popup: "one warning sign, be careful with downloads here"', JSON.stringify(pop.info));
     await pop.close();
 
-    // 10b. A lure that offers no download (an "undetected" claim and a line for AI readers): the title is about the
-    //      free cheat, in the warning, folded, the tooltip and the popup. It never says "download".
+    // 10b. A lure that offers no download (an "undetected" claim and a line for AI readers): the title is about videos
+    //      like it, in the warning, folded, the tooltip and the popup. It never says "download".
     s = await go('fixture-cheat');
     await waitFor(page, `!!document.querySelector('#baitline-banner .baitline-quote')`, 'the warning on the lure without a download');
     const cheat = await page.evaluate(BANNER);
     state = await tabInfo();
-    check(cheat.title === msg('bannerTitleCheat') && !/download|descarga/i.test(cheat.title), 'no download offered: the title is about free cheats', cheat.title);
-    check(state?.state.kind === 'lure' && state.badge === '!' && state.title === msg('actionTitleLureCheat'), 'its toolbar tooltip does not mention a download', JSON.stringify(state));
+    check(cheat.title === msg('bannerTitleVideo') && !/download|descarga/i.test(cheat.title), 'no download offered: the title is about videos like it', cheat.title);
+    check(state?.state.kind === 'lure' && state.badge === '!' && state.title === msg('actionTitleLureVideo'), 'its toolbar tooltip does not mention a download', JSON.stringify(state));
     await click(page, '#baitline-banner .baitline-button');
     const cheatFolded = await page.evaluate(`document.querySelector('.baitline-collapsed-text')?.textContent ?? ''`);
-    check(cheatFolded === msg('bannerCollapsedCheat'), 'its folded line says the same', cheatFolded);
+    check(cheatFolded === msg('bannerCollapsedVideo'), 'its folded line says the same', cheatFolded);
     pop = await popup('cheat');
-    check(pop.info.title === msg('popupLureCheat'), 'its popup title says the same', JSON.stringify(pop.info));
+    check(pop.info.title === msg('popupLureVideo'), 'its popup title says the same', JSON.stringify(pop.info));
     await pop.close();
     await click(page, '#baitline-banner .baitline-button');
 
@@ -621,10 +621,10 @@ async function run(lang, { compare = false } = {}) {
     await waitFor(page, `!!document.getElementById('baitline-banner')`, 'the warning on the census video');
     const listed = await page.evaluate(BANNER);
     state = await tabInfo();
-    check(listed.h1 === '' && listed.title === msg('bannerTitleCheat') && listed.head === msg('bannerTrackedOnly') && listed.rows.length === 0, 'census video that cannot be read: full warning from the census list alone', JSON.stringify(listed));
+    check(listed.h1 === '' && listed.title === msg('bannerTitleVideo') && listed.head === msg('bannerTrackedOnly') && listed.rows.length === 0, 'census video that cannot be read: full warning from the census list alone', JSON.stringify(listed));
     check(state?.state.kind === 'lure' && state.state.tracked && state.badge === '!', 'state "lure, in the census" and the badge', JSON.stringify(state));
     pop = await popup('census');
-    check(pop.info.title === msg('popupLureCheat') && pop.info.body === msg('bannerTrackedOnly') && pop.info.items.length === 0 && censusOk(pop.info.census), 'popup: on the census list, with its date', JSON.stringify(pop.info));
+    check(pop.info.title === msg('popupLureVideo') && pop.info.body === msg('bannerTrackedOnly') && pop.info.items.length === 0 && censusOk(pop.info.census), 'popup: on the census list, with its date', JSON.stringify(pop.info));
     await pop.close();
 
     // 12. A page script posing as the bridge cannot lower the verdict: neither after the real payload nor before it.
