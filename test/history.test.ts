@@ -250,7 +250,7 @@ test('the tracker loses channel ids, and the views of lures not seen public for 
     assert.equal(r.droppedViews, 1);
     assert.equal(r.latestUpgraded, true);
     const t = JSON.parse(readFileSync(join(priv, 'tracker.json'), 'utf8')).videos;
-    assert.deepEqual(t.old, { firstSeen: 'f', lastAlive: old.lastAlive, removedAt: old.removedAt, signals: ['file_host'], signalSet: 'v1' });
+    assert.deepEqual(t.old, { firstSeen: 'f', lastAlive: old.lastAlive, removedAt: old.removedAt, signals: ['file_host'], signalSet: 'v1', family: 'cheats' });
     assert.equal(t.up.views, 7);
     assert.ok(!('channelId' in t.up));
     assert.deepEqual(JSON.parse(readFileSync(join(pub, 'latest.json'), 'utf8')), { generatedAt: 'g', liveLureHashes: [lureHash('up')], signalSet: 'v1' });

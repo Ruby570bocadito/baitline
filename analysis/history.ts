@@ -1,5 +1,6 @@
 // One aggregate line per census run in data/public/history.json, then the 30-day retention of the run files. Each line
-// names the signal set and the query set (the searches) of its run; history.json lists where either changed.
+// names the signal set, the query set (the searches) and the family of its run (none: cheats, before 22 Dec 2026);
+// history.json lists where the first two changed, one family at a time.
 //
 //   node analysis/history.ts [--dry-run]
 //
@@ -13,6 +14,7 @@
 // fine. The logic is in analysis/history-lib.ts; docs/DATA.md describes the files.
 
 import { join } from 'node:path';
+import { familyOf } from '../census/families.ts';
 import { RUNS_DIR } from '../census/runs.ts';
 import { updateHistory } from './history-lib.ts';
 
@@ -26,11 +28,12 @@ const { history, deleted, filledPublished, filledFirstViews, archivedGains, coho
 });
 
 const last = history.runs.at(-1);
+const change = (c: { run: string; family?: string; from: string; to: string }) => `${c.family ? `${c.family} ` : ''}${c.from}→${c.to} at ${c.run}`;
 console.log(
   `history: ${history.runs.length} runs` +
-    (last ? ` · last ${last.run} (signals ${last.signalSet}, searches ${last.querySet}): ${last.lures} lures of ${last.videosSeen} videos, ${last.viewsOnLures} views` : '') +
-    (history.signalSetChanges.length ? ` · signal set changed ${history.signalSetChanges.map((c) => `${c.from}→${c.to} at ${c.run}`).join(', ')}` : '') +
-    (history.querySetChanges.length ? ` · query set changed ${history.querySetChanges.map((c) => `${c.from}→${c.to} at ${c.run}`).join(', ')}` : '') +
+    (last ? ` · last ${last.run} (${familyOf(last)}, signals ${last.signalSet}, searches ${last.querySet}): ${last.lures} lures of ${last.videosSeen} videos, ${last.viewsOnLures} views` : '') +
+    (history.signalSetChanges.length ? ` · signal set changed ${history.signalSetChanges.map(change).join(', ')}` : '') +
+    (history.querySetChanges.length ? ` · query set changed ${history.querySetChanges.map(change).join(', ')}` : '') +
     ` · ${dryRun ? 'would delete' : 'deleted'} ${deleted.length} run file(s) older than ${history.retentionDays} days` +
     (deleted.length ? ` (${deleted.join(', ')})` : '') +
     (filledPublished ? ` · publication date copied into the tracker for ${filledPublished} lure(s)` : '') +

@@ -7,10 +7,14 @@
 // Minimisation: a run row carries a channel key, never a channel id. The key is an HMAC of the channel id under a
 // random salt made for that run and never stored, so it groups one channel's videos inside one run (shared links, the
 // network) but cannot be reversed or matched across runs. The tracker keeps no channel at all.
+//
+// Families: a run searches one family (census/families.ts). The tracker holds the lures of both, each entry with the family
+// that first flagged it, and every run refreshes all of them; the numbers of a summary are those of its own family.
 
 import { createHash, createHmac } from 'node:crypto';
 import { SIGNALS, SIGNAL_SET, isChatHost, isFileHost, isShortener, scoreVideo, type SignalId, type Verdict } from '../src/signals.ts';
 import { defang, defangText, extractUrls, findLinks, hostOf } from '../src/defang.ts';
+import { FAMILIES, familyOf, type Family } from './families.ts';
 import { querySetOf } from './query-set.ts';
 import { TEMPLATE_METHOD, TEMPLATE_THRESHOLD, templateFingerprint, templateGroups } from './templates.ts';
 
@@ -90,6 +94,9 @@ export interface Tracked {
   signals: SignalId[];
   /** Signal set that flagged it. */
   signalSet: string;
+  /** The family whose census first flagged it, for good: a run of the other family may find it again, but it counts once.
+   *  Entries from before 22 Dec 2026 are cheats. */
+  family: Family;
 }
 
 export type Tracker = Record<string, Tracked>;
@@ -107,6 +114,47 @@ export function addGains(a: Partial<GainArchive> | null | undefined, b: Partial<
   const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
   return { lures: n(a?.lures) + n(b?.lures), views: n(a?.views) + n(b?.views) };
 }
+
+/** What the tracker file keeps about one family besides its lures. */
+export interface FamilyTop {
+  /** The first run of this family that this tracker saw: its lures are followed since then. */
+  startedAt?: string;
+  gainArchive?: GainArchive;
+}
+
+/** The tracker file without its videos. The cheats family keeps the top-level fields it always had (startedAt, the start of
+ *  the tracker itself, and gainArchive); any other family has its own under `families`. */
+export interface TrackerTop {
+  startedAt?: string;
+  updatedAt?: string;
+  gainArchive?: GainArchive;
+  families?: Partial<Record<Family, FamilyTop>>;
+}
+
+/** The archived gains of one family (null when it has none yet). */
+export const gainArchiveOf = (top: TrackerTop | null | undefined, family: Family): GainArchive | null =>
+  (family === 'cheats' ? top?.gainArchive : top?.families?.[family]?.gainArchive) ?? null;
+
+/** The top of the tracker file with the gains that just aged out (compactTracker) added to their families' archives. An
+ *  empty archive is left out, so the file says nothing about a family that has none. */
+export function withGains(top: TrackerTop, gains: Record<Family, GainArchive>): TrackerTop {
+  const { gainArchive: _old, families: old, ...rest } = top;
+  const cheats = addGains(top.gainArchive, gains.cheats);
+  const families: Partial<Record<Family, FamilyTop>> = { ...old };
+  for (const family of FAMILIES) {
+    if (family === 'cheats') continue;
+    const { gainArchive: _own, ...own } = families[family] ?? {};
+    const archive = addGains(families[family]?.gainArchive, gains[family]);
+    if (archive.lures > 0) families[family] = { ...own, gainArchive: archive };
+    else if (Object.keys(own).length > 0) families[family] = own;
+    else delete families[family];
+  }
+  return { ...rest, ...(cheats.lures > 0 ? { gainArchive: cheats } : {}), ...(Object.keys(families).length > 0 ? { families } : {}) };
+}
+
+/** The entries of one family (those that record none are cheats). */
+export const trackerOf = (tracker: Tracker, family: Family): Tracker =>
+  Object.fromEntries(Object.entries(tracker).filter(([, t]) => familyOf(t) === family));
 
 /** A download link that 2 or more lure channels of one run hand out, as latest.json publishes it: no key (a hash of a
  *  vendor's own page could be guessed), the host only when it is generic, views rounded. */
@@ -265,6 +313,17 @@ export function roundViews(n: number): number {
   return Math.abs(n) < 100 ? Math.round(n) : Number(Math.round(n).toPrecision(2));
 }
 
+/** A number about fewer videos than this could be traced to one of them: their views are rounded, and a topic with fewer
+ *  gives no counts at all. */
+export const FEW_VIDEOS = 5;
+
+/** The views of a whole run's lures, exact as every published total (they describe the run, not a video), except over
+ *  fewer than FEW_VIDEOS lures: then rounded, since a total over one lure would be its exact views. */
+export function viewsTotal(lures: { views?: number }[]): number {
+  const total = lures.reduce((a, r) => a + (r.views ?? 0), 0);
+  return lures.length > 0 && lures.length < FEW_VIDEOS ? roundViews(total) : total;
+}
+
 // Bare domains ("get it at krnl.gg") are not caught by the http(s) check, but chat apps and many renderers still turn
 // them into links. Any dotted host-like token is defanged, whatever its ending: labels of letters, digits and hyphens
 // joined by a dot, or by one of the look-alike dots that browsers accept in host names (。．｡), ending in a label of 2 or
@@ -362,6 +421,7 @@ export function normalizeTracked(t: any): Tracked {
   if (typeof t.firstViews === 'number') out.firstViews = t.firstViews;
   out.signals = Array.isArray(t.signals) ? [...t.signals] : [];
   out.signalSet = typeof t.signalSet === 'string' ? t.signalSet : LEGACY_SIGNAL_SET;
+  out.family = familyOf(t);
   return out;
 }
 
@@ -373,9 +433,10 @@ export function normalizeTracker(videos: Record<string, any>): Tracker {
 
 /** Applies this pass's rows to the tracker. A tracked video the search found is public now: lastAlive, views and a
  *  missing publication date are refreshed, a removed one is re-opened (reopenedAt), and one that is no longer a lure
- *  is closed as cleaned (re-opened if it is a lure again later). New census lures join with their first sight.
- *  Control-group videos are never added. The input tracker is not modified. */
-export function addLures(tracker: Tracker, rows: VideoRow[], stamp: string): Tracker {
+ *  is closed as cleaned (re-opened if it is a lure again later). New census lures join with their first sight and the
+ *  family of this pass; a lure the other family already follows keeps its own. Control-group videos are never added. The
+ *  input tracker is not modified. */
+export function addLures(tracker: Tracker, rows: VideoRow[], stamp: string, family: Family): Tracker {
   const next = normalizeTracker(structuredClone(tracker));
   for (const r of rows) {
     const t = next[r.id];
@@ -410,6 +471,7 @@ export function addLures(tracker: Tracker, rows: VideoRow[], stamp: string): Tra
       firstViews: r.views,
       signals: r.signals,
       signalSet: SIGNAL_SET,
+      family,
     });
   }
   return next;
@@ -462,18 +524,22 @@ export interface CheckStats {
   rechecked: number;
 }
 
+const noStats = (): CheckStats => ({ asked: 0, alive: 0, removed: 0, cleaned: 0, reopened: 0, unchecked: 0, rechecked: 0 });
+
 /** Applies YouTube's answers to the tracker. Each chunk is judged on its own: a chunk that is not a list, or an empty
  *  list for MIN_CHUNK_FOR_GLITCH or more open lures, is a glitch and marks nothing removed. A video the search of this
  *  very pass returned is never marked removed (it was public minutes ago). A public video is re-scored with the
  *  current signals from its title and description: still a lure, it stays open (or is re-opened); not a lure any
- *  more, it is closed as cleaned. A missing publication date is filled from the same answer. */
+ *  more, it is closed as cleaned. A missing publication date is filled from the same answer. The stats count every lure
+ *  asked, and byFamily the lures of each family (a summary gives its own family's). */
 export function applyRefresh(
   tracker: Tracker,
   answers: RefreshChunk[],
   ctx: { stamp: string; protect: Set<string> },
-): { tracker: Tracker; stats: CheckStats; untrustedChunks: number } {
+): { tracker: Tracker; stats: CheckStats; byFamily: Record<Family, CheckStats>; untrustedChunks: number } {
   const next = structuredClone(tracker);
-  const stats: CheckStats = { asked: 0, alive: 0, removed: 0, cleaned: 0, reopened: 0, unchecked: 0, rechecked: 0 };
+  const stats = noStats();
+  const byFamily = Object.fromEntries(FAMILIES.map((f) => [f, noStats()])) as Record<Family, CheckStats>;
   let untrustedChunks = 0;
   for (const chunk of answers) {
     const trusted = trustedChunk(chunk);
@@ -482,12 +548,15 @@ export function applyRefresh(
     for (const id of chunk.ids) {
       const t = next[id];
       if (!t) continue;
-      if (chunk.recheck) stats.rechecked++;
-      else stats.asked++;
+      const tally = (what: keyof CheckStats) => {
+        stats[what]++;
+        byFamily[familyOf(t)][what]++;
+      };
+      tally(chunk.recheck ? 'rechecked' : 'asked');
       const item = byId.get(id);
       const privacy = item?.status?.privacyStatus;
       if (item && privacy === 'public') {
-        if (!chunk.recheck) stats.alive++;
+        if (!chunk.recheck) tally('alive');
         t.lastAlive = ctx.stamp;
         t.views = count(item.statistics?.viewCount, t.views ?? 0);
         if (!t.published && item.snippet?.publishedAt) t.published = item.snippet.publishedAt;
@@ -496,25 +565,25 @@ export function applyRefresh(
           t.removedAt = null;
           t.cleanedAt = ctx.stamp;
           t.cleanedSet = SIGNAL_SET;
-          stats.cleaned++;
+          tally('cleaned');
         } else if (t.removedAt) {
           t.removedAt = null;
           t.reopenedAt = ctx.stamp;
-          stats.reopened++;
+          tally('reopened');
         }
         next[id] = normalizeTracked(t);
         continue;
       }
       if (chunk.recheck) continue; // still gone or not public: it stays removed
       if (ctx.protect.has(id) || !trusted || (item && privacy === undefined)) {
-        stats.unchecked++;
+        tally('unchecked');
         continue;
       }
       t.removedAt = ctx.stamp;
-      stats.removed++;
+      tally('removed');
     }
   }
-  return { tracker: next, stats, untrustedChunks };
+  return { tracker: next, stats, byFamily, untrustedChunks };
 }
 
 /** Whether a chunk's answer can be read: a list, and not an empty one for MIN_CHUNK_FOR_GLITCH or more ids. */
@@ -542,19 +611,23 @@ export function statusFromRefresh(answers: { ids: string[]; items: { id: string;
 /** Retention of the tracker: an entry whose lastAlive is more than `days` old can no longer be refreshed, so its views
  *  are dropped; id, dates and signals stay (the survival analysis needs them). An entry whose firstSeen is more than
  *  `days` old loses firstViews, a snapshot nothing refreshes: its gain since the first flag (views − firstViews) moves
- *  into `archived`, which the caller adds to the tracker's gainArchive. So a lure's gain counts for about its first
- *  `days` days after it was flagged, and only as part of a sum. Also brings every entry to the minimal form. Returns
- *  how many entries lost their views. */
-export function compactTracker(tracker: Tracker, now: number, days = RETENTION_DAYS): { tracker: Tracker; dropped: number; archived: GainArchive } {
+ *  into the `archived` of its family, which the caller adds to that family's gainArchive (withGains). So a lure's gain
+ *  counts for about its first `days` days after it was flagged, and only as part of a sum. Also brings every entry to the
+ *  minimal form. Returns how many entries lost their views. */
+export function compactTracker(
+  tracker: Tracker,
+  now: number,
+  days = RETENTION_DAYS,
+): { tracker: Tracker; dropped: number; archived: Record<Family, GainArchive> } {
   const next: Tracker = {};
   let dropped = 0;
-  const archived: GainArchive = { lures: 0, views: 0 };
+  const archived = Object.fromEntries(FAMILIES.map((f) => [f, { lures: 0, views: 0 }])) as Record<Family, GainArchive>;
   for (const [id, entry] of Object.entries(tracker)) {
     const t = normalizeTracked(entry);
     if (t.firstViews !== undefined && now - Date.parse(t.firstSeen) > days * DAY) {
       if (t.views !== undefined) {
-        archived.lures++;
-        archived.views += t.views - t.firstViews;
+        archived[t.family].lures++;
+        archived[t.family].views += t.views - t.firstViews;
       }
       delete t.firstViews;
     }
@@ -589,21 +662,71 @@ export function sharedDestinations(rows: { id: string; group?: string; verdict: 
     .map((e) => ({ host: publicHost(e.host), channels: e.channels.size, videos: e.videos.size, views: roundViews(e.views) }));
 }
 
-/** latest.json: the summary read by the web page (web/sync-data.mjs) and the extension (liveLureHashes). Only counts,
- *  hashes and defanged hosts: the tracker itself, with its video ids, stays private. */
+// --- topics of the downloads family ------------------------------------------------------------------------------------
+
+/** A topic's counts are given only when at least this many videos were found (and the views on its lures only with this
+ *  many lures), so no small count points at a single video. */
+export const TOPIC_MIN = FEW_VIDEOS;
+export const TOPIC_RULE = `videos found by at least one census search of the topic: a video that searches of two topics found counts in both, so the topics do not add up to the totals. A topic with fewer than ${TOPIC_MIN} videos gives no counts (null), and its views on lures are given only with 0 or at least ${TOPIC_MIN} lures`;
+
+export interface TopicCount {
+  topic: string;
+  /** Census searches of the topic in this run. */
+  searches: number;
+  videos: number | null;
+  lures: number | null;
+  /** Rounded to two significant figures. */
+  viewsOnLures: number | null;
+}
+
+/** Census videos, flagged lures and views on them by topic, in the order of the searches (see TOPIC_RULE). Videos found
+ *  only by a topic's control searches do not count. */
+export function topicCounts(
+  rows: { group?: string; verdict: string; views: number; queries?: string[] }[],
+  queries: readonly string[],
+  topics: Readonly<Record<string, string>>,
+  min = TOPIC_MIN,
+): TopicCount[] {
+  const order = [...new Set(queries.flatMap((q) => (topics[q] ? [topics[q]] : [])))];
+  return order.map((topic) => {
+    const searches = new Set(queries.filter((q) => topics[q] === topic));
+    const found = rows.filter((r) => r.group === 'census' && (r.queries ?? []).some((q) => searches.has(q)));
+    const lures = found.filter((r) => r.verdict === 'lure');
+    const shown = found.length >= min;
+    return {
+      topic,
+      searches: searches.size,
+      videos: shown ? found.length : null,
+      lures: shown ? lures.length : null,
+      viewsOnLures: shown && (lures.length === 0 || lures.length >= min) ? roundViews(lures.reduce((a, r) => a + r.views, 0)) : null,
+    };
+  });
+}
+
+/** latest.json (cheats) or latest-downloads.json: the summary read by the web page (web/sync-data.mjs), claims.json and
+ *  the extension (liveLureHashes). Only counts, hashes and defanged hosts: the tracker itself, with its video ids, stays
+ *  private. The tracked counts, the refresh and the live lures are those of this summary's family; the downloads summary
+ *  also counts by topic. */
 export function summarize(input: {
   rows: VideoRow[];
+  /** The whole tracker: the lures of the other family are left out here. */
   tracker: Tracker;
   stamp: string;
   run: string;
   queries: number;
+  family?: Family;
+  /** Topic id of every search of this run, and its census searches (downloads only). */
+  topics?: { of: Readonly<Record<string, string>>; queries: readonly string[] } | null;
   /** The query set of this pass's searches (census/query-set.ts); null when unknown. */
   querySet?: string | null;
+  /** What this pass's refresh did to the lures of this family. */
   check?: CheckStats | null;
-  /** When the tracker behind the tracked counts began (a lost cache starts a new one). */
+  /** When the tracker began following this family's lures (a lost cache starts a new tracker). */
   trackingSince?: string | null;
 }) {
-  const { rows, tracker, stamp } = input;
+  const { rows, stamp } = input;
+  const family = input.family ?? 'cheats';
+  const tracker = trackerOf(input.tracker, family);
   const census = rows.filter((r) => r.group === 'census');
   const lures = census.filter((r) => r.verdict === 'lure');
   const control = rows.filter((r) => r.group === 'control');
@@ -612,6 +735,7 @@ export function summarize(input: {
   return {
     generatedAt: stamp,
     run: input.run,
+    family,
     signalSet: SIGNAL_SET,
     querySet: input.querySet ?? null,
     windowDays: WINDOW_DAYS,
@@ -623,7 +747,8 @@ export function summarize(input: {
     lureChannels: new Set(lures.map(channelOf)).size,
     control: { videos: control.length, flaggedAsLure: control.filter((r) => r.verdict === 'lure').length },
     talksToAi: { videos: talking.length, channels: new Set(talking.map(channelOf)).size },
-    viewsOnLures: lures.reduce((a, r) => a + r.views, 0),
+    viewsOnLures: viewsTotal(lures),
+    ...(input.topics ? { topics: topicCounts(rows, input.topics.queries, input.topics.of), topicRule: TOPIC_RULE } : {}),
     trackingSince: input.trackingSince ?? null,
     tracked: entries.length,
     trackedRemoved: entries.filter((t) => t.removedAt).length,
@@ -632,7 +757,7 @@ export function summarize(input: {
     trackerCheck: input.check ?? null,
     liveLureHashes: openLureIds(tracker).map(lureHash).sort(),
     sharedDestinations: sharedDestinations(rows),
-    rounding: { 'sharedDestinations[].views': VIEWS_ROUNDING },
+    rounding: { 'sharedDestinations[].views': VIEWS_ROUNDING, ...(input.topics ? { 'topics[].viewsOnLures': VIEWS_ROUNDING } : {}) },
   };
 }
 
@@ -673,12 +798,23 @@ export function upgradeLatest(latest: Record<string, any>): boolean {
 export const runName = (stamp: string): string => stamp.replace(/[:]/g, '').slice(0, 15);
 
 /** <runs-private>/<name>.json: every video seen in this pass. Compact JSON (it is the largest file). The query set names
- *  the two lists (census/query-set.ts): a change of searches, like a change of signal set, changes what counts mean. */
-export function runFile(input: { stamp: string; queries: string[]; controlQueries: string[]; rows: VideoRow[] }) {
+ *  the two lists (census/query-set.ts): a change of searches, like a change of signal set, changes what counts mean. The
+ *  family says which latest file, history lines and network the run belongs to, and `topics` the topic of each search
+ *  (downloads only). */
+export function runFile(input: {
+  stamp: string;
+  queries: string[];
+  controlQueries: string[];
+  rows: VideoRow[];
+  family?: Family;
+  topics?: Readonly<Record<string, string>> | null;
+}) {
   return {
     generatedAt: input.stamp,
+    family: input.family ?? 'cheats',
     queries: input.queries,
     controlQueries: input.controlQueries,
+    ...(input.topics ? { topics: input.topics } : {}),
     querySet: querySetOf(input.queries, input.controlQueries),
     windowDays: WINDOW_DAYS,
     signalSet: SIGNAL_SET,

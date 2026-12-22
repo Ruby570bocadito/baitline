@@ -219,6 +219,7 @@ const entry = (over: Partial<Tracked> = {}): Tracked => ({
   views: 5,
   signals: ['file_host', 'archive_password'],
   signalSet: 'v1',
+  family: 'cheats',
   ...over,
 });
 
@@ -228,6 +229,7 @@ test('tracker: new census lures join with their first sight and the signal set; 
     before,
     [row('old', { views: 50 }), row('new'), row('ctl', { group: 'control' }), row('sus', { verdict: 'suspicious', score: 1 })],
     '2026-12-20T00:00:00Z',
+    'cheats',
   );
   assert.deepEqual(Object.keys(after), ['old', 'new']);
   assert.equal(after.old.firstSeen, '2026-12-01T00:00:00Z');
@@ -246,7 +248,7 @@ test('tracker: a removed lure that the search finds again is re-opened; one that
     clean: entry(),
     relure: entry({ cleanedAt: '2026-12-12T00:00:00Z', cleanedSet: SIGNAL_SET }),
   };
-  const t = addLures(before, [row('back'), row('clean', { verdict: 'suspicious', score: 1 }), row('relure')], 'now');
+  const t = addLures(before, [row('back'), row('clean', { verdict: 'suspicious', score: 1 }), row('relure')], 'now', 'cheats');
   assert.equal(t.back.removedAt, null);
   assert.equal(t.back.reopenedAt, 'now');
   assert.equal(t.clean.cleanedAt, 'now');
@@ -259,7 +261,7 @@ test('tracker: a removed lure that the search finds again is re-opened; one that
 
 test('older tracker entries lose their channel id and are marked as flagged by set v1', () => {
   const t = normalizeTracker({ a: { firstSeen: 'x', lastAlive: 'y', removedAt: null, views: 3, channelId: 'UCfixtureChannel00000001', signals: ['file_host'], published: 'p' } });
-  assert.deepEqual(t.a, { firstSeen: 'x', lastAlive: 'y', removedAt: null, published: 'p', views: 3, signals: ['file_host'], signalSet: 'v1' });
+  assert.deepEqual(t.a, { firstSeen: 'x', lastAlive: 'y', removedAt: null, published: 'p', views: 3, signals: ['file_host'], signalSet: 'v1', family: 'cheats' }, 'and as lures of the free-cheat searches');
 });
 
 test('refresh plan: open lures the search missed, and lures removed in the last 30 days; never cleaned ones', () => {
@@ -365,7 +367,8 @@ test('shared destinations: two channels on one link count, one channel on its ow
 test('run names and run files carry the signal set and the query set', () => {
   assert.equal(runName('2026-12-20T15:30:12.345Z'), '2026-12-20T1530');
   const f = runFile({ stamp: 's', queries: ['q'], controlQueries: ['c'], rows: [row('v1')] });
-  assert.deepEqual(Object.keys(f), ['generatedAt', 'queries', 'controlQueries', 'querySet', 'windowDays', 'signalSet', 'signalIds', 'videos']);
+  assert.deepEqual(Object.keys(f), ['generatedAt', 'family', 'queries', 'controlQueries', 'querySet', 'windowDays', 'signalSet', 'signalIds', 'videos']);
+  assert.equal(f.family, 'cheats');
   assert.equal(f.signalSet, SIGNAL_SET);
   assert.equal(f.signalSet, SIGNAL_SET);
   assert.ok(f.signalIds.includes('archive_password'));
