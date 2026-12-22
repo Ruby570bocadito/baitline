@@ -100,7 +100,7 @@ export const T = {
     // What each lure shouts, shortened from its own description in kinds.json.
     shout: {
       'free-cheats': { en: 'Undetected!', es: '¡Indetectable!' },
-      'cracked-programs': { en: 'Full version, free!', es: '¡Completo y gratis!' },
+      'cracked-programs': { en: 'Full version, free!', es: '¡Full y gratis!' },
       'gta-6-fake-versions': { en: 'GTA 6 for PC!', es: '¡GTA 6 para PC!' },
       'premium-apps': { en: 'Premium, free!', es: '¡Premium gratis!' },
       'fake-ai-apps': { en: 'Free AI videos!', es: '¡Vídeos con IA gratis!' },

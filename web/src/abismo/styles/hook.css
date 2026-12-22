@@ -84,7 +84,7 @@
 
   .k-fake-ai-apps .k-art { grid-column: 7 / span 6; margin: -4.5rem calc(-1 * var(--margin) - 1%) -7.75rem 9%; }
   .k-fake-ai-apps :is(.k-name, .k-tell) { grid-column: 1 / span 6; }
-  .k-fake-ai-apps .shout { left: 45%; top: 3%; rotate: 5deg; }
+  .k-fake-ai-apps .shout { left: auto; right: 6%; top: 2%; rotate: 5deg; }
   .k-fake-ai-apps .perch { left: 62%; bottom: 3.4rem; }
 
   .k-paste-this-command { padding-top: clamp(3.25rem, 4.8vw, 5rem); }
@@ -124,6 +124,7 @@
 .k-parts dt { white-space: nowrap; }
 .k-parts dt code { background: var(--lamp); color: var(--deep); border-radius: 0.35em; padding: 0.18em 0.45em; }
 
+@media (min-width: 700px) and (max-width: 1199px) { .k-gta-6-fake-versions .shout { left: -16%; top: 74%; } }
 /* A tablet, or a window beside another: the same compositions, with the eight floats in two rows. */
 @media (max-width: 899px) {
   .floats { grid-template-columns: repeat(4, minmax(0, 122px)); justify-content: space-between; row-gap: 0.6rem; }
@@ -136,7 +137,9 @@
   .k-free-cheats .k-art { margin-right: 3%; } .k-cracked-programs .k-art, .k-fake-ai-apps .k-art { margin-left: 2%; } .k-free-robux-nitro .k-art { grid-column: 1 / span 5; margin-inline: 4% 0; }
   .k-fake-mods-extensions .k-art { grid-column: 7 / span 6; margin-inline: 8% 0; }
   .eel-tail { margin-left: -90px; } .eel-body.wide { display: none; } .eel-body.narrow { display: flex; }
-  .k-gta-6-fake-versions .shout { left: 4%; }
+  /* Narrower drawings, words as long as ever: each cry finds its place beside what it is about. */
+  .k-free-robux-nitro .shout { left: 26%; top: -4%; }
+  .k-cracked-programs .shout { background: var(--lamp); padding: 0.42em 0.62em 0.5em; left: -4%; top: 4%; translate: none; width: auto; white-space: nowrap; rotate: -6deg; }
   .kind .perch { display: none; }
 }
 @media (max-width: 699px) {

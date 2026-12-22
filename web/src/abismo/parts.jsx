@@ -85,7 +85,7 @@ export function useParts() {
       history.pushState(history.state, '', hash);
       go(hash, false);
     };
-    const onHash = () => { if (!document.getElementById(decodeURIComponent(location.hash.slice(1)))) go(location.hash, false); };
+    const onHash = () => { if (!document.getElementById(location.hash.slice(1))) go(location.hash, false); };
     const onPrint = () => { if (PARTS.every((p) => p.Part)) flushSync(() => setDrawn(PARTS.length)); };
     if (location.hash.length > 1) go(location.hash, true);
     document.addEventListener('click', onClick);

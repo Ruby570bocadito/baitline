@@ -23,8 +23,10 @@
 .stair:first-child { padding-left: var(--margin); } .stair:last-child { padding-right: var(--margin); }
 .stair h4 { font-size: var(--s-lead); font-weight: 760; letter-spacing: -0.024em; line-height: 1.08; } .stair p { margin-top: 0.4rem; line-height: 1.36; }
 .st0 { --n: 0; background: var(--w6); } .st1 { --n: 1; background: var(--w5); } .st2 { --n: 2; background: var(--w4); } .st3 { --n: 3; background: var(--w3); color: var(--deep); } .st4 { --n: 4; background: var(--w1); color: var(--deep); }
-.up-top { margin-bottom: calc(-1 * clamp(7.5rem, 12vw, 12.5rem)); position: relative; z-index: 1; }
-.perch-up { position: absolute; bottom: calc(100% - 10px); left: 34%; }
+.up-top { margin-bottom: calc(-1 * clamp(5.25rem, 17vw - 5rem, 12.5rem)); position: relative; z-index: 1; }
+/* The words stop before the third step, which rises beside them. */
+@media (min-width: 900px) { .up-top > div { max-width: calc(40vw - max(var(--margin), (100vw - 1760px) / 2 + var(--margin)) - 1.75rem); } }
+.perch-up { position: absolute; bottom: calc(100% - 10px); left: 60%; }
 
 /* --- the census: one shoal, or one for each family of searches --- */
 .census { position: relative; background: var(--ground); overflow: hidden; overflow: clip; }
@@ -106,21 +108,24 @@
   .menu[open] li { animation: surface-in 640ms var(--float) both; } .menu li:nth-child(2) { animation-delay: 60ms; } .menu li:nth-child(3) { animation-delay: 120ms; } .menu li:nth-child(4) { animation-delay: 180ms; }
   .js .stair[data-rise][data-wait] { transform: translateY(120px); }
 }
+@media (min-width: 700px) and (max-width: 1199px) {
+  .done-say h2 { font-size: clamp(2.375rem, 5.2vw, 3.6rem); }
+}
+@media (min-width: 700px) and (max-width: 1359px) { .xray figcaption { margin-top: 2.2rem; } }
 @media (max-width: 899px) {
   .up-top { display: block; margin-bottom: 1.4rem; } .up-top > div { margin-top: 0.7rem; }
   .stairs { display: block; } .stair, .stair:first-child, .stair:last-child { min-height: 0; padding: 0.75rem var(--margin) 0.85rem; } .stair p { margin-top: 0.15rem; }
   .perch-up { position: relative; left: auto; bottom: auto; float: right; margin: -0.3rem 0 0.2rem 0.8rem; }
   .perch-class { display: none; }
   .xray figcaption { margin-top: 2.1rem; padding-left: 10%; }
-  .done-say h2 { font-size: clamp(2.375rem, 5.2vw, 3rem); }
   .sheet-top .art { width: 80px; margin: -6px -4px 0 0; } [data-ui].sheet { font-size: 14.5px; } [data-ui] .sheet-h { font-size: 34px; } [data-ui] .sheet-t { font-size: 17px; }
   .two .figures { grid-template-columns: 1fr 1fr 2fr; }
 }
 @media (max-width: 699px) {
-  .done-grid, .census-top, .class-grid, .words-grid, .close-grid { display: block; } .done-say h2 { font-size: var(--s-h2); }
+  .done-grid, .census-top, .class-grid, .words-grid, .close-grid { display: block; }
   .xray { margin: 3.75rem -14% 0 -4%; } .xray figcaption { padding: 0 18% 0 4%; }
   .s0 { left: 4%; top: 65%; } .s1 { left: 27%; top: 97%; } .s2 { left: 7%; top: auto; bottom: 102%; }
-  .census-top .lead { margin-top: 0.7rem; } .shoal { height: 230px; }
+  .census-top .lead { margin-top: 0.7rem; } .two .family { margin-top: 1.6rem; } .shoal { height: 230px; }
   .figures, .two .figures { grid-template-columns: 1fr 1fr; row-gap: 0.9rem; } .figures dd { font-size: 3.25rem; } .figures > :last-child { grid-column: 1 / -1; } .figures dt { max-width: none; margin-top: 0.2rem; }
   .honest .fold-in { grid-template-columns: 1fr; }
   .class-say { padding-bottom: 0.5rem; } .sheet-wrap { padding-top: 1.1rem; max-height: 340px; } .sheet-cols { gap: 16px; } .sheet-top .art { width: 78px; margin: -6px -6px 0 0; }
