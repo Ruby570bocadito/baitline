@@ -380,9 +380,10 @@ async function checkWeek(cdp, origin, lang, homeCard) {
   const missing = homeCard.filter((line) => !text.includes(line));
   check(homeCard.length > 5 && missing.length === 0, `/week (${lang}): says what the site's lure card says`, missing.slice(0, 2).join(' | '));
   check(await tab.evaluate(`!document.querySelector('[data-print]').hidden && getComputedStyle(document.querySelector('[data-print]')).display !== 'none'`), `/week (${lang}): the print button is there`);
-  // Read from the back of a class: what a projector shows is large, and black on white.
+  // Read from the back of a class. On a projector 1280px wide a CSS pixel is 0.75pt of a 16:9 slide, so these are the usual
+  // sizes for slides: 18pt for the text, 24pt for what everyone must be able to read.
   const sizes = await tab.evaluate(`(() => { const px = (s) => parseFloat(getComputedStyle(document.querySelector('article.sheet[lang="${lang}"] ' + s)).fontSize); return { text: px('.promised dd'), say: px('.say dd'), title: px('.sheet-title') }; })()`);
-  check(sizes.text >= 22 && sizes.say >= 34 && sizes.title >= 32, `/week (${lang}): large enough to project (1280px wide)`, `text ${Math.round(sizes.text)}px, what to say ${Math.round(sizes.say)}px, title ${Math.round(sizes.title)}px`);
+  check(sizes.text >= 24 && sizes.say >= 32 && sizes.title >= 32, `/week (${lang}): large enough to project (1280px wide)`, `text ${Math.round(sizes.text)}px, what to say ${Math.round(sizes.say)}px, title ${Math.round(sizes.title)}px`);
   check(await tab.evaluate(`(() => { const a = document.querySelector('article.sheet[lang="${lang}"] svg.creature'); return !!a && a.getAttribute('role') === 'img' && a.getAttribute('aria-label').length > 10 && a.getBoundingClientRect().width > 150; })()`), `/week (${lang}): the creature of its kind, with its description`);
   await tab.shot(`week-${lang}.png`, true);
   const { data } = await tab.s('Page.printToPDF', { preferCSSPageSize: true, printBackground: true });
