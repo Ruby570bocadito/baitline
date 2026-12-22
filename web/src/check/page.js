@@ -16,7 +16,6 @@ import { RULES, summarize, typeLabel } from './summary.js';
 import { T, count, decimal, percent, size } from './text.js';
 import { picture } from './xray.js';
 import { fileFacts, mountExplain } from '../explain/index.js';
-import { EXPLAIN_ON } from '../explain/on.js';
 
 const html = document.documentElement;
 /** @returns {'en' | 'es'} */
@@ -43,20 +42,21 @@ const state = {
   name: '',
 };
 
-// The optional AI explanation (web/src/explain), in a build that offers it: it gets only the listed facts of the report
-// and the answers, never the file, its name or anything typed. Set up before showLang() runs, which updates it.
-const explainBox = /** @type {HTMLElement} */ ($('#explain'));
-const explain = EXPLAIN_ON ? mountExplain(explainBox, { lang: lang() }) : null;
-function updateExplain() {
-  if (!explain) return;
-  const r = state.report;
-  explainBox.hidden = !r;
-  if (!r) {
-    explain.update({ facts: null });
-    return;
-  }
-  const sum = summarize(r);
-  explain.update({ lang: lang(), facts: fileFacts({ signs: [...sum.signs, ...sum.notes], indicators: r.indicators, answers: state.answers }) });
+// The optional AI explanation (web/src/explain): it gets only the listed facts of the report and the answers, never the
+// file, its name or anything typed. Set up before showLang() runs, which updates it. A build that does not offer it leaves
+// it out, code included: the bundler writes the switch of web/explain-on.mjs in place of __EXPLAIN__.
+let updateExplain = () => {};
+// @ts-ignore: only the bundler knows __EXPLAIN__
+if (__EXPLAIN__) {
+  const box = /** @type {HTMLElement} */ ($('#explain'));
+  const explain = mountExplain(box, { lang: lang() });
+  updateExplain = () => {
+    const r = state.report;
+    box.hidden = !r;
+    if (!r) return explain.update({ facts: null });
+    const sum = summarize(r);
+    return explain.update({ lang: lang(), facts: fileFacts({ signs: [...sum.signs, ...sum.notes], indicators: r.indicators, answers: state.answers }) });
+  };
 }
 
 // --- language --------------------------------------------------------------------------------------------------------

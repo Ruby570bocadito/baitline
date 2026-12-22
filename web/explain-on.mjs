@@ -9,5 +9,6 @@ const SITE = false;
 /** EXPLAIN_BUTTON=1 in the shell builds it in all the same: dev/explain-check.mjs does, in a folder aside. */
 export const EXPLAIN_ON = process.env.EXPLAIN_BUTTON ? process.env.EXPLAIN_BUTTON === '1' : SITE;
 
-/** For the bundlers (vite and esbuild): what web/src/explain/on.js reads. */
+/** For the bundlers (vite and esbuild): they write it in place of __EXPLAIN__ in the pages' scripts, so a build without
+ *  the button does not carry its code either. */
 export const define = { __EXPLAIN__: JSON.stringify(EXPLAIN_ON) };
