@@ -142,7 +142,10 @@ export const langSwitch = () => `<div class="lang" role="group" aria-labelledby=
 
 const link = (href, words, here) => `<a href="${href}"${here ? ' aria-current="page"' : ''}>${both(words)}</a>`;
 
-/** The header: the name, three pages, the language and, if the page has one, its own action. */
+/**
+ * The header: the name, three pages, the language and, if the page has one, its own action.
+ * @param {{ here?: string, extra?: string, langs?: string }} [options]
+ */
 export const header = ({ here = '', extra = '', langs = langSwitch() } = {}) => `<header class="top">
     <a class="btn skip" href="#main">${both(W.skip)}</a>
     <div class="wrap">
@@ -154,7 +157,10 @@ export const header = ({ here = '', extra = '', langs = langSwitch() } = {}) => 
     </div>
   </header>`;
 
-/** The footer: where to go next, and what Baitline is not. `first` are the page's own links, before the common ones. */
+/**
+ * The footer: where to go next, and what Baitline is not. `first` are the page's own links, before the common ones.
+ * @param {{ first?: [string, { en: string, es: string }][], here?: string }} [options]
+ */
 export const footer = ({ first = [], here = '' } = {}) => {
   const links = [
     ...first.map(([href, words]) => link(href, words)),

@@ -198,7 +198,7 @@ async function pointOf(tab, selector) {
   return tab.evaluate(`(() => {
     const e = document.querySelector(${JSON.stringify(selector)});
     if (!e) return null;
-    e.scrollIntoView({ block: 'center' });
+    e.scrollIntoView({ block: 'center', behavior: 'instant' }); // the pages scroll smoothly; the click must not wait for it
     const r = e.getClientRects()[0] ?? e.getBoundingClientRect();
     return { x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2 };
   })()`);
@@ -251,10 +251,11 @@ async function checkDemo(cdp, origin, lang) {
   await tab.go(`${origin}/demo`);
   await waitFor(tab, `!!document.querySelector('.baitline-banner')`, `/demo (${lang}): the warning`);
   check((await tab.evaluate('document.documentElement.lang')) === lang, `/demo (${lang}): opens in the browser's language`);
-  const h1 = await tab.evaluate(`document.querySelector('h1').innerText.replace(/\\s+/g, ' ').trim()`);
-  check(h1 === `${L(DEMO.h1)} ${L(DEMO.h1Fake)}`, `/demo (${lang}): the label in large type`, h1);
-  const h1Size = await tab.evaluate(`parseFloat(getComputedStyle(document.querySelector('h1')).fontSize)`);
-  check(h1Size >= 40, `/demo (${lang}): the label is large`, `${h1Size}px at 1440px`);
+  // What the page is and that nothing on it is real: both in large type, on the first screen, before the imitation.
+  const labels = await tab.evaluate(`['h1', '.fake'].map((s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return { text: e.innerText.replace(/\\s+/g, ' ').trim(), size: parseFloat(getComputedStyle(e).fontSize), seen: r.top >= 0 && r.bottom <= innerHeight && r.height > 0 }; })`);
+  check(labels[0].text === L(DEMO.h1) && labels[1].text === L(DEMO.h1Fake), `/demo (${lang}): the label in large type`, labels.map((x) => x.text).join(' '));
+  check(labels[0].size >= 40 && labels[1].size >= 32 && labels.every((x) => x.seen), `/demo (${lang}): the label is large, on the first screen`, `${labels.map((x) => `${Math.round(x.size)}px`).join(' and ')} at 1440px`);
+  check((await tab.evaluate(`document.querySelector('.stage-bar').innerText.trim()`)) === L(DEMO.stage), `/demo (${lang}): the imitation is labelled as one, on it`);
   check((await tab.evaluate('location.search')).includes('v=bltDemoLure'), `/demo (${lang}): the made-up lure's id is in the address`);
   const banner = await tab.evaluate(`document.querySelector('.baitline-banner .baitline-title')?.innerText ?? ''`);
   check(banner === msg(lang, 'bannerTitle'), `/demo (${lang}): the extension's warning`, banner);
@@ -262,7 +263,7 @@ async function checkDemo(cdp, origin, lang) {
   check(quotes.length >= 3, `/demo (${lang}): the warning quotes the video`, quotes.join(' · '));
   check(await tab.evaluate(`document.querySelector('.baitline-note')?.innerText.includes(${JSON.stringify(msg(lang, 'noteTitle'))}) ?? false`), `/demo (${lang}): the note on the pinned comment`);
   await tab.shot(`demo-${lang}-top.png`);
-  await tab.evaluate(`document.querySelector('.baitline-banner').scrollIntoView({ block: 'start' })`);
+  await tab.evaluate(`document.querySelector('.baitline-banner').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await tab.shot(`demo-${lang}-warning.png`);
 
   // A click on the fake download link is held, with the extension's choice; nothing moves.
@@ -379,6 +380,10 @@ async function checkWeek(cdp, origin, lang, homeCard) {
   const missing = homeCard.filter((line) => !text.includes(line));
   check(homeCard.length > 5 && missing.length === 0, `/week (${lang}): says what the site's lure card says`, missing.slice(0, 2).join(' | '));
   check(await tab.evaluate(`!document.querySelector('[data-print]').hidden && getComputedStyle(document.querySelector('[data-print]')).display !== 'none'`), `/week (${lang}): the print button is there`);
+  // Read from the back of a class: what a projector shows is large, and black on white.
+  const sizes = await tab.evaluate(`(() => { const px = (s) => parseFloat(getComputedStyle(document.querySelector('article.sheet[lang="${lang}"] ' + s)).fontSize); return { text: px('.promised dd'), say: px('.say dd'), title: px('.sheet-title') }; })()`);
+  check(sizes.text >= 22 && sizes.say >= 34 && sizes.title >= 32, `/week (${lang}): large enough to project (1280px wide)`, `text ${Math.round(sizes.text)}px, what to say ${Math.round(sizes.say)}px, title ${Math.round(sizes.title)}px`);
+  check(await tab.evaluate(`(() => { const a = document.querySelector('article.sheet[lang="${lang}"] svg.creature'); return !!a && a.getAttribute('role') === 'img' && a.getAttribute('aria-label').length > 10 && a.getBoundingClientRect().width > 150; })()`), `/week (${lang}): the creature of its kind, with its description`);
   await tab.shot(`week-${lang}.png`, true);
   const { data } = await tab.s('Page.printToPDF', { preferCSSPageSize: true, printBackground: true });
   const pdf = Buffer.from(data, 'base64');
@@ -407,7 +412,7 @@ async function checkHome(cdp, origin, lang) {
   const who = await tab.evaluate(`[...document.querySelectorAll('#who .who-list li')].map((li) => ({ text: li.innerText.replace(/\\s+/g, ' '), href: li.querySelector('a')?.getAttribute('href') }))`);
   check(who.length === 4, `home (${lang}): "Who it is for" has four lines`, who.map((w) => w.text).join(' / '));
   check(who.some((w) => w.href === '/week') && who.some((w) => w.href === '#extension') && who.some((w) => w.href === '#try'), `home (${lang}): ...pointing at /week, the extension and the checker`);
-  await tab.evaluate(`document.querySelector('#who').scrollIntoView({ block: 'center' })`);
+  await tab.evaluate(`document.querySelector('#who').scrollIntoView({ block: 'center', behavior: 'instant' })`);
   await sleep(900);
   await tab.shot(`home-${lang}-who.png`);
   await tab.evaluate(`window.scrollTo(0, 0)`);
