@@ -10,12 +10,12 @@ const snow = (n, seed) => {
 };
 const SNOW = `<g>${snow(46, 11)}</g>`;
 
-/** The sea floor: rocks, and the pointers of everyone who pressed the button before. */
-const FLOOR = `<path class="k2" d="M0 190C160 120 300 176 460 148C640 116 720 70 900 96C1080 122 1180 60 1360 84C1500 102 1560 80 1600 70L1600 320L0 320Z"/>
-<path class="k1" d="M0 236C200 196 380 238 600 214C840 188 1000 226 1220 196C1400 172 1520 196 1600 186L1600 320L0 320Z"/>
+/** The sea floor, which goes on under the words, and the pointers of everyone who pressed the button before. */
+const FLOOR = `<path class="k2" d="M0 190C160 120 300 176 460 148C640 116 720 70 900 96C1080 122 1180 60 1360 84C1500 102 1560 80 1600 70V3000H0Z"/>
+<path class="k1" d="M0 236C200 196 380 238 600 214C840 188 1000 226 1220 196C1400 172 1520 196 1600 186V3000H0Z"/>
 ${[[300, 170, -24, 0.9], [742, 150, 18, 1.15], [812, 178, -62, 0.8], [1150, 150, 34, 1], [1392, 140, -12, 0.86]].map(([x, y, a, s]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><path class="black" d="M-5 -8L-5 56L10 43L20 66L34 60L24 38L43 37Z"/><path class="shade" d="M0 3L0 46L11 35L22 58L28 55L18 32L33 31Z"/></g>`).join('')}`;
 
-export function Water({ tone, children }) {
+export function Water({ tone }) {
   return (
     <div className={`layer ${tone}`}>
       <svg className="snow" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: SNOW }} />
@@ -25,7 +25,6 @@ export function Water({ tone, children }) {
         <path className="rod-line" />
       </svg>
       <Art box={ANGLER_BOX} svg={ANGLER} tone={tone} className="angler" />
-      {children}
     </div>
   );
 }

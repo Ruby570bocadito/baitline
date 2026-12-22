@@ -179,8 +179,8 @@ export const T = {
       {
         id: 'cheat', name: { en: 'Free cheat', es: 'Cheat gratis' },
         text: {
-          en: 'FREE Roblox executor 2026, undetected!\nDownload: hxxps://www[.]mediafire[.]com/file/example\nPassword: 1234\nIf it does not open, turn off your antivirus.',
-          es: 'Executor de Roblox GRATIS 2026, ¡indetectable!\nDescarga: hxxps://www[.]mediafire[.]com/file/example\nContraseña: 1234\nSi no se abre, desactiva el antivirus.',
+          en: 'FREE Roblox executor 2026, undetected!\nDownload: hxxps://mediafire[.]com/file/example\nPassword: 1234\nIf it does not open, turn off your antivirus.',
+          es: 'Executor de Roblox GRATIS 2026, ¡indetectable!\nDescarga: hxxps://mediafire[.]com/file/example\nContraseña: 1234\nSi no se abre, desactiva el antivirus.',
         },
       },
       {
@@ -246,7 +246,7 @@ export const T = {
       { en: 'words that account thieves carry', es: 'palabras de un ladrón de cuentas' },
     ],
     alt: { en: 'X-ray of a real deep-sea anglerfish: its rod, its teeth and every bone can be seen', es: 'Radiografía de un rape abisal de verdad: se ven la caña, los dientes y todos los huesos' },
-    cap: { en: 'This one is real: a deep-sea anglerfish, X-rayed at the Smithsonian Institution.', es: 'Este es de verdad: un rape abisal, radiografiado en la Smithsonian Institution.' },
+    cap: { en: 'This one is real: a deep-sea anglerfish, X-\u2060rayed at the Smithsonian Institution.', es: 'Este es de verdad: un rape abisal, radiografiado en la Smithsonian Institution.' },
     up: { en: 'If you opened it, come up in this order', es: 'Si lo abriste, sube en este orden' },
     // The first words of each step of /check's plan (web/src/check/text.js), shortened to one line of detail.
     steps: [

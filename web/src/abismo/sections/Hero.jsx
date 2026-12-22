@@ -45,11 +45,14 @@ export function Hero() {
       const b = el.getBoundingClientRect(), f = parts.fish.getBoundingClientRect(), c = parts.copy.getBoundingClientRect();
       s.w = b.width; s.h = b.height; s.k = f.width / ANGLER_BOX[2];
       const at = (p) => ({ x: f.left - b.left + p.x * s.k, y: f.top - b.top + p.y * s.k });
-      const phone = matchMedia('(max-width: 699px), (max-aspect-ratio: 1/1)').matches; // tall screens: the fish above, the words below
-      s.one = phone; // on a small screen one label at a time, or they hide the fish
+      const phone = matchMedia('(max-width: 559px), (max-aspect-ratio: 1/1)').matches; // tall screens: the fish above, the words below
+      s.phone = phone;
+      s.one = phone || s.k < 0.6; // over a small fish one label at a time, or they hide it
       s.R = phone ? clamp(b.width * 0.33, 112, 250) : clamp(b.width * 0.172, 170, 300);
-      s.lamp = at(phone ? { x: 90, y: 40 } : LAMP);
-      s.lamp.x = Math.max(s.lamp.x, parts.lure.offsetWidth / 2 + 20);
+      s.lamp = at(phone ? { x: 62, y: 40 } : LAMP);
+      s.lw = parts.lure.offsetWidth; s.lh = parts.lure.offsetHeight;
+      // The button stays on the screen, and in a low window beside the words.
+      s.lamp.x = Math.max(s.lamp.x, s.lw / 2 + 20 + (!phone && s.lamp.y + s.lh > c.top - b.top - 8 ? c.right - b.left : 0));
       s.root = at({ x: ROD_ROOT[0], y: ROD_ROOT[1] });
       s.eye = at(EYES.near);
       s.home = at(calm() ? { x: 600, y: 470 } : phone ? { x: 470, y: 440 } : { x: 478, y: 430 });
@@ -57,7 +60,14 @@ export function Hero() {
       s.zone = phone ? { r: b.width, t: c.top - b.top - 6 } : { r: c.right - b.left + 40, t: c.top - b.top - 10 };
       s.palW = parts.pal.offsetWidth;
       const o = parts.finds.getBoundingClientRect();
-      s.spots = parts.labels.map((l) => ({ l, x: o.left - b.left + l.offsetLeft + l.offsetWidth / 2, y: o.top - b.top + l.offsetTop + l.offsetHeight / 2 }));
+      s.spots = parts.labels.map((l) => {
+        l.style.marginLeft = '0px';
+        const y = o.top - b.top + l.offsetTop, w = l.offsetWidth, x = o.left - b.left + l.offsetLeft;
+        const over = Math.min(0, b.width - 14 - x - w); // never past the edge of the screen
+        l.style.marginLeft = `${over}px`;
+        // On a short phone a label that would reach the headline stays out.
+        return { l, x: x + over + w / 2, y: y + l.offsetHeight / 2, fits: !phone || y + l.offsetHeight < s.zone.t - 4 };
+      });
     };
 
     /** Everything that follows from the springs' positions. */
@@ -77,10 +87,10 @@ export function Hero() {
       parts.pal.style.transform = `translate(${pal.x - s.palW / 2}px, ${pal.y - s.palW * 0.4}px) scaleX(${s.face}) rotate(${tilt}rad)`;
       palStore.hero = { x: pal.x, y: pal.y, w: s.palW, face: s.face, clear: s.zone.r, top: s.zone.t, wide: s.w };
       const lx = s.lamp.x + s.sway.x, ly = s.lamp.y;
-      parts.lure.style.transform = `translate(${lx - parts.lure.offsetWidth / 2}px, ${ly}px) rotate(${s.sway.x * 0.12}deg)`;
+      parts.lure.style.transform = `translate(${lx - s.lw / 2}px, ${ly}px) rotate(${s.sway.x * 0.12}deg)`;
       const d = `M${s.root.x} ${s.root.y}C${s.root.x - 44 * s.k} ${s.root.y - 226 * s.k} ${lx + 150 * s.k} ${ly - 150 * s.k} ${lx} ${ly - 4}`;
       for (const p of parts.rods) p.setAttribute('d', d);
-      const g = parts.lure.offsetHeight / 2;
+      const g = s.lh / 2;
       for (const p of parts.glows) { p.setAttribute('cx', lx); p.setAttribute('cy', ly + g); }
       const ex = pal.x - s.eye.x, ey = pal.y - s.eye.y, en = Math.hypot(ex, ey) || 1;
       el.style.setProperty('--ex', `${(ex / en) * 15}px`);
@@ -89,7 +99,7 @@ export function Hero() {
       el.classList.toggle('lure-lit', r > 40 && Math.hypot(c.x - lx, c.y - ly - g) < r * 0.9);
       let best = null;
       for (const p of s.spots) { p.d = Math.hypot(c.x - p.x, c.y - p.y); if (!best || p.d < best.d) best = p; }
-      for (const p of s.spots) p.l.classList.toggle('on', p.d < r * 0.95 && (!s.one || p === best));
+      for (const p of s.spots) p.l.classList.toggle('on', p.fits && p.d < r * 0.95 && (!s.one || p === best)); // whole, over the light: words are never cut by its edge
     };
 
     measure();
@@ -109,11 +119,18 @@ export function Hero() {
       // The small fish keeps the light on a loose lead: it swims only when the light goes too far or too near.
       let ax = s.px.x - s.x.x, ay = s.py.x - s.y.x;
       if (idle || t < s.dark) { ax = s.palHome.x - s.x.x; ay = s.palHome.y - s.y.x; }
-      const n = Math.hypot(ax, ay) || 1, d = clamp(n, s.R * 1.8, s.R * 2.4);
+      const n = Math.hypot(ax, ay) || 1, d = clamp(n, s.R * (s.phone ? 1.45 : 1.8), s.R * (s.phone ? 1.9 : 2.4));
       let tx = s.x.x + (ax / n) * d, ty = s.y.x + (ay / n) * d;
       const m = s.palW * 0.55;
       tx = clamp(tx, m + 8, s.w - m - 8); ty = clamp(ty, m + 72, s.h - m);
-      if (tx < s.zone.r + m && ty > s.zone.t - m) ty = s.zone.t - m;
+      // Never over the words: above them, or beside them when a low window leaves no room above. Coming from beside them it
+      // goes round, up first and then across.
+      const above = s.zone.t - m, room = s.phone || above > 60, words = s.zone.r + m;
+      if (tx < words && ty > above) { if (room) ty = above; else tx = words; }
+      // Nor over the button: beside it, or under it.
+      const bx = s.lw / 2 + m, by = s.lh / 2 + m * 0.75, over = s.lamp.y + s.lh / 2;
+      if (Math.abs(tx - s.lamp.x) < bx && Math.abs(ty - over) < by) { if (room && s.lamp.x - bx > m + 8) tx = s.lamp.x - bx; else ty = over + by; }
+      if (!s.phone && room && s.py.x > above + 20 && tx < words) tx = words;
       spring(s.px, tx, 20, 7.5, dt); spring(s.py, ty, 20, 7.5, dt);
       spring(s.sway, Math.sin(u * 0.9) * 9 * Math.min(1, s.k * 1.2), 30, 5, dt);
       paint(u);
@@ -188,13 +205,12 @@ export function Hero() {
       <div className="scene" role="group" aria-label={tr(T.hero.scene)}>
         <Water tone="dark" />
         <Water tone="half" />
-        <Water tone="lit">
-          <ul className="finds" aria-label={tr(T.hero.behind)}>
-            {finds.map((f) => (
-              <li key={f.id}><button type="button" className={`find find-${f.id}`} data-id={f.id} onFocus={() => lookAt(f.id)} onClick={() => lookAt(f.id)}>{tr(f)}</button></li>
-            ))}
-          </ul>
-        </Water>
+        <Water tone="lit" />
+        <ul className="finds" aria-label={tr(T.hero.behind)}>
+          {finds.map((f) => (
+            <li key={f.id}><button type="button" className={`find find-${f.id}`} data-id={f.id} onFocus={() => lookAt(f.id)} onClick={() => lookAt(f.id)}>{tr(f)}</button></li>
+          ))}
+        </ul>
         <button type="button" className="lure" onClick={bite} aria-describedby={`${help}l`}>
           <svg className="lure-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /></svg>
           <svg className="lure-icon" viewBox="0 0 28 28" aria-hidden="true">

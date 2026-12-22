@@ -60,7 +60,7 @@
   .k-name { align-self: end; } .k-tell { align-self: start; }
   .k-art { grid-row: 1 / span 2; align-self: center; }
 
-  .k-free-cheats .k-art { grid-column: 1 / span 6; margin: -1.5rem 11% -6.75rem 1%; }
+  .k-free-cheats .k-art { grid-column: 1 / span 6; margin: -2rem 11% -5.9rem 1%; }
   .k-free-cheats :is(.k-name, .k-tell) { grid-column: 7 / span 6; }
   .k-free-cheats .shout { left: 0; top: 1%; rotate: -7deg; }
   .k-free-cheats .perch { right: 0; bottom: calc(100% + 0.5rem); }
