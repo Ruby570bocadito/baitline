@@ -8,14 +8,20 @@
 // whose source file is missing is null. The file carries no timestamp of its own, so rebuilding it from the same sources
 // changes nothing.
 //
+// `census` is the cheats family (census/families.ts). `downloads` holds the same kind of numbers for the downloads family,
+// from latest-downloads.json, its run file, network-downloads.json and the downloads block of survival.json, with their own
+// scopes and the counts by topic; it does not exist before that family's first run.
+//
 // One writer on the server: the census Action runs this script after every census, and analysis/evaluate.ts at the end
 // of an evaluation. analysis/reports.ts (run by hand) writes reports.json only, so the author's commits and the bot's
 // never edit claims.json at the same time; reportExperiment follows reports.json at the next census.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { LATEST_FILE, NETWORK_FILE, type Family } from '../census/families.ts';
 import { writeFileAtomic } from '../census/files.ts';
-import { QUERY_SETS, querySetOfRun } from '../census/query-set.ts';
+import { FEW_VIDEOS, roundViews, viewsTotal } from '../census/lib.ts';
+import { TOPICS, querySetNamed, querySetOfRun } from '../census/query-set.ts';
 import { templateGroups } from '../census/templates.ts';
 import { SIGNAL_SET } from '../src/signals.ts';
 
@@ -30,17 +36,25 @@ const median = (xs: number[]) => {
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null;
 };
 
-/** The Spanish census searches of a query set: those added by a set that says it is Spanish (census/query-set.ts). */
-export function spanishQueries(querySet: string | null): string[] {
-  const at = QUERY_SETS.findIndex((q) => q.id === querySet);
-  if (at < 0) return [];
-  const out = new Set<string>();
-  for (let k = 1; k <= at; k++) {
-    if (!/spanish/i.test(QUERY_SETS[k].why)) continue;
-    for (const q of QUERY_SETS[k].census) if (!QUERY_SETS[k - 1].census.includes(q)) out.add(q);
-  }
-  return [...out].filter((q) => QUERY_SETS[at].census.includes(q));
-}
+/** The Spanish census searches of a query set of either family (census/query-set.ts); none for an unnamed one. */
+export const spanishQueries = (querySet: string | null): string[] => [...(querySetNamed(querySet)?.spanish ?? [])];
+
+/** What a family's census searches look for and what its control searches return, as its scopes say it. The evaluation
+ *  measured flags on the free-cheat searches only, so the downloads scopes say that nothing was measured there. */
+export const WORDS: Readonly<Record<Family, { searches: string; flags: string; control: string }>> = {
+  cheats: {
+    searches: 'free cheats, executors and Robux',
+    flags: 'The blind evaluation of this kind of flag: see evaluation.precision; most lures are not flagged (evaluation.recall)',
+    control: 'legitimate tutorials) that Baitline flagged; most were never labelled, so this is not a false-alarm rate (see evaluation.controlFalseAlarms)',
+  },
+  downloads: {
+    // The topics of census/query-set.ts, in words (test/claims.test.ts keeps the two the same).
+    searches:
+      'other fake downloads that target young people (cracked programs and activators; GTA 6 for PC, phone or beta; premium apps for free and modded APKs; free AI video and image apps; free Robux, V-Bucks and Nitro; Roblox and Minecraft mods and extensions)',
+    flags: 'Not evaluated: the blind evaluation (evaluation) measured the flags on the free-cheat searches only, with signal set v1, so neither how many of these are lures nor how many lures were missed is known',
+    control: 'honest tutorials, reviews and official features on the same subjects) that Baitline flagged; none was labelled, so this is not a false-alarm rate',
+  },
+};
 
 /** Run-level numbers (they need the private run file). Without it (a fresh clone, the Action before its first census,
  *  a lost cache), the values already published for the same run are kept: a known value is never replaced by null. */
@@ -81,14 +95,22 @@ export const twoFigures = (n: number): number => (n > 0 ? Number(n.toPrecision(2
 /** A share of one or two channels, to two decimals: with the total views public, a finer share would give their views. */
 const round2 = (x: unknown) => (typeof x === 'number' && !Number.isNaN(x) ? Math.round(x * 100) / 100 : null);
 
-/** Census numbers of one run, from its summary (latest.json), network.json when it describes the same run, and, while
- *  it exists, the run file. */
-function censusClaims(latest: any, run: any, runId: string, network: any) {
+/** Census numbers of one run of a family, from its summary (latest.json, or latest-downloads.json), its network when it
+ *  describes the same run, and, while it exists, the run file. */
+function censusClaims(latest: any, run: any, runId: string, network: any, family: Family = 'cheats') {
+  const words = WORDS[family];
+  const netFile = NETWORK_FILE[family];
   const census = run ? run.videos.filter((v: any) => (v.group ?? 'census') === 'census') : null;
   const lures = census ? census.filter((v: any) => v.verdict === 'lure') : null;
   const views = lures ? lures.map((v: any) => v.views as number).sort((a: number, b: number) => b - a) : null;
-  const totalViews = views ? views.reduce((a: number, b: number) => a + b, 0) : latest.viewsOnLures;
+  const totalViews = lures ? viewsTotal(lures) : latest.viewsOnLures;
   const top7 = views ? views.slice(0, 7).reduce((a: number, b: number) => a + b, 0) : null;
+  // What could give the views of one lure, or of a few. The cheats family has around 200 lures a run and keeps its exact
+  // form; a downloads run can have few, so there the median is rounded (with an odd number of lures it is one lure's
+  // count) and the top 7 are left out when fewer than FEW_VIDEOS lures are left beside them (the total minus the top 7).
+  const beside = (lures?.length ?? 0) - 7;
+  const showTop7 = family === 'cheats' || beside <= 0 || beside >= FEW_VIDEOS;
+  const rounded = family === 'cheats' ? '' : ', rounded to two significant figures';
   let half = 0;
   if (views) for (let acc = 0; acc < totalViews / 2; half++) acc += views[half];
   const lureCount = lures?.length ?? latest.lures;
@@ -145,21 +167,23 @@ function censusClaims(latest: any, run: any, runId: string, network: any) {
     rule: `a video is flagged as a lure at 2 or more signals of the signal set the run used; since v3.0 a strong signal, a command to paste and run, counts as two${run?.signalSet ?? latest.signalSet ? '' : ' (v1: this run predates the signalSet field)'}`,
     videosSeen: {
       value: latest.videosSeen,
-      scope: `distinct videos returned by the ${latest.queries} census searches for free cheats, executors and Robux, published in the ${latest.windowDays ?? 60} days before the run; videos found only by the control searches are not counted`,
+      scope: `distinct videos returned by the ${latest.queries} census searches for ${words.searches}, published in the ${latest.windowDays ?? 60} days before the run; videos found only by the control searches are not counted`,
     },
     lures: {
       value: latest.lures,
       of: latest.videosSeen,
       share: r3(latest.lures / latest.videosSeen),
-      scope: "videos Baitline flagged as lures (its verdict, not a label). The blind evaluation of this kind of flag: see evaluation.precision; most lures are not flagged (evaluation.recall)",
+      scope: `videos Baitline flagged as lures (its verdict, not a label). ${words.flags}`,
     },
     viewsOnLures: {
       value: totalViews,
       of: lureCount,
       scope: 'sum of the view counts of the flagged lures at the time of the run: views, not people, and never infections',
     },
-    medianViewsPerLure: views ? { value: median(views), of: lureCount, scope: 'median view count of the flagged lures: a typical lure is small' } : null,
-    top7ShareOfViews: views
+    medianViewsPerLure: views
+      ? { value: rounded ? roundViews(median(views) ?? 0) : median(views), of: lureCount, scope: `median view count of the flagged lures${rounded}: a typical lure is small` }
+      : null,
+    top7ShareOfViews: views && showTop7
       ? { value: r3(top7! / totalViews), views: top7, of: totalViews, scope: 'share of the views on flagged lures held by the 7 most-viewed lures: the views total is driven by a few videos' }
       : null,
     luresHoldingHalfOfViews: views ? { value: half, of: lureCount, scope: 'fewest flagged lures that together hold half of the views on lures' } : null,
@@ -182,17 +206,17 @@ function censusClaims(latest: any, run: any, runId: string, network: any) {
           largest: net.templates.largest ?? null,
           mostViewed: net.templates.mostViewed ?? null,
           method: net.templates.method ?? null,
-          scope: 'description templates (a fingerprint of the description with links, numbers and passwords removed) shared by 2 or more channels among the flagged lures, from network.json (views rounded there to two significant figures); they see campaigns whose link sits in a comment, which grouping by link cannot',
+          scope: `description templates (a fingerprint of the description with links, numbers and passwords removed) shared by 2 or more channels among the flagged lures, from ${netFile} (views rounded there to two significant figures); they see campaigns whose link sits in a comment, which grouping by link cannot`,
         }
       : null,
     coordination: net?.coordination
       ? {
           ...net.coordination,
-          scope: 'channels joined by a download link or a description template that 2 or more of them share, from network.json: how many channels, in how many groups, and the largest group (views rounded); never named',
+          scope: `channels joined by a download link or a description template that 2 or more of them share, from ${netFile}: how many channels, in how many groups, and the largest group (views rounded); never named`,
         }
       : null,
     largestSharedLink: net?.largestCluster
-      ? { ...net.largestCluster, scope: 'the largest group of channels tied by one download link (destinations: how many links tie them), from network.json; views rounded' }
+      ? { ...net.largestCluster, scope: `the largest group of channels tied by one download link (destinations: how many links tie them), from ${netFile}; views rounded` }
       : null,
     mostViewedTemplateShareOfViews: mostViewedTemplate
       ? {
@@ -227,9 +251,22 @@ function censusClaims(latest: any, run: any, runId: string, network: any) {
       ? {
           value: latest.control.flaggedAsLure,
           of: latest.control.videos,
-          scope: 'videos found only by the control searches (legitimate tutorials) that Baitline flagged; most were never labelled, so this is not a false-alarm rate (see evaluation.controlFalseAlarms)',
+          scope: `videos found only by the control searches (${words.control}`,
         }
       : null,
+  };
+}
+
+/** The downloads family's section: the numbers of its last run with their own scopes, the counts by topic and, once the
+ *  tracker follows its lures, how long they stay up. */
+function downloadsClaims(latest: any, run: any, runId: string, network: any, survival: any, old: any) {
+  return {
+    ...keepRunLevel(censusClaims(latest, run, runId, network, 'downloads'), old),
+    topics: {
+      counts: (latest.topics ?? []).map((t: any) => ({ name: TOPICS[t.topic] ?? null, ...t })),
+      scope: `the same run by kind of fake download: ${latest.topicRule ?? 'videos found by at least one census search of the topic'}. Views rounded to two significant figures`,
+    },
+    survival: survival ? survivalClaims(survival, latest) : null,
   };
 }
 
@@ -572,20 +609,33 @@ function findingClaims(f: any) {
 /** Everything in claims.json, from the files in `pub`. */
 export function buildClaims(pub = join('data', 'public')) {
   const read = (f: string) => (existsSync(join(pub, f)) ? JSON.parse(readFileSync(join(pub, f), 'utf8')) : null);
-  const latest = read('latest.json');
-  const runId: string | null = latest ? (latest.run ?? runName(latest.generatedAt)) : null;
-  // Run files moved out of data/public (data/runs-private, git-ignored); older checkouts still have data/public/runs.
-  const runPath = runId ? [join(pub, '..', 'runs-private', `${runId}.json`), join(pub, 'runs', `${runId}.json`)].find((p) => existsSync(p)) : undefined;
-  const run = runPath ? JSON.parse(readFileSync(runPath, 'utf8')) : null;
+  // A family's summary, the name of its run and, while it exists, its run file (run files moved out of data/public, into
+  // data/runs-private, git-ignored; older checkouts still have data/public/runs).
+  const last = (family: Family) => {
+    const latest = read(LATEST_FILE[family]);
+    const runId: string | null = latest ? (latest.run ?? runName(latest.generatedAt)) : null;
+    const path = runId ? [join(pub, '..', 'runs-private', `${runId}.json`), join(pub, 'runs', `${runId}.json`)].find((p) => existsSync(p)) : undefined;
+    return { latest, runId, run: path ? JSON.parse(readFileSync(path, 'utf8')) : null };
+  };
+  const { latest, runId, run } = last('cheats');
+  const downloads = last('downloads');
   const ev = read('evaluation.json');
   const rep = read('reputation.json');
   const survival = read('survival.json');
   const findings = read('findings.json');
-  const network = read('network.json');
+  const network = read(NETWORK_FILE.cheats);
   const removals = read('removals.json');
   const reports = read('reports.json');
   const old = read('claims.json');
   const census = latest && runId ? keepRunLevel(censusClaims(latest, run, runId, network), old?.census) : null;
+  // Where the numbers of a family's run come from. Without the run file, the run-level numbers of the same run are kept
+  // (keepRunLevel), and so is this line.
+  const source = (file: string, id: string, runFile: any, before: any, section: any): string =>
+    runFile
+      ? `${file} and the run file ${id}.json`
+      : section?.run === id && before
+        ? before
+        : `${file} (the run file ${id}.json is not on this machine: run-level numbers are null)`;
   return {
     about:
       'Every headline number the README and the website may quote, each with its exact scope and denominator. Written by analysis/claims.ts from the other files in data/public; do not edit by hand, and quote a number together with its scope.',
@@ -602,6 +652,11 @@ export function buildClaims(pub = join('data', 'public')) {
       'Removal is a weak signal: YouTube removes videos for many reasons and leaves many lures up. Quote removalLabel as agreement with YouTube, never as precision or accuracy, and say a video "was no longer public", not that YouTube judged it.',
       'Report experiment: quote counts with their batch and dates (reportExperiment), as channels (one lure per channel); about 15 channels per batch shows a signal, not proof that the reports caused the removals, and a difference counts as shown only when its pre-registered test says so (concurrentWindow.test.shown). Never name or link a reported video.',
       'Single channels: quote the top channel\'s share of views only as a rounded share ("about 38%"); never its views or its number of videos.',
+      ...(downloads.latest
+        ? [
+            'census is the free-cheat searches and downloads the searches for other fake downloads: say which one a number belongs to, never add them up or draw them as one trend (one video can be in both), and never quote the evaluation for downloads, which it did not measure. Its topics overlap: never add them up either.',
+          ]
+        : []),
     ],
     // What the extension and the census use now: not what round 1 measured.
     ships: {
@@ -612,14 +667,8 @@ export function buildClaims(pub = join('data', 'public')) {
       scope: 'the live signal set (src/signals.ts) and the extension\'s operating points: a warning at 2 or more signals, or at one strong signal (a command to paste and run, which counts as two), and a caution note at 1. Not evaluated: the evaluation measured another set (evaluation.signalSet)',
     },
     sources: {
-      // Without the run file, the run-level numbers of the same run are kept (keepRunLevel), and so is this line.
-      census: runId
-        ? run
-          ? `latest.json and the run file ${runId}.json`
-          : old?.census?.run === runId && old?.sources?.census
-            ? old.sources.census
-            : `latest.json (the run file ${runId}.json is not on this machine: run-level numbers are null)`
-        : null,
+      census: runId ? source(LATEST_FILE.cheats, runId, run, old?.sources?.census, old?.census) : null,
+      ...(downloads.runId ? { downloads: source(LATEST_FILE.downloads, downloads.runId, downloads.run, old?.sources?.downloads, old?.downloads) } : {}),
       network: network ? 'network.json' : null,
       evaluation: ev ? `evaluation.json (round ${ev.round ?? 1})` : null,
       reputation: rep ? 'reputation.json' : null,
@@ -629,6 +678,9 @@ export function buildClaims(pub = join('data', 'public')) {
       reports: reports ? 'reports.json' : null,
     },
     census,
+    ...(downloads.latest && downloads.runId
+      ? { downloads: downloadsClaims(downloads.latest, downloads.run, downloads.runId, read(NETWORK_FILE.downloads), survival?.downloads ?? null, old?.downloads) }
+      : {}),
     evaluation: ev ? evaluationClaims(ev, rep) : null,
     survival: survival ? survivalClaims(survival, latest) : null,
     talksToAi: findings?.talksToAi ? findingClaims(findings) : null,
@@ -647,7 +699,7 @@ export function writeClaims(pub = join('data', 'public')) {
 if (import.meta.main) {
   const c = writeClaims();
   console.log(
-    `claims: census ${c.census?.run ?? 'missing'} · evaluation round ${c.evaluation?.round ?? 'missing'} · survival ${c.survival ? (c.survival.curve ? 'curve' : 'too early') : 'missing'}` +
+    `claims: census ${c.census?.run ?? 'missing'} · downloads ${c.downloads?.run ?? 'not run yet'} · evaluation round ${c.evaluation?.round ?? 'missing'} · survival ${c.survival ? (c.survival.curve ? 'curve' : 'too early') : 'missing'}` +
       ` · removal label ${c.removalLabel ? `${c.removalLabel.daysFollowed} days` : 'not started'} · report experiment ${c.reportExperiment ? `design ${c.reportExperiment.design}` : 'missing'}`,
   );
 }

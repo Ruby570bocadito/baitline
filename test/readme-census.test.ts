@@ -1,9 +1,12 @@
 // The README's census numbers and its template picture are written from data/public/claims.json by
 // dev/readme-census.mjs (the census job runs it after every census). This fails as soon as they disagree, so the
 // README can never quote one run while the data says another.
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { TOPICS } from '../census/query-set.ts';
+import { madeUpCensus } from './helpers/made-up-census.ts';
 
 const root = new URL('../', import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), 'utf8').replace(/\r\n/g, '\n');
@@ -44,4 +47,44 @@ test('the numbers keep their scope and read well without a template finding', ()
   none.census.mostViewedTemplateShareOfViews = null;
   const bare = mod.censusText(none);
   assert.doesNotMatch(bare.headline + bare.section, /NaN|undefined|template\.svg/);
+});
+
+// Once the downloads family has run, claims.json has its section. The numbers below are of a made-up census of both
+// families (test/helpers/made-up-census.ts), built by analysis/claims.ts itself.
+const made = await madeUpCensus();
+after(() => rmSync(made.root, { recursive: true, force: true }));
+const claims = JSON.parse(readFileSync(join(made.root, 'data', 'public', 'claims.json'), 'utf8'));
+
+test('with a downloads run: one line in the headline, both dates, and a short table by kind, each with its own scope', () => {
+  const { headline: wrapped, run, section } = mod.censusText(claims);
+  const headline = wrapped.replace(/\s+/g, ' ');
+  const d = claims.downloads;
+  // The free-cheat lines stay the cheats run's own numbers, called what they are.
+  assert.ok(headline.startsWith(`- **${claims.census.lures.value} of ${claims.census.videosSeen.value}** free-cheat videos were flagged`));
+  assert.match(headline, /The census runs twice a day, for free cheats and for other fake downloads in turns, and rewrites these lines\./);
+  assert.equal(wrapped.split('\n- ').length, mod.censusText({ ...claims, downloads: undefined }).headline.split('\n- ').length + 1, 'one line more');
+  assert.ok(headline.includes(`**${d.lures.value} of ${d.videosSeen.value}** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone,`));
+  assert.match(headline, /with 207,507 views \(views, not people\)\.$/);
+  assert.equal(run, 'The free-cheat numbers on this page come from its run of 23 Dec 2026, 09:28 UTC, and those of the other fake downloads from its run of 23 Dec 2026, 21:28 UTC.');
+  // The table: one row for all the searches, one per kind; what is withheld says why.
+  const table = section.slice(section.indexOf('### Other fake downloads'));
+  for (const name of Object.values(TOPICS)) assert.ok(table.includes(`| ${name} |`), name);
+  assert.ok(table.includes('| GTA 6 for PC, phone or beta | 10 | 2 | not given: fewer than 5 lures |'));
+  assert.ok(table.includes('| Free AI video and image apps | fewer than 5 | | |'));
+  assert.ok(table.includes('| Cracked programs and activators | 15 | 9 | about 170,000 |'));
+  assert.match(table, /did not measure them/);
+  assert.match(table, /the kinds do not add up/);
+  const rows = table.split('\n').filter((l: string) => l.startsWith('|'));
+  assert.ok(rows.every((r: string) => r.split('|').length === rows[0].split('|').length), 'a table GitHub can draw');
+  assert.doesNotMatch(headline + run + table, /NaN|undefined|null/);
+});
+
+test('without a downloads run the README says nothing about one, exactly as before', () => {
+  const { downloads: _d, ...cheats } = claims;
+  const text = mod.censusText(cheats);
+  assert.deepEqual(text, mod.censusText({ ...cheats, downloads: null }));
+  assert.doesNotMatch(text.headline + text.run + text.section, /fake download|in turns/);
+  assert.equal(text.run, 'The numbers on this page come from its latest run, of 23 Dec 2026, 09:28 UTC.');
+  // The section without it is the section with it, minus its end.
+  assert.ok(mod.censusText(claims).section.startsWith(`${text.section}\n\n### Other fake downloads`));
 });

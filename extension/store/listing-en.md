@@ -14,7 +14,7 @@ Baitline
 ## Short description (from the package, at most 132 characters)
 
 ```
-Flags YouTube videos that push free cheat downloads, the bait often used to spread account-stealing programs. Runs on your device.
+Flags YouTube videos that push free cheats, cracks or premium apps, the bait often used to steal accounts. Runs on your device.
 ```
 
 ## Detailed description (Store listing → Description)
@@ -74,7 +74,7 @@ All are 24-bit PNG without transparency. `node dev/store-shots.mjs` makes them a
 ## Single purpose (Privacy practices → Single purpose description)
 
 ```
-Baitline warns people on YouTube video pages, before they click a download link, when the video pushes free cheat downloads, the bait commonly used to spread programs that steal accounts.
+Baitline warns people on YouTube video pages, before they click a download link, when the video pushes a fake download (a free cheat, a cracked program, "GTA 6 for PC", a premium app for free), the bait commonly used to spread programs that steal accounts.
 ```
 
 ## Permission justification (Privacy practices)

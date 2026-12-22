@@ -2,8 +2,8 @@
   "lang": { "message": "en", "description": "Language code of this file, set as the lang attribute of Baitline's elements." },
   "extName": { "message": "Baitline", "description": "Extension name. Do not translate." },
   "extDescription": {
-    "message": "Flags YouTube videos that push free cheat downloads, the bait often used to spread account-stealing programs. Runs on your device.",
-    "description": "Store and chrome://extensions description. At most 132 characters. Baitline never checks a file: say it flags videos that push free cheat downloads (the bait), never that it finds programs that steal accounts."
+    "message": "Flags YouTube videos that push free cheats, cracks or premium apps, the bait often used to steal accounts. Runs on your device.",
+    "description": "Store and chrome://extensions description. At most 132 characters. Baitline never checks a file: say it flags videos that push fake downloads (the bait), never that it finds programs that steal accounts."
   },
   "actionTitle": { "message": "Baitline: flags YouTube videos with downloads that look dangerous", "description": "Tooltip of the toolbar button." },
   "actionTitleLure": { "message": "Baitline: this download can steal your accounts", "description": "Tooltip of the toolbar button on a video with the full warning." },
@@ -104,6 +104,11 @@
     "message": "Census list from $DATE$",
     "description": "Date of the census list of lure videos bundled in this version.",
     "placeholders": { "date": { "content": "$1", "example": "Dec 20, 2026" } }
+  },
+  "popupCensusBoth": {
+    "message": "Census lists: free cheats $DATE$, other fake downloads $OTHER$",
+    "description": "Dates of the census list bundled in this version when it joins the two lists of lure videos: the free cheats, and the other fake downloads (cracked programs, GTA 6 for PC...). Small footer line: keep it short.",
+    "placeholders": { "date": { "content": "$1", "example": "Dec 20, 2026" }, "other": { "content": "$2", "example": "Dec 21, 2026" } }
   },
   "popupSource": { "message": "Source code on GitHub", "description": "Link to the repository." },
   "popupLanguage": { "message": "Language", "description": "Accessible name of the choice of language in the popup. The two choices are always written in their own language: \"English\" and \"Español\"." },

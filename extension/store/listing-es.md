@@ -15,7 +15,7 @@ Baitline
 ## Descripción breve (del paquete, 132 caracteres como mucho)
 
 ```
-Marca los vídeos de YouTube que ofrecen cheats gratis para descargar, el cebo habitual para colar programas que roban cuentas.
+Marca vídeos de YouTube que regalan cheats, cracks o apps premium, el cebo típico para robar cuentas. Funciona en tu equipo.
 ```
 
 ## Descripción detallada
@@ -58,7 +58,7 @@ En inglés, o en español de España: elige «English» o «Español» en la ven
 ## Finalidad única
 
 ```
-Baitline avisa en las páginas de vídeo de YouTube, antes de pulsar un enlace de descarga, cuando el vídeo ofrece descargas de cheats gratis, el cebo habitual para colar programas que roban cuentas.
+Baitline avisa en las páginas de vídeo de YouTube, antes de pulsar un enlace de descarga, cuando el vídeo empuja a una descarga falsa (un cheat gratis, un programa crackeado, «GTA 6 para PC», una app premium regalada), el cebo habitual para colar programas que roban cuentas.
 ```
 
 ## Justificación de permisos

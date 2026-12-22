@@ -1,8 +1,10 @@
 name: census
 
-# Twice a day: search YouTube for free-cheat videos, score them and check which tracked lures are still up, then
-# update the analysis (history with the 30-day retention of run files, survival, network, lure of the week) and commit
-# data/public only. Reads public metadata only; never visits or downloads any link from a video description.
+# Twice a day: search YouTube for one of the two families of lure videos, in turns (free cheats, or the other fake
+# downloads that target young people: census/families.ts; census/run.ts takes the family whose last run is older), score
+# them and check which tracked lures of both families are still up, then update the analysis (history with the 30-day
+# retention of run files, survival, networks, lure of the week) and commit data/public only. Reads public metadata only;
+# never visits or downloads any link from a video description.
 #
 # The per-video run files, the tracker (every lure followed, by video id) and the removal cohort are never committed.
 # They live in data/runs-private (git-ignored) and travel from one run of this workflow to the next in the Actions cache,
@@ -30,9 +32,10 @@ name: census
 # run would push data there and save a cache that deletes main's.
 #
 # When: about twice a day. GitHub delays scheduled runs by hours at busy times and drops some (on 21 Dec 2026, two of
-# the first three), so a light job looks every two hours whether a census is due, that is, whether the last one
-# (data/public/latest.json) is 11 hours old or more, and only then the census runs. So at most two censuses run in 24
-# hours, whatever GitHub does with its schedule, and the looks in between cost no quota. A manual run always makes one.
+# the first three), so a light job looks every two hours whether a census is due, that is, whether the last one of either
+# family (the newer of data/public/latest.json and latest-downloads.json) is 11 hours old or more, and only then the
+# census runs. So at most two censuses run in 24 hours, about one of each family, whatever GitHub does with its
+# schedule, and the looks in between cost no quota. A manual run always makes one, of the family whose turn it is.
 on:
   schedule:
     - cron: "23 */2 * * *"
@@ -58,7 +61,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: data/public/latest.json
+          sparse-checkout: |
+            data/public/latest.json
+            data/public/latest-downloads.json
           sparse-checkout-cone-mode: false
       - name: Is a census due?
         id: due
@@ -69,9 +74,15 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          last=$(jq -r '.generatedAt // empty' data/public/latest.json)
-          then=$(date -u -d "${last:-1970-01-01}" +%s 2>/dev/null || echo 0)
-          hours=$(( ($(date -u +%s) - then) / 3600 ))
+          # The newer of the two families' last runs (a family that never ran has no file).
+          newest=0
+          for file in data/public/latest.json data/public/latest-downloads.json; do
+            [ -f "$file" ] || continue
+            last=$(jq -r '.generatedAt // empty' "$file")
+            at=$(date -u -d "${last:-1970-01-01}" +%s 2>/dev/null || echo 0)
+            if [ "$at" -gt "$newest" ]; then newest=$at; fi
+          done
+          hours=$(( ($(date -u +%s) - newest) / 3600 ))
           if [ "$hours" -ge 11 ]; then
             echo "The last census is $hours hours old: a new one runs."
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -205,11 +216,11 @@ jobs:
           echo "ran=true" >> "$GITHUB_OUTPUT"
           node census/run.ts
 
-      # History and retention first, so the network and the lure of the week never use a run file past 30 days.
+      # History and retention first, so the networks and the lure of the week never use a run file past 30 days.
       # Each script copes with an empty data/runs-private (first run, or an evicted cache). claims.ts rebuilds
       # data/public/claims.json from the files the others just wrote, and readme-census.mjs rewrites the README's census
       # numbers and picture from it (Node only, no dependencies), so the README never quotes an older run.
-      - name: Analysis (history and retention, survival, network, lure of the week, claims, README numbers)
+      - name: Analysis (history and retention, survival, networks, lure of the week, claims, README numbers)
         id: analysis
         if: ${{ !cancelled() }}
         run: |

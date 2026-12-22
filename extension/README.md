@@ -2,8 +2,9 @@
 
 Warns students on YouTube, right before the click, when a video pushes a "free cheat", executor or Robux download: the
 bait commonly used to spread programs that steal accounts. It never checks a file. It scores the video's title and
-description on the device with the census signals (`src/signals.ts`), and it also knows the census list of live lures
-(`data/public/latest.json`, bundled at build time as hashes: see below).
+description on the device with the census signals (`src/signals.ts`), and it also knows the census list of live lures,
+free cheats and other fake downloads (`data/public/latest.json` and `latest-downloads.json`, bundled at build time as
+hashes: see below).
 
 On a video with **two or more warning signs, or on the census list** (even when its title and description cannot be
 read), it:
@@ -86,13 +87,15 @@ This protects the verdict, not the page: a hostile script on youtube.com could s
 
 ### The census list ships as hashes
 
-`build.mjs` bundles `{ generatedAt, hashes }`: for each live lure, the first 16 hex characters of the SHA-256 of its
-video id (`censusFrom()` in `src/census.ts`, which accepts `latest.json` with `liveLureHashes` or the older
-`liveLureIds`). The content script hashes the open video's id the same way (`crypto.subtle`) and looks it up, so the
-package holds no video id in the clear. It is a list of hashes, not of names: someone who reruns the same public searches
+`build.mjs` bundles `{ generatedAt, downloadsGeneratedAt, hashes }`: for each live lure of the last run of each family of
+searches (the free cheats in `latest.json`, the other fake downloads in `latest-downloads.json` once they have run), the
+first 16 hex characters of the SHA-256 of its video id, each once (`censusFrom()` in `src/census.ts`, which accepts a
+file with `liveLureHashes` or the older `liveLureIds`). The content script hashes the open video's id the same way
+(`crypto.subtle`) and looks it up, so the package holds no video id in the clear. It is a list of hashes, not of names: someone who reruns the same public searches
 could match them to videos. The list also carries the hashes of a few made-up ids that the offline fixtures use:
 `bltTestLure` for their census video (`TEST_VIDEO_ID`) and `bltTagLure1`–`3` for the videos their lists must tag
-(`TEST_TAG_IDS`); `dev/watch.html` and `dev/lists.html` name no real one. The popup shows the date of the list.
+(`TEST_TAG_IDS`); `dev/watch.html` and `dev/lists.html` name no real one. The popup shows the date of the list, or both
+dates once it joins the two families.
 
 ## Privacy and permissions
 

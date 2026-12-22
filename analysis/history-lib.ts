@@ -3,19 +3,22 @@
 // YouTube API Services terms: API data must not be kept more than 30 days without being refreshed. A run file is a
 // snapshot that is never refreshed, so it is deleted once it is 30 days old. Before that, its numbers are folded into
 // history.json as one aggregate line (counts and sums, no video, channel or title), which is what lets the census
-// show a trend over months. Each line records the signal set that scored the run and the query set of its searches
-// (census/query-set.ts): counts are only comparable within one signal set and one query set, and history.json lists
-// where either changed, so a change of rules or of searches is never drawn as a trend.
+// show a trend over months. Each line records the signal set that scored the run, the query set of its searches
+// (census/query-set.ts) and its family of searches (census/families.ts; a line without one is a cheats run, from before
+// 22 Dec 2026). Counts are only comparable within one family, one signal set and one query set: the runs of the two
+// families take turns, so a trend follows one family at a time, and history.json lists where the rules or the searches of
+// each family changed, so a change is never drawn as a trend.
 // The tracker (data/runs-private/tracker.json, private) is rewritten by every census; here it gets the publication dates
 // it still lacks and, for lures flagged before the tracker kept it, their views at the first flag (firstViews); it loses
 // the views of lures that could not be refreshed for 30 days, and the first-flag views of lures flagged more than 30
-// days ago (their gain moves into gainArchive, a sum). latest.json loses the plain list of live lure ids of older
-// versions. The removal cohort (data/runs-private/removal-cohort.json) is deleted 30 days after its last refresh.
+// days ago (their gain moves into their family's gainArchive, a sum). latest.json loses the plain list of live lure ids of
+// older versions. The removal cohort (data/runs-private/removal-cohort.json) is deleted 30 days after its last refresh.
 
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
-import { LEGACY_SIGNAL_SET, RETENTION_DAYS, addGains, channelOf, compactTracker, normalizeTracker, upgradeLatest } from '../census/lib.ts';
+import { FAMILIES, familyOf, isFamily, type Family } from '../census/families.ts';
+import { LEGACY_SIGNAL_SET, RETENTION_DAYS, channelOf, compactTracker, normalizeTracker, upgradeLatest, viewsTotal, withGains } from '../census/lib.ts';
 import { querySetOfRun } from '../census/query-set.ts';
 import { cohortPathIn, readCohort, readRun, runNames, trackerPathIn } from '../census/runs.ts';
 
@@ -27,6 +30,8 @@ export interface RunAggregate {
   run: string;
   /** When the census ran (generatedAt of the run). */
   date: string;
+  /** The family of its searches; absent for the runs from before 22 Dec 2026, all cheats (census/families.ts). */
+  family?: Family;
   /** Signal set that scored the run (src/signals.ts); counts of different sets are not comparable. */
   signalSet: string;
   /** Query set of the run's searches (census/query-set.ts); counts of different query sets are not comparable either.
@@ -45,15 +50,17 @@ export interface RunAggregate {
   control: { videos: number; flaggedAsLure: number } | null;
 }
 
-/** A point where the signal set changed: `run` is the first run scored with `to`. */
+/** A point where the signal set of a family's runs changed: `run` is its first run scored with `to`. */
 export interface SignalSetChange {
   run: string;
   date: string;
+  /** Absent for the cheats family. */
+  family?: Family;
   from: string;
   to: string;
 }
 
-/** A point where the query set changed: `run` is the first run searched with `to`. */
+/** A point where a family's query set changed: `run` is its first run searched with `to`. */
 export type QuerySetChange = SignalSetChange;
 
 export interface History {
@@ -79,6 +86,7 @@ interface RunRow {
 
 interface RunContent {
   generatedAt: string;
+  family?: unknown;
   queries?: string[];
   controlQueries?: string[];
   querySet?: unknown;
@@ -94,11 +102,13 @@ export function signalSetOf(file: { signalSet?: unknown }): string {
 }
 
 /** A history line with its fields in a fixed order (lines written before signal sets were recorded get v1; a line
- *  without a query set gets "unknown", since only its run file could tell). */
+ *  without a query set gets "unknown", since only its run file could tell; one without a family stays without: it is a
+ *  cheats run). */
 function line(a: Partial<RunAggregate> & { run: string }): RunAggregate {
   return {
     run: a.run,
     date: a.date ?? '',
+    ...(isFamily(a.family) ? { family: a.family } : {}),
     signalSet: a.signalSet ?? LEGACY_SIGNAL_SET,
     querySet: typeof a.querySet === 'string' ? a.querySet : 'unknown',
     queries: a.queries ?? 0,
@@ -126,13 +136,14 @@ export function aggregateRun(run: string, file: RunContent): RunAggregate {
   return line({
     run,
     date: file.generatedAt,
+    family: isFamily(file.family) ? file.family : undefined,
     signalSet: signalSetOf(file),
     querySet: querySetOfRun(file),
     queries: file.queries?.length ?? 0,
     videosSeen: census.length,
     lures: lures.length,
     suspicious: census.filter((v) => v.verdict === 'suspicious').length,
-    viewsOnLures: lures.reduce((a, v) => a + (v.views ?? 0), 0),
+    viewsOnLures: viewsTotal(lures),
     lureChannels: new Set(lures.map(channelOf)).size,
     sharedDestinations: [...channelsByLink.values()].filter((s) => s.size >= 2).length,
     control: file.controlQueries ? { videos: control.length, flaggedAsLure: control.filter((v) => v.verdict === 'lure').length } : null,
@@ -146,19 +157,24 @@ export function mergeHistory(existing: Partial<RunAggregate>[], fresh: RunAggreg
   return [...byRun.values()].sort((a, b) => a.run.localeCompare(b.run));
 }
 
-/** Where a field changes from one line to the next, oldest first. */
+/** Where a field changes from one line of a family to its next one, oldest first (runs in order). The families take turns
+ *  with different searches, so the change from one line to the line right after it would only say that. */
 function changesOf(runs: RunAggregate[], key: 'signalSet' | 'querySet'): SignalSetChange[] {
   const out: SignalSetChange[] = [];
-  for (let i = 1; i < runs.length; i++) {
-    if (runs[i][key] !== runs[i - 1][key]) out.push({ run: runs[i].run, date: runs[i].date, from: runs[i - 1][key], to: runs[i][key] });
+  for (const family of FAMILIES) {
+    const own = runs.filter((r) => familyOf(r) === family);
+    for (let i = 1; i < own.length; i++) {
+      if (own[i][key] === own[i - 1][key]) continue;
+      out.push({ run: own[i].run, date: own[i].date, ...(family === 'cheats' ? {} : { family }), from: own[i - 1][key], to: own[i][key] });
+    }
   }
-  return out;
+  return out.sort((a, b) => a.run.localeCompare(b.run));
 }
 
-/** Where the signal set changes from one line to the next, oldest first. */
+/** Where the signal set changes from one line of a family to its next one, oldest first. */
 export const signalSetChanges = (runs: RunAggregate[]): SignalSetChange[] => changesOf(runs, 'signalSet');
 
-/** Where the query set (the searches) changes from one line to the next, oldest first. */
+/** Where the query set (the searches) changes from one line of a family to its next one, oldest first. */
 export const querySetChanges = (runs: RunAggregate[]): QuerySetChange[] => changesOf(runs, 'querySet');
 
 /** When a run happened: its generatedAt, or else the time in its name (2026-12-20T1147 → 11:47 UTC). */
@@ -272,7 +288,11 @@ export function updateHistory(opts: { dir: string; runsDir: string; now?: number
     note:
       `One line per census run. Run files are deleted ${days} days after the run (YouTube API Services terms); their line stays here. ` +
       'Counts are comparable only between runs scored with the same signalSet and searched with the same querySet; ' +
-      'signalSetChanges lists where the rules changed and querySetChanges where the searches changed (census/query-set.ts).',
+      'signalSetChanges lists where the rules changed and querySetChanges where the searches changed (census/query-set.ts).' +
+      // Only once there is a run of the second family, so a history of cheats runs alone reads as it always did.
+      (runs.some((a) => familyOf(a) !== 'cheats')
+        ? ' Two families of searches take turns (census/families.ts): a line whose family is "downloads" is not comparable with the others, which are the cheats family (also those that name none); each list of changes follows one family at a time.'
+        : ''),
     signalSetChanges: signalSetChanges(runs),
     querySetChanges: querySetChanges(runs),
     runs,
@@ -295,10 +315,9 @@ export function updateHistory(opts: { dir: string; runsDir: string; now?: number
     filledFirstViews = fillFirstViews(videos, files, now, days);
     const compacted = compactTracker(videos, now, days);
     droppedViews = compacted.dropped;
-    archivedGains = compacted.archived.lures;
-    const gainArchive = addGains(tracker.gainArchive, compacted.archived);
-    const { videos: _old, gainArchive: _archive, ...top } = tracker;
-    const next = JSON.stringify({ ...top, ...(gainArchive.lures > 0 ? { gainArchive } : {}), videos: compacted.tracker }, null, 1);
+    archivedGains = FAMILIES.reduce((a, f) => a + compacted.archived[f].lures, 0);
+    const { videos: _old, ...top } = tracker;
+    const next = JSON.stringify({ ...withGains(top, compacted.archived), videos: compacted.tracker }, null, 1);
     if (!opts.dryRun && next !== raw) writeFileAtomic(trackerPath, next);
     if (tracker.updatedAt) {
       const age = (now - Date.parse(tracker.updatedAt)) / DAY;

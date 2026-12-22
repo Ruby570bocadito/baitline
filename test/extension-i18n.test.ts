@@ -70,6 +70,9 @@ test("both of Baitline's files load by Chrome's rules, and fill the same way in 
   assert.equal(formatMessage(EN, 'quote', ['Password: …']), '“Password: …”');
   assert.equal(formatMessage(ES, 'quote', ['Password: …']), '«Password: …»');
   assert.equal(formatMessage(ES, 'popupCensus', ['21 dic 2026']), 'Lista del censo del 21 dic 2026');
+  // The list joins two families of searches, each from its own last run: the popup gives both dates.
+  assert.equal(formatMessage(EN, 'popupCensusBoth', ['Dec 22, 2026', 'Dec 23, 2026']), 'Census lists: free cheats Dec 22, 2026, other fake downloads Dec 23, 2026');
+  assert.equal(formatMessage(ES, 'popupCensusBoth', ['22 dic 2026', '23 dic 2026']), 'Listas del censo: cheats gratis 22 dic 2026, otras descargas falsas 23 dic 2026');
 });
 
 // --- the choice of language -----------------------------------------------------------------------------------------------

@@ -183,10 +183,10 @@ const key = {
   inputs: { runSha256: sha256(readFileSync(RUN)), rawSha256: sha256(readFileSync(RAW)) },
   items: Object.fromEntries([...Object.entries(files), ...Object.entries(blind)].map(([f, data]) => [f, sha256(data)])),
   provenance: {
-    measured: `two frozen signal sets on the same videos, ${d.sets.join(' (shipped at drawing time) and ')} (measured by round 1), each at ${ROUND_2_THRESHOLDS.map((t) => `${t} or more signals`).join(' and ')}`,
+    measured: `two frozen signal sets on the same videos, ${d.sets.join(' (shipped at drawing time) and ')} (measured by round 1), each at ${ROUND_2_THRESHOLDS.map((t) => `${t} or more signals`).join(' and ')} (since v3.0 one strong signal, a command to paste, counts as two)`,
     thresholdOrigin: 'the operating points and the signal sets were fixed in docs/ROUND2.md, committed with the seed hash before the sample was drawn; no operating point is chosen after seeing round-2 labels',
     tuning: `${d.sets[0]} was written partly from round 1's errors: round 2 shares no video with round 1 or with the premise check, and descriptions that are near-duplicates of round-1 items are tagged so the primary estimate leaves them out`,
-    shipsNow: 'the extension shows a warning at 2 or more signals and a caution note at 1: both are pre-registered operating points of this round',
+    shipsNow: 'the extension shows a warning at 2 or more signals (one strong signal counts as two) and a caution note at 1: both are pre-registered operating points of this round',
   },
   key: d.key,
 };

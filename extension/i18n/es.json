@@ -2,8 +2,8 @@
   "lang": { "message": "es", "description": "Language code of this file, set as the lang attribute of Baitline's elements." },
   "extName": { "message": "Baitline", "description": "Extension name. Do not translate." },
   "extDescription": {
-    "message": "Marca los vídeos de YouTube que ofrecen cheats gratis para descargar, el cebo habitual para colar programas que roban cuentas.",
-    "description": "The short description in Spanish, kept for the Spanish text of the store listing (store/listing-es.md): Chrome and the store show the English one, because the package has only _locales/en. At most 132 characters. Baitline never checks a file: say it flags videos that push free cheat downloads (the bait), never that it finds programs that steal accounts."
+    "message": "Marca vídeos de YouTube que regalan cheats, cracks o apps premium, el cebo típico para robar cuentas. Funciona en tu equipo.",
+    "description": "The short description in Spanish, kept for the Spanish text of the store listing (store/listing-es.md): Chrome and the store show the English one, because the package has only _locales/en. At most 132 characters. Baitline never checks a file: say it flags videos that push fake downloads (the bait), never that it finds programs that steal accounts."
   },
   "actionTitle": { "message": "Baitline: marca los vídeos de YouTube con descargas que parecen peligrosas", "description": "Tooltip of the toolbar button." },
   "actionTitleLure": { "message": "Baitline: esta descarga puede robarte las cuentas", "description": "Tooltip of the toolbar button on a video with the full warning." },
@@ -104,6 +104,11 @@
     "message": "Lista del censo del $DATE$",
     "description": "Date of the census list of lure videos bundled in this version.",
     "placeholders": { "date": { "content": "$1", "example": "20 dic 2026" } }
+  },
+  "popupCensusBoth": {
+    "message": "Listas del censo: cheats gratis $DATE$, otras descargas falsas $OTHER$",
+    "description": "Dates of the census list bundled in this version when it joins the two lists of lure videos: the free cheats, and the other fake downloads (cracked programs, GTA 6 for PC...). Small footer line: keep it short.",
+    "placeholders": { "date": { "content": "$1", "example": "20 dic 2026" }, "other": { "content": "$2", "example": "21 dic 2026" } }
   },
   "popupSource": { "message": "Código fuente en GitHub", "description": "Link to the repository." },
   "popupLanguage": { "message": "Idioma", "description": "Accessible name of the choice of language in the popup. The two choices are always written in their own language: \"English\" and \"Español\"." },

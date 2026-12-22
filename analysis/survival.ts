@@ -3,6 +3,10 @@
 // "days since the census first flagged it" (everyone enters at 0), and the views the tracked lures gained after they
 // were flagged. Writes data/public/survival.json.
 //
+// The top level is the cheats family (census/families.ts), the lures it always counted. The lures that the downloads
+// family flagged first are the same block of numbers under `downloads`, once there are any: other searches, so never added
+// to the first. Every census refreshes the lures of both, so both blocks are as new as the last census.
+//
 // Only steps with at least MIN_AT_RISK lures at risk are published: the curve starts at the first removal with that
 // many at risk (it is then the share still up among lures still up at that age) and stops where the risk set gets
 // smaller again. Until then the file says how long the census has been following the lures, and nothing more. The views
@@ -18,7 +22,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
 import { addGains } from '../census/lib.ts';
-import { RUNS_DIR, readCohort, readReportedKeys, readRun, readTracker, runNames, trackingSince } from '../census/runs.ts';
+import { RUNS_DIR, familyTracker, readCohort, readReportedKeys, readRun, readTracker, runNames, trackingSince, type TrackerFile } from '../census/runs.ts';
 import { buildRemovals, withEarlier } from './removals-lib.ts';
 import { kaplanMeier, type Subject } from './stats.ts';
 
@@ -98,6 +102,7 @@ export function viewsGained(tracker: { gainArchive?: { lures?: number; views?: n
   return { views: views + archive.views, lures: lures + archive.lures, following: lures, archived: archive.lures };
 }
 
+/** The numbers of the lures in `tracker` (one family's: familyTracker). */
 export function buildSurvival(
   tracker: { startedAt?: string; updatedAt?: string; gainArchive?: { lures?: number; views?: number }; videos: Record<string, TrackedLure> },
   published: Map<string, string>,
@@ -156,6 +161,16 @@ export function buildSurvival(
   };
 }
 
+/** survival.json from the whole tracker: the cheats family at the top level, as before there were two, and the downloads
+ *  family under `downloads` as soon as the tracker follows any lure of it. */
+export function survivalFile(tracker: TrackerFile, published: Map<string, string>, minAtRisk = MIN_AT_RISK) {
+  const downloads = familyTracker(tracker, 'downloads');
+  return {
+    ...buildSurvival(familyTracker(tracker, 'cheats'), published, minAtRisk),
+    ...(Object.keys(downloads.videos).length > 0 ? { downloads: buildSurvival(downloads, published, minAtRisk) } : {}),
+  };
+}
+
 function main() {
   const PUB = join('data', 'public');
   const OUT = join(PUB, 'survival.json');
@@ -187,12 +202,13 @@ function main() {
     for (const run of runNames(dir)) for (const v of readRun(dir, run).videos ?? []) if (v.published) published.set(v.id, v.published);
   }
 
-  const out = buildSurvival(tracker ?? { videos: {} }, published);
+  const out = survivalFile(tracker ?? { videos: {} }, published);
   writeFileAtomic(OUT, JSON.stringify(out, null, 1));
-  console.log(
-    `tracked ${out.tracked} · removed ${out.removed} · median days up: ${out.medianDaysUp ?? 'not reached'} · following lures for ${out.observedHours} hours (${out.observedDays} days)` +
-      ` · views gained after the flag: ${out.viewsGainedAfterFlagged.value ?? `not yet (${out.viewsGainedAfterFlagged.lures} lures with both views)`}`,
-  );
+  const say = (s: ReturnType<typeof buildSurvival>) =>
+    `tracked ${s.tracked} · removed ${s.removed} · median days up: ${s.medianDaysUp ?? 'not reached'} · following lures for ${s.observedHours} hours (${s.observedDays} days)` +
+    ` · views gained after the flag: ${s.viewsGainedAfterFlagged.value ?? `not yet (${s.viewsGainedAfterFlagged.lures} lures with both views)`}`;
+  console.log(say(out));
+  if (out.downloads) console.log(`downloads: ${say(out.downloads)}`);
 }
 
 if (import.meta.main) main();

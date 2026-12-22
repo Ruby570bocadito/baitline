@@ -92,13 +92,13 @@ test('a lure counts its gain for its first 30 days: then its snapshot goes and t
     recent: { firstSeen: at(20), lastAlive: at(31), removedAt: null, views: 50, firstViews: 40, signals: [] },
   });
   const c = compactTracker(videos, now);
-  assert.deepEqual(c.archived, { lures: 2, views: 420 });
+  assert.deepEqual(c.archived, { cheats: { lures: 2, views: 420 }, downloads: { lures: 0, views: 0 } }, 'entries without a family are cheats');
   assert.ok(!('firstViews' in c.tracker.old) && !('firstViews' in c.tracker.gone));
   assert.equal(c.tracker.old.views, 500, 'views refreshed in the last 30 days stay');
   assert.equal(c.tracker.recent.firstViews, 40);
-  assert.deepEqual(compactTracker(c.tracker, now).archived, { lures: 0, views: 0 }, 'never counted twice');
+  assert.deepEqual(compactTracker(c.tracker, now).archived.cheats, { lures: 0, views: 0 }, 'never counted twice');
   // The published sum: the archive plus the lures that still have both views.
-  assert.deepEqual(viewsGained({ gainArchive: c.archived, videos: c.tracker }), { views: 430, lures: 3, following: 1, archived: 2 });
+  assert.deepEqual(viewsGained({ gainArchive: c.archived.cheats, videos: c.tracker }), { views: 430, lures: 3, following: 1, archived: 2 });
   assert.deepEqual(addGains({ lures: 1, views: 5 }, undefined), { lures: 1, views: 5 });
   assert.deepEqual(addGains({ lures: 'x' } as any, { lures: 2, views: -3 }), { lures: 2, views: -3 });
 });

@@ -4,9 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
+
+import { LATEST_FILE, type Family } from '../census/families.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const text = readFileSync(join(ROOT, '.github', 'workflows', 'census.yml'), 'utf8').replace(/\r\n/g, '\n');
@@ -72,33 +74,78 @@ test('census.yml: the backup is restored only when the cache is not usable, only
   assert.match(restore, /\[ "\$tried" -ge 3 \] && break/);
 });
 
+/** A bash that sees this process's environment and files: on Windows that is Git's, not WSL's bash.exe. */
+function findBash(): string | null {
+  const tried = process.platform === 'win32' ? ['bash', join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Git', 'bin', 'bash.exe')] : ['bash'];
+  return (
+    tried.find((b) => {
+      const r = spawnSync(b, ['-c', 'uname -s'], { encoding: 'utf8' });
+      return r.status === 0 && (process.platform !== 'win32' || /^(?:MINGW|MSYS)/.test(r.stdout));
+    }) ?? null
+  );
+}
+
+/** The script of a step (the `run: |` block), as bash gets it. */
+const scriptOf = (text: string) => /\n {8}run: \|\n([\s\S]+?)(?=\n\n|$)/.exec(text)?.[1].replace(/^ {10}/gm, '');
+
 // GitHub delays scheduled runs by hours and drops some, so a light job looks every two hours and the census runs only
-// when the last one is 11 hours old or more: at most two a day, whatever the schedule does, and no quota for a look.
-test('census.yml: a scheduled look runs a census only when the last one is 11 hours old or more; a manual run always', (t) => {
+// when the last one, of either family of searches, is 11 hours old or more: at most two a day, whatever the schedule does,
+// and no quota for a look. Which family then runs is census/run.ts's choice (test/census-families.test.ts).
+test('census.yml: a scheduled look runs a census only when the newest run of either family is 11 hours old or more; a manual run always', (t) => {
   assert.match(text, /- cron: "\d+ \*\/2 \* \* \*"/);
   const due = step(/name: Is a census due\?/);
-  const script = /\n {8}run: \|\n([\s\S]+?)(?=\n\n|$)/.exec(due)?.[1].replace(/^ {10}/gm, '');
+  const checkout = steps.find((x) => /sparse-checkout: \|/.test(x)) ?? '';
+  for (const file of Object.values(LATEST_FILE)) assert.match(checkout, new RegExp(`^ {12}data/public/${file.replace('.', '\\.')}$`, 'm'), `the look checks out ${file}`);
+  const script = scriptOf(due);
   assert.ok(script, 'the look has a script');
-  if (spawnSync('jq', ['--version']).status !== 0) return t.skip('jq is not installed here (it is on GitHub, where this runs)');
-  const look = (event: string, generatedAt: string | null) => {
-    const dir = mkdtempSync(join(tmpdir(), 'baitline-due-'));
-    try {
+  const bash = findBash();
+  if (!bash) return t.skip('no bash here (it is on GitHub, where this runs)');
+
+  const dir = mkdtempSync(join(tmpdir(), 'baitline-due-'));
+  try {
+    // On GitHub the real jq. Where there is none (a Windows machine), a stand-in for the one filter the look uses, so the
+    // rest of the script (which files, which is newer, the hours) runs here too; any other filter makes it fail.
+    const bin = join(dir, 'bin');
+    mkdirSync(bin);
+    if (spawnSync('jq', ['--version']).status !== 0) {
+      const js = 'const v = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).generatedAt; if (v != null && v !== false) console.log(v);';
+      writeFileSync(join(bin, 'jq'), `#!/usr/bin/env bash\n[ "$1" = "-r" ] && [ "$2" = ".generatedAt // empty" ] || { echo "stand-in jq: only -r '.generatedAt // empty'" >&2; exit 3; }\nnode -e '${js}' "$3"\n`);
+      chmodSync(join(bin, 'jq'), 0o755);
+      t.diagnostic('no jq here: a stand-in for its one filter');
+    }
+    const look = (event: string, generated: Partial<Record<Family, string | null>>) => {
+      rmSync(join(dir, 'data'), { recursive: true, force: true });
       mkdirSync(join(dir, 'data', 'public'), { recursive: true });
-      writeFileSync(join(dir, 'data', 'public', 'latest.json'), JSON.stringify(generatedAt === null ? {} : { generatedAt }));
+      for (const [family, at] of Object.entries(generated) as [Family, string | null][]) {
+        writeFileSync(join(dir, 'data', 'public', LATEST_FILE[family]), JSON.stringify(at === null ? {} : { generatedAt: at }));
+      }
       const out = join(dir, 'output');
       writeFileSync(out, '');
-      const r = spawnSync('bash', ['-eo', 'pipefail', '-c', script], { cwd: dir, encoding: 'utf8', env: { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: out } });
+      const r = spawnSync(bash, ['-eo', 'pipefail', '-c', script], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: out } });
       assert.equal(r.status, 0, r.stderr);
       return readFileSync(out, 'utf8').trim();
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  };
-  const ago = (hours: number) => new Date(Date.now() - hours * 36e5).toISOString();
-  assert.equal(look('schedule', ago(2)), 'run=false');
-  assert.equal(look('schedule', ago(10.5)), 'run=false');
-  assert.equal(look('schedule', ago(11.1)), 'run=true');
-  assert.equal(look('schedule', ago(40)), 'run=true');
-  assert.equal(look('schedule', null), 'run=true', 'no census yet');
-  assert.equal(look('workflow_dispatch', ago(1)), 'run=true', 'a manual run always makes one');
+    };
+    const ago = (hours: number) => new Date(Date.now() - hours * 36e5).toISOString();
+    // Only the cheats family has run (today's data), then both: the newer of the two decides, in either order.
+    assert.equal(look('schedule', { cheats: ago(2) }), 'run=false');
+    assert.equal(look('schedule', { cheats: ago(10.5) }), 'run=false');
+    assert.equal(look('schedule', { cheats: ago(11.1) }), 'run=true');
+    assert.equal(look('schedule', { cheats: ago(40) }), 'run=true');
+    assert.equal(look('schedule', { cheats: ago(23), downloads: ago(11.5) }), 'run=true');
+    assert.equal(look('schedule', { cheats: ago(23), downloads: ago(10.5) }), 'run=false', 'a downloads run is as good as a cheats run');
+    assert.equal(look('schedule', { cheats: ago(3), downloads: ago(15) }), 'run=false');
+    assert.equal(look('schedule', { cheats: ago(30), downloads: ago(18) }), 'run=true', 'a late or missed run is made at the next look');
+    assert.equal(look('schedule', { downloads: ago(2) }), 'run=false', 'a cheats file that does not exist');
+    assert.equal(look('schedule', {}), 'run=true', 'no census yet');
+    assert.equal(look('schedule', { cheats: null }), 'run=true', 'no date in the file');
+    assert.equal(look('workflow_dispatch', { cheats: ago(1), downloads: ago(2) }), 'run=true', 'a manual run always makes one');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('census.yml: the census step lets census/run.ts choose the family, and both families\' files are committed', () => {
+  const census = step(/name: Run census/);
+  assert.match(census, /^\s+node census\/run\.ts$/m, 'no family is fixed in the workflow, so the turns hold after a missed run');
+  assert.match(step(/id: commit\n/), /git add -A data\/public README\.md docs\/img\/template\.svg/);
 });

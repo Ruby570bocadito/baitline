@@ -6,10 +6,12 @@
 //   node dev/readme-census.mjs --check    only say whether they are up to date (exit code 1 if not)
 //
 // It rewrites only what sits between its markers, `<!-- census:NAME -->` and `<!-- /census:NAME -->`:
-//   headline  the three numbers at the top
-//   run       the sentence that says which run the numbers come from
-//   section   "What the census found": the picture, the table and the finding about sentences written for AI readers
-// Every number quoted keeps the scope claims.json gives it ("views, not people", "Baitline's own verdict").
+//   headline  the three numbers at the top, and one line of the downloads family once it has run
+//   run       the sentence that says which run (or runs) the numbers come from
+//   section   "What the census found": the picture, the table and the finding about sentences written for AI readers,
+//             then a short table of the other fake downloads by kind, once that family has run
+// Every number quoted keeps the scope claims.json gives it ("views, not people", "Baitline's own verdict"). The numbers
+// of the two families of searches (census/families.ts) are never added up: each line and table names its searches.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadFonts, templateSvg } from './template-svg.mjs';
@@ -65,9 +67,41 @@ function copiedBy(t) {
   return `copied by ${t.channels} channels${typeof two === 'number' && t.channels > 2 ? ` (2 of them hold ${pct0(two)} of its views)` : ''}`;
 }
 
+/** The other fake downloads by kind, in a short table: the numbers of claims.json's `downloads`, from its own run. */
+function downloadsSection(d) {
+  const at = when(d.date);
+  const control = d.controlFlagged;
+  const counts = d.topics?.counts ?? [];
+  const row = (t) => {
+    if (t.videos === null) return `| ${t.name ?? t.topic} | fewer than 5 | | |`;
+    const views = t.viewsOnLures === null ? 'not given: fewer than 5 lures' : t.lures === 0 ? '0' : `about ${n(t.viewsOnLures)}`;
+    return `| ${t.name ?? t.topic} | ${n(t.videos)} | ${n(t.lures)} | ${views} |`;
+  };
+  return [
+    '### Other fake downloads',
+    para(
+      `In turns with the free cheats, the census searches for the other fake downloads that target young people, by the kinds security firms have documented. Same rules, other searches: the blind evaluation below did not measure them, so these are Baitline's own flags, and nobody has checked yet how many are right.`,
+    ),
+    [
+      `| Census run of ${at}, scored with signal set ${d.signalSet} | Videos checked | Flagged as lures | Views on those lures (views, not people) |`,
+      '|---|---|---|---|',
+      `| All ${d.searches} searches, in English and Spanish, published in the last ${d.windowDays} days | ${n(val(d.videosSeen))} | **${n(val(d.lures))}**, from ${n(val(d.lureChannels))} channels | **${n(val(d.viewsOnLures))}** |`,
+      ...counts.map(row),
+    ].join('\n'),
+    para(
+      `${counts.length ? 'A video that searches of two kinds found counts in both rows, so the kinds do not add up. ' : ''}${
+        control && typeof control.of === 'number' ? `Of the ${n(control.of)} videos only the control searches found (honest tutorials, reviews and official features on the same subjects), Baitline flagged ${n(control.value)}; none was labelled.` : ''
+      }`.trim(),
+    ),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
 /** The text of each marked part of the README, from claims.json. */
 export function censusText(claims) {
   const c = claims.census;
+  const d = claims.downloads ?? null;
   const at = when(c.date);
   const lures = val(c.lures);
   const views = val(c.viewsOnLures);
@@ -75,12 +109,23 @@ export function censusText(claims) {
   const hasTemplate = t && typeof t.value === 'number' && t.channels >= 2;
 
   const headline = [
-    item(`**${n(lures)} of ${n(val(c.videosSeen))}** free-cheat videos were flagged as lures in the census of ${at} (Baitline's own verdict, signal set ${c.signalSet}). The census runs twice a day and rewrites these lines.`),
+    item(
+      `**${n(lures)} of ${n(val(c.videosSeen))}** free-cheat videos were flagged as lures in the census of ${at} (Baitline's own verdict, signal set ${c.signalSet}). The census runs twice a day${d ? ', for free cheats and for other fake downloads in turns,' : ''} and rewrites these lines.`,
+    ),
     item(`**${n(views)} views** on those ${n(lures)} lures: views, not people.`),
     ...(hasTemplate ? [item(`**${pct1(t.value)}** of those views are on videos that share one description, ${copiedBy(t)}.`)] : []),
+    ...(d
+      ? [
+          item(
+            `**${n(val(d.lures))} of ${n(val(d.videosSeen))}** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone, premium apps, AI apps, free Robux and Nitro, mods) were flagged as lures in the census of ${when(d.date)} (Baitline's own verdict, signal set ${d.signalSet}), with ${n(val(d.viewsOnLures))} views (views, not people).`,
+          ),
+        ]
+      : []),
   ].join('\n');
 
-  const run = `The numbers on this page come from its latest run, of ${at}.`;
+  const run = d
+    ? `The free-cheat numbers on this page come from its run of ${at}, and those of the other fake downloads from its run of ${when(d.date)}.`
+    : `The numbers on this page come from its latest run, of ${at}.`;
 
   const coord = c.coordination;
   const link = c.largestSharedLink;
@@ -126,6 +171,7 @@ export function censusText(claims) {
     ),
     [`| Census run of ${at}, scored with signal set ${c.signalSet} | |`, '|---|---|', ...rows.map(([k, v]) => `| ${k} | ${v} |`)].join('\n'),
     ...(aiPara ? [aiPara] : []),
+    ...(d ? [downloadsSection(d)] : []),
   ].join('\n\n');
 
   return { headline, run, section };

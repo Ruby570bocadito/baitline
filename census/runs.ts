@@ -2,10 +2,12 @@
 // Action carries from one run to the next in its cache.
 //
 //   <stamp>.json    one run file per census: every video that pass saw (defanged title, signals and score, a channel
-//                   key salted for that run, hashed download links; never a description, a raw link or a channel id).
+//                   key salted for that run, hashed download links; never a description, a raw link or a channel id) and
+//                   the family it searched (census/families.ts; none before 22 Dec 2026: cheats).
 //                   analysis/history.ts deletes each file 30 days after its run (YouTube API Services terms).
-//   tracker.json    every lure the census follows, by video id: when it was first seen, removed, re-opened or cleaned.
-//                   Its ids say where the live lures are, so it is never published; data/public has only aggregates.
+//   tracker.json    every lure the census follows, of both families, by video id: when it was first seen, removed,
+//                   re-opened or cleaned, and by which family. Its ids say where the live lures are, so it is never
+//                   published; data/public has only aggregates.
 //   removal-cohort.json
 //                   a fixed sample of one run's census videos (flagged lures, and videos Baitline did not flag), by video
 //                   id and group, with that run's salted channel key and the marks of the report experiment, followed
@@ -17,6 +19,8 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { familyOf, type Family } from './families.ts';
+import { gainArchiveOf, trackerOf, type FamilyTop, type TrackerTop } from './lib.ts';
 
 /** Where the private data lives, relative to the repository root (the scripts run from there). */
 export const RUNS_DIR = join('data', 'runs-private');
@@ -42,14 +46,21 @@ export function readRun(dir: string, name: string): any {
   return JSON.parse(readFileSync(join(dir, `${name}.json`), 'utf8'));
 }
 
-export interface TrackerFile {
-  /** When this tracker began: the first census that wrote it (a lost cache starts a new one). */
-  startedAt?: string;
-  /** The last census that refreshed it. */
-  updatedAt?: string;
-  /** Views gained after being flagged by lures whose own snapshot was dropped after 30 days: a sum, never per video
-   *  (census/lib.ts compactTracker). Absent until the first one is dropped. */
-  gainArchive?: { lures: number; views: number };
+/** The newest run of a family in a folder, read whole (its name and its content), or null when there is none. Runs of the
+ *  two families take turns, so it looks at one or two files. */
+export function newestRun(dir: string, family: Family): { name: string; file: any } | null {
+  for (const name of runNames(dir).reverse()) {
+    const file = readRun(dir, name);
+    if (familyOf(file) === family) return { name, file };
+  }
+  return null;
+}
+
+/** The private tracker file (census/lib.ts TrackerTop): `startedAt` is the first census that wrote it (a lost cache starts
+ *  a new one), `updatedAt` the last one that refreshed it, `gainArchive` the views gained after being flagged by the
+ *  cheats lures whose own snapshot was dropped after 30 days (a sum, never per video), and `families` the same two
+ *  numbers of the downloads family. */
+export interface TrackerFile extends TrackerTop {
   videos: Record<string, any>;
 }
 
@@ -90,6 +101,36 @@ export function readTracker(dir: string): TrackerFile | null {
   if (!existsSync(path)) return null;
   const t = JSON.parse(readFileSync(path, 'utf8'));
   return { ...t, videos: t?.videos ?? {} };
+}
+
+/** When a tracker began to follow a family's lures: the first run of that family it saw. For cheats that is the tracker's
+ *  own start, unless a downloads run started it (a cache lost just before one) and no cheats run came yet: then null, and
+ *  the next cheats run records its own start. */
+export function familySince(file: TrackerFile | null, family: Family): string | null {
+  const own = file?.families?.[family]?.startedAt;
+  if (own !== undefined || family !== 'cheats' || !file) return own ?? null;
+  const start = trackingSince(file);
+  return start !== null && file.families?.downloads?.startedAt === start ? null : start;
+}
+
+/** The tracker as one family sees it: its lures only, since when they are followed, and their archived gains. */
+export function familyTracker(file: TrackerFile, family: Family): TrackerFile {
+  const startedAt = familySince(file, family);
+  const gainArchive = gainArchiveOf(file, family);
+  return {
+    ...(startedAt !== null ? { startedAt } : {}),
+    ...(file.updatedAt !== undefined ? { updatedAt: file.updatedAt } : {}),
+    ...(gainArchive ? { gainArchive } : {}),
+    videos: trackerOf(file.videos, family),
+  };
+}
+
+/** The top-level fields of a family that joins (or continues in) a tracker at `stamp`, to write back into the file. */
+export function joinFamily(file: TrackerFile | null, family: Family, stamp: string): Partial<Record<Family, FamilyTop>> {
+  const families: Partial<Record<Family, FamilyTop>> = { ...file?.families };
+  const since = familySince(file, family) ?? stamp;
+  if (family !== 'cheats' || (file && since !== trackingSince(file))) families[family] = { ...families[family], startedAt: since };
+  return families;
 }
 
 /** When a tracker began: its startedAt, or else (files written before startedAt existed) its earliest first sight. */

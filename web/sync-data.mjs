@@ -60,7 +60,13 @@ const data = {
   claims,
   findings: findings && (findings.exactSentence ?? findings.talksToAi),
   week: week && week.lure && { ...week.lure, weekFrom: week.weekFrom, weekTo: week.weekTo, fallback: week.fallback },
-  history: history && history.runs.map(({ run, date, videosSeen, lures, viewsOnLures, signalSet, querySet }) => ({ run, date, videosSeen, lures, viewsOnLures, signalSet, querySet })),
+  // The trend of the free-cheat searches only: the runs of the downloads family (census/families.ts) come in between, and
+  // their counts are of other searches, so drawing both in one row of bars would show a trend that is not there.
+  history:
+    history &&
+    history.runs
+      .filter((r) => (r.family ?? 'cheats') === 'cheats')
+      .map(({ run, date, videosSeen, lures, viewsOnLures, signalSet, querySet }) => ({ run, date, videosSeen, lures, viewsOnLures, signalSet, querySet })),
   reputation: reputation && {
     checkedAt: reputation.checkedAt,
     genericHostLinks: reputation.genericHostLinks ?? null,
