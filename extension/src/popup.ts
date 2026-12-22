@@ -3,7 +3,7 @@
 // address, and it makes no network requests. The choice is saved with chrome.storage.local, and every part of Baitline
 // follows it at once: this popup, the page's warning and notes, and the toolbar tooltip.
 
-import { generatedAt } from '../dist/census.json';
+import { downloadsGeneratedAt, generatedAt } from '../dist/census.json';
 import { censusDate } from './census.ts';
 import { LANGUAGE_NAMES, LANGUAGES, language, loadLanguage, onLanguageChange, saveLanguage, t } from './i18n.ts';
 import { popupModel, type Line, type PopupModel, type TabState } from './logic.ts';
@@ -141,8 +141,11 @@ function render(root: HTMLElement, tabId: number | null, state: TabState | null)
 
   const foot = el('footer', 'foot');
   foot.append(el('p', 'privacy', t('popupPrivacy')));
+  // The census list joins the last runs of its two families of searches, each with its own date.
   const date = censusDate(generatedAt, uiLanguage());
-  if (date) foot.append(el('p', 'census', t('popupCensus', [date])));
+  const other = censusDate(downloadsGeneratedAt, uiLanguage());
+  if (date && other) foot.append(el('p', 'census', t('popupCensusBoth', [date, other])));
+  else if (date) foot.append(el('p', 'census', t('popupCensus', [date])));
   const row = el('p', 'foot-row');
   const source = el('a', 'source', t('popupSource'));
   source.href = REPO;

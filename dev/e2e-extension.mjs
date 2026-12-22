@@ -65,12 +65,14 @@ mkdirSync(OUT, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
-/** The census date of the bundled list (dist/census.json is only in an unpacked build; a store zip has it in popup.js). */
+/** The census dates of the bundled list, of the free cheats and of the other fake downloads ('' while there are none);
+ *  dist/census.json is only in an unpacked build, a store zip has them in popup.js. */
 const CENSUS_AT = (() => {
   try {
-    return JSON.parse(readFileSync(join(EXT, 'dist', 'census.json'), 'utf8')).generatedAt;
+    const { generatedAt, downloadsGeneratedAt } = JSON.parse(readFileSync(join(EXT, 'dist', 'census.json'), 'utf8'));
+    return [generatedAt ?? '', downloadsGeneratedAt ?? ''];
   } catch {
-    return '';
+    return ['', ''];
   }
 })();
 
@@ -549,10 +551,18 @@ async function run(lang, { compare = false } = {}) {
     check(tab?.state.kind === 'lure' && tab.state.dismissed === true, 'content script answers with the tab state', JSON.stringify(tab?.state));
     check(tab?.badge === '!' && tab.title === msg('actionTitleLure'), 'toolbar badge "!" and tooltip on a lure', JSON.stringify(tab));
 
-    const day = CENSUS_AT ? String(new Date(CENSUS_AT).getUTCDate()) : '';
-    const year = CENSUS_AT ? String(new Date(CENSUS_AT).getUTCFullYear()) : '';
-    const [before, after] = msgs.popupCensus.message.split('$DATE$');
-    const censusOk = (text) => !!text && text.startsWith(before) && text.endsWith(after) && text.includes(day) && text.includes(year);
+    // One date, or both when the list joins the two families of searches: the words around them, and each day and year (a
+    // store zip has no census.json to read them from, so there the words are enough).
+    const dates = CENSUS_AT.filter(Boolean).map((at) => [String(new Date(at).getUTCDate()), String(new Date(at).getUTCFullYear())]);
+    const wordsOf = (m) => m.message.split(/\$(?:DATE|OTHER)\$/);
+    const around = (text, words) => !!text && text.startsWith(words[0]) && text.endsWith(words.at(-1)) && (words.length < 3 || text.includes(words[1]));
+    const censusOk = (text) => {
+      if (dates.length === 0) return [msgs.popupCensus, msgs.popupCensusBoth].some((m) => around(text, wordsOf(m)));
+      const words = wordsOf(dates.length > 1 ? msgs.popupCensusBoth : msgs.popupCensus);
+      if (!around(text, words)) return false;
+      const parts = words.length > 2 ? [text.slice(0, text.indexOf(words[1])), text.slice(text.indexOf(words[1]) + words[1].length)] : [text];
+      return dates.every(([day, year], i) => parts[i]?.includes(day) && parts[i]?.includes(year));
+    };
 
     // 8. The popup on the lure.
     let pop = await popup('lure');

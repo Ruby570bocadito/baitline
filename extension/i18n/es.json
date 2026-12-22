@@ -93,6 +93,11 @@
     "description": "Date of the census list of lure videos bundled in this version.",
     "placeholders": { "date": { "content": "$1", "example": "20 dic 2026" } }
   },
+  "popupCensusBoth": {
+    "message": "Listas del censo: cheats gratis $DATE$, otras descargas falsas $OTHER$",
+    "description": "Dates of the census list bundled in this version when it joins the two lists of lure videos: the free cheats, and the other fake downloads (cracked programs, GTA 6 for PC...). Small footer line: keep it short.",
+    "placeholders": { "date": { "content": "$1", "example": "20 dic 2026" }, "other": { "content": "$2", "example": "21 dic 2026" } }
+  },
   "popupSource": { "message": "Código fuente en GitHub", "description": "Link to the repository." },
   "popupLanguage": { "message": "Idioma", "description": "Accessible name of the choice of language in the popup. The two choices are always written in their own language: \"English\" and \"Español\"." },
 

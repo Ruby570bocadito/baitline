@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { CHAT_HOSTS, SIGNALS, type SignalId } from '../src/signals.ts';
@@ -321,20 +321,43 @@ test('censusKey is the first 16 hex characters of the SHA-256 of the id, as the 
 test('censusFrom takes liveLureHashes or liveLureIds (or both), adds the test id, and never ships an empty list by mistake', async () => {
   const ids = ['fxLureA0001', 'fxLureB0001'];
   const fromIds = await censusFrom({ generatedAt: '2026-12-20T11:47:33.015Z', liveLureIds: ids }, [TEST_VIDEO_ID]);
-  assert.deepEqual(fromIds, { generatedAt: '2026-12-20T11:47:33.015Z', hashes: [...ids, TEST_VIDEO_ID].map(sha16).sort() });
+  assert.deepEqual(fromIds, { generatedAt: '2026-12-20T11:47:33.015Z', downloadsGeneratedAt: '', hashes: [...ids, TEST_VIDEO_ID].map(sha16).sort() });
   const fromHashes = await censusFrom({ generatedAt: '2026-12-20T11:47:33.015Z', liveLureHashes: ids.map((id) => sha16(id).toUpperCase()) }, [TEST_VIDEO_ID]);
   assert.deepEqual(fromHashes, fromIds, 'the same list from either form (keys in any case)');
   const both = await censusFrom({ liveLureIds: [ids[0]], liveLureHashes: [sha16(ids[0]), sha16(ids[1])] });
-  assert.deepEqual(both, { generatedAt: '', hashes: ids.map(sha16).sort() }, 'merged, no repeats; no date');
-  assert.deepEqual(await censusFrom({ liveLureHashes: [] }), { generatedAt: '', hashes: [] }, 'an empty list is allowed when it is published');
+  assert.deepEqual(both, { generatedAt: '', downloadsGeneratedAt: '', hashes: ids.map(sha16).sort() }, 'merged, no repeats; no date');
+  assert.deepEqual(await censusFrom({ liveLureHashes: [] }), { generatedAt: '', downloadsGeneratedAt: '', hashes: [] }, 'an empty list is allowed when it is published');
   await assert.rejects(censusFrom({ generatedAt: 'x' }), /neither/);
   await assert.rejects(censusFrom({ liveLureHashes: ['abc'] }), /not a 16-character hex key/);
   await assert.rejects(censusFrom({ liveLureIds: [42] }), /not a video id/);
   assert.equal((await censusFrom({ generatedAt: 'not a date', liveLureIds: [] })).generatedAt, '');
 });
 
+test('the bundled list is the live lures of both families of searches, once each, with the date of each run', async () => {
+  const cheats = { generatedAt: '2026-12-22T09:28:00.000Z', liveLureHashes: ['fxLureA0001', 'fxBoth00001'].map(sha16) };
+  const downloads = { generatedAt: '2026-12-22T21:28:00.000Z', family: 'downloads', liveLureHashes: ['fxPhoto0001', 'fxBoth00001'].map(sha16) };
+  assert.deepEqual(await censusFrom(cheats, [TEST_VIDEO_ID], downloads), {
+    generatedAt: '2026-12-22T09:28:00.000Z',
+    downloadsGeneratedAt: '2026-12-22T21:28:00.000Z',
+    hashes: ['fxLureA0001', 'fxBoth00001', 'fxPhoto0001', TEST_VIDEO_ID].map(sha16).sort(),
+  });
+  // Before that family has run there is no file: the cheats list alone, and no date for the other.
+  assert.deepEqual(await censusFrom(cheats, [], null), { generatedAt: cheats.generatedAt, downloadsGeneratedAt: '', hashes: [...cheats.liveLureHashes].sort() });
+  // A broken second file stops the build as a broken first one does: never a list silently missing half its lures.
+  await assert.rejects(censusFrom(cheats, [], { generatedAt: 'x' }), /latest-downloads\.json has neither/);
+  await assert.rejects(censusFrom(cheats, [], { liveLureHashes: ['ABC'] }), /latest-downloads\.json: "ABC" is not a 16-character hex key/);
+  assert.equal((await censusFrom(cheats, [], { liveLureHashes: [] })).downloadsGeneratedAt, '', 'an undated list has no date');
+});
+
+/** A family's file in data/public, or null when that family has not run yet. */
+const published = (file: string) => (existsSync(join(ROOT, 'data', 'public', file)) ? JSON.parse(readFileSync(join(ROOT, 'data', 'public', file), 'utf8')) : null);
+
 test('the published census list builds, and the bundled list never names a video', async () => {
-  const latest = JSON.parse(readFileSync(join(ROOT, 'data', 'public', 'latest.json'), 'utf8'));
+  const latest = published('latest.json');
+  const downloads = published('latest-downloads.json');
+  const both = await censusFrom(latest, [], downloads);
+  const lures = new Set([...latest.liveLureHashes, ...(downloads?.liveLureHashes ?? [])]);
+  assert.deepEqual(both.hashes, [...lures].sort(), 'every live lure of the last run of each family');
   const census = await censusFrom(latest, [TEST_VIDEO_ID]);
   assert.ok(census.hashes.includes(sha16(TEST_VIDEO_ID)));
   const all = await censusFrom(latest, [TEST_VIDEO_ID, ...TEST_TAG_IDS]);
@@ -354,8 +377,9 @@ test('censusDate: a short date in the language of the texts', () => {
 });
 
 test('dev/watch.html and dev/lists.html name no real census video: their listed videos are the made-up test ids', () => {
-  const latest = JSON.parse(readFileSync(join(ROOT, 'data', 'public', 'latest.json'), 'utf8'));
-  const listed = new Set<string>([...(latest.liveLureHashes ?? []), ...(latest.liveLureIds ?? []).map(sha16)].map((h: string) => h.toLowerCase()));
+  const listed = new Set<string>(
+    ['latest.json', 'latest-downloads.json'].flatMap((file) => [...(published(file)?.liveLureHashes ?? []), ...(published(file)?.liveLureIds ?? []).map(sha16)]).map((h: string) => h.toLowerCase()),
+  );
   for (const page of ['watch.html', 'lists.html']) {
     const html = readFileSync(join(ROOT, 'dev', page), 'utf8');
     for (const [token] of html.matchAll(/(?<![\w-])[\w-]{11}(?![\w-])/g)) assert.ok(!listed.has(sha16(token)), `${page}: ${token} is a census video`);

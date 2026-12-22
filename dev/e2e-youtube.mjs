@@ -114,8 +114,9 @@ const WAY_OUT = new Set(['/redirect']);
 function lureCandidates() {
   const tracker = JSON.parse(readFileSync(join(PRIVATE, 'tracker.json'), 'utf8'));
   const runs = readdirSync(PRIVATE).filter((f) => /^\d{4}-\d{2}-\d{2}T\d{4}\.json$/.test(f)).sort();
-  const newest = runs.length ? JSON.parse(readFileSync(join(PRIVATE, runs.at(-1)), 'utf8')) : { videos: [] };
-  const inRun = new Map((newest.videos ?? []).map((v) => [v.id, v]));
+  // The last two runs: the families of searches take turns, so they are usually one of each (census/families.ts).
+  const newest = runs.slice(-2).map((f) => JSON.parse(readFileSync(join(PRIVATE, f), 'utf8')));
+  const inRun = new Map(newest.flatMap((r) => r.videos ?? []).map((v) => [v.id, v]));
   const listed = new Set(JSON.parse(readFileSync(join(EXT, 'dist', 'census.json'), 'utf8')).hashes);
   return Object.entries(tracker.videos ?? {})
     .filter(([id, t]) => !t.removedAt && listed.has(sha16(id)))
