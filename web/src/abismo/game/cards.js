@@ -115,12 +115,11 @@ export const NOT_SAFE = {
   es: 'Eso no lo hace seguro: que no haya señales nunca significa que sea seguro.',
 };
 
-const SENTENCE = /(?<=[.!?])\s+/;
 /** Why a card is what it is: the chosen sentences of its kind's "how to tell", or why nothing gives an honest one away. */
 export function reasonOf(card, kinds, lang) {
   if (card.answer === 'real') return card.why[lang];
   const tell = kinds.find((k) => k.id === card.kind)?.tell[lang] ?? '';
-  const all = tell.split(SENTENCE);
+  const all = tell.replace(/([.!?])\s+/g, '$1\n').split('\n');
   const said = card.say.map((i) => all[i]).filter(Boolean).join(' ') || tell;
   return said.replace(/^(?:Y|And) (\p{L})/u, (_, c) => c.toUpperCase()); // a sentence taken from the middle
 }

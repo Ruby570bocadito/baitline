@@ -14,6 +14,7 @@ import { reasonKey } from '../../../../extension/src/logic.ts';
 import { TRYIT } from '../../content.js';
 import { Explain } from '../../explain/Explain.jsx';
 import { MAX_INPUT, onlyTarget, readTarget } from '../../video/link.js';
+import { Breaks } from '../ui.jsx';
 import { SITE, messageKey, needsAsks, useAnswerFacts, useLinkCheck, wayOut } from '../../video/useLinkCheck.js';
 import { T } from '../copy.js';
 import { useLang } from '../i18n.jsx';
@@ -59,7 +60,7 @@ function LitBox({ id, value, marks, onChange, onFocus, placeholder, clear }) {
 function Signs({ list }) {
   const { lang } = useLang();
   const say = REPO.reasons[lang];
-  return <ul className="signs">{list.map((s) => <li key={s.id} data-signal={s.id}>{s.quote && <q>{s.quote}</q>}<span>{say[s.reason]}</span></li>)}</ul>;
+  return <ul className="signs">{list.map((s) => <li key={s.id} data-signal={s.id}>{s.quote && <q><Breaks text={s.quote} /></q>}<span>{say[s.reason]}</span></li>)}</ul>;
 }
 const title = (verdict) => (verdict === 'lure' ? K.lure : verdict === 'clean' ? K.clean : K.one);
 
@@ -72,7 +73,7 @@ function TextAnswer({ r }) {
       <>
         <h3>{tr(c.known ? K.known : K.command)}</h3>
         <p>{tr(c.known ? K.knownText : K.commandText)}</p>
-        <div className="signs"><q>{c.quote}</q><ul className="steps">{c.steps.map((s) => <li key={s.en}>{tr(s)}</li>)}</ul></div>
+        <div className="signs"><q><Breaks text={c.quote} /></q><ul className="steps">{c.steps.map((s) => <li key={s.en}>{tr(s)}</li>)}</ul></div>
         {rest.length > 0 && <Signs list={rest} />}
         <p><b>{tr(c.known ? K.knownEnd : K.commandEnd)}</b></p>
       </>

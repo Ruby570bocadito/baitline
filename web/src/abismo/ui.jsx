@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 
 /** A drawing from art/ as inline SVG. The markup carries classes only (no style attributes), so the site's policy holds. */
 export function Art({ box, svg, tone = 'lit', className = '', label, ...rest }) {
@@ -21,6 +21,11 @@ export function Hook({ className = '' }) {
 /** Text whose hyphenated words ("V-Bucks") never break at the hyphen. */
 export function Whole({ text }) {
   return text.split(/(\S+-\S+)/).map((t, i) => (i % 2 ? <span className="nb" key={i}>{t}</span> : t));
+}
+
+/** Text with a link in it, which may break after each slash and not in the middle of a word. */
+export function Breaks({ text }) {
+  return text.split('/').map((t, i) => <Fragment key={i}>{i > 0 && '/'}{i > 0 && t && <wbr />}{t}</Fragment>);
 }
 
 /** Something secondary, folded away: a line that opens it, and its content. */

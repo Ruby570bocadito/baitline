@@ -12,7 +12,7 @@
 .hooked { position: relative; isolation: isolate; }
 .surface { background: #E6F7F9; color: var(--deep); padding-top: clamp(3.25rem, 5.4vw, 5.25rem); }
 .surface-top { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: end; }
-.surface-top h2 { grid-column: 1 / span 8; font-size: clamp(2.6rem, 6.2vw, 7rem); line-height: 0.94; letter-spacing: -0.045em; }
+.surface-top h2 { grid-column: 1 / span 8; font-size: var(--s-h1); line-height: 0.94; letter-spacing: -0.042em; }
 .surface-text { grid-column: 9 / span 4; }
 .rule { margin-top: 0.6rem; font-weight: 660; }
 .perch-surface { position: absolute; right: var(--margin); bottom: calc(100% + 0.25rem); }
@@ -33,12 +33,18 @@
 .float span { position: relative; margin-top: 1.05em; padding: 0 0.2em; max-width: 7.4em; text-align: center; font-weight: 880; font-stretch: 104%; font-size: clamp(1rem, 1.3vw, 1.25rem); line-height: 1; letter-spacing: -0.03em; }
 .f1 { margin-top: 1.1rem; } .f2 { margin-top: -0.4rem; } .f3 { margin-top: 1.4rem; } .f4 { margin-top: 0.3rem; } .f5 { margin-top: 1.2rem; } .f6 { margin-top: -0.2rem; } .f7 { margin-top: 0.9rem; }
 
-/* --- the way down: a band of water per kind. The bands lie under everything, so a creature can reach into its neighbours --- */
+/* --- the way down: a band of water per kind. The bands lie under everything, so a creature can reach into its neighbours:
+   each kind's own box is --o taller than its band at both ends, over its neighbours', and holds the whole creature --- */
 .w1 { --bg: var(--w1) } .w2 { --bg: var(--w2) } .w3 { --bg: var(--w3) } .w4 { --bg: var(--w4) } .w5 { --bg: var(--w5) } .w6 { --bg: var(--w6) } .w7 { --bg: var(--w7) } .w8 { --bg: var(--w8) }
-.kind { position: relative; --under: var(--bg); color: var(--ink); padding-block: clamp(2.5rem, 3.4vw, 3.4rem); scroll-margin-top: 3rem; }
-.kind::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--bg); }
+.kind { --o: clamp(5rem, 6.6vw, 9rem); --top: clamp(2.5rem, 3.4vw, 3.4rem); --end: var(--top); position: relative; --under: var(--bg); color: var(--ink); margin-top: calc(-2 * var(--o)); padding-block: calc(var(--top) + var(--o)) calc(var(--end) + var(--o)); scroll-margin-top: calc(3rem - var(--o)); pointer-events: none; }
+.surface + .kind { margin-top: calc(-1 * var(--o)); }
+.kind:last-child { padding-bottom: var(--end); }
+.kind > .wrap { pointer-events: auto; }
+.kind::before { content: ''; position: absolute; z-index: -1; inset: var(--o) 0; background: var(--bg); }
+.kind:last-child::before { bottom: 0; }
+.k-name, .k-tell { background: var(--bg); }
 .kind.on-light { color: var(--deep); }
-.swell { position: absolute; z-index: -1; left: 0; bottom: 100%; margin-bottom: -1px; width: 100%; height: clamp(22px, 3.4vw, 50px); }
+.swell { position: absolute; z-index: -1; left: 0; bottom: calc(100% - var(--o)); margin-bottom: -1px; width: 100%; height: clamp(22px, 3.4vw, 50px); }
 .swell path { fill: var(--bg); }
 .k-free-cheats .swell { display: none; }
 .kind-grid { position: relative; row-gap: 0.75rem; }
@@ -47,7 +53,7 @@
 .k-art .shout { position: absolute; padding: 0.42em 0.62em 0.5em; border-radius: 0.62em; font-size: var(--s-lead); white-space: nowrap; }
 .shout.inv { background: var(--deep); color: var(--lamp); }
 .k-name { position: relative; }
-.kind h3 { font-size: clamp(1.9rem, 1.2rem + 1.7vw, 2.9rem); }
+.kind h3 { font-size: var(--s-title); }
 .nb { white-space: nowrap; }
 .k-looks { margin-top: 0.7rem; }
 .k-tell > p { font-size: var(--s-lead); line-height: 1.32; letter-spacing: -0.008em; max-width: 34em; }
@@ -65,30 +71,30 @@
   .k-free-cheats .shout { left: 0; top: 1%; rotate: -7deg; }
   .k-free-cheats .perch { right: 0; bottom: calc(100% + 0.5rem); }
 
-  .k-cracked-programs { padding-top: clamp(3rem, 4.4vw, 4.5rem); }
+  .k-cracked-programs { --top: clamp(3rem, 4.4vw, 4.5rem); --end: clamp(2.5rem, 3.4vw, 3.4rem); }
   .k-cracked-programs .k-art { grid-column: 7 / span 6; margin: -5.5rem 0 -5.5rem 9%; }
   .k-cracked-programs :is(.k-name, .k-tell) { grid-column: 1 / span 6; }
-  .k-cracked-programs .shout { background: none; padding: 0; left: 50%; top: 60.5%; translate: -50% -50%; white-space: normal; width: 6em; text-align: center; font-size: clamp(0.9375rem, 1.75vw, 1.625rem); }
+  .k-cracked-programs .shout { background: none; padding: 0; left: 50%; top: 60.5%; translate: -50% -50%; white-space: normal; width: 6em; text-align: center; font-size: clamp(0.9375rem, 1.79vw, 1.625rem); }
   .k-cracked-programs .perch { display: none; }
 
   .k-gta-6-fake-versions .k-art { grid-column: 5 / span 3; margin: -5.5rem 0 -5.5rem; }
   .k-gta-6-fake-versions .k-name { grid-column: 1 / span 4; grid-row: 1 / span 2; align-self: center; }
   .k-gta-6-fake-versions .k-tell { grid-column: 8 / span 5; grid-row: 1 / span 2; align-self: center; }
-  .k-gta-6-fake-versions .shout { left: 26%; top: 71%; rotate: 5deg; }
+  .k-gta-6-fake-versions .shout { left: 50%; top: 73%; translate: -50% 0; rotate: 5deg; }
   .k-gta-6-fake-versions .perch { display: none; }
 
   .k-premium-apps .k-art { grid-column: 1 / span 6; margin: -3.5rem 3% -6rem -3%; }
   .k-premium-apps :is(.k-name, .k-tell) { grid-column: 7 / span 6; }
-  .k-premium-apps .shout { left: 45%; top: 5%; rotate: 14deg; }
-  .k-premium-apps .perch { right: 0; bottom: 0; }
+  .k-premium-apps .shout { left: 45%; top: 6%; rotate: 9deg; }
+  .k-premium-apps .perch { right: 0; bottom: calc(100% + 0.25rem); }
 
   .k-fake-ai-apps .k-art { grid-column: 7 / span 6; margin: -4.5rem calc(-1 * var(--margin) - 1%) -7.75rem 9%; }
   .k-fake-ai-apps :is(.k-name, .k-tell) { grid-column: 1 / span 6; }
   .k-fake-ai-apps .shout { left: auto; right: 6%; top: 2%; rotate: 5deg; }
-  .k-fake-ai-apps .perch { left: 62%; bottom: 3.4rem; }
+  .k-fake-ai-apps .perch { right: 0; bottom: calc(100% - 2.9rem); }
 
-  .k-paste-this-command { padding-top: clamp(3.25rem, 4.8vw, 5rem); }
-  .k-paste-this-command .k-name { grid-column: 1 / span 6; align-self: start; }
+  .k-paste-this-command { --top: clamp(3.25rem, 4.8vw, 5rem); --end: clamp(2.5rem, 3.4vw, 3.4rem); }
+  .k-paste-this-command .k-name { grid-column: 1 / span 6; align-self: start; } .k-paste-this-command h3 { max-width: 9.6em; }
   .k-paste-this-command .k-tell { grid-column: 7 / span 6; grid-row: 1; }
   .k-paste-this-command .eel-row { grid-row: 2; margin-top: 0.5rem; }
   .k-paste-this-command .k-parts { grid-column: 3 / span 7; grid-row: 3; margin-top: calc(var(--eh, 18vw) * -0.5); }
@@ -97,9 +103,9 @@
   .k-free-robux-nitro .k-art { grid-column: 1 / span 4; margin: -3.75rem 0 -8.5rem 9%; }
   .k-free-robux-nitro :is(.k-name, .k-tell) { grid-column: 6 / span 7; }
   .k-free-robux-nitro .shout { left: 50%; top: -1%; rotate: 6deg; }
-  .k-free-robux-nitro .perch { right: 0; bottom: 1rem; }
+  .k-free-robux-nitro .perch { right: 0; bottom: calc(100% + 0.25rem); }
 
-  .k-fake-mods-extensions { padding-block: clamp(3rem, 4.4vw, 4.5rem) clamp(3.25rem, 4.6vw, 4.75rem); }
+  .k-fake-mods-extensions { --top: clamp(3rem, 4.4vw, 4.5rem); --end: clamp(3.25rem, 4.6vw, 4.75rem); }
   .k-fake-mods-extensions .k-art { grid-column: 8 / span 5; margin: -4.5rem 3% -1.5rem 0; }
   .k-fake-mods-extensions :is(.k-name, .k-tell) { grid-column: 1 / span 6; }
   .k-fake-mods-extensions .shout { left: -9%; top: 12%; rotate: -5deg; }
@@ -124,7 +130,6 @@
 .k-parts dt { white-space: nowrap; }
 .k-parts dt code { background: var(--lamp); color: var(--deep); border-radius: 0.35em; padding: 0.18em 0.45em; }
 
-@media (min-width: 700px) and (max-width: 1199px) { .k-gta-6-fake-versions .shout { left: -16%; top: 74%; } }
 /* A tablet, or a window beside another: the same compositions, with the eight floats in two rows. */
 @media (max-width: 899px) {
   .floats { grid-template-columns: repeat(4, minmax(0, 122px)); justify-content: space-between; row-gap: 0.6rem; }
@@ -132,8 +137,8 @@
   .f0 .line, .f1 .line, .f2 .line, .f3 .line { display: none; } .f4 { --drop: 108px } .f5 { --drop: 82px } .f6 { --drop: 118px } .f7 { --drop: 88px }
 }
 @media (min-width: 700px) and (max-width: 899px) {
-  .k-tell > p { font-size: 1.1875rem; line-height: 1.38; } .k-looks { font-size: 1rem; }
-  .k-art .shout { font-size: 1.125rem; }
+  .k-tell > p { font-size: var(--s-body); line-height: 1.42; } .k-looks { font-size: var(--s-small); }
+  .k-art .shout { font-size: var(--s-body); }
   .k-free-cheats .k-art { margin-right: 3%; } .k-cracked-programs .k-art, .k-fake-ai-apps .k-art { margin-left: 2%; } .k-free-robux-nitro .k-art { grid-column: 1 / span 5; margin-inline: 4% 0; }
   .k-fake-mods-extensions .k-art { grid-column: 7 / span 6; margin-inline: 8% 0; }
   .eel-tail { margin-left: -90px; } .eel-body.wide { display: none; } .eel-body.narrow { display: flex; }
@@ -143,10 +148,10 @@
   .kind .perch { display: none; }
 }
 @media (max-width: 699px) {
-  .surface-top { display: block; } .surface-top h2 { font-size: clamp(2.6rem, 9vw, 4.5rem); }
+  .surface-top { display: block; } .surface-top h2 { padding-right: 5.2rem; } /* the companion's place */
   .surface-text { margin-top: 0.8rem; }
   .perch-surface { bottom: auto; top: 0; }
-  .kind { padding-block: 2rem 1.75rem; }
+  .kind { --top: 2rem; --end: 1.75rem; }
   .kind-grid { display: flex; flex-direction: column; align-items: stretch; row-gap: 0.6rem; }
   /* The creature on one side or the other, reaching over the swell; the companion on the side it leaves free. */
   .k-art { width: min(74%, 440px); margin-block: -3.4rem -0.4rem; align-self: flex-start; }
@@ -155,14 +160,14 @@
   .k-free-cheats .k-art { margin-top: -1.25rem; }
   .k-cracked-programs .shout { left: -26%; top: 3%; }
   .k-gta-6-fake-versions .k-art { width: min(40%, 250px); margin: -4rem -1% 0 0; } .k-gta-6-fake-versions .shout { left: auto; right: 14%; top: 70%; rotate: 4deg; }
-  .k-premium-apps .k-art { width: min(80%, 470px); } .k-premium-apps .shout { left: auto; right: 0; top: -4%; rotate: 8deg; }
+  .k-premium-apps .k-art { width: min(80%, 470px); } .k-premium-apps .shout { left: auto; right: 0; top: 2%; rotate: 8deg; }
   .k-fake-ai-apps .k-art { margin-right: -7%; } .k-fake-ai-apps .shout { left: -14%; top: 1%; rotate: -4deg; }
   .k-free-robux-nitro .k-art { width: min(47%, 300px); margin-left: 6%; } .k-free-robux-nitro .shout { left: 46%; rotate: 6deg; }
   .k-fake-mods-extensions .k-art { width: min(62%, 420px); } .k-fake-mods-extensions .shout { left: -32%; top: 22%; }
   .kind .perch { bottom: calc(100% + 0.5rem); right: 0; width: 74px; }
   .k-cracked-programs .perch, .k-gta-6-fake-versions .perch, .k-fake-mods-extensions .perch, .k-paste-this-command .perch, .k-premium-apps .perch { display: none; }
   .k-fake-ai-apps .perch { right: auto; left: 0; } .k-free-robux-nitro .perch { right: 4%; bottom: calc(100% + 2.5rem); }
-  .k-tell > p { font-size: 1.125rem; line-height: 1.42; }
+  .k-tell > p { font-size: var(--s-body); line-height: 1.45; }
   .k-tell .fold { margin-top: 0.2rem; }
   /* What it looks like, and the pieces of the command, wait in the fold. */
   .k-name > .k-looks, .kind-grid > .k-parts { display: none; }
@@ -179,7 +184,7 @@
   .k-art .shout { font-size: 1rem; }
   .k-fake-ai-apps .shout { left: -42%; } .k-fake-mods-extensions .shout { left: -40%; }
   .eel-body { font-size: 0.9375rem; }
-  .kind { padding-bottom: 2.6rem; } /* the line that unfolds takes two, and the next cry must not touch it */
+  .kind { --end: 2.6rem; } /* the line that unfolds takes two, and the next cry must not touch it */
 }
 @media (min-width: 700px) {
   .fold-in > .k-looks, .fold-in > .k-parts { display: none; }

@@ -154,7 +154,7 @@ export const T = {
     text: {
       field: { en: 'Title, description or command', es: 'Título, descripción o comando' },
       place: { en: 'Paste it here', es: 'Pégalo aquí' },
-      try: { en: 'Or try a made-up one:', es: 'O prueba con uno inventado:' },
+      try: { en: 'Or try a made-up one:', es: 'O prueba uno inventado:' },
       clear: { en: 'Clear', es: 'Borrar' },
     },
     idle: { en: 'Show me something', es: 'Enséñame algo' },
