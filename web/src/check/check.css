@@ -205,6 +205,7 @@ legend + * { clear: both; }
 .opts { display: grid; gap: 0.4rem; padding-top: 0.9rem; }
 .opt { position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 47px; padding: 0.45rem 0.9rem; border-radius: 18px; background: var(--opt); font-weight: 600; font-size: clamp(1rem, 0.96rem + 0.16vw, 1.125rem); line-height: 1.2; cursor: pointer; transition: background-color 160ms ease, color 160ms ease, transform 420ms var(--float); }
 .opt:active { transform: scale(0.97); }
+.opt span { text-wrap: balance; }
 .opt input { appearance: none; -webkit-appearance: none; flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 0; border: 3px solid currentColor; border-radius: 50%; background: none; cursor: pointer; }
 .opt input[type='checkbox'] { border-radius: 8px; }
 .opt:has(input:checked) { background: #FFFFFF; color: var(--deep); }
