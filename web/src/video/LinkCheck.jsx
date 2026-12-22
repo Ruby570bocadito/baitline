@@ -182,7 +182,7 @@ export function LinkResult({ state, ids, onUseText, onUseAsks }) {
   return (
     <>
       <p className="try-verdict">{tr(C.tryit.verdict[answer.verdict])}</p>
-      <p className="try-count">{C.tryit.found[lang](ids.length)}</p>
+      <p className="try-count">{C.tryit.found[lang](ids.length, answer.verdict)}</p>
       <p className="try-video">
         <span>{tr(post ? P.label : L.video)}</span> {post ? answer.excerpt : answer.title}
       </p>
