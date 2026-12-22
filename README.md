@@ -37,9 +37,9 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
 
 - [x] **The Chrome extension, on real YouTube.** It speaks English by default, whatever the browser's language, with
   Español one click away in its menu, and it tags the census lures in YouTube's search results and "up next" before
-  anyone opens them. On 21 Dec 2026 it passed a read-only check on youtube.com,
-  [`dev/e2e-youtube.mjs`](dev/e2e-youtube.mjs): 47 checks in English (in a Spanish Chrome) and 40 with Español chosen,
-  among them a census search where exactly the 4 listed results of 20 carried the tag. That check needs the private
+  anyone opens them. On 22 Dec 2026, version 0.5.0 passed a read-only check on youtube.com,
+  [`dev/e2e-youtube.mjs`](dev/e2e-youtube.mjs): 46 checks in English (in a Spanish Chrome) and 40 with Español chosen,
+  among them a census search where exactly the 5 listed results of 20 carried the tag. That check needs the private
   census data, so it runs on the author's machine, never in CI, and it cannot open any link. Anyone can run the same
   checks offline, on the test page: `node dev/e2e-extension.mjs`.
 - [x] **Install it today** from the [latest release](https://github.com/Ruby570bocadito/baitline/releases/latest)
