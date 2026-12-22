@@ -1,184 +1,203 @@
 /* Baitline on youtube.com: the warning (or the smaller caution note) above the description, the note above a pinned
-   comment, and the choice next to a held link. Light by default, like YouTube; YouTube's dark theme sets html[dark].
-   Every rule is scoped to .baitline-* classes.
-   Colours: brand orange #FF5A1F for marks and a darker orange for borders on light backgrounds (3.7:1); the caution
-   note is amber, with a border of 4.4:1 on its light background. */
+   comment, the choice next to a held link, and the tag on a listed video. Every rule is scoped to .baitline-* classes.
+
+   The look is the website's ("Abismo"): one panel of deep water, the same on YouTube's light and dark themes, so it is
+   always Baitline and never looks like a part of YouTube or an ad. Three colours, each with one job:
+     yellow  the bait: the video's own words, the link being held, the tag, the lamp of the hook
+     coral   the trap: the edge of the warning, the arrow to why it is one
+     white   Baitline: what it says and its buttons
+   Measured on both themes: every text at 7:1 or more, every button at 4.5:1 or more (dev/e2e-extension.mjs checks it).
+   The font is YouTube's own; nothing is loaded. */
 
 .baitline-banner,
 .baitline-note,
 .baitline-choice {
-  --bl-accent: #FF5A1F;
-  --bl-edge: #D9480F;
-  --bl-bg: #FFF4EE;
-  --bl-ink: #0F0F0F;
-  --bl-muted: #5C4A42;
-  --bl-tint: rgb(15 15 15 / 0.06);
-  --bl-tint-hover: rgb(15 15 15 / 0.12);
-  --bl-focus: #0F0F0F;
-  --bl-solid: #0F0F0F;
-  --bl-solid-ink: #FFFFFF;
-  --bl-solid-hover: #2B2B2B;
+  --bl-accent: #FFCF3F;
+  --bl-edge: #FF7A6B;
+  --bl-bg: #12303D;
+  --bl-deep: #06141B;
+  --bl-ink: #F2F6F7;
+  --bl-muted: #BDD2D8;
+  --bl-tint: rgb(255 255 255 / 0.11);
+  --bl-tint-hover: rgb(255 255 255 / 0.18);
+  --bl-solid: #F2F6F7;
+  --bl-solid-ink: #06141B;
+  --bl-solid-hover: #FFFFFF;
+  --bl-out: cubic-bezier(0.22, 1, 0.36, 1);
   box-sizing: border-box;
+  border: 2px solid var(--bl-edge);
+  border-radius: 18px;
+  background: var(--bl-bg);
   color: var(--bl-ink);
+  color-scheme: dark;
   font-family: "Roboto", "Arial", sans-serif;
+  direction: ltr; /* English or Spanish, also on a YouTube in Arabic or Hebrew */
   text-align: start;
   -webkit-font-smoothing: antialiased;
-}
-html[dark] .baitline-banner,
-html[dark] .baitline-note,
-html[dark] .baitline-choice {
-  --bl-edge: #FF5A1F;
-  --bl-bg: #22150F;
-  --bl-ink: #F4F4F2;
-  --bl-muted: #D3C9C3;
-  --bl-tint: rgb(255 255 255 / 0.1);
-  --bl-tint-hover: rgb(255 255 255 / 0.18);
-  --bl-focus: #F4F4F2;
-  --bl-solid: #F4F4F2;
-  --bl-solid-ink: #0F0F0F;
-  --bl-solid-hover: #DADAD6;
-}
-.baitline-banner.baitline-caution {
-  --bl-accent: #F5A700;
-  --bl-edge: #A86400;
-  --bl-bg: #FFF8E6;
-  --bl-muted: #5E4B22;
-}
-html[dark] .baitline-banner.baitline-caution {
-  --bl-edge: #F5B000;
-  --bl-bg: #211A08;
-  --bl-muted: #D9CDB0;
 }
 .baitline-banner *,
 .baitline-note *,
 .baitline-choice * { box-sizing: border-box; }
 
-/* --- the warning ------------------------------------------------------------------------------------------------ */
-.baitline-banner {
-  display: block;
-  flex: 1 0 100%; /* if it ever lands in YouTube's wrapping description row, it still takes a whole line */
-  margin: 12px 0 0;
-  padding: 16px 16px 14px;
-  border: 1.5px solid var(--bl-edge);
-  border-radius: 12px;
-  background: var(--bl-bg);
-  font-size: 14px;
-  line-height: 20px;
-  animation: baitline-in 0.18s ease-out;
-}
-.baitline-banner:focus { outline: none; }
-.baitline-banner:focus-visible { outline: 2px solid var(--bl-focus); outline-offset: 2px; }
-
-.baitline-head { display: flex; align-items: center; gap: 12px; }
+/* The hook: white with its lamp lit, on the tile of the toolbar icon. */
 .baitline-mark {
   display: inline-grid;
   place-items: center;
   flex: none;
-  background: var(--bl-accent);
-  color: #0F0F0F;
+  background: #1B5A6B;
+  color: var(--bl-ink);
 }
 .baitline-mark svg { display: block; }
-.baitline-mark-large { width: 40px; height: 40px; border-radius: 10px; }
-.baitline-mark-large svg { width: 26px; height: 26px; }
-.baitline-mark-small { width: 24px; height: 24px; border-radius: 7px; }
-.baitline-mark-small svg { width: 16px; height: 16px; }
+.baitline-mark .baitline-lamp { fill: var(--bl-accent); }
+.baitline-mark-large { width: 48px; height: 48px; border-radius: 14px; }
+.baitline-mark-large svg { width: 38px; height: 38px; }
+.baitline-mark-small { width: 28px; height: 28px; border-radius: 9px; }
+.baitline-mark-small svg { width: 22px; height: 22px; }
 
+/* The companion fish, in the corner, looking at the words. */
+.baitline-pal { position: absolute; top: 16px; right: 20px; transform: scaleX(-1); }
+.baitline-pal svg { display: block; width: 100%; height: auto; }
+
+/* --- the warning ------------------------------------------------------------------------------------------------ */
+.baitline-banner {
+  position: relative;
+  display: block;
+  flex: 1 0 100%; /* if it ever lands in YouTube's wrapping description row, it still takes a whole line */
+  width: 100%;
+  container-type: inline-size; /* its layout follows the width YouTube gives it, not the window's */
+  margin: 12px 0 0;
+  padding: 18px 20px;
+  font-size: 15px;
+  line-height: 22px;
+  animation: baitline-in 0.32s var(--bl-out);
+}
+.baitline-banner:focus { outline: none; }
+.baitline-banner:focus-visible { outline: 2px solid var(--bl-ink); outline-offset: -9px; } /* inside: white shows on the panel, not on a white page */
+
+.baitline-head { display: flex; align-items: center; gap: 14px; padding-right: calc(10.5cqi + 16px); }
+.baitline-head .baitline-pal { width: clamp(62px, 10.5cqi, 116px); }
 .baitline-titles { display: flex; flex-direction: column; min-width: 0; }
-.baitline-eyebrow { color: var(--bl-muted); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
-.baitline-title { display: block; font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.005em; text-wrap: balance; }
-.baitline-lead { margin: 12px 0 0; max-width: 78ch; font-size: 14px; line-height: 20px; }
-.baitline-spread { font-weight: 700; }
+.baitline-eyebrow { font-size: 14px; line-height: 18px; font-weight: 700; color: var(--bl-muted); }
+.baitline-title { display: block; font-size: 22px; line-height: 27px; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+.baitline-lead { margin: 14px 0 0; max-width: 75ch; font-size: 15px; line-height: 22px; text-wrap: pretty; }
+.baitline-spread { display: block; margin-top: 4px; font-weight: 700; } /* a line of its own: two short parts, not one long one */
 
-/* The evidence: the video's own words, each with why it is a warning sign. */
-.baitline-evidence-head { margin: 14px 0 8px; color: var(--bl-muted); font-size: 13px; line-height: 18px; font-weight: 500; }
-.baitline-signals { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+/* The evidence: the video's own words, lit up, each with why it is a warning sign. */
+.baitline-evidence-head { margin: 16px 0 10px; color: var(--bl-muted); font-size: 14px; line-height: 20px; font-weight: 500; }
+.baitline-evidence-head:has(+ .baitline-actions) { color: var(--bl-ink); } /* no quotes: the census list is the evidence */
+.baitline-signals { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .baitline-evidence {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 10px;
+  gap: 4px 14px;
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 15px;
+  line-height: 22px;
 }
 .baitline-quote {
-  padding: 1px 8px;
-  border-radius: 6px;
-  background: var(--bl-tint);
-  font: 500 13px/20px "Roboto Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  justify-self: start;
+  padding: 1px 9px;
+  border-radius: 8px;
+  background: var(--bl-accent);
+  color: var(--bl-deep);
+  font: 700 14px/22px "Roboto", "Arial", sans-serif;
   overflow-wrap: anywhere;
 }
-.baitline-reason { flex: 1 1 18em; min-width: 0; font-weight: 500; }
-.baitline-arrow { margin-right: 6px; color: var(--bl-edge); font-weight: 700; }
-.baitline-evidence-label { position: relative; padding-left: 16px; font-weight: 500; }
+.baitline-reason { position: relative; flex: 1 1 100%; min-width: 0; padding-left: 18px; font-weight: 500; text-wrap: pretty; }
+/* "→" in the text, drawn here so it looks the same in every font (YouTube's Roboto has no arrow). */
+.baitline-arrow {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--bl-edge);
+  border-width: 2.5px 2.5px 0 0;
+  transform: rotate(45deg);
+  font-size: 0;
+}
+/* With room for both, each reason goes beside its quote, and all the reasons line up whatever the length of the quotes. */
+@container (min-width: 560px) {
+  .baitline-signals { gap: 9px; }
+  .baitline-reason { flex: 1 1 18em; }
+  @supports (grid-template-columns: subgrid) {
+    .baitline-signals { grid-template-columns: fit-content(17em) minmax(0, 1fr); }
+    .baitline-evidence { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+    .baitline-evidence-label { display: block; }
+  }
+}
+@container (max-width: 460px) {
+  .baitline-head { padding-right: 0; }
+  .baitline-pal { display: none; }
+}
+.baitline-evidence-label { position: relative; padding-left: 18px; font-weight: 500; }
 .baitline-evidence-label::before {
   content: "";
   position: absolute;
   left: 2px;
   top: 7px;
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--bl-edge);
 }
 
-.baitline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; }
+.baitline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 18px; }
 .baitline-button {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  height: 36px;
+  height: 40px;
   margin: 0;
-  padding: 0 16px;
+  padding: 0 18px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--bl-tint);
   color: var(--bl-ink);
-  font: 500 14px/36px "Roboto", "Arial", sans-serif;
+  font: 500 14px/40px "Roboto", "Arial", sans-serif;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 .baitline-button:hover { background: var(--bl-tint-hover); }
-.baitline-button:focus-visible { outline: 2px solid var(--bl-focus); outline-offset: 2px; }
-.baitline-privacy { color: var(--bl-muted); font-size: 12px; line-height: 16px; }
+.baitline-button:focus-visible { outline: 3px solid var(--bl-ink); outline-offset: 2px; }
+.baitline-privacy { color: var(--bl-muted); font-size: 13px; line-height: 18px; }
 
 /* After "I understand": one quiet line that can be unfolded again. Links stay held. */
 .baitline-banner.baitline-collapsed {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 6px 6px 12px;
-  border-width: 1px;
+  padding: 8px 8px 8px 12px;
 }
-.baitline-collapsed-text { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+.baitline-collapsed-text { flex: 1; min-width: 0; font-size: 15px; line-height: 21px; font-weight: 500; }
 
 /* --- the caution note: one warning sign, nothing held --------------------------------------------------------------- */
 .baitline-banner.baitline-caution {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 14px 12px 12px;
-  border-width: 1px;
+  gap: 12px;
+  padding: 12px 16px 14px 14px;
+  border-color: var(--bl-accent);
 }
-.baitline-caution-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.baitline-caution-title { font-size: 14px; line-height: 24px; font-weight: 700; }
+.baitline-caution .baitline-pal { top: 12px; right: 16px; width: 66px; }
+.baitline-caution-body { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.baitline-caution-title { padding: 3px 0; font-size: 16px; line-height: 22px; font-weight: 700; text-wrap: balance; }
 
 /* --- the note above a pinned comment ----------------------------------------------------------------------------- */
 .baitline-note {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--bl-edge);
-  border-radius: 12px;
-  background: var(--bl-bg);
-  font-size: 13px;
-  line-height: 18px;
-  animation: baitline-in 0.18s ease-out;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px 16px 13px 14px;
+  font-size: 14px;
+  line-height: 20px;
+  animation: baitline-in 0.32s var(--bl-out);
 }
 .baitline-note-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.baitline-note-title { font-size: 14px; line-height: 20px; font-weight: 700; }
+.baitline-note-title { font-size: 15px; line-height: 22px; font-weight: 700; }
 .baitline-note-text { color: var(--bl-ink); }
 
 /* --- the choice next to a held link ------------------------------------------------------------------------------- */
@@ -186,19 +205,15 @@ html[dark] .baitline-banner.baitline-caution {
 .baitline-choice {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
   width: fit-content;
-  max-width: min(100%, 620px);
-  margin: 8px 0 4px;
-  padding: 12px 14px 12px 12px;
-  border: 1.5px solid var(--bl-edge);
-  border-radius: 12px;
-  background: var(--bl-bg);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
-  font-size: 14px;
+  max-width: min(100%, 640px);
+  margin: 10px 0 6px;
+  padding: 15px 18px 16px 15px;
+  font-size: 15px;
   font-weight: 400;
   font-style: normal;
-  line-height: 20px;
+  line-height: 22px;
   letter-spacing: normal;
   text-transform: none;
   text-decoration: none;
@@ -207,12 +222,12 @@ html[dark] .baitline-banner.baitline-caution {
   overflow-wrap: anywhere;
   cursor: auto;
   user-select: text;
-  animation: baitline-in 0.15s ease-out;
+  animation: baitline-in 0.26s var(--bl-out);
 }
-.baitline-choice-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.baitline-choice-body { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
 .baitline-choice-text { display: block; }
 .baitline-choice-title { font-weight: 700; }
-.baitline-choice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.baitline-choice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .baitline-choice-back,
 .baitline-choice-open {
   appearance: none;
@@ -223,41 +238,53 @@ html[dark] .baitline-banner.baitline-caution {
   cursor: pointer;
 }
 .baitline-choice-back {
-  height: 40px;
-  padding: 0 22px;
-  border-radius: 20px;
+  height: 46px;
+  padding: 0 26px;
+  border-radius: 23px;
   background: var(--bl-solid);
   color: var(--bl-solid-ink);
-  font-size: 15px;
-  line-height: 40px;
-  font-weight: 500;
+  font-size: 16px;
+  line-height: 46px;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
 }
 .baitline-choice-back:hover { background: var(--bl-solid-hover); }
 .baitline-choice-open {
   height: 32px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--bl-muted);
   font-size: 13px;
   line-height: 32px;
   font-weight: 400;
   text-decoration: underline;
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.22em;
 }
 .baitline-choice-open:hover { color: var(--bl-ink); }
 .baitline-choice-back:focus-visible,
-.baitline-choice-open:focus-visible { outline: 2px solid var(--bl-focus); outline-offset: 2px; }
+.baitline-choice-open:focus-visible { outline: 3px solid var(--bl-ink); outline-offset: 2px; }
 
-/* The link whose click is held while its choice is open (outside our boxes, so the colour is spelled out). */
-a.baitline-held { outline: 2px dashed #FF5A1F; outline-offset: 2px; border-radius: 2px; }
+/* The link whose click is held, lit up like the words of the warning while its choice is open. It is YouTube's own link,
+   outside our boxes: the colours are spelled out and win over the page's (12.6:1 on both themes). */
+a.baitline-held {
+  border-radius: 4px;
+  background: #FFCF3F !important;
+  box-shadow: 0 0 0 3px #FFCF3F;
+  color: #06141B !important;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+a.baitline-held * { color: inherit !important; }
 
 /* --- motion ------------------------------------------------------------------------------------------------------ */
-@keyframes baitline-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes baitline-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) {
   .baitline-banner,
   .baitline-note,
   .baitline-choice { animation: none; }
+  .baitline-button,
+  .baitline-choice-back { transition: none; }
 }
 @media (forced-colors: active) {
   .baitline-banner,
@@ -272,7 +299,7 @@ a.baitline-pending { cursor: progress; }
 
 /* --- the tag on a thumbnail in YouTube's lists: a video on the census list ------------------------------------------ */
 /* Absolutely positioned on the thumbnail's own box (top left), so nothing on the page moves; clicks go through it to
-   YouTube's link. Brand orange with near-black text (6.1:1), the same in light and dark themes. */
+   YouTube's link. */
 .baitline-tag {
   position: absolute;
   top: 6px;
@@ -280,25 +307,26 @@ a.baitline-pending { cursor: progress; }
   z-index: 3;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   max-width: calc(100% - 12px);
   box-sizing: border-box;
   margin: 0;
-  padding: 2px 7px 2px 3px;
-  border-radius: 4px;
-  background: #FF5A1F;
-  color: #0F0F0F;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
-  font: 600 11px/16px "Roboto", "Arial", sans-serif;
-  letter-spacing: 0.01em;
+  padding: 3px 8px 3px 4px;
+  border-radius: 7px;
+  background: #FFCF3F;
+  color: #06141B;
+  box-shadow: 0 0 0 2px #06141B;
+  font: 700 12px/16px "Roboto", "Arial", sans-serif;
+  letter-spacing: 0;
+  direction: ltr;
   text-align: start;
   text-transform: none;
   white-space: nowrap;
   pointer-events: none;
   -webkit-font-smoothing: antialiased;
 }
-.baitline-tag-mark { display: inline-grid; place-items: center; flex: none; width: 14px; height: 14px; }
-.baitline-tag-mark svg { display: block; width: 13px; height: 13px; }
+.baitline-tag-mark { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; }
+.baitline-tag-mark svg { display: block; width: 16px; height: 16px; }
 .baitline-tag-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (forced-colors: active) {
   .baitline-tag { border: 1px solid CanvasText; }

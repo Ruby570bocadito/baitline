@@ -26,6 +26,7 @@ import {
   type TabState,
   type Video,
 } from './logic.ts';
+import { fishIcon, type Mood } from './fish.ts';
 import { hookIcon } from './mark.ts';
 import { createTagger } from './tags.ts';
 import { commentIdFromHref, isOutboundLink, watchVideoId } from './youtube.ts';
@@ -133,6 +134,13 @@ function mark(size: 'large' | 'small'): HTMLElement {
   return box;
 }
 
+/** The companion fish, still, with a face for what Baitline found. The words next to it say the same, so it is not read out. */
+function companion(mood: Mood): HTMLElement {
+  const box = el('span', 'baitline-pal');
+  box.append(fishIcon(mood));
+  return box;
+}
+
 /** Baitline's own buttons act only on a click the person made: a script on the page can dispatch a click event, but its
  *  isTrusted is false, so it cannot fold the warning or open a held link through Baitline's buttons. */
 function button(label: string, onClick: () => void, cls = 'baitline-button'): HTMLButtonElement {
@@ -204,7 +212,7 @@ function buildBanner(s: LureState, rows: Evidence[]): HTMLElement {
   const title = el('strong', 'baitline-title', t(lureTitleKey(s.signals, 'banner')));
   title.id = 'baitline-banner-title';
   titles.append(el('span', 'baitline-eyebrow', 'Baitline'), title);
-  head.append(mark('large'), titles);
+  head.append(mark('large'), titles, companion('alarmed'));
   const lead = el('p', 'baitline-lead', `${t('bannerLead')} `);
   lead.append(el('strong', 'baitline-spread', t('bannerSpread')));
   alert.append(head, lead);
@@ -249,7 +257,7 @@ function buildCaution(s: CautionState, rows: Evidence[]): HTMLElement {
   const list = el('ul', 'baitline-signals');
   for (const row of rows) list.append(evidenceItem(row));
   body.append(title, list);
-  box.append(mark('small'), body);
+  box.append(mark('small'), body, companion('doubt'));
   return box;
 }
 
