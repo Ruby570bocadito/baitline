@@ -10,11 +10,11 @@
 // walks the whole page, always on something that can be seen and with its focus ring; the pieces of the extension fold,
 // hold the link and say what happened; from 320 to 1920 px nothing is wider than the screen, and the fish, a label or a
 // step never lies on a line of text; with less motion the page has everything at once and the game is a list of answers;
-// and without scripts it can still be read. No CSP violation, a
-// clean console, no request leaves 127.0.0.1. With --axe (axe-core's file: npm i axe-core anywhere outside this repo) the
-// whole page is audited too, on a computer and on a phone. It takes some five minutes; --only runs the parts named, of
-// language, game, anchors, keyboard, pieces, widths, calm, plain and audit. Pictures go to --out. Exit code 1 if a check
-// fails.
+// and without scripts it can still be read. No CSP violation, a clean console, no request leaves 127.0.0.1.
+//
+// With --axe (axe-core's file: npm i axe-core anywhere outside this repo) the whole page is audited too, on a computer and
+// on a phone. It takes some five minutes; --only runs the parts named, of language, game, anchors, keyboard, pieces,
+// widths, calm, plain and audit. Pictures go to --out. Exit code 1 if a check fails.
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
