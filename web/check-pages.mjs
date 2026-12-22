@@ -453,6 +453,55 @@ async function checkByHand(cdp, origin, lang) {
   await lost.close();
 }
 
+/** Every page with the keyboard alone (each Tab lands on something in sight, with its outline, until all have been
+ *  reached) and for whoever asked for less motion (nothing moves by itself). */
+async function checkHands(cdp, origin, lang) {
+  const FOCUSED = `(() => {
+    const e = document.activeElement;
+    if (!e || e === document.body) return null;
+    window.__stops ??= []; // the same element again: the round is over
+    const again = window.__stops.includes(e);
+    window.__stops.push(e);
+    const shown = e.matches('input') && e.getBoundingClientRect().width < 30 ? e.labels[0] : e; // a hidden input is seen by its label
+    const r = shown.getBoundingClientRect(), c = getComputedStyle(shown);
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { again, name: (e.getAttribute('aria-label') || shown.innerText || e.tagName).trim().slice(0, 40), seen: r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && !!top && (shown.contains(top) || top.contains(shown)), ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2 };
+  })()`;
+  // Of a group of radio buttons, Tab stops at one.
+  const REACHABLE = `(() => { const all = [...document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex="0"]')].filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'); return all.filter((e) => e.type !== 'radio').length + new Set(all.filter((e) => e.type === 'radio').map((e) => e.name)).size; })()`;
+  const PLACES = `JSON.stringify([...document.querySelectorAll('body *')].slice(0, 2500).map((e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return [Math.round(r.left * 10), Math.round(r.top * 10), Math.round(r.width * 10), c.opacity, c.clipPath].join(); }))`;
+  for (const [name, path] of [['/check', `/check?lang=${lang}`], ['/demo', `/demo?lang=${lang}`], ['/week', `/week?lang=${lang}`], ['the policy', lang === 'en' ? '/privacy.html' : '/privacy.html#es'], ['the 404', '/no/such/page']]) {
+    const tab = await openTab(cdp, origin, { width: 1280, height: 800 });
+    await tab.go(origin + path);
+    await sleep(1300); // the entrance
+    const stops = [];
+    for (let i = 0; i < 90; i++) {
+      await tab.s('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+      await tab.s('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+      for (let last = -1, y = await tab.evaluate('scrollY'); y !== last; y = await tab.evaluate('scrollY')) { last = y; await sleep(70); }
+      const at = await tab.evaluate(FOCUSED);
+      if (!at ? stops.length : at.again) break;
+      if (at) stops.push(at);
+    }
+    const lost = stops.filter((s) => !s.seen || !s.ring);
+    check(stops.length > 0 && lost.length === 0, `${name} (${lang}): with the keyboard, each stop is in sight with its outline`, lost.map((s) => `${s.name}: ${s.seen ? '' : 'out of sight '}${s.ring ? '' : 'no outline'}`).slice(0, 4).join(' | ') || `${stops.length} stops`);
+    const all = await tab.evaluate(REACHABLE);
+    // An address with a part in it starts the round at that part, so what is above it comes at the end of the round.
+    check(stops.length >= (path.includes('#') ? all - 4 : all), `${name} (${lang}): ...and everything is reached`, `${stops.length} of ${all}`);
+    await tab.close();
+
+    const calm = await openTab(cdp, origin, { width: 1280, height: 800 });
+    await calm.s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await calm.go(origin + path);
+    await sleep(700);
+    const before = await calm.evaluate(PLACES);
+    await sleep(900);
+    const running = await calm.evaluate(`document.getAnimations().filter((a) => a.playState === 'running').length`);
+    check(before === (await calm.evaluate(PLACES)) && running === 0, `${name} (${lang}): with reduced motion, nothing moves by itself`, running ? `${running} animations` : '');
+    await calm.close();
+  }
+}
+
 /**
  * The home page, for what it has to do with the pages above: it leads to each of them, its checker limits what can be
  * pasted, and its card of the week is the sheet's (returned, for checkWeek). The selectors are the ones of its present
@@ -508,6 +557,7 @@ try {
       await checkDemo(cdp, server.url, lang);
       await checkWeek(cdp, server.url, lang, card);
       await checkByHand(cdp, server.url, lang);
+      await checkHands(cdp, server.url, lang);
     } finally {
       await cdp.close();
     }
