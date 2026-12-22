@@ -24,7 +24,7 @@ change.
       text (it is `web/public/privacy.html`, published with the website).
 - [ ] `npm test`, `npm run build:extension` and `node dev/e2e-extension.mjs` pass; `node dev/e2e-youtube.mjs` (on your
       machine, with the private census data) passes too.
-- [ ] `node extension/pack.mjs` wrote `extension/dist-zip/baitline-extension-0.3.0.zip`. To check exactly what will
+- [ ] `node extension/pack.mjs` wrote `extension/dist-zip/baitline-extension-<version>.zip`. To check exactly what will
       ship: unzip it to a folder and run `node dev/e2e-extension.mjs --ext=<that folder>`.
 
 ### Developer account (once)
@@ -37,7 +37,7 @@ change.
       **non-trader**; if that ever changes, the dashboard asks for the trader details.
 
 ### The item
-- [ ] Items → **New item** → upload `baitline-extension-0.3.0.zip`.
+- [ ] Items → **New item** → upload `baitline-extension-<version>.zip`.
 - [ ] **Store listing** (English): paste the detailed description from `listing-en.md`; category; upload the store
       icon, the three English screenshots in order and the promo tile; homepage URL and support URL. Mature content: no.
 - [ ] No second language: the package has only `_locales/en` (English for everyone until "Español" is chosen in the

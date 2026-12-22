@@ -152,6 +152,11 @@ const S = {
   // --- it never ran -----------------------------------------------------------------------------------------------------
   notRun: { en: 'Good news: a file that never ran can’t have copied anything. Do this and you’re done.', es: 'Buenas noticias: un archivo que nunca se ejecutó no ha podido copiar nada. Haz esto y listo.' },
   unzipped: { en: 'Unzipping doesn’t run anything; opening a file from inside does.', es: 'Descomprimir no ejecuta nada; abrir un archivo de dentro, sí.' },
+  // The good news is only about the file: some fake downloads take the account with no file at all.
+  onlyFile: {
+    en: 'Did you also type a password on its page or scan its QR code? Then answer “I’m not sure” to question 1: you need more steps.',
+    es: '¿También escribiste una contraseña en su página o escaneaste su código QR? Entonces responde «No lo sé» en la pregunta 1: necesitas más pasos.',
+  },
   delete: {
     h: { en: 'Don’t open it. Delete it', es: 'No lo abras. Bórralo' },
     p: { en: 'Delete the file, then empty the Recycle Bin.', es: 'Borra el archivo y vacía la papelera.' },
@@ -215,7 +220,7 @@ export function plan(a) {
     step('tell', S.tellLight, a.where === 'school' ? S.tellLight.pSchool : S.tellLight.p);
     step('watch', S.watch);
     step('help', S.help);
-    return { ran: false, intro: a.ran === 'zip' ? [S.notRun, S.unzipped] : [S.notRun], steps, footer: [S.general] };
+    return { ran: false, intro: [S.notRun, ...(a.ran === 'zip' ? [S.unzipped] : []), S.onlyFile], steps, footer: [S.general] };
   }
 
   const intro = [...(a.ran === 'unsure' ? [S.unsure] : []), S.when[/** @type {keyof typeof S.when} */ (a.when)]];

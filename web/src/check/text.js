@@ -757,7 +757,7 @@ export const T = {
       ran: {
         legend: { en: '1. Did you run it?', es: '1. ¿Lo ejecutaste?' },
         options: {
-          yes: { en: 'Yes, I opened the program', es: 'Sí, abrí el programa' },
+          yes: { en: 'Yes, I opened the program or pasted its command', es: 'Sí, abrí el programa o pegué su comando' },
           zip: { en: 'I only unzipped it; I didn’t open anything inside', es: 'Solo lo descomprimí; no abrí nada de dentro' },
           no: { en: 'No, I only downloaded it', es: 'No, solo lo descargué' },
           unsure: { en: 'I’m not sure', es: 'No lo sé' },

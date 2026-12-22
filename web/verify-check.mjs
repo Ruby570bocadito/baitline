@@ -334,7 +334,7 @@ async function checkPart1(tab, lang, origin) {
   await waitFor(tab, resultShown, `/check (${lang}): the report of the locked ZIP`);
   check((await verdict(tab)) === L(H.lockedProgram)('ZIP'), `/check (${lang}): a locked ZIP with an .exe: "${L(H.lockedProgram)('ZIP').slice(0, 60)}…"`, await verdict(tab));
   check(await tab.evaluate(`document.querySelector('.verdict').classList.contains('verdict-danger')`), `/check (${lang}): ...as a danger`);
-  check((await tab.evaluate(`document.querySelector('.nosafe')?.textContent`)) === L(T.report.noSafe), `/check (${lang}): "${L(T.report.noSafe)}"`);
+  check(await tab.evaluate(`!document.querySelector('.nosafe')`), `/check (${lang}): ...with no line about files without signs beside its signs`);
   const signs = await signTitles(tab);
   check(signs.includes(L(T.signs.locked.title)) && signs.some((t) => t.startsWith(L(T.signs['program-inside'].title)('').trim())), `/check (${lang}): signs "locked" and "a program inside"`, signs.join(' | '));
   const row = await tab.evaluate(`[...document.querySelectorAll('#result tbody tr')].map((tr) => [...tr.cells].map((c) => c.textContent))`);
@@ -423,6 +423,7 @@ async function checkPart1(tab, lang, origin) {
   await waitFor(tab, `${resultShown} && document.querySelector('.result-file').textContent.includes('notes.txt')`, `/check (${lang}): the text file from the file chooser`);
   check((await verdict(tab)) === L(H.text), `/check (${lang}): a text file chosen with the file chooser`, await verdict(tab));
   check(await tab.evaluate(`!document.querySelector('.verdict-link')`), `/check (${lang}): ...with no "go to part 2" link`);
+  check((await tab.evaluate(`document.querySelector('.nosafe')?.textContent`)) === L(T.report.noSafe), `/check (${lang}): ...and "${L(T.report.noSafe)}"`);
 
   // 120 MB of a program padded with zeros: the worker reads it while the page keeps answering.
   await tab.evaluate(`(() => {

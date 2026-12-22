@@ -307,7 +307,7 @@ function renderReport(/** @type {boolean} */ focus) {
       h('p', { class: 'verdict-text' }, headline(sum.headline[l])),
       sum.level === 'danger' || sum.level === 'warn' ? h('a', { class: 'btn verdict-link', href: '#part2' }, R.goPart2[l]) : null,
     ),
-    h('p', { class: 'nosafe' }, R.noSafe[l]),
+    sum.signs.length ? null : h('p', { class: 'nosafe' }, R.noSafe[l]),
   );
   const why = section(
     'signs',
