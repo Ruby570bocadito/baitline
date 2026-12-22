@@ -178,6 +178,7 @@ input.addEventListener('change', () => {
   if (!files || !files.length) return;
   check(files[0]);
   if (files.length > 1) say(T.part1.oneAtATime[lang()]);
+  bringIntoView(bench); // the light over the file is under the button on a phone
   input.value = '';
 });
 
@@ -281,6 +282,11 @@ function headline(/** @type {string} */ text) {
   return m ? [h('span', { class: 'first' }, m[1]), m[2], h('span', {}, m[3])] : [h('span', { class: 'first' }, text)];
 }
 
+/** A text with a file name in it: a name too long for a line breaks after its dots, dashes and underscores. */
+function breakable(/** @type {string} */ text) {
+  return text.split(/(\S{21,})/).map((word, i) => (i % 2 ? word.split(/([^_.-]*[_.-]+)/).filter(Boolean).flatMap((part) => [part, h('wbr')]) : word));
+}
+
 /** The fish's face for an answer. Never happy: no warning sign does not mean the file is safe. */
 const MOOD = { danger: 'alarmed', warn: 'doubt', unknown: 'doubt', ok: 'curious' };
 
@@ -294,7 +300,7 @@ function renderReport(/** @type {boolean} */ focus) {
   const answer = h(
     'div',
     { class: 'say' },
-    h('div', { class: 'say-top' }, h('span', { class: 'perch', 'aria-hidden': 'true' }), h('div', {}, h('h2', { id: 'result-h', tabindex: '-1' }, R.title[l]), h('p', { class: 'result-file' }, R.file[l](`${visibleName(r.file.base || r.name || '?')} · ${size(r.size, l)}`)))),
+    h('div', { class: 'say-top' }, h('span', { class: 'perch', 'aria-hidden': 'true' }), h('div', {}, h('h2', { id: 'result-h', tabindex: '-1' }, R.title[l]), h('p', { class: 'result-file' }, breakable(R.file[l](`${visibleName(r.file.base || r.name || '?')} · ${size(r.size, l)}`))))),
     h(
       'div',
       { class: `verdict verdict-${sum.level}` },
@@ -306,7 +312,7 @@ function renderReport(/** @type {boolean} */ focus) {
   const why = section(
     'signs',
     sum.signs.length ? R.signs[l](sum.signs.length) : R.noSigns[l],
-    sum.signs.length ? h('ul', { class: 'signs' }, sum.signs.map((s) => h('li', { class: `sign sign-${s.level}` }, h('b', {}, s.title[l]), h('span', {}, s.text[l])))) : null,
+    sum.signs.length ? h('ul', { class: 'signs' }, sum.signs.map((s) => h('li', { class: `sign sign-${s.level}` }, h('b', {}, breakable(s.title[l])), h('span', {}, s.text[l])))) : null,
   );
   why.className = 'why';
 

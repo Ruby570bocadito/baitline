@@ -206,13 +206,24 @@ export function makeScene(/** @type {HTMLElement} */ bench) {
     } else {
       const list = el('div', `things n${Math.min(6, p.items.length + (p.more ? 1 : 0))}`);
       for (const i of p.items) {
-        const name = el('bdi', '', i.label);
+        const dot = i.label.lastIndexOf('.');
+        const cut = dot > 2 && i.label.length - dot <= 9 ? dot - 2 : i.label.length; // a name too long is cut before its end: "Fortni…26.exe"
+        const name = el('bdi', '', el('span', '', i.label.slice(0, cut)), i.label.slice(cut));
         list.append(el('div', `thing${i.runs ? ' runs' : ''}${i.tricky ? ' tricky' : ''}`, el('div', 'pic', icon(i.kind), ...(i.locked ? [icon('lock')] : [])), ...(i.label ? [name] : [])));
       }
-      if (p.more) list.append(el('div', 'thing more', `+${p.more}`));
+      if (p.more) list.append(el('div', 'thing rest', `+${p.more}`));
       box.replaceChildren(list);
     }
     if (p.loot) box.append(el('div', 'loot', icon('key'), icon('cookie'), icon('password')));
+  }
+  /** Cuts a long name right beside its end; by itself the style sheet's cut leaves a hole of up to a letter. */
+  function trim() {
+    for (const start of box.querySelectorAll('.thing bdi span')) {
+      const name = start.textContent ?? '';
+      let n = name.length;
+      while (n > 1 && start.scrollWidth > start.clientWidth) start.textContent = `${name.slice(0, --n)}…`;
+      if (n < name.length) start.textContent = `${name.slice(0, n - 1)}…`; // one letter more, as those widths are rounded
+    }
   }
 
   function mode(/** @type {string} */ m) {
@@ -275,6 +286,7 @@ export function makeScene(/** @type {HTMLElement} */ bench) {
       vessel(p.outside, p.inside, p);
       things(p);
       mode('done');
+      trim();
     },
   };
 }
