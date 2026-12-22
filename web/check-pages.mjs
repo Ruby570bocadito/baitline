@@ -382,7 +382,7 @@ async function checkWeek(cdp, origin, lang, homeCard) {
   check(text.includes(L(WEEK.tutor)), `/week (${lang}): the line for tutors`);
   check(text.includes(L(WEEK.notAntivirus)) && text.includes(L(C.schools.titleLabel)), `/week (${lang}): says it is not an antivirus and labels the cut title`);
   check(/\b017\b/.test(text), `/week (${lang}): the helpline for Spain`);
-  const plain = (s) => s.replace(/[“”]/g, '"').replace(/\u00a0/g, ' '); // the sheet has the printer's quotes, and its dots stay at the end of a line
+  const plain = (s) => s.replace(/\u00a0/g, ' '); // on the sheet, a dot stays at the end of its line
   const missing = homeCard.filter((line) => !plain(text).includes(plain(line)));
   check(homeCard.length > 5 && missing.length === 0, `/week (${lang}): says what the site's lure card says`, missing.slice(0, 2).join(' | '));
   check(await tab.evaluate(`!document.querySelector('[data-print]').hidden && getComputedStyle(document.querySelector('[data-print]')).display !== 'none'`), `/week (${lang}): the print button is there`);
@@ -504,26 +504,24 @@ async function checkHands(cdp, origin, lang) {
 
 /**
  * The home page, for what it has to do with the pages above: it leads to each of them, its checker limits what can be
- * pasted, and its card of the week is the sheet's (returned, for checkWeek). The selectors are the ones of its present
- * design, "Abismo", and of the one before it (#try, #schools).
+ * pasted, and its card of the week is the sheet's (returned, for checkWeek).
  */
 async function checkHome(cdp, origin, lang) {
   const tab = await openTab(cdp, origin);
   await tab.go(`${origin}/?lang=${lang}`);
-  await waitFor(tab, `document.querySelectorAll('.hero-copy .actions a, .hero-actions a').length > 1`, `home (${lang}): the buttons of the first screen`);
+  await waitFor(tab, `document.querySelectorAll('.hero-copy .actions a').length > 1`, `home (${lang}): the buttons of the first screen`);
   await sleep(600);
   await tab.shot(`home-${lang}-hero.png`);
   // Printing draws every part of the page at once, so the lower ones are there to look at.
   await tab.evaluate(`window.dispatchEvent(new Event('beforeprint'))`);
-  const CARD = '#class .sheet, #schools .lure-card';
+  const CARD = '#class .sheet';
   await waitFor(tab, `!!document.querySelector('${CARD}')`, `home (${lang}): the lower sections`);
   // Whoever comes finds the way: what is it, for my browser, try it, for my class, I already downloaded it.
-  const ways = await tab.evaluate(`[['#check', '#try'], ['#extension'], ['/demo'], ['/week'], ['/check']].map((any) => any.find((h) => document.querySelector('a[href="' + h + '"]')) ?? 'no link to ' + any[0])`);
+  const ways = await tab.evaluate(`['#check', '#extension', '/demo', '/week', '/check'].map((h) => (document.querySelector('a[href="' + h + '"]') ? h : 'no link to ' + h))`);
   check(ways.every((w) => !w.startsWith('no ')), `home (${lang}): links to the checker, the extension, /demo, /week and /check`, ways.join(' '));
   // The policy shows one language, the one in its address: from the page in Spanish it must open in Spanish.
   const policy = await tab.evaluate(`[...document.querySelectorAll('a[href*="privacy.html"]')].map((a) => a.getAttribute('href'))`);
-  const abismo = await tab.evaluate(`!!document.querySelector('#class')`); // the design before it linked to both languages at once
-  check(policy.length > 0 && (lang === 'en' || !abismo || policy.every((h) => h.includes(`#${lang}`))), `home (${lang}): links to the policy, in ${lang}`, [...new Set(policy)].join(' '));
+  check(policy.length > 0 && policy.every((h) => h.includes(`#${lang}`)), `home (${lang}): links to the policy, in ${lang}`, [...new Set(policy)].join(' '));
   const links = await tab.evaluate(`[...new Set([...document.querySelectorAll('a[href^="#"], a[href^="/"]')].map((a) => a.getAttribute('href')))]`);
   const lost = [];
   for (const href of links) {
@@ -531,14 +529,14 @@ async function checkHome(cdp, origin, lang) {
     else if ((await fetch(origin + href)).status !== 200) lost.push(href);
   }
   check(lost.length === 0, `home (${lang}): every link inside the site leads somewhere`, lost.join(' ') || `${links.length} links`);
-  const first = await tab.evaluate(`[...document.querySelectorAll('.hero-copy .actions a, .hero-actions a')].map((a) => a.getAttribute('href'))`);
+  const first = await tab.evaluate(`[...document.querySelectorAll('.hero-copy .actions a')].map((a) => a.getAttribute('href'))`);
   check(first.length > 1 && first.every((h) => links.includes(h) && !lost.includes(h)), `home (${lang}): the buttons of the first screen lead to a part of the site`, first.join(' '));
-  const boxes = await tab.evaluate(`[...document.querySelectorAll(':is(#check, #try) :is(textarea, input[type="text"], input[type="url"], input:not([type]))')].map((e) => ({ tag: e.tagName, max: e.maxLength }))`);
+  const boxes = await tab.evaluate(`[...document.querySelectorAll('#check :is(textarea, input[type="text"], input[type="url"], input:not([type]))')].map((e) => ({ tag: e.tagName, max: e.maxLength }))`);
   check(boxes.some((x) => x.tag === 'TEXTAREA' && x.max === 10000) && boxes.every((x) => x.max > 0 && x.max <= 10000), `home (${lang}): the checker limits what can be pasted (10,000 characters at most)`, boxes.map((x) => `${x.tag.toLowerCase()} ${x.max}`).join(', '));
   // The extension is installed by hand, and a school computer may not allow it: its section says what works without it.
   const without = await tab.evaluate(`(() => { const e = document.querySelector('#extension'); const says = (h) => e.innerText.includes(h) || !!e.querySelector('a[href="' + h + '"]'); return !!e.querySelector('a[href="/demo"]') && ['/week', '#check'].some(says); })()`);
   check(without, `home (${lang}): the extension section says what to use without installing it`);
-  check(await tab.evaluate(`!!document.querySelector(':is(#class, #schools) a[href="/week"]')`), `home (${lang}): the lure of the week links to /week`);
+  check(await tab.evaluate(`!!document.querySelector('#class a[href="/week"]')`), `home (${lang}): the lure of the week links to /week`);
   await tab.evaluate(`document.querySelector('${CARD}').scrollIntoView({ block: 'center', behavior: 'instant' })`);
   await sleep(1200);
   await tab.shot(`home-${lang}-card.png`);

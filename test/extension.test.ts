@@ -871,11 +871,11 @@ test('the privacy policy page keeps to the site CSP (no script, no inline style,
   // The one thing the extension keeps, its language, on the computer, never sent; and its "storage" permission.
   assert.match(html, /One setting: the language you choose in its menu[^<]*it is never sent/);
   assert.match(html, /Un ajuste: el idioma que elijas en su menú[^<]*nunca se envía/);
-  assert.match(html, /Its one other permission, "storage", keeps your choice of language on your computer/);
+  assert.match(html, /Its one other permission, “storage”, keeps your choice of language on your computer/);
   assert.match(html, /Su otro permiso, «storage» \(almacenamiento\), guarda en tu ordenador el idioma que elijas/);
   assert.doesNotMatch(html, /has no storage permission|no tiene permiso de almacenamiento|asks for no other permission|No pide ningún otro permiso/);
   // The tags on the lists read the video links there, and say so.
-  assert.match(html, /the addresses of the videos in YouTube's search results, home page and "up next" list, to tag the ones on the census list/);
+  assert.match(html, /the addresses of the videos in YouTube’s search results, home page and “up next” list, to tag the ones on the census list/);
   assert.match(html, /las direcciones de los vídeos de los resultados de búsqueda, la página de inicio y la lista «A continuación» de YouTube/);
   for (const [, href] of html.matchAll(/href="([^"]+)"/g)) assert.match(href, /^(\/|#|https:\/\/)/, href);
 });

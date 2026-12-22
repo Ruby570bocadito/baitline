@@ -218,6 +218,13 @@ legend + * { clear: both; }
 .quiz-foot .btn { background: var(--deep); color: var(--ink); }
 .quiz-foot :focus-visible { outline-color: var(--deep); }
 .quiz-error { order: -1; font-weight: 700; }
+/* The button follows the answers of the last question, wherever they end; without anchors, it lies at the foot of its step. */
+@supports (top: anchor(bottom)) {
+  @media (min-width: 700px) {
+    [data-q='4'] .opts { anchor-name: --when; }
+    .quiz .quiz-foot { position: absolute; position-anchor: --when; top: calc(anchor(bottom) + 1.4rem); left: anchor(left); right: anchor(right); padding: 0; }
+  }
+}
 .guide { position: absolute; left: 0; top: 0; z-index: 2; transition: transform 1100ms var(--float); }
 .guide:not(.set) { visibility: hidden; }
 

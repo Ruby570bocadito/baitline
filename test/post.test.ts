@@ -807,7 +807,7 @@ test('the privacy page says what is sent for X and Bluesky and what is never kep
     assert.ok(text.includes(String(LIMITS.perMinute)) && text.includes(String(LIMITS.perDay)) && text.includes(`${LIMITS.cacheMs / 60_000} minut`), 'the real limits');
     assert.ok(text.includes('TikTok') && text.includes('Instagram') && text.includes('Reddit') && text.includes('Discord'));
   }
-  assert.match(en, /the post's number, and nothing else/);
+  assert.match(en, /the post’s number, and nothing else/);
   assert.match(en, /Neither what names the post nor its text is stored/);
   assert.match(es, /el número de la publicación, y nada más/);
   assert.match(es, /No guarda ni lo que nombra la publicación ni su texto/);
