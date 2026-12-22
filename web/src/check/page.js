@@ -3,14 +3,18 @@
 // the four answers into the ordered steps. Everything happens on this page: no request is made, nothing is stored
 // (except the EN | ES choice, as on the rest of the site), and the file is never opened, unpacked or uploaded.
 // Results are built with DOM nodes and textContent only: file names and archive entries are untrusted text.
+// The torch and the X-ray of the file are decoration beside those words (scene.js, xray.js).
 import { rememberLang } from '../lang-pick.js';
+import { calm } from '../shell/motion.js';
 import { groupsOf } from './indicators.js';
 import { shownCommand } from './lnk.js';
 import { flatten } from './nested.js';
 import { baseName, shownName, visibleName } from './names.js';
+import { makeScene } from './scene.js';
 import { answersLine, missing, plan } from './steps.js';
 import { RULES, summarize, typeLabel } from './summary.js';
 import { T, count, decimal, percent, size } from './text.js';
+import { picture } from './xray.js';
 import { fileFacts, mountExplain } from '../explain/index.js';
 
 const html = document.documentElement;
@@ -74,6 +78,8 @@ showLang(lang());
 // --- part 1: reading the file in a worker ------------------------------------------------------------------------------
 
 const input = /** @type {HTMLInputElement} */ ($('#file'));
+const bench = $('#bench');
+const scene = makeScene(bench);
 const drop = $('#drop');
 const busy = $('#busy');
 const bar = /** @type {HTMLProgressElement} */ ($('#bar'));
@@ -82,6 +88,7 @@ const busyName = $('#busy-name');
 const status = $('#status');
 const message = $('#file-message');
 const result = $('#result');
+const pool = $('.pool');
 
 /** Says something to screen readers (and keeps it visible where it matters). */
 function announce(/** @type {string} */ text) {
@@ -102,6 +109,13 @@ function stopWorker() {
   drop.removeAttribute('aria-busy');
 }
 
+/** No answer: the shut chest again, and the fish says whether something went wrong. */
+function backToStart(/** @type {string} */ mood) {
+  stopWorker();
+  scene.idle();
+  scene.mood(mood);
+}
+
 function check(/** @type {File} */ file) {
   stopWorker();
   say('');
@@ -114,38 +128,46 @@ function check(/** @type {File} */ file) {
   try {
     worker = new Worker('/check/worker.js');
   } catch {
+    backToStart('doubt');
     say(T.part1.noWorker[lang()]);
     return;
   }
   state.worker = worker;
+  scene.read(file);
   busy.hidden = false;
   drop.setAttribute('aria-busy', 'true');
   bar.value = 0;
   barText.textContent = percent(0, lang());
   busyName.textContent = T.part1.reading[lang()](visibleName(file.name));
   announce(T.part1.reading[lang()](visibleName(file.name)));
-  worker.addEventListener('message', (event) => {
+  const progress = (/** @type {number} */ share) => {
+    bar.value = Math.round(share * 100);
+    barText.textContent = percent(share, lang());
+    scene.progress(share);
+  };
+  worker.addEventListener('message', async (event) => {
     if (worker !== state.worker) return;
     const msg = event.data;
-    if (msg.type === 'progress') {
-      const share = msg.total ? msg.done / msg.total : 1;
-      bar.value = Math.round(share * 100);
-      barText.textContent = percent(share, lang());
-    } else if (msg.type === 'result') {
+    if (msg.type === 'progress') progress(msg.total ? msg.done / msg.total : 1);
+    else if (msg.type === 'result') {
+      progress(1);
+      // The light finishes crossing the file (under a second, and not at all with reduced motion), then opens.
+      await scene.crossed();
+      if (worker !== state.worker) return;
       stopWorker();
       state.report = msg.report;
       renderReport(true);
       updateExplain();
       announce(T.part1.done[lang()](visibleName(file.name)));
     } else {
-      stopWorker();
+      backToStart('doubt');
       say(T.part1.unreadable[lang()]);
     }
   });
   worker.addEventListener('error', (event) => {
     event.preventDefault();
     if (worker !== state.worker) return;
-    stopWorker();
+    backToStart('doubt');
     say(T.part1.noWorker[lang()]);
   });
   worker.postMessage({ file });
@@ -156,11 +178,12 @@ input.addEventListener('change', () => {
   if (!files || !files.length) return;
   check(files[0]);
   if (files.length > 1) say(T.part1.oneAtATime[lang()]);
+  bringIntoView(bench); // the light over the file is under the button on a phone
   input.value = '';
 });
 
 $('#stop').addEventListener('click', () => {
-  stopWorker();
+  backToStart('curious');
   say(T.part1.stopped[lang()]);
   announce(T.part1.stopped[lang()]);
   input.focus();
@@ -174,27 +197,38 @@ window.addEventListener('dragenter', (e) => {
   e.preventDefault();
   depth++;
   drop.classList.add('drag');
+  scene.drag({ x: e.clientX, y: e.clientY });
 });
 window.addEventListener('dragover', (e) => {
   if (!hasFiles(e)) return;
   e.preventDefault();
   if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  scene.drag({ x: e.clientX, y: e.clientY });
 });
 window.addEventListener('dragleave', (e) => {
   if (!hasFiles(e)) return;
   depth = Math.max(0, depth - 1);
-  if (depth === 0) drop.classList.remove('drag');
+  if (depth) return;
+  drop.classList.remove('drag');
+  scene.drag(null);
 });
 window.addEventListener('drop', (e) => {
   e.preventDefault();
   depth = 0;
   drop.classList.remove('drag');
+  scene.drag(null);
   const files = e.dataTransfer?.files;
   if (!files || !files.length) return;
   check(files[0]);
   if (files.length > 1) say(T.part1.oneAtATime[lang()]);
-  drop.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  bringIntoView(bench);
 });
+
+/** Scrolls so that the box starts at the top of the screen, unless all of it can be seen already. */
+function bringIntoView(/** @type {HTMLElement} */ box, gap = 14) {
+  const r = box.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > innerHeight) scrollTo({ top: scrollY + r.top - gap, behavior: calm() ? 'auto' : 'smooth' });
+}
 
 // --- part 1: the report ------------------------------------------------------------------------------------------------
 
@@ -231,7 +265,7 @@ function entriesTable(/** @type {any} */ a, /** @type {'en' | 'es'} */ l) {
   const out = [table];
   const unlisted = a.counts.files - a.entries.length;
   if (a.entries.length > 50) {
-    const more = h('button', { type: 'button', class: 'btn-ghost' }, R.showAll[l](a.entries.length));
+    const more = h('button', { type: 'button', class: 'quiet' }, R.showAll[l](a.entries.length));
     more.addEventListener('click', () => {
       body.append(...rows(a.entries.slice(50)));
       more.remove();
@@ -242,37 +276,53 @@ function entriesTable(/** @type {any} */ a, /** @type {'en' | 'es'} */ l) {
   return out;
 }
 
+/** The headline in two sizes: what the file is, then the rest. The words, joined, are the headline's own. */
+function headline(/** @type {string} */ text) {
+  const m = /^(.+?[.!?])(\s)(.+)$/s.exec(text);
+  return m ? [h('span', { class: 'first' }, m[1]), m[2], h('span', {}, m[3])] : [h('span', { class: 'first' }, text)];
+}
+
+/** A text with a file name in it: a name too long for a line breaks after its dots, dashes and underscores. */
+function breakable(/** @type {string} */ text) {
+  return text.split(/(\S{21,})/).map((word, i) => (i % 2 ? word.split(/([^_.-]*[_.-]+)/).filter(Boolean).flatMap((part) => [part, h('wbr')]) : word));
+}
+
+/** The fish's face for an answer. Never happy: no warning sign does not mean the file is safe. */
+const MOOD = { danger: 'alarmed', warn: 'doubt', unknown: 'doubt', ok: 'curious' };
+
 function renderReport(/** @type {boolean} */ focus) {
   const r = state.report;
   const l = lang();
   const R = T.report;
   const sum = summarize(r);
-  const parts = [];
 
-  parts.push(h('h2', { id: 'result-h', tabindex: '-1' }, R.title[l]));
-  parts.push(h('p', { class: 'result-file' }, R.file[l](`${visibleName(r.file.base || r.name || '?')} · ${size(r.size, l)}`)));
-  parts.push(
+  // In the light: what it is, what to do, and the warning signs.
+  const answer = h(
+    'div',
+    { class: 'say' },
+    h('div', { class: 'say-top' }, h('span', { class: 'perch', 'aria-hidden': 'true' }), h('div', {}, h('h2', { id: 'result-h', tabindex: '-1' }, R.title[l]), h('p', { class: 'result-file' }, breakable(R.file[l](`${visibleName(r.file.base || r.name || '?')} · ${size(r.size, l)}`))))),
     h(
       'div',
       { class: `verdict verdict-${sum.level}` },
-      h('p', { class: 'verdict-text' }, sum.headline[l]),
-      sum.level === 'danger' || sum.level === 'warn' ? h('a', { class: 'verdict-link', href: '#part2' }, R.goPart2[l]) : null,
+      h('p', { class: 'verdict-text' }, headline(sum.headline[l])),
+      sum.level === 'danger' || sum.level === 'warn' ? h('a', { class: 'btn verdict-link', href: '#part2' }, R.goPart2[l]) : null,
     ),
+    h('p', { class: 'nosafe' }, R.noSafe[l]),
   );
-  parts.push(h('p', { class: 'nosafe' }, R.noSafe[l]));
+  const why = section(
+    'signs',
+    sum.signs.length ? R.signs[l](sum.signs.length) : R.noSigns[l],
+    sum.signs.length ? h('ul', { class: 'signs' }, sum.signs.map((s) => h('li', { class: `sign sign-${s.level}` }, h('b', {}, breakable(s.title[l])), h('span', {}, s.text[l])))) : null,
+  );
+  why.className = 'why';
 
-  // Warning signs.
-  parts.push(
-    section(
-      'signs',
-      sum.signs.length ? R.signs[l](sum.signs.length) : R.noSigns[l],
-      sum.signs.length ? h('ul', { class: 'signs' }, sum.signs.map((s) => h('li', { class: `sign sign-${s.level}` }, h('b', {}, s.title[l]), h('span', {}, s.text[l])))) : null,
-    ),
-  );
+  // Below it, the details, what matters most first.
+  const parts = [];
+  const hash = [];
 
   // Fingerprint.
   if (r.sha256) {
-    const copy = h('button', { type: 'button', class: 'btn-small btn-quiet' }, R.copy[l]);
+    const copy = h('button', { type: 'button', class: 'quiet' }, R.copy[l]);
     copy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(r.sha256);
@@ -287,8 +337,8 @@ function renderReport(/** @type {boolean} */ focus) {
       }
     });
     const link = (/** @type {string} */ href, /** @type {string} */ text, /** @type {string} */ label) =>
-      h('a', { class: 'btn btn-small', href, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', 'aria-label': label }, text);
-    parts.push(
+      h('a', { class: 'btn', href, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', 'aria-label': label }, text);
+    hash.push(
       section(
         'hash',
         R.hashTitle[l],
@@ -300,12 +350,36 @@ function renderReport(/** @type {boolean} */ focus) {
       ),
     );
   } else if (r.tooBig) {
-    parts.push(section('hash', R.hashTitle[l], h('p', {}, R.tooBig[l](size(r.maxBytes, l)))));
+    hash.push(section('hash', R.hashTitle[l], h('p', {}, R.tooBig[l](size(r.maxBytes, l)))));
+  }
+
+  // Indicator words, by what they are about: one plain line per group, the words found under it.
+  if (r.indicators.length) {
+    parts.push(
+      section(
+        'indicators',
+        R.indicatorsTitle[l],
+        h(
+          'ul',
+          { class: 'indicators' },
+          groupsOf(r.indicators).map((g) =>
+            h(
+              'li',
+              {},
+              h('b', {}, T.indicatorGroups[g.id][l]),
+              h('span', {}, R.indicatorGroupsNote[l], ' ', g.items.flatMap((i, k) => [k ? ', ' : '', h('code', {}, i.word), ` (${R.found[l](i.count)})`])),
+            ),
+          ),
+        ),
+        h('p', { class: 'small' }, R.indicatorsNote[l]),
+      ),
+    );
   }
 
   // What it is.
   const rtlo = r.file.signs.find((/** @type {any} */ s) => s.id === 'rtlo');
-  parts.push(
+  const type = [];
+  type.push(
     section(
       'type',
       R.typeTitle[l],
@@ -319,8 +393,9 @@ function renderReport(/** @type {boolean} */ focus) {
     ),
   );
 
-  // An archive's list.
+  // An archive's list. For an archive it comes before the rest: what is inside is the question.
   const a = r.archive;
+  if (r.kind !== 'archive') parts.push(...type);
   if (a) {
     const body = [];
     if (r.sfx && r.pe?.overlay?.kind) body.push(h('p', {}, R.sfxNote[l](T.sfxKinds[r.pe.overlay.kind][l])));
@@ -347,6 +422,8 @@ function renderReport(/** @type {boolean} */ focus) {
     }
     parts.push(section('nested', R.nestedTitle[l], ...body));
   }
+
+  if (r.kind === 'archive') parts.push(...type);
 
   // A program's build.
   const pe = r.pe;
@@ -431,49 +508,42 @@ function renderReport(/** @type {boolean} */ focus) {
     );
   }
 
-  // Indicator words, by what they are about: one plain line per group, the words found under it.
-  if (r.indicators.length) {
-    parts.push(
-      section(
-        'indicators',
-        R.indicatorsTitle[l],
-        h(
-          'ul',
-          { class: 'indicators' },
-          groupsOf(r.indicators).map((g) =>
-            h(
-              'li',
-              {},
-              h('b', {}, T.indicatorGroups[g.id][l]),
-              h('span', {}, R.indicatorGroupsNote[l], ' ', g.items.flatMap((i, k) => [k ? ', ' : '', h('code', {}, i.word), ` (${R.found[l](i.count)})`])),
-            ),
-          ),
-        ),
-        h('p', { class: 'small' }, R.indicatorsNote[l]),
-      ),
-    );
-  }
+  parts.push(...hash);
 
   // Notes.
   if (sum.notes.length) parts.push(section('notes', R.notes[l], h('ul', { class: 'signs' }, sum.notes.map((s) => h('li', { class: 'sign sign-info' }, h('b', {}, s.title[l]), h('span', {}, s.text[l]))))));
   if (r.problems.length) parts.push(h('p', { class: 'small' }, R.problems[l]));
 
-  const again = h('button', { type: 'button', class: 'btn-ghost' }, R.another[l]);
+  const again = h('button', { type: 'button', class: 'btn again' }, R.another[l]);
   again.addEventListener('click', () => {
     input.click();
   });
-  parts.push(h('p', { class: 'again' }, again));
+  parts.push(again);
 
-  result.replaceChildren(...parts);
+  result.replaceChildren(answer, why, h('div', { class: 'more' }, parts));
   result.hidden = false;
-  if (focus) /** @type {HTMLElement} */ (result.querySelector('#result-h')).focus();
+  // The parts of a new answer come up in the light, once; a change of language only changes the words.
+  bench.classList.toggle('fresh', focus);
+  scene.open(picture(r, l, pool.clientWidth < 380 ? 4 : 6));
+  scene.mood(MOOD[sum.level]);
+  if (focus) {
+    /** @type {HTMLElement} */ (result.querySelector('#result-h')).focus({ preventScroll: true });
+    bringIntoView(bench);
+  }
 }
 
 // --- part 2: the four questions ------------------------------------------------------------------------------------------
+// On a computer the four are side by side, steps that go up to lighter water; on a phone one at a time, with Back and
+// Next (check.css shows the one in data-step). The fish waits on the question to answer next.
 
 const form = /** @type {HTMLFormElement} */ ($('#quiz'));
 const planBox = $('#plan');
 const quizError = $('#quiz-error');
+const guide = $('.guide');
+const questions = /** @type {HTMLElement[]} */ ([...form.querySelectorAll('fieldset')]);
+const dots = [...$('.track').children];
+const phone = matchMedia('(max-width: 699px)');
+let step = 1;
 
 function answers() {
   const value = (/** @type {string} */ name) => /** @type {HTMLInputElement | null} */ (form.querySelector(`input[name="${name}"]:checked`))?.value ?? '';
@@ -485,28 +555,102 @@ function answers() {
   };
 }
 
-form.addEventListener('submit', (event) => {
-  event.preventDefault();
+/** The question to answer next. The third may stay empty, so it is behind once the fourth is answered. */
+function open() {
   const a = answers();
-  const n = missing(a);
-  // The unanswered question is marked, and points at the message, so it is read when the focus lands in it.
-  for (const fs of form.querySelectorAll('fieldset')) {
-    fs.classList.remove('missing');
-    const ids = (fs.getAttribute('aria-describedby') ?? '').split(' ').filter((x) => x && x !== 'quiz-error');
-    if (ids.length) fs.setAttribute('aria-describedby', ids.join(' '));
-    else fs.removeAttribute('aria-describedby');
+  return !a.ran ? 1 : !a.where ? 2 : !a.accounts.length && !a.when ? 3 : 4;
+}
+
+function placeGuide() {
+  const w = guide.offsetWidth;
+  if (!w) return;
+  let x, y;
+  if (phone.matches) {
+    const f = form.getBoundingClientRect(), d = dots[step - 1].getBoundingClientRect();
+    x = d.left - f.left + d.width / 2 - w / 2;
+    y = d.top - f.top - guide.offsetHeight - 4;
+  } else {
+    const q = questions[open() - 1];
+    x = q.offsetLeft + q.offsetWidth - w - 24;
+    y = q.offsetTop - guide.offsetHeight + 7;
   }
-  if (n) {
-    quizError.textContent = T.part2.missing[lang()](n);
-    quizError.hidden = false;
-    const fs = /** @type {HTMLElement} */ (form.querySelectorAll('fieldset')[n - 1]);
-    fs.classList.add('missing');
-    fs.setAttribute('aria-describedby', [fs.getAttribute('aria-describedby'), 'quiz-error'].filter(Boolean).join(' '));
-    /** @type {HTMLInputElement} */ (fs.querySelector('input')).focus();
-    return;
+  // The first time it is simply there; after that it swims.
+  const first = !guide.classList.contains('set');
+  if (first) guide.style.transition = 'none';
+  guide.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  if (first) {
+    guide.classList.add('set');
+    guide.getBoundingClientRect();
+    guide.style.transition = '';
   }
+}
+new ResizeObserver(placeGuide).observe(form);
+const guideMood = (/** @type {string} */ m) => guide.querySelector('.fish')?.setAttribute('data-mood', m);
+
+function clearMissing() {
   quizError.hidden = true;
   quizError.textContent = '';
+  for (const q of questions) {
+    q.classList.remove('missing');
+    const ids = (q.getAttribute('aria-describedby') ?? '').split(' ').filter((x) => x && x !== 'quiz-error');
+    if (ids.length) q.setAttribute('aria-describedby', ids.join(' '));
+    else q.removeAttribute('aria-describedby');
+  }
+  guideMood('curious');
+}
+
+/** The unanswered question is marked, and points at the message, so it is read when the focus lands in it. */
+function showMissing(/** @type {number} */ n) {
+  quizError.textContent = T.part2.missing[lang()](n);
+  quizError.hidden = false;
+  const q = questions[n - 1];
+  q.classList.add('missing');
+  q.setAttribute('aria-describedby', [q.getAttribute('aria-describedby'), 'quiz-error'].filter(Boolean).join(' '));
+  /** @type {HTMLInputElement} */ (q.querySelector('input')).focus();
+  guideMood('doubt');
+}
+
+/** On a phone: shows question n and moves the focus to it, so a screen reader reads it. */
+function goTo(/** @type {number} */ n) {
+  step = n;
+  form.dataset.step = String(n);
+  clearMissing();
+  placeGuide();
+  questions[n - 1].focus({ preventScroll: true });
+  bringIntoView(form);
+}
+
+$('#quiz-next').addEventListener('click', () => {
+  clearMissing();
+  if (missing(answers()) === step) showMissing(step);
+  else goTo(Math.min(4, step + 1));
+});
+$('#quiz-back').addEventListener('click', () => goTo(Math.max(1, step - 1)));
+form.addEventListener('change', () => {
+  clearMissing();
+  placeGuide();
+});
+form.addEventListener('reset', () => {
+  setTimeout(() => {
+    step = 1;
+    form.dataset.step = '1';
+    clearMissing();
+    placeGuide();
+  });
+});
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  clearMissing();
+  const a = answers();
+  const n = missing(a);
+  // Enter in the middle of the questions, on a phone: the next one, not the steps.
+  if (phone.matches && step < 4 && n !== step) return goTo(step + 1);
+  if (n) {
+    if (phone.matches && n !== step) goTo(n);
+    showMissing(n);
+    return;
+  }
   state.answers = a;
   renderPlan(true);
   updateExplain();
@@ -517,24 +661,43 @@ function renderPlan(/** @type {boolean} */ focus) {
   const a = state.answers;
   const p = plan(a);
   const date = new Intl.DateTimeFormat(l === 'es' ? 'es-ES' : 'en-GB', { dateStyle: 'long' }).format(new Date());
-  const printBtn = h('button', { type: 'button', class: 'btn' }, T.part2.print[l]);
+  const printBtn = h('button', { type: 'button', class: 'btn dark' }, T.part2.print[l]);
   printBtn.addEventListener('click', () => print());
-  const edit = h('button', { type: 'button', class: 'btn-ghost' }, T.part2.edit[l]);
-  edit.addEventListener('click', () => /** @type {HTMLElement} */ (form.querySelector('input')).focus());
+  const edit = h('button', { type: 'button', class: 'link' }, T.part2.edit[l]);
+  edit.addEventListener('click', () => {
+    if (phone.matches) goTo(1);
+    else /** @type {HTMLElement} */ (form.querySelector('input')).focus();
+  });
+  // The fish of the questions comes along: glad if nothing ran, calm and friendly if there is work to do.
+  const mate = h('div', { class: 'mate left', 'aria-hidden': 'true' }, guide.querySelector('.fish')?.cloneNode(true));
+  mate.firstElementChild?.setAttribute('data-mood', p.ran ? 'curious' : 'happy');
+  const brand = h('p', { class: 'plan-brand' }, document.querySelector('.brand .hook')?.cloneNode(true), 'Baitline');
   planBox.replaceChildren(
-    h('div', { class: 'plan-head' }, h('p', { class: 'plan-brand' }, 'Baitline'), h('p', {}, `${T.part2.planSheet[l]} · ${date}`)),
-    h('h2', { id: 'plan-h', tabindex: '-1' }, T.part2.planTitle[l]),
-    h('p', { class: 'plan-answers' }, answersLine(a, l)),
-    ...p.intro.map((t) => h('p', { class: 'plan-intro' }, t[l])),
     h(
-      'ol',
-      { class: 'plan-steps' },
-      p.steps.map((s) => h('li', { 'data-step': s.id }, h('h3', {}, s.h[l]), h('p', {}, s.p[l]), s.items ? h('ul', {}, s.items.map((i) => h('li', {}, i[l]))) : null)),
+      'div',
+      { class: 'wrap plan-in' },
+      h(
+        'div',
+        { class: 'paper' },
+        h('div', { class: 'plan-head' }, brand, h('p', {}, `${T.part2.planSheet[l]} · ${date}`)),
+        h('h2', { id: 'plan-h', tabindex: '-1' }, T.part2.planTitle[l]),
+        h('p', { class: 'plan-answers' }, answersLine(a, l)),
+        ...p.intro.map((t) => h('p', { class: 'plan-intro' }, t[l])),
+        h(
+          'ol',
+          { class: 'plan-steps' },
+          p.steps.map((s) => h('li', { 'data-step': s.id }, h('h3', {}, s.h[l]), h('p', {}, s.p[l]), s.items ? h('ul', {}, s.items.map((i) => h('li', {}, i[l]))) : null)),
+        ),
+        ...p.footer.map((t) => h('p', { class: 'plan-foot' }, t[l])),
+      ),
+      h('div', { class: 'plan-side' }, mate, h('div', { class: 'plan-actions' }, printBtn, edit)),
     ),
-    ...p.footer.map((t) => h('p', { class: 'plan-foot' }, t[l])),
-    h('div', { class: 'plan-actions' }, printBtn, edit),
   );
   planBox.hidden = false;
+  planBox.classList.toggle('fresh', focus);
   document.body.classList.add('has-plan');
-  if (focus) /** @type {HTMLElement} */ (planBox.querySelector('#plan-h')).focus();
+  if (focus) {
+    /** @type {HTMLElement} */ (planBox.querySelector('#plan-h')).focus({ preventScroll: true });
+    bringIntoView(planBox, 0);
+  }
 }

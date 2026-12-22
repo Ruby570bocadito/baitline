@@ -29,8 +29,8 @@ export const count = (/** @type {number} */ v, /** @type {'en' | 'es'} */ lang) 
 export const MAX_WORDS = { en: '1 GB', es: '1 GB' };
 
 const PART2 = { en: ' If you did, go to part 2.', es: ' Si ya lo hiciste, ve a la parte 2.' };
-const DONT_OPEN = { en: " Don't open it; if you did, go to part 2.", es: ' No lo abras; si ya lo abriste, ve a la parte 2.' };
-const DONT_RUN = { en: " Don't run it; if you did, go to part 2.", es: ' No lo ejecutes; si ya lo hiciste, ve a la parte 2.' };
+const DONT_OPEN = { en: " Don’t open it; if you did, go to part 2.", es: ' No lo abras; si ya lo abriste, ve a la parte 2.' };
+const DONT_RUN = { en: " Don’t run it; if you did, go to part 2.", es: ' No lo ejecutes; si ya lo hiciste, ve a la parte 2.' };
 
 /** What built a program (build.js): the name for the "Made with" line, a title and one plain line on what it means for a
  *  "free cheat". Always how it was made, never that it is harmful: normal tools are built every one of these ways. */
@@ -464,7 +464,7 @@ export const T = {
       es: (/** @type {string} */ s) => `Es un programa de Windows inflado con relleno hasta ${s}. Los programas que roban cuentas se rellenan así para que los escáneres en línea los rechacen por demasiado grandes.${DONT_RUN.es}`,
     },
     program: {
-      en: `This is a Windows program. If it came from a free-cheat video, don't run it: that is the usual way account-stealing programs get in.${PART2.en}`,
+      en: `This is a Windows program. If it came from a free-cheat video, don’t run it: that is the usual way account-stealing programs get in.${PART2.en}`,
       es: `Es un programa de Windows. Si viene de un vídeo de cheats gratis, no lo ejecutes: es la forma habitual de entrar de los programas que roban cuentas.${PART2.es}`,
     },
     script: {
@@ -488,11 +488,11 @@ export const T = {
       es: `Es una imagen de disco: Windows la abre como si fuera un USB, y las descargas trampa la usan para saltarse algunos avisos de Windows. No la abras; si ya la abriste, ve a la parte 2.`,
     },
     otherProgram: {
-      en: (/** @type {string} */ what) => `This is a program, but not for Windows: ${what}. A double click on a Windows PC won't run it.`,
+      en: (/** @type {string} */ what) => `This is a program, but not for Windows: ${what}. A double click on a Windows PC won’t run it.`,
       es: (/** @type {string} */ what) => `Es un programa, pero no para Windows: ${what}. Un doble clic en un PC con Windows no lo ejecuta.`,
     },
     archiveUnreadable: {
-      en: (/** @type {string} */ fmt) => `This is a ${fmt}. Its list of files can't be read without unpacking it, which this page never does. Treat what's inside as unknown.`,
+      en: (/** @type {string} */ fmt) => `This is a ${fmt}. Its list of files can’t be read without unpacking it, which this page never does. Treat what’s inside as unknown.`,
       es: (/** @type {string} */ fmt) => `Es un ${fmt}. Su lista de archivos no se puede leer sin descomprimirlo, y esta página nunca lo hace. Trata lo que hay dentro como desconocido.`,
     },
     archiveClean: {
@@ -513,7 +513,7 @@ export const T = {
     },
     text: { en: 'This is a text file. No warning sign found.', es: 'Es un archivo de texto. No hay señales de alarma.' },
     unknown: {
-      en: "This page can't tell what this file is from its first bytes. Treat it as unknown: don't open it if it came from a free-cheat video.",
+      en: "This page can’t tell what this file is from its first bytes. Treat it as unknown: don’t open it if it came from a free-cheat video.",
       es: 'Esta página no sabe qué es este archivo por sus primeros bytes. Trátalo como desconocido: no lo abras si viene de un vídeo de cheats gratis.',
     },
     empty: { en: 'This file is empty: 0 bytes. There is nothing in it to run.', es: 'Este archivo está vacío: 0 bytes. No hay nada dentro que ejecutar.' },
@@ -623,7 +623,7 @@ export const T = {
     'big-overlay': {
       title: { en: 'Huge data after the program', es: 'Muchísimos datos detrás del programa' },
       text: {
-        en: (/** @type {string} */ s) => `${s} that the program itself doesn't need: filler, or another file hidden behind it.`,
+        en: (/** @type {string} */ s) => `${s} that the program itself doesn’t need: filler, or another file hidden behind it.`,
         es: (/** @type {string} */ s) => `${s} que el propio programa no necesita: relleno u otro archivo escondido detrás.`,
       },
     },
@@ -794,6 +794,8 @@ export const T = {
         },
       },
     },
+    next: { en: 'Next', es: 'Siguiente' },
+    back: { en: 'Back', es: 'Atrás' },
     submit: { en: 'Show my steps', es: 'Ver mis pasos' },
     planTitle: { en: 'Your steps, in order', es: 'Tus pasos, en orden' },
     planSheet: { en: 'Steps after a fake-cheat download', es: 'Pasos tras descargar un cheat falso' },

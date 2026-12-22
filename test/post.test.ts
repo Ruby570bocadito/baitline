@@ -813,6 +813,15 @@ test('the privacy page says what is sent for X and Bluesky and what is never kep
   assert.match(es, /No guarda ni lo que nombra la publicación ni su texto/);
   assert.equal(html.split('https://x.com/en/privacy').length - 1, 2);
   assert.equal(html.split('https://bsky.social/about/support/privacy-policy').length - 1, 2);
-  // The sections stay numbered in order, in both languages.
-  assert.deepEqual([...html.matchAll(/<span class="num">(\d\d)<\/span>/g)].map((m) => m[1]), [1, 2].flatMap(() => ['01', '02', '03', '04', '05', '06', '07']));
+  // The sections stay numbered in order, in both languages, and the text points at the right ones by their number.
+  assert.deepEqual([...html.matchAll(/<span class="num">(\d)\.<\/span>/g)].map((m) => m[1]), [1, 2].flatMap(() => ['1', '2', '3', '4', '5', '6', '7']));
+  for (const [l, explain, links] of [['en', 'section 4', 'sections 5 and 6'], ['es', 'apartado 4', 'apartados 5 y 6']]) {
+    const article = html.slice(html.indexOf(`<article id="${l}"`), html.indexOf('</article>', html.indexOf(`<article id="${l}"`)));
+    const number = (id: string) => new RegExp(`<h2 id="${l}-${id}-h"><span class="num">(\\d)\\.`).exec(article)?.[1];
+    assert.deepEqual([number('explain'), number('video'), number('post')], ['4', '5', '6'], l);
+    assert.ok(article.includes(`(${explain})`) && article.includes(`(${links})`), l);
+    // The list at the top leads to every one of them, in order.
+    const contents = [...article.slice(article.indexOf('class="contents"'), article.indexOf('</nav>')).matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(contents, [...article.matchAll(/<h2 id="([\w-]+)"><span class="num">/g)].map((m) => m[1]), l);
+  }
 });

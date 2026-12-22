@@ -19,7 +19,7 @@ test('the classic lure: a Windows program inside a locked ZIP', async () => {
   const { report, sum } = await check(lockedZipWithExe(), 'FortniteCheat_v2.zip');
   assert.equal(report.kind, 'archive');
   assert.equal(sum.level, 'danger');
-  assert.equal(sum.headline.en, "This is a Windows program inside a locked ZIP. That is how account-stealing programs travel. Don't open it; if you did, go to part 2.");
+  assert.equal(sum.headline.en, "This is a Windows program inside a locked ZIP. That is how account-stealing programs travel. Don’t open it; if you did, go to part 2.");
   assert.equal(sum.headline.es, T.headlines.lockedProgram.es('ZIP'));
   assert.deepEqual(ids(sum.signs), ['locked', 'program-inside']);
   assert.match(report.sha256 ?? '', /^[0-9a-f]{64}$/);

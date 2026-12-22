@@ -255,7 +255,7 @@ async function pointOf(tab, selector) {
   return tab.evaluate(`(() => {
     const e = document.querySelector(${JSON.stringify(selector)});
     if (!e) return null;
-    e.scrollIntoView({ block: 'center' });
+    e.scrollIntoView({ block: 'center', behavior: 'instant' }); // the page scrolls smoothly; the click must not wait for it
     const r = e.getBoundingClientRect();
     return { x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2 };
   })()`);
@@ -356,7 +356,7 @@ async function checkPart1(tab, lang, origin) {
   }
   check(announced, `/check (${lang}): a screen reader hears it is done (live region)`);
   await tab.shot(`check-${lang}-locked-zip.png`);
-  await tab.evaluate(`document.querySelector('#result').scrollIntoView({ block: 'start' })`);
+  await tab.evaluate(`document.querySelector('#bench').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await tab.shot(`check-${lang}-locked-zip-full.png`, true);
 
   // A "program" with made-up stealer text, named cheat.pdf.exe, dropped on the page.
@@ -381,7 +381,7 @@ async function checkPart1(tab, lang, origin) {
   check(buildSigns.includes(L(T.builds.pyinstaller.title)), `/check (${lang}): ...and a warning sign says so`, buildSigns.join(' | '));
   check((await tab.evaluate(`document.querySelector('#result .builds')?.textContent`)) === L(T.builds.pyinstaller.line), `/check (${lang}): ...with the one line on what it means for a free cheat`);
   check(!/malware|virus/i.test(await tab.evaluate(`document.querySelector('#result .builds').textContent`)), `/check (${lang}): ...never calling it malware`);
-  await tab.evaluate(`document.querySelector('#result').scrollIntoView({ block: 'start' })`);
+  await tab.evaluate(`document.querySelector('#bench').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await tab.shot(`check-${lang}-pyinstaller.png`, true);
 
   // Archives inside archives: an open ZIP with a locked ZIP in it, listed without unpacking.
@@ -393,7 +393,7 @@ async function checkPart1(tab, lang, origin) {
   const nestedRows = await tab.evaluate(`[...document.querySelectorAll('#nested-h ~ .table-wrap tbody tr')].map((tr) => [...tr.cells].map((c) => c.textContent))`);
   check(nestedRows.some((r) => r[0] === 'Loader.exe' && r[2] === L(T.report.locked)), `/check (${lang}): the inner list shows Loader.exe as locked`, JSON.stringify(nestedRows));
   check((await tab.evaluate(`document.querySelector('.nested-name')?.textContent`)) === 'Part2.zip', `/check (${lang}): ...under the inner archive's name`);
-  await tab.evaluate(`document.querySelector('#result').scrollIntoView({ block: 'start' })`);
+  await tab.evaluate(`document.querySelector('#bench').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await tab.shot(`check-${lang}-nested.png`, true);
 
   // A right-to-left override in the name.
@@ -451,18 +451,25 @@ async function checkPart1(tab, lang, origin) {
   await click(tab, `[data-set-lang="${lang}"]`);
 }
 
-async function answer(tab, a, touch = false) {
+async function answer(tab, a, { touch = false, oneByOne = false } = {}) {
   await tab.evaluate(`document.querySelector('#quiz').reset(); true`);
-  for (const [name, value] of [['ran', a.ran], ['where', a.where], ['when', a.when], ...a.accounts.map((x) => ['accounts', x])]) {
-    await click(tab, `#quiz input[name="${name}"][value="${value}"]`, { touch });
+  await sleep(50);
+  const steps = [['ran', [a.ran]], ['where', [a.where]], ['accounts', a.accounts], ['when', [a.when]]];
+  for (const [i, [name, values]] of steps.entries()) {
+    for (const value of values) await click(tab, `#quiz input[name="${name}"][value="${value}"]`, { touch });
+    // On a phone the questions come one at a time, with "Next" between them.
+    if (oneByOne && i < steps.length - 1) await click(tab, '#quiz-next', { touch });
   }
   await click(tab, '#quiz button[type="submit"]', { touch });
 }
+/** The questions that can be seen, by their place. */
+const seenQuestions = (tab) => tab.evaluate(`[...document.querySelectorAll('#quiz fieldset')].flatMap((f, i) => (f.getClientRects().length ? [i + 1] : []))`);
 
 async function checkPart2(tab, lang) {
   const L = (v) => v[lang];
+  check(JSON.stringify(await seenQuestions(tab)) === '[1,2,3,4]', `/check (${lang}): the four questions are all there on a computer`);
   // Nothing answered: the first question says so and gets the focus.
-  await tab.evaluate(`document.querySelector('#quiz').reset(); document.querySelector('#part2').scrollIntoView(); true`);
+  await tab.evaluate(`document.querySelector('#quiz').reset(); document.querySelector('#part2').scrollIntoView({ behavior: 'instant' }); true`);
   await click(tab, '#quiz button[type="submit"]');
   check((await tab.evaluate(`document.querySelector('#quiz-error').textContent`)) === L(T.part2.missing)(1), `/check (${lang}): an unanswered question 1 is pointed out`);
   check(await tab.evaluate(`document.activeElement?.name === 'ran'`), `/check (${lang}): ...and gets the focus`);
@@ -477,8 +484,8 @@ async function checkPart2(tab, lang) {
   const text = await tab.evaluate(`document.querySelector('#plan').textContent`);
   check(text.includes('017') && text.includes('Discord') && text.includes('Roblox') && text.includes('passwords.google.com'), `/check (${lang}): personalised (Discord, Roblox, Google) with INCIBE's 017`);
   check(await tab.evaluate(`document.activeElement?.id === 'plan-h'`), `/check (${lang}): the focus moves to the steps`);
-  check(!tab.log.requests.some((u) => !/\/(check|static|favicon)/.test(new URL(u).pathname)), `/check (${lang}): nothing was sent`, tab.log.requests.filter((u) => !/\/(check|static|favicon)/.test(new URL(u).pathname)).slice(0, 2).join(' | '));
-  await tab.evaluate(`document.querySelector('#plan').scrollIntoView({ block: 'start' })`);
+  check(!tab.log.requests.some((u) => !/\/(check|shell|static|favicon)/.test(new URL(u).pathname)), `/check (${lang}): nothing was sent`, tab.log.requests.filter((u) => !/\/(check|shell|static|favicon)/.test(new URL(u).pathname)).slice(0, 2).join(' | '));
+  await tab.evaluate(`document.querySelector('#plan').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await tab.shot(`check-${lang}-steps.png`);
 
   // Printed: the steps alone, on one A4 page, even with every answer that makes the list longest.
@@ -547,34 +554,45 @@ async function checkPhone(cdp, origin, lang) {
   await waitFor(phone, resultShown, `/check on a phone (${lang}): the report`);
   check((await verdict(phone)) === T.headlines.lockedProgram[lang]('ZIP'), `/check on a phone (${lang}): the locked ZIP's report`);
   check((await phone.evaluate('document.scrollingElement.scrollWidth')) <= 390, `/check on a phone (${lang}): the report fits the screen`, `${await phone.evaluate('document.scrollingElement.scrollWidth')} px`);
-  await phone.evaluate(`document.querySelector('#result').scrollIntoView({ block: 'start' })`);
+  await phone.evaluate(`document.querySelector('#bench').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await phone.shot(`check-${lang}-phone-report.png`);
   await phone.shot(`check-${lang}-phone-report-full.png`, true);
   const table = await phone.evaluate(`(() => { const w = document.querySelector('#result .table-wrap'); return w ? { scroll: w.scrollWidth, client: w.clientWidth } : null; })()`);
   check(table && table.scroll <= table.client, `/check on a phone (${lang}): the list of files fits without scrolling sideways`, table ? `${table.scroll} / ${table.client} px` : 'no table');
-  await phone.evaluate(`document.querySelector('#archive-h').scrollIntoView({ block: 'start' })`);
+  await phone.evaluate(`document.querySelector('#archive-h').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await phone.shot(`check-${lang}-phone-table.png`);
   // The new parts of the report fit the phone too: what built the program, and an archive inside an archive.
   await give(phone, 'S.pyInstallerLike({ py: 311 })', 'FreeAimbot_UNDETECTED_2026_free_download_no_virus_no_password.exe');
   await waitFor(phone, `${resultShown} && document.querySelector('#result .builds')`, `/check on a phone (${lang}): the PyInstaller report`);
   check((await phone.evaluate('document.scrollingElement.scrollWidth')) <= 390, `/check on a phone (${lang}): the build line fits the screen`);
-  await phone.evaluate(`document.querySelector('#program-h').scrollIntoView({ block: 'start' })`);
+  await phone.evaluate(`document.querySelector('#program-h').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await phone.shot(`check-${lang}-phone-build.png`);
   await give(phone, `S.zip([{ name: 'FreeAimbot/Part2_with_a_very_long_name_to_make_it_wide.zip', data: S.zip([{ name: 'Loader_of_the_free_cheat_2026.exe', data: S.noise(300, 3), encrypted: true }]) }])`, 'FreeAimbot.zip');
   await waitFor(phone, `${resultShown} && document.querySelector('#nested-h')`, `/check on a phone (${lang}): the nested report`);
   check((await phone.evaluate('document.scrollingElement.scrollWidth')) <= 390, `/check on a phone (${lang}): the nested list fits the screen`, `${await phone.evaluate('document.scrollingElement.scrollWidth')} px`);
   const nestedTable = await phone.evaluate(`(() => { const w = document.querySelector('#nested-h ~ .table-wrap'); return w ? { scroll: w.scrollWidth, client: w.clientWidth } : null; })()`);
   check(nestedTable && nestedTable.scroll <= nestedTable.client, `/check on a phone (${lang}): ...without scrolling sideways`, nestedTable ? `${nestedTable.scroll} / ${nestedTable.client} px` : 'no table');
-  await phone.evaluate(`document.querySelector('#nested-h').scrollIntoView({ block: 'start' })`);
+  await phone.evaluate(`document.querySelector('#nested-h').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await phone.shot(`check-${lang}-phone-nested.png`);
   await give(phone, 'S.lockedZipWithExe()', 'FortniteCheat_v2_UNDETECTED_2026_free_download.zip');
   await waitFor(phone, `${resultShown} && document.querySelector('#archive-h') && !document.querySelector('#nested-h')`, `/check on a phone (${lang}): back to the first report`);
-  await answer(phone, { ran: 'yes', where: 'own', accounts: ['discord', 'steam'], when: 'hour' }, true);
+  // Part 2, one question at a time: "Next" waits for an answer, "Back" goes back and keeps it, the third may be empty.
+  const at = () => seenQuestions(phone).then((q) => q.join());
+  check((await at()) === '1', `/check on a phone (${lang}): one question at a time, the first`);
+  await click(phone, '#quiz-next', { touch: true });
+  check((await at()) === '1' && (await phone.evaluate(`document.querySelector('#quiz-error').textContent`)) === T.part2.missing[lang](1), `/check on a phone (${lang}): "${T.part2.next[lang]}" without an answer asks for it`);
+  await click(phone, '#quiz input[value="yes"]', { touch: true });
+  await click(phone, '#quiz-next', { touch: true });
+  check((await at()) === '2' && (await phone.evaluate(`document.activeElement === document.querySelectorAll('#quiz fieldset')[1]`)), `/check on a phone (${lang}): then the second, and the focus moves to it`);
+  await phone.shot(`check-${lang}-phone-question.png`);
+  await click(phone, '#quiz-back', { touch: true });
+  check((await at()) === '1' && (await phone.evaluate(`document.querySelector('#quiz input[value="yes"]').checked`)), `/check on a phone (${lang}): "${T.part2.back[lang]}" goes back and keeps the answer`);
+  await answer(phone, { ran: 'yes', where: 'own', accounts: ['discord', 'steam'], when: 'hour' }, { touch: true, oneByOne: true });
   await waitFor(phone, `!document.querySelector('#plan').hidden`, `/check on a phone (${lang}): the steps after tapping`);
   check((await phone.evaluate('document.scrollingElement.scrollWidth')) <= 390, `/check on a phone (${lang}): the steps fit the screen`);
-  const target = await phone.evaluate(`Math.min(...[...document.querySelectorAll('.opt, .btn, .lang button, .jump a')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height))`);
-  check(target >= 32, `/check on a phone (${lang}): touch targets are at least 32 px high`, `${Math.round(target)} px`);
-  await phone.evaluate(`document.querySelector('#plan').scrollIntoView({ block: 'start' })`);
+  const target = await phone.evaluate(`Math.min(...[...document.querySelectorAll('.opt, .btn, .link, .quiet, .lang button, .jump a, summary')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height))`);
+  check(target >= 44, `/check on a phone (${lang}): touch targets are at least 44 px high`, `${Math.round(target)} px`);
+  await phone.evaluate(`document.querySelector('#plan').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await phone.shot(`check-${lang}-phone-steps.png`);
   await clean(phone, `/check on a phone (${lang})`);
   await phone.close();

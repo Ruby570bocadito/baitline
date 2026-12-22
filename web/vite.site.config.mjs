@@ -1,8 +1,9 @@
-// The published site: the home page (design "Abismo", web/src/abismo) and, once it is built, the pages beside it.
+// The published site: the home page (design "Abismo", web/src/abismo) and, once it is built, the pages beside it, which
+// share its fonts, colours and drawings through web/src/shell.
 //   npm run web:build   →  web/dist
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -11,7 +12,6 @@ const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const load = (p) => import(pathToFileURL(here(p)).href);
 /** The faces of the first screen, by the names of their files in web/src/abismo/fonts. */
 const FIRST_FACES = /(^|\/)google-sans-flex-(?:display|text)-[\w-]+\.woff2$/;
-const ARCHIVO = /(^|\/)archivo-latin-standard-normal-[\w-]+\.woff2$/;
 
 // Every number, fact and sentence that belongs to another part of Baitline, read from the repository at build time
 // (web/src/abismo/facts.mjs): virtual:repo and virtual:kinds.
@@ -67,41 +67,18 @@ function preloadFirstFonts() {
   };
 }
 
-// The 404 page (site/not-found.html → dist/404.html, which Vercel serves at any missing address): the site's own
-// stylesheet and first font, by their hashed names, so it looks like the site without a script or a style of its own.
-function notFoundPage() {
-  return {
-    name: 'baitline-404',
-    apply: 'build',
-    writeBundle(options, bundle) {
-      const files = Object.keys(bundle);
-      const css = files.find((f) => /^static\/index-[\w-]+\.css$/.test(f));
-      const font = files.find((f) => FIRST_FACES.test(f) && f.includes('-display-'));
-      if (!css || !font) throw new Error('404 page: the site stylesheet or its headline font is missing from the build');
-      const html = readFileSync(here('./site/not-found.html'), 'utf8').replace('"%CSS%"', `"/${css}"`).replace('"%FONT%"', `"/${font}"`);
-      writeFileSync(join(options.dir, '404.html'), html);
-    },
-  };
-}
-
-// The pages beside the site, /demo (the extension's real scripts on a page that imitates a YouTube video) and /week (the
-// lure of the week as an A4 sheet): web/pages.mjs writes them into dist once the site is there. They and /check
-// (web/check-page.mjs) are still set in Archivo and Space Mono, which the home page no longer uses: the two files are
-// put in static/ under the names those builders look for.
+// The pages beside the home page: the 404 (site/not-found.html → dist/404.html, which Vercel serves at any missing
+// address), /demo (the extension's real scripts on a page that imitates a YouTube video) and /week (the lure of the week as
+// an A4 sheet). web/pages.mjs writes them once the home page is there, with the frame they share (web/src/shell).
+// /check is written after the build, by web/check-page.mjs.
 function extraPages() {
   return {
     name: 'baitline-pages',
     apply: 'build',
-    generateBundle() {
-      for (const p of ['@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2', '@fontsource/space-mono/files/space-mono-latin-400-normal.woff2']) {
-        this.emitFile({ type: 'asset', name: p.split('/').at(-1), source: readFileSync(here(`../node_modules/${p}`)) });
-      }
-    },
-    async writeBundle(options, bundle) {
-      const font = Object.keys(bundle).find((f) => ARCHIVO.test(f));
-      if (!font) throw new Error('/demo and /week: the Archivo font is missing from the build');
+    async writeBundle(options) {
+      copyFileSync(here('./site/not-found.html'), join(options.dir, '404.html'));
       const { buildPages } = await load('./pages.mjs');
-      await buildPages(options.dir, { font: `/${font}` });
+      await buildPages(options.dir);
     },
   };
 }
@@ -110,7 +87,7 @@ export default defineConfig({
   root: here('./site'),
   base: './',
   publicDir: here('./public'),
-  plugins: [react(), facts(), firstScreen(), preloadFirstFonts(), notFoundPage(), extraPages()],
+  plugins: [react(), facts(), firstScreen(), preloadFirstFonts(), extraPages()],
   server: { port: 5191, fs: { allow: [here('..')] } },
   build: {
     outDir: here('./dist'),
