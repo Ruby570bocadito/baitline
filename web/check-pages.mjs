@@ -1,5 +1,5 @@
-// Checks the built pages /demo and /week, and the new links of the home page, in headless Chrome, served by
-// web/preview.mjs exactly as Vercel serves them: every header of vercel.json, the CSP included, and its rewrites.
+// Checks the built pages /demo and /week, the privacy policy, the 404 and the home page's links to them, in headless
+// Chrome, served by web/preview.mjs exactly as Vercel serves them: every header of vercel.json, the CSP included, and its rewrites.
 //
 //   npm run web:build && node web/check-pages.mjs [--out <folder>] [--headed]
 //
@@ -9,7 +9,8 @@
 // middle button and keyboard), "Take me back" closes the choice and gives the focus back to the link, "Open anyway"
 // goes nowhere and says so, the honest and the one-sign videos hold nothing, Back works, and on a phone the page works
 // and says the extension is for Chrome on a computer; /week shows one language, has the line for tutors, says what the
-// site's card says and prints on one A4 page. Screenshots and the printed PDFs go to --out (default <temp>/baitline-pages).
+// site's card says and prints on one A4 page; the policy shows one language at a time and its links land on their part; the
+// 404 leads home. Screenshots and the printed PDFs go to --out (default <temp>/baitline-pages).
 // Chrome is found where it usually is, or set CHROME to its path. Exit code 1 if any check fails.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -198,7 +199,7 @@ async function pointOf(tab, selector) {
   return tab.evaluate(`(() => {
     const e = document.querySelector(${JSON.stringify(selector)});
     if (!e) return null;
-    e.scrollIntoView({ block: 'center' });
+    e.scrollIntoView({ block: 'center', behavior: 'instant' }); // the pages scroll smoothly; the click must not wait for it
     const r = e.getClientRects()[0] ?? e.getBoundingClientRect();
     return { x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2 };
   })()`);
@@ -251,18 +252,22 @@ async function checkDemo(cdp, origin, lang) {
   await tab.go(`${origin}/demo`);
   await waitFor(tab, `!!document.querySelector('.baitline-banner')`, `/demo (${lang}): the warning`);
   check((await tab.evaluate('document.documentElement.lang')) === lang, `/demo (${lang}): opens in the browser's language`);
-  const h1 = await tab.evaluate(`document.querySelector('h1').innerText.replace(/\\s+/g, ' ').trim()`);
-  check(h1 === `${L(DEMO.h1)} ${L(DEMO.h1Fake)}`, `/demo (${lang}): the label in large type`, h1);
-  const h1Size = await tab.evaluate(`parseFloat(getComputedStyle(document.querySelector('h1')).fontSize)`);
-  check(h1Size >= 40, `/demo (${lang}): the label is large`, `${h1Size}px at 1440px`);
+  // What the page is and that nothing on it is real: both in large type, on the first screen, before the imitation.
+  const labels = await tab.evaluate(`['h1', '.fake'].map((s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return { text: e.innerText.replace(/\\s+/g, ' ').trim(), size: parseFloat(getComputedStyle(e).fontSize), seen: r.top >= 0 && r.bottom <= innerHeight && r.height > 0 }; })`);
+  check(labels[0].text === L(DEMO.h1) && labels[1].text === L(DEMO.h1Fake), `/demo (${lang}): the label in large type`, labels.map((x) => x.text).join(' '));
+  check(labels[0].size >= 40 && labels[1].size >= 32 && labels.every((x) => x.seen), `/demo (${lang}): the label is large, on the first screen`, `${labels.map((x) => `${Math.round(x.size)}px`).join(' and ')} at 1440px`);
+  check((await tab.evaluate(`document.querySelector('.stage-bar').innerText.trim()`)) === L(DEMO.stage), `/demo (${lang}): the imitation is labelled as one, on it`);
   check((await tab.evaluate('location.search')).includes('v=bltDemoLure'), `/demo (${lang}): the made-up lure's id is in the address`);
+  // The player shows the drawn picture of the video on screen, and only that one.
+  const picture = () => tab.evaluate(`[...document.querySelectorAll('#movie_player .pic')].filter((p) => p.querySelector('svg').getBoundingClientRect().width > 300).map((p) => p.dataset.pic).join()`);
+  check((await picture()) === 'bltDemoLure', `/demo (${lang}): the lure's picture in the player`);
   const banner = await tab.evaluate(`document.querySelector('.baitline-banner .baitline-title')?.innerText ?? ''`);
   check(banner === msg(lang, 'bannerTitle'), `/demo (${lang}): the extension's warning`, banner);
   const quotes = await tab.evaluate(`[...document.querySelectorAll('.baitline-banner .baitline-quote')].map((q) => q.innerText)`);
   check(quotes.length >= 3, `/demo (${lang}): the warning quotes the video`, quotes.join(' · '));
   check(await tab.evaluate(`document.querySelector('.baitline-note')?.innerText.includes(${JSON.stringify(msg(lang, 'noteTitle'))}) ?? false`), `/demo (${lang}): the note on the pinned comment`);
   await tab.shot(`demo-${lang}-top.png`);
-  await tab.evaluate(`document.querySelector('.baitline-banner').scrollIntoView({ block: 'start' })`);
+  await tab.evaluate(`document.querySelector('.baitline-banner').scrollIntoView({ block: 'start', behavior: 'instant' })`);
   await tab.shot(`demo-${lang}-warning.png`);
 
   // A click on the fake download link is held, with the extension's choice; nothing moves.
@@ -317,6 +322,7 @@ async function checkDemo(cdp, origin, lang) {
   await waitFor(tab, `location.search.includes('v=bltDemoTips') && document.querySelector('ytd-watch-flexy').getAttribute('video-id') === 'bltDemoTips'`, `/demo (${lang}): the honest video`);
   await sleep(600);
   check(!(await tab.evaluate(`!!document.querySelector('.baitline-banner, .baitline-note')`)), `/demo (${lang}): no warning on the honest video`);
+  check((await picture()) === 'bltDemoTips', `/demo (${lang}): the honest video's own picture in the player`);
   await click(tab, DESC_LINK);
   check(!(await tab.evaluate(`!!document.querySelector('.baitline-choice')`)), `/demo (${lang}): the honest video's link is not held`);
   check((await tab.evaluate(`document.querySelector('#toast-text').innerText`)) === L(DEMO.toast.pass), `/demo (${lang}): ...and the page says it leads nowhere`);
@@ -376,9 +382,15 @@ async function checkWeek(cdp, origin, lang, homeCard) {
   check(text.includes(L(WEEK.tutor)), `/week (${lang}): the line for tutors`);
   check(text.includes(L(WEEK.notAntivirus)) && text.includes(L(C.schools.titleLabel)), `/week (${lang}): says it is not an antivirus and labels the cut title`);
   check(/\b017\b/.test(text), `/week (${lang}): the helpline for Spain`);
-  const missing = homeCard.filter((line) => !text.includes(line));
+  const plain = (s) => s.replace(/\u00a0/g, ' '); // on the sheet, a dot stays at the end of its line
+  const missing = homeCard.filter((line) => !plain(text).includes(plain(line)));
   check(homeCard.length > 5 && missing.length === 0, `/week (${lang}): says what the site's lure card says`, missing.slice(0, 2).join(' | '));
   check(await tab.evaluate(`!document.querySelector('[data-print]').hidden && getComputedStyle(document.querySelector('[data-print]')).display !== 'none'`), `/week (${lang}): the print button is there`);
+  // Read from the back of a class. On a projector 1280px wide a CSS pixel is 0.75pt of a 16:9 slide, so these are the usual
+  // sizes for slides: 18pt for the text, 24pt for what everyone must be able to read.
+  const sizes = await tab.evaluate(`(() => { const px = (s) => parseFloat(getComputedStyle(document.querySelector('article.sheet[lang="${lang}"] ' + s)).fontSize); return { text: px('.promised dd'), say: px('.say dd'), title: px('.sheet-title') }; })()`);
+  check(sizes.text >= 24 && sizes.say >= 32 && sizes.title >= 32, `/week (${lang}): large enough to project (1280px wide)`, `text ${Math.round(sizes.text)}px, what to say ${Math.round(sizes.say)}px, title ${Math.round(sizes.title)}px`);
+  check(await tab.evaluate(`(() => { const a = document.querySelector('article.sheet[lang="${lang}"] svg.creature'); return !!a && a.getAttribute('role') === 'img' && a.getAttribute('aria-label').length > 10 && a.getBoundingClientRect().width > 150; })()`), `/week (${lang}): the creature of its kind, with its description`);
   await tab.shot(`week-${lang}.png`, true);
   const { data } = await tab.s('Page.printToPDF', { preferCSSPageSize: true, printBackground: true });
   const pdf = Buffer.from(data, 'base64');
@@ -387,6 +399,8 @@ async function checkWeek(cdp, origin, lang, homeCard) {
   const pages = (raw.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
   const box = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(raw);
   check(pages === 1, `/week (${lang}): prints on one page`, `${pages} page(s)`);
+  const ink = Math.min(...[...raw.matchAll(/\/ca\s+([\d.]+)/g)].map((m) => Number(m[1])));
+  check(ink === 1, `/week (${lang}): ...in full ink`, `opacity ${ink}`);
   check(box && Math.abs(Number(box[1]) - 595.3) < 2 && Math.abs(Number(box[2]) - 841.9) < 2, `/week (${lang}): the page is A4`, box ? `${box[1]} × ${box[2]} pt` : 'no MediaBox');
   // The switch shows the other language in place.
   const other = lang === 'en' ? 'es' : 'en';
@@ -398,31 +412,135 @@ async function checkWeek(cdp, origin, lang, homeCard) {
   await tab.close();
 }
 
-/** The home page: the link to /demo next to the hero's actions and in the extension section, "Who it is for", and the
- *  link to /week by the lure card. Returns the lines of the lure card, for /week to match. */
+/** The policy: both languages at one address with no script, so the address picks the one that shows, and the links to a
+ *  part of it (the checker's, in the visitor's language) must land on that part. And the 404, at any missing address. */
+async function checkByHand(cdp, origin, lang) {
+  const shown = `[...document.querySelectorAll('article')].filter((a) => a.querySelector('h2').getClientRects().length > 0).map((a) => a.lang).join()`;
+  const phone = await openTab(cdp, origin, { width: 390, height: 844, mobile: true });
+  await phone.go(`${origin}/privacy.html`);
+  check((await phone.evaluate(shown)) === 'en', `the policy (${lang}): one language at a time, English when the address does not say`);
+  const other = await phone.evaluate(`(() => { const r = document.querySelector('.langs [href="#${lang}"]').getBoundingClientRect(); return Math.min(r.width, r.height); })()`);
+  check(other >= 44, `the policy (${lang}): on a phone, its language is one tap away`, `${other}px`);
+  await click(phone, `.langs [href="#${lang}"]`, { touch: true });
+  check((await phone.evaluate(shown)) === lang, `the policy (${lang}): ...and the tap shows it`);
+  check((await phone.evaluate(`document.querySelector('h1').innerText.trim()`)) === { en: 'Privacy policy', es: 'Política de privacidad' }[lang], `the policy (${lang}): its title too`);
+  check(await phone.evaluate(`document.scrollingElement.scrollWidth <= innerWidth`), `the policy (${lang}): fits a phone`);
+  await phone.shot(`privacy-${lang}-phone.png`);
+  await clean(phone, `the policy (${lang})`);
+  await phone.close();
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    const off = [];
+    for (const part of ['explain', 'video', 'post']) {
+      const tab = await openTab(cdp, origin, { width, height, mobile: width < 700 });
+      await tab.go(`${origin}/privacy.html#${lang}-${part}`);
+      await sleep(900);
+      const top = await tab.evaluate(`Math.round(document.getElementById('${lang}-${part}').getBoundingClientRect().top)`);
+      if ((await tab.evaluate(shown)) !== lang || top < 0 || top > 60) off.push(`#${lang}-${part} at ${top}px`);
+      await tab.close();
+    }
+    check(off.length === 0, `the policy (${lang}): a link to one of its parts lands on it (${width}px)`, off.join(', '));
+  }
+
+  const lost = await openTab(cdp, origin, { width: 390, height: 844, mobile: true });
+  const missing = `${origin}/no/such/page`; // two levels down: its own files must load from there too
+  check((await fetch(missing)).status === 404, `the 404 (${lang}): answers 404`);
+  await lost.go(missing);
+  const seen = await lost.evaluate(`({ h1: document.querySelector('h1').innerText.length, ground: getComputedStyle(document.body).backgroundColor, font: document.fonts.check('700 20px "Google Sans Flex"'), wide: document.scrollingElement.scrollWidth <= innerWidth, home: [...document.querySelectorAll('.home a')].map((a) => { const r = a.getBoundingClientRect(); return { to: a.getAttribute('href'), ok: r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }; }) })`);
+  check(seen.h1 > 0 && seen.ground === 'rgb(6, 20, 27)' && seen.font && seen.wide, `the 404 (${lang}): in the site's look, at any address`, `${seen.ground}, font ${seen.font}`);
+  check(seen.home.map((x) => x.to).join() === '/,/?lang=es' && seen.home.every((x) => x.ok), `the 404 (${lang}): the way home in each language, on the first screen of a phone`);
+  await lost.shot(`404-${lang}-phone.png`);
+  await clean(lost, `the 404 (${lang})`);
+  await lost.close();
+}
+
+/** Every page with the keyboard alone (each Tab lands on something in sight, with its outline, until all have been
+ *  reached) and for whoever asked for less motion (nothing moves by itself). */
+async function checkHands(cdp, origin, lang) {
+  const FOCUSED = `(() => {
+    const e = document.activeElement;
+    if (!e || e === document.body) return null;
+    window.__stops ??= []; // the same element again: the round is over
+    const again = window.__stops.includes(e);
+    window.__stops.push(e);
+    const shown = e.matches('input') && e.getBoundingClientRect().width < 30 ? e.labels[0] : e; // a hidden input is seen by its label
+    const r = shown.getBoundingClientRect(), c = getComputedStyle(shown);
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { again, name: (e.getAttribute('aria-label') || shown.innerText || e.tagName).trim().slice(0, 40), seen: r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && !!top && (shown.contains(top) || top.contains(shown)), ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2 };
+  })()`;
+  // Of a group of radio buttons, Tab stops at one.
+  const REACHABLE = `(() => { const all = [...document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex="0"]')].filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'); return all.filter((e) => e.type !== 'radio').length + new Set(all.filter((e) => e.type === 'radio').map((e) => e.name)).size; })()`;
+  const PLACES = `JSON.stringify([...document.querySelectorAll('body *')].slice(0, 2500).map((e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return [Math.round(r.left * 10), Math.round(r.top * 10), Math.round(r.width * 10), c.opacity, c.clipPath].join(); }))`;
+  for (const [name, path] of [['/check', `/check?lang=${lang}`], ['/demo', `/demo?lang=${lang}`], ['/week', `/week?lang=${lang}`], ['the policy', lang === 'en' ? '/privacy.html' : '/privacy.html#es'], ['the 404', '/no/such/page']]) {
+    const tab = await openTab(cdp, origin, { width: 1280, height: 800 });
+    await tab.go(origin + path);
+    await sleep(1300); // the entrance
+    const stops = [];
+    for (let i = 0; i < 90; i++) {
+      await tab.s('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+      await tab.s('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+      for (let last = -1, y = await tab.evaluate('scrollY'); y !== last; y = await tab.evaluate('scrollY')) { last = y; await sleep(70); }
+      const at = await tab.evaluate(FOCUSED);
+      if (!at ? stops.length : at.again) break;
+      if (at) stops.push(at);
+    }
+    const lost = stops.filter((s) => !s.seen || !s.ring);
+    check(stops.length > 0 && lost.length === 0, `${name} (${lang}): with the keyboard, each stop is in sight with its outline`, lost.map((s) => `${s.name}: ${s.seen ? '' : 'out of sight '}${s.ring ? '' : 'no outline'}`).slice(0, 4).join(' | ') || `${stops.length} stops`);
+    const all = await tab.evaluate(REACHABLE);
+    // An address with a part in it starts the round at that part, so what is above it comes at the end of the round.
+    check(stops.length >= (path.includes('#') ? all - 4 : all), `${name} (${lang}): ...and everything is reached`, `${stops.length} of ${all}`);
+    await tab.close();
+
+    const calm = await openTab(cdp, origin, { width: 1280, height: 800 });
+    await calm.s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await calm.go(origin + path);
+    await sleep(700);
+    const before = await calm.evaluate(PLACES);
+    await sleep(900);
+    const running = await calm.evaluate(`document.getAnimations().filter((a) => a.playState === 'running').length`);
+    check(before === (await calm.evaluate(PLACES)) && running === 0, `${name} (${lang}): with reduced motion, nothing moves by itself`, running ? `${running} animations` : '');
+    await calm.close();
+  }
+}
+
+/**
+ * The home page, for what it has to do with the pages above: it leads to each of them, its checker limits what can be
+ * pasted, and its card of the week is the sheet's (returned, for checkWeek).
+ */
 async function checkHome(cdp, origin, lang) {
   const tab = await openTab(cdp, origin);
   await tab.go(`${origin}/?lang=${lang}`);
-  await waitFor(tab, `!!document.querySelector('.hero-actions a[href="/demo"]')`, `home (${lang}): the hero's link to /demo`);
-  const who = await tab.evaluate(`[...document.querySelectorAll('#who .who-list li')].map((li) => ({ text: li.innerText.replace(/\\s+/g, ' '), href: li.querySelector('a')?.getAttribute('href') }))`);
-  check(who.length === 4, `home (${lang}): "Who it is for" has four lines`, who.map((w) => w.text).join(' / '));
-  check(who.some((w) => w.href === '/week') && who.some((w) => w.href === '#extension') && who.some((w) => w.href === '#try'), `home (${lang}): ...pointing at /week, the extension and the checker`);
-  await tab.evaluate(`document.querySelector('#who').scrollIntoView({ block: 'center' })`);
-  await sleep(900);
-  await tab.shot(`home-${lang}-who.png`);
-  await tab.evaluate(`window.scrollTo(0, 0)`);
-  await sleep(300);
+  await waitFor(tab, `document.querySelectorAll('.hero-copy .actions a').length > 1`, `home (${lang}): the buttons of the first screen`);
+  await sleep(600);
   await tab.shot(`home-${lang}-hero.png`);
-  // Printing renders every part of the page at once (lazy.jsx), so the lower sections are there to look at.
+  // Printing draws every part of the page at once, so the lower ones are there to look at.
   await tab.evaluate(`window.dispatchEvent(new Event('beforeprint'))`);
-  await waitFor(tab, `!!document.querySelector('#schools .lure-card')`, `home (${lang}): the lower sections`);
-  check((await tab.evaluate(`document.querySelector('.hero-actions a.btn')?.getAttribute('href')`)) === '/demo', `home (${lang}): the main button of the first screen is the test page`);
-  const limits = await tab.evaluate(`({ title: document.querySelector('#try input')?.maxLength, description: document.querySelector('#try textarea')?.maxLength })`);
-  check(limits.title === 200 && limits.description === 10000, `home (${lang}): the checker limits what can be pasted (200 and 10,000 characters)`, JSON.stringify(limits));
-  check(await tab.evaluate(`document.querySelector('#extension .ext-nodev')?.innerText.includes('/demo') && document.querySelector('#extension .ext-nodev').innerText.includes('/week')`), `home (${lang}): the install section says what to use when developer mode is not allowed`);
-  check(await tab.evaluate(`!!document.querySelector('#extension a[href="/demo"]')`), `home (${lang}): the extension section links to /demo`);
-  check(await tab.evaluate(`!!document.querySelector('#schools a[href="/week"]')`), `home (${lang}): the lure of the week links to /week`);
-  const card = await tab.evaluate(`document.querySelector('#schools .lure-card').innerText.split('\\n').map((l) => l.trim()).filter(Boolean)`);
+  const CARD = '#class .sheet';
+  await waitFor(tab, `!!document.querySelector('${CARD}')`, `home (${lang}): the lower sections`);
+  // Whoever comes finds the way: what is it, for my browser, try it, for my class, I already downloaded it.
+  const ways = await tab.evaluate(`['#check', '#extension', '/demo', '/week', '/check'].map((h) => (document.querySelector('a[href="' + h + '"]') ? h : 'no link to ' + h))`);
+  check(ways.every((w) => !w.startsWith('no ')), `home (${lang}): links to the checker, the extension, /demo, /week and /check`, ways.join(' '));
+  // The policy shows one language, the one in its address: from the page in Spanish it must open in Spanish.
+  const policy = await tab.evaluate(`[...document.querySelectorAll('a[href*="privacy.html"]')].map((a) => a.getAttribute('href'))`);
+  check(policy.length > 0 && policy.every((h) => h.includes(`#${lang}`)), `home (${lang}): links to the policy, in ${lang}`, [...new Set(policy)].join(' '));
+  const links = await tab.evaluate(`[...new Set([...document.querySelectorAll('a[href^="#"], a[href^="/"]')].map((a) => a.getAttribute('href')))]`);
+  const lost = [];
+  for (const href of links) {
+    if (href.startsWith('#')) { if (href.length > 1 && !(await tab.evaluate(`!!document.getElementById(${JSON.stringify(href.slice(1))})`))) lost.push(href); }
+    else if ((await fetch(origin + href)).status !== 200) lost.push(href);
+  }
+  check(lost.length === 0, `home (${lang}): every link inside the site leads somewhere`, lost.join(' ') || `${links.length} links`);
+  const first = await tab.evaluate(`[...document.querySelectorAll('.hero-copy .actions a')].map((a) => a.getAttribute('href'))`);
+  check(first.length > 1 && first.every((h) => links.includes(h) && !lost.includes(h)), `home (${lang}): the buttons of the first screen lead to a part of the site`, first.join(' '));
+  const boxes = await tab.evaluate(`[...document.querySelectorAll('#check :is(textarea, input[type="text"], input[type="url"], input:not([type]))')].map((e) => ({ tag: e.tagName, max: e.maxLength }))`);
+  check(boxes.some((x) => x.tag === 'TEXTAREA' && x.max === 10000) && boxes.every((x) => x.max > 0 && x.max <= 10000), `home (${lang}): the checker limits what can be pasted (10,000 characters at most)`, boxes.map((x) => `${x.tag.toLowerCase()} ${x.max}`).join(', '));
+  // The extension is installed by hand, and a school computer may not allow it: its section says what works without it.
+  const without = await tab.evaluate(`(() => { const e = document.querySelector('#extension'); const says = (h) => e.innerText.includes(h) || !!e.querySelector('a[href="' + h + '"]'); return !!e.querySelector('a[href="/demo"]') && ['/week', '#check'].some(says); })()`);
+  check(without, `home (${lang}): the extension section says what to use without installing it`);
+  check(await tab.evaluate(`!!document.querySelector('#class a[href="/week"]')`), `home (${lang}): the lure of the week links to /week`);
+  await tab.evaluate(`document.querySelector('${CARD}').scrollIntoView({ block: 'center', behavior: 'instant' })`);
+  await sleep(1200);
+  await tab.shot(`home-${lang}-card.png`);
+  const card = await tab.evaluate(`document.querySelector('${CARD}').innerText.split('\\n').map((l) => l.trim()).filter(Boolean)`);
   await clean(tab, `home (${lang})`);
   await tab.close();
   return card;
@@ -436,6 +554,8 @@ try {
       const card = await checkHome(cdp, server.url, lang);
       await checkDemo(cdp, server.url, lang);
       await checkWeek(cdp, server.url, lang, card);
+      await checkByHand(cdp, server.url, lang);
+      await checkHands(cdp, server.url, lang);
     } finally {
       await cdp.close();
     }

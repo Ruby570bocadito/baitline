@@ -12,7 +12,7 @@ public census.
 [Weekly sheet for teachers](https://baitline.vercel.app/week) ·
 [Downloaded it already? Check the file](https://baitline.vercel.app/check)
 
-![A test page that imitates a YouTube video. An orange warning appears above the description, quoting three of the video's own lines; the pointer clicks the download link; a box under the link says "Baitline stopped this link" with a big "Take me back" button; after "Take me back" the video is still there and the link never opened.](docs/img/demo.gif)
+![A test page that imitates a YouTube video. A deep-blue warning with a coral edge appears above the description, quoting three of the video's own lines; the pointer clicks the download link; a box under the link says "Baitline stopped this link" with a big "Take me back" button; after "Take me back" the video is still there and the link never opened.](docs/img/demo.gif)
 
 <sub>The real extension on the offline test page that imitates YouTube (`dev/watch.html`): the video and its
 links are made up, and nothing is downloaded. Recorded by `dev/readme-gif.mjs`.</sub>
@@ -37,9 +37,9 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
 
 - [x] **The Chrome extension, on real YouTube.** It speaks English by default, whatever the browser's language, with
   Español one click away in its menu, and it tags the census lures in YouTube's search results and "up next" before
-  anyone opens them. On 21 Dec 2026 it passed a read-only check on youtube.com,
-  [`dev/e2e-youtube.mjs`](dev/e2e-youtube.mjs): 47 checks in English (in a Spanish Chrome) and 40 with Español chosen,
-  among them a census search where exactly the 4 listed results of 20 carried the tag. That check needs the private
+  anyone opens them. On 22 Dec 2026, version 0.5.0 passed a read-only check on youtube.com,
+  [`dev/e2e-youtube.mjs`](dev/e2e-youtube.mjs): 46 checks in English (in a Spanish Chrome) and 40 with Español chosen,
+  among them a census search where exactly the 5 listed results of 20 carried the tag. That check needs the private
   census data, so it runs on the author's machine, never in CI, and it cannot open any link. Anyone can run the same
   checks offline, on the test page: `node dev/e2e-extension.mjs`.
 - [x] **Install it today** from the [latest release](https://github.com/Ruby570bocadito/baitline/releases/latest)
@@ -53,18 +53,23 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
   [`docs/EVALUATION.md`](docs/EVALUATION.md)): all 80 sampled warnings were lures, against a base rate of about 83%,
   and it caught about one lure in four (25.6%; bounds 23.8–32.7%). The labels come from two AI models: no person has
   checked them yet.
-- [x] **The website**, [baitline.vercel.app](https://baitline.vercel.app): the census in plain words and a live checker.
-  Paste a video's description and the check runs in the page, sending nothing; or paste its YouTube link, from a
-  phone too, and Baitline's server reads the video's public title and description through the YouTube Data API and
-  answers with the extension's verdict and quoted lines (only the video's id is sent; nothing is kept;
-  [`api/video.js`](api/video.js)).
+- [x] **The website**, [baitline.vercel.app](https://baitline.vercel.app), in English and Spanish, on any phone:
+  - **Bait or real?** Fifteen made-up videos to sort by swiping; each answer lights up the words that give it away.
+  - **What's on the hook:** the eight kinds of fake download that target young people, how to tell each one and what to
+    do instead, with sources.
+  - **Is it bait?** Paste a title, a description or a command and the check runs in the page, sending nothing. Paste
+    the link of a YouTube video or of an X or Bluesky post, and Baitline's server asks that platform for its public
+    text and answers with the extension's verdict and the lines behind it (only the id of the video or post is sent,
+    which on Bluesky includes the account's name, and nothing is kept: [`api/video.js`](api/video.js),
+    [`api/post.js`](api/post.js)). Or say what the download asks you to do, and read what that would do.
 - [x] **[/check](https://baitline.vercel.app/check)**: drop a downloaded file and the page reads it in your browser,
   never uploading or running it: what it really is, a locked archive, a program hidden inside, padding to dodge
   scanners, traces of account theft, and its SHA-256 to look up on VirusTotal. Four questions then give your steps in
   order.
-- [x] **An optional explanation by an AI model** (Meta Muse Ember) on the site, written for your age and your case. It
-  receives only the warning signs Baitline found, from fixed lists: never a title, a description, a file or anything
-  typed, so a lure's text cannot steer it. The decision stays with the rules.
+- [x] **An optional explanation by an AI model** (Meta Muse Ember), written for your age and your case. It is switched
+  off on the site at the moment ([`web/explain-on.mjs`](web/explain-on.mjs)). When it is on, it receives only the
+  warning signs Baitline found, from fixed lists: never a title, a description, a file or anything typed, so a lure's
+  text cannot steer it. The decision stays with the rules.
 - [x] **Tests, strict type checking and CI** on every push (the badge above).
 
 ## Who it is for
@@ -73,8 +78,8 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
   chooses.
 - **Schools:** the [weekly sheet](https://baitline.vercel.app/week), the most-watched lure of the week on one page,
   with what to tell a class in one minute.
-- **Anyone on a phone:** the live checker on the [website](https://baitline.vercel.app): in the YouTube app, Share →
-  Copy link, then paste the link and see the video's warning signs. Downloaded something already?
+- **Anyone on a phone:** the checker on the [website](https://baitline.vercel.app#check): in the YouTube, X or Bluesky
+  app, Share → Copy link, then paste the link and see its warning signs. Downloaded something already?
   [/check](https://baitline.vercel.app/check) reads the file in the browser, never uploading it.
 - **Platforms:** the census data in [`data/public/`](data/public/) (aggregates and hashes, never a channel or a live
   link), every number with its scope in `claims.json`.
@@ -98,7 +103,7 @@ nobody publishes a running count.
 
 ## What the census found
 
-![6 channels, 1 description template, 79.7% of all the views on lures. Scope: census of 22 Dec 2026, 06:50 UTC; 229 videos flagged as lures by Baitline (signal set v2.5) out of 798 from 20 searches; views, not people.](docs/img/template.svg)
+![A shoal swims to one yellow description, which 6 anglerfish hold out as their bait: 6 channels, 1 description template, 79.7% of all the views on lures. Scope: census of 22 Dec 2026, 06:50 UTC; 229 videos flagged as lures by Baitline (signal set v2.5) out of 798 from 20 searches; views, not people.](docs/img/template.svg)
 
 Coordination shows up in the words more than in the links: a template is the same description with only the links,
 numbers and passwords changed (a fingerprint of 5-word shingles, kept privately; only the clusters are published). The
@@ -127,11 +132,11 @@ tool. The text alone cannot tell which.
 ```
 GitHub Action, twice a day ──► YouTube Data API (public metadata only): free cheats, other fake downloads, in turns
                                    │
-census/run.ts ── src/signals.ts (8 signals) ── score ── private tracker (when each lure disappears)
+census/run.ts ── src/signals.ts (10 signals) ── score ── private tracker (when each lure disappears)
                                    │
 data/public/*.json  (aggregates, hashes, defanged hosts: never a description, a channel or a plain list of lure ids)
         │                                  │
-web/ (census page, live checker)       extension/ (Chrome MV3): reads the video page, scores it with the same
+web/ (game, checker, census, /check)   extension/ (Chrome MV3): reads the video page, scores it with the same
                                         signals on the device, quotes what gives the lure away, and holds every
                                         click on its links until the student chooses
 ```
@@ -222,9 +227,10 @@ the sensitivity checks and the blocklist lookups: [docs/EVALUATION.md](docs/EVAL
 
 ## Safety rules of this project
 
-- Baitline only reads public metadata through the YouTube Data API.
-- It never visits, resolves, downloads, unpacks or runs any link or file found in a video description. Reputation
-  checks are lookups only (URLhaus, VirusTotal).
+- The census only reads public metadata, through the YouTube Data API. The website's checker reads the public text of the
+  one video or post a visitor asks about, through YouTube's, X's or Bluesky's own service.
+- It never visits, resolves, downloads, unpacks or runs any link or file found in a video description or a post.
+  Reputation checks are lookups only (URLhaus, VirusTotal).
 - Every link published here is defanged (`hxxps://example[.]com`) or replaced by a hash. A test fails the build if a
   live link, a bare domain, a channel id or a plain list of live lure ids reaches `data/public/`; per-video run files
   stay private and are deleted after 30 days.
@@ -238,6 +244,11 @@ Chrome on a computer. Until it is on the Chrome Web Store:
 1. Download the extension zip from the [latest release](https://github.com/Ruby570bocadito/baitline/releases/latest) and unzip it into a folder.
 2. Open `chrome://extensions` and turn on Developer mode.
 3. Click "Load unpacked" and choose that folder.
+
+Fake extensions are spread the same way, with Developer mode ([Check Point, 4 Dec
+2026](https://research.checkpoint.com/2026/hidden-infostealers-in-browser-extensions-a-youtube-campaign-targeting-roblox-players/)),
+so install it only if you, or someone you trust, can read its code, and only from this repository. For everyone else
+there is the [checker on the website](https://baitline.vercel.app#check).
 
 To build it yourself instead: `npm install`, `npm run build:extension`, then load the `extension` folder.
 
@@ -260,6 +271,8 @@ npm run build:extension        # the extension, into extension/dist
 node dev/e2e-extension.mjs     # the real extension in Chrome on the offline test page, English and Spanish
 node dev/readme-gif.mjs        # this README's GIF (from the test page) and template picture (from claims.json)
 npm run web:build              # the website, into web/dist
+node dev/home-check.mjs        # the home page in Chrome: game, keyboard, phone sizes, less motion, no scripts (5 minutes)
+node web/check-pages.mjs       # /demo, /week, the privacy policy and the 404 in Chrome; web/verify-check.mjs does /check
 ```
 
 `npm run evaluate` rebuilds the evaluation from the private labels, which are not in the repository (they hold raw
@@ -270,13 +283,13 @@ public file is described in [docs/DATA.md](docs/DATA.md).
 
 ## Design decisions
 
-- **Readable rules, not a trained model.** Eight signals anyone can read in `src/signals.ts`. The warning can quote the
+- **Readable rules, not a trained model.** Ten signals anyone can read in `src/signals.ts`. The warning can quote the
   exact words that set it off, it runs offline in the browser, and every rule has tests. A classifier trained on a few
   hundred labels would hide its reasons and fit our sample instead of the problem.
 - **Two signals for a warning, one for a small note.** At 2 or more, v1 flagged no honest video in the evaluation,
   and missed three lures in four. A warning that is usually right is one students keep reading; one signal only gets a
-  small amber note, with no hold. The one exception, since v3.0, is a command to paste: no honest video needs to tell a
-  stranger to run code from a website, so it is enough on its own.
+  small note with a yellow edge, and no hold. The one exception, since v3.0, is a command to paste: no honest video
+  needs to tell a stranger to run code from a website, so it is enough on its own.
 - **Metadata only, never a link.** Opening, resolving or downloading a lure link would fetch malware and count as a
   visit for the scammer. Blocklists are asked by lookup only.
 - **Complementary to blocklists, not a replacement.** They know old domains; Baitline reads the video. Together they
@@ -293,24 +306,28 @@ public file is described in [docs/DATA.md](docs/DATA.md).
   contain sentences written for AI readers. A batch for human labelling is ready (`dev/label.html`); until it is done,
   every number above rests on the two models.
 - A lure is judged from its text: no file was downloaded to confirm any of them.
-- What ships is not what was measured: the evaluation measured v1 (warning at 2 or more signals); the census uses
-  v3.0 and the extension carries it from its next release (0.4.0 has v2.5); both were tuned partly on the errors of that
-  evaluation and on later runs, so only a new sample can measure them. The plan for that round is in `docs/ROUND2.md`.
+- What ships is not what was measured: the evaluation measured v1 (warning at 2 or more signals). The census and the
+  extension (since 0.5.0) use v3.0, tuned partly on the errors of that evaluation and on later runs, so only a new
+  sample can measure it. The plan for that round is in `docs/ROUND2.md`.
 - The evaluation covers the free-cheat searches only. The searches for other fake downloads use the same rules, but
   nobody has measured yet how many of those flags are right.
 - Few lures are written in Spanish: the Spanish searches mostly find lures written in English.
 - The extension holds clicks, not the right-click menu or "copy link address", and it reads the normal video page.
-- One census day so far: the survival curve (how long a lure stays up) needs weeks of runs.
+- The census is days old (its first run was on 20 Dec 2026): the survival curve (how long a lure stays up) needs weeks.
+- On X the checker cannot see where a link leads (X puts its own `t.co` address in its place), and it reads one post, not
+  the thread or the pictures.
 - Blocklists catch up with time; the lookups in the evaluation are a snapshot of the first hour after the census.
 
 ## Use of AI
 
 Baitline was built with Claude Code (Anthropic) as a pair programmer, and the split was this:
 
-- **Claude** wrote most of the code, the tests and the documentation from my instructions, ran the census, the
-  analyses and the checks, played the two annotators of the evaluation, and played the reviewers of four critical
-  review rounds (a judge, a skeptical researcher, an engineer and a panel of students, parents and teachers).
-- **Meta Muse Ember** writes the website's optional "Explain it to me", from fixed facts only (see above).
+- **Claude** wrote most of the code, the tests and the documentation from my instructions, drew the creatures (as SVG,
+  in code: no image generator), ran the census, the analyses and the checks, played the two annotators of the
+  evaluation, and played the reviewers of four critical review rounds (a judge, a skeptical researcher, an engineer and
+  a panel of students, parents and teachers).
+- **Meta Muse Ember** writes the website's optional "Explain it to me" when it is switched on, from fixed facts only
+  (see above).
 - **I** chose the problem and the idea, approved the plan, chose the visual design among three versions, set up the
   API accounts, asked for the review rounds, and decided what gets published.
 - **No model made up a number**: every figure comes from running the scripts (the evaluation's labels come from the
@@ -318,8 +335,11 @@ Baitline was built with Claude Code (Anthropic) as a pair programmer, and the sp
 
 ## Credits
 
-Photographs of fishing lures by R. Henrik Nilsson, CC BY 4.0, via Wikimedia Commons (full list in
-`web/public/img/credits.json`).
+The creatures are original drawings, made for Baitline. The two real ones are in the public domain, via Wikimedia Commons:
+the [X-ray of an anglerfish](https://commons.wikimedia.org/wiki/File:Dermatias_platynogaster_X-ray.jpg) (Sandra
+Raredon/Smithsonian Institution) and the [clip of a deep-sea
+fish](https://commons.wikimedia.org/wiki/File:Ex1402-dive11_fish.webm) (NOAA Okeanos Explorer). The type is Google Sans
+Flex and Google Sans Code, by Google, under the SIL Open Font License (`web/src/abismo/fonts/`).
 
 ## License
 

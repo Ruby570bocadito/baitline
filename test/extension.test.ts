@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { inflateRawSync } from 'node:zlib';
+import { inflateRawSync, inflateSync } from 'node:zlib';
 import { stepText } from '../src/command-text.ts';
 import { CHAT_HOSTS, SIGNALS, scoreVideo, type SignalId } from '../src/signals.ts';
+import { EYE, HEAD, JAW } from '../extension/src/angler.ts';
 import { censusDate, censusFrom, censusKey, TEST_TAG_IDS, TEST_VIDEO_ID } from '../extension/src/census.ts';
 import {
   choiceMessage,
@@ -30,6 +31,8 @@ import {
 } from '../extension/src/logic.ts';
 import { fileProblems } from '../extension/src/messages.ts';
 import { commentIdFromHref, isOutboundLink, linkTarget, listVideoId, watchVideoId } from '../extension/src/youtube.ts';
+// @ts-ignore: plain JavaScript module
+import { render, SIZES } from '../extension/icons/make-icons.mjs';
 // @ts-ignore: plain JavaScript module
 import { zip } from '../extension/zip.mjs';
 
@@ -740,6 +743,52 @@ test('the extension code makes no network requests and runs no remote code', () 
   }
 });
 
+test('the scripts build every element one by one: no markup is parsed on a page or in the popup', () => {
+  for (const f of readdirSync(join(EXT, 'src'))) {
+    const code = readFileSync(join(EXT, 'src', f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(code, /\b(?:inner|outer)HTML\b|insertAdjacentHTML|document\.write|DOMParser|createContextualFragment|setHTMLUnsafe/, f);
+  }
+});
+
+// --- the look ----------------------------------------------------------------------------------------------------
+
+const css = (file: string) => readFileSync(join(EXT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('on YouTube the styles load nothing; the popup loads one typeface, packed with its licence', () => {
+  // No url() at all, not even data: the test page at /demo runs these styles under the website's policy.
+  assert.doesNotMatch(css('content.css'), /url\(|@import|@font-face/);
+  assert.match(css('content.css'), /font-family: "Roboto", "Arial", sans-serif/, "YouTube's own font");
+  assert.doesNotMatch(css('popup.css'), /@import/);
+  assert.deepEqual([...css('popup.css').matchAll(/url\("?([^")]+)"?\)/g)].map((m) => m[1]), ['dist/fonts/google-sans-flex.woff2']);
+  assert.equal(readFileSync(join(EXT, 'fonts', 'google-sans-flex.woff2')).toString('latin1', 0, 4), 'wOF2');
+  assert.match(readFileSync(join(EXT, 'fonts', 'LICENSE-google-sans-flex.txt'), 'utf8'), /Google Sans Flex Project Authors[\s\S]*SIL OPEN FONT LICENSE/);
+});
+
+test('the icons are what their script draws from the one hook (src/mark.ts): nobody forgot to draw them again', () => {
+  for (const spec of SIZES) {
+    const file = readFileSync(join(EXT, 'icons', `icon${spec.size}.png`));
+    const start = file.indexOf('IDAT') + 4;
+    const raw = inflateSync(file.subarray(start, start + file.readUInt32BE(start - 8)));
+    const row = spec.size * 4;
+    const pixels = Buffer.concat(Array.from({ length: spec.size }, (_, y) => raw.subarray(y * (row + 1) + 1, (y + 1) * (row + 1))));
+    assert.ok(render(spec).equals(pixels), `run node extension/icons/make-icons.mjs: icon${spec.size}.png is not what it draws`);
+  }
+});
+
+test("the popup's picture: every paint has its colour in the dark, at the edge of the light and in the light", () => {
+  const styles = css('popup.css');
+  const paints = new Set([...HEAD, ...JAW, ...EYE].map(([paint]) => paint));
+  assert.ok(paints.size > 8);
+  for (const paint of paints) {
+    const variable = styles.match(new RegExp(`\\.${paint}(?:, \\.[\\w-]+)* \\{ fill: var\\((--[\\w-]+)\\)`))?.[1];
+    assert.ok(variable, `.${paint} has no fill in popup.css`);
+    for (const level of ['dark', 'half', 'lit']) {
+      const block = styles.match(new RegExp(`\\.${level} \\{([^}]*)\\}`))?.[1] ?? '';
+      assert.ok(block.includes(`${variable}:`), `.${level} does not say what ${variable} is`);
+    }
+  }
+});
+
 // --- the store zip -----------------------------------------------------------------------------------------------
 
 test('zip() writes an archive that reads back byte for byte', () => {
@@ -822,11 +871,11 @@ test('the privacy policy page keeps to the site CSP (no script, no inline style,
   // The one thing the extension keeps, its language, on the computer, never sent; and its "storage" permission.
   assert.match(html, /One setting: the language you choose in its menu[^<]*it is never sent/);
   assert.match(html, /Un ajuste: el idioma que elijas en su menú[^<]*nunca se envía/);
-  assert.match(html, /Its one other permission, "storage", keeps your choice of language on your computer/);
+  assert.match(html, /Its one other permission, “storage”, keeps your choice of language on your computer/);
   assert.match(html, /Su otro permiso, «storage» \(almacenamiento\), guarda en tu ordenador el idioma que elijas/);
   assert.doesNotMatch(html, /has no storage permission|no tiene permiso de almacenamiento|asks for no other permission|No pide ningún otro permiso/);
   // The tags on the lists read the video links there, and say so.
-  assert.match(html, /the addresses of the videos in YouTube's search results, home page and "up next" list, to tag the ones on the census list/);
+  assert.match(html, /the addresses of the videos in YouTube’s search results, home page and “up next” list, to tag the ones on the census list/);
   assert.match(html, /las direcciones de los vídeos de los resultados de búsqueda, la página de inicio y la lista «A continuación» de YouTube/);
   for (const [, href] of html.matchAll(/href="([^"]+)"/g)) assert.match(href, /^(\/|#|https:\/\/)/, href);
 });

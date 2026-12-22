@@ -6,13 +6,14 @@
 import { downloadsGeneratedAt, generatedAt } from '../dist/census.json';
 import { censusDate } from './census.ts';
 import { LANGUAGE_NAMES, LANGUAGES, language, loadLanguage, onLanguageChange, saveLanguage, t } from './i18n.ts';
+import type { Mood } from './fish.ts';
 import { popupModel, type Line, type PopupModel, type TabState } from './logic.ts';
 import { hookIcon } from './mark.ts';
+import { drawScene, type Find } from './scene.ts';
 
 declare const chrome: any;
 
 const REPO = 'https://github.com/Ruby570bocadito/baitline';
-const SVG = 'http://www.w3.org/2000/svg';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -34,33 +35,28 @@ function uiLanguage(): string {
   }
 }
 
-/** A small line icon for each tone: warning triangle, exclamation in a circle, "i" in a circle (never a check mark:
- *  a video without warning signs is not known to be safe), or the hook. */
-function toneIcon(tone: PopupModel['tone']): Element {
-  const box = el('span', 'state-icon');
-  box.setAttribute('aria-hidden', 'true');
-  if (tone === 'idle') {
-    box.append(hookIcon());
-    return box;
+/** What the light of the picture finds in a tab, and the fish's face for it. On a clean video the fish keeps looking and
+ *  never smiles: a video without warning signs is not known to be safe. */
+function findOf(state: TabState | null, tone: PopupModel['tone']): [Find, Mood] {
+  if (tone === 'lure') return ['lure', 'alarmed'];
+  if (tone === 'caution') return ['caution', 'doubt'];
+  if (tone === 'clean') return ['clean', 'focus'];
+  if (state?.kind === 'checking') return ['checking', 'curious'];
+  return ['video', state ? 'happy' : 'curious'];
+}
+
+let picture: { of: string; box: HTMLElement } | null = null;
+/** The picture for a tab. The same one stays while the words around it change (another language, say). */
+function pictureFor(state: TabState | null, tone: PopupModel['tone']): HTMLElement {
+  const [find, mood] = findOf(state, tone);
+  const of = `${find} ${mood}`;
+  if (picture?.of !== of) {
+    const box = el('span', 'state-icon');
+    box.setAttribute('aria-hidden', 'true');
+    box.append(drawScene(find, mood));
+    picture = { of, box };
   }
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('focusable', 'false');
-  const shapes: Record<string, string> = {
-    lure: 'M12 3 2.5 20h19L12 3Z M12 10v4.5 M12 17.2v.3',
-    clean: 'M12 11v6 M12 7.7v.3 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
-    caution: 'M12 7v6 M12 16.7v.3 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
-  };
-  const path = document.createElementNS(SVG, 'path');
-  path.setAttribute('d', shapes[tone]);
-  path.setAttribute('fill', 'none');
-  path.setAttribute('stroke', 'currentColor');
-  path.setAttribute('stroke-width', '2.2');
-  path.setAttribute('stroke-linecap', 'round');
-  path.setAttribute('stroke-linejoin', 'round');
-  svg.append(path);
-  box.append(svg);
-  return box;
+  return picture.box;
 }
 
 async function activeTabId(): Promise<number | null> {
@@ -122,7 +118,7 @@ function render(root: HTMLElement, tabId: number | null, state: TabState | null)
   section.setAttribute('aria-labelledby', 'state-title');
   const title = el('h1', 'state-title', say(m.title));
   title.id = 'state-title';
-  section.append(toneIcon(m.tone), title);
+  section.append(pictureFor(state, m.tone), title);
   if (m.body) section.append(el('p', 'state-body', say(m.body)));
   if (m.items.length > 0) {
     const list = el('ul', 'state-items');

@@ -16,7 +16,7 @@
 // holds status codes and Google's error reason, never an id, a title, a description or the key.
 //
 // Abuse limits, per instance and in memory: POST, JSON, at most 256 bytes, from the site's own pages (Origin or
-// Referer); a token bucket per IP (10 a minute, 100 a day; the same limiter as /api/explain); a daily cap of calls to
+// Referer); a token bucket per IP (10 a minute, 100 a day; api/_limits.js); a daily cap of calls to
 // YouTube (VIDEO_CHECK_DAILY_CAP, default 1,000), because the census spends about 5,600 of the project's 10,000 daily
 // quota units and must keep them; a 10-minute pause once YouTube says the quota is spent; timeouts. A kill switch:
 // nothing is called unless VIDEO_CHECK_ENABLED is "1". Errors are short codes.
@@ -29,7 +29,7 @@
 // dev/video-smoke.mjs (the real API, a few calls).
 
 import { QUOTE_MAX, defang, evidence, findLinks, hostOf, scoreVideo } from './_signals.js';
-import { createBudget, createLimiter, ipKey } from './explain.js';
+import { createBudget, createCache, createLimiter, ipKey, toMidnight } from './_limits.js';
 
 export const SITE = 'https://baitline.vercel.app';
 export const API_URL = 'https://www.googleapis.com/youtube/v3/videos';
@@ -275,9 +275,6 @@ const header = (req, name) => {
   return (Array.isArray(v) ? v[0] : v) ?? '';
 };
 const intFrom = (v, lo, hi) => (/^\d{1,6}$/.test(String(v ?? '')) && Number(v) >= lo && Number(v) <= hi ? Number(v) : null);
-const dayOf = (t) => new Date(t).toISOString().slice(0, 10);
-/** Seconds to the next UTC midnight (at least 1). */
-const toMidnight = (t) => Math.max(1, Math.ceil((Date.parse(`${dayOf(t)}T00:00:00Z`) + 864e5 - t) / 1000));
 
 function send(res, status, body, extra = {}) {
   if (res.headersSent) return;
@@ -341,27 +338,6 @@ async function readBody(req, max, ms) {
   } catch {
     return { error: 'bad-json' };
   }
-}
-
-/** @param {{ size: number, ttl: number, now: () => number }} o */
-function createCache({ size, ttl, now }) {
-  const m = new Map();
-  return {
-    get(k) {
-      const e = m.get(k);
-      if (!e) return null;
-      m.delete(k);
-      if (now() - e.at > ttl) return null;
-      m.set(k, e);
-      return e.value;
-    },
-    set(k, value) {
-      m.delete(k);
-      while (m.size >= size) m.delete(m.keys().next().value);
-      m.set(k, { value, at: now() });
-    },
-    size: () => m.size,
-  };
 }
 
 /**

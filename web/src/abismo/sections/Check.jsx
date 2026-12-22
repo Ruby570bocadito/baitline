@@ -315,7 +315,7 @@ function Bench() {
         <div className="answer" ref={answerBox} tabIndex={-1} data-level={level}>
           <div className="says" aria-live="polite" key={turn}>{answer}</div>
           {/* Outside the live region: the explanation has its own status line and takes the focus when it arrives. */}
-          {explain && <details className="explain-more"><summary>{tr(K.explain)}</summary><Explain key={mode} lang={lang} facts={explain} /></details>}
+          {__EXPLAIN__ && explain && <details className="explain-more"><summary>{tr(K.explain)}</summary><Explain key={mode} lang={lang} facts={explain} /></details>}
         </div>
       </div>
     </div>

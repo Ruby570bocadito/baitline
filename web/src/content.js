@@ -8,7 +8,7 @@ export const SIGNAL_LABELS = {
   disable_antivirus: { en: 'Asks you to turn off your antivirus or another protection', es: 'Te pide desactivar el antivirus o similar' },
   link_shortener: { en: 'Hides the download behind a link shortener', es: 'Esconde la descarga tras un acortador' },
   file_host: { en: 'Download is a file on a sharing site', es: 'La descarga es un archivo en una web de alojamiento' },
-  undetected_claim: { en: 'Promises "undetected", "no ban" or "virus free"', es: 'Promete «indetectable», «sin baneo» o «sin virus»' },
+  undetected_claim: { en: 'Promises “undetected”, “no ban” or “virus free”', es: 'Promete «indetectable», «sin baneo» o «sin virus»' },
   link_in_pinned_comment: { en: 'Moves the download link to a comment or a post', es: 'Pasa el enlace de descarga a un comentario o una publicación' },
   chat_download: { en: 'Sends you to a Discord or Telegram chat for the download', es: 'Te manda a un chat de Discord o Telegram para descargar' },
   talks_to_ai: { en: 'Carries a sentence that seems written for AI readers', es: 'Lleva una frase que parece escrita para lectores de IA' },
@@ -361,7 +361,6 @@ export const DEMO = {
     en: 'This test page needs JavaScript: it runs the code of the Baitline extension.',
     es: 'Esta página de prueba necesita JavaScript: ejecuta el código de la extensión Baitline.',
   },
-  photo: { en: 'Photograph in the player', es: 'Fotografía del reproductor' },
   // YouTube's own words around the video, as YouTube writes them in each language.
   yt: {
     subscribe: { en: 'Subscribe', es: 'Suscribirse' },

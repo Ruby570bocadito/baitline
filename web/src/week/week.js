@@ -11,6 +11,9 @@ function show(lang) {
   const title = html.dataset[lang === 'es' ? 'titleEs' : 'titleEn'];
   if (title) document.title = title;
   for (const b of document.querySelectorAll('[data-set-lang]')) b.setAttribute('aria-pressed', String(b.dataset.setLang === lang));
+  // The sheet that shows is also the first in the page, for anything that reads it in order.
+  const other = document.querySelector(`.sheet:not([data-l='${lang}'])`);
+  other?.parentElement?.append(other);
 }
 
 const first = pickLang();

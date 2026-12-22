@@ -92,6 +92,7 @@ function draw(id) {
   const video = BY_ID.get(id);
   const v = video[lang];
   flexy.setAttribute('video-id', id);
+  for (const p of document.querySelectorAll('.pic')) p.hidden = p.dataset.pic !== id;
   $('#yt-title').textContent = v.title;
   $('#yt-channel').textContent = v.channel;
   $('#yt-subscribers').textContent = v.subscribers;
@@ -103,6 +104,8 @@ function draw(id) {
   $('#comments-header').textContent = tr(DEMO.yt.comments)(v.comments.length);
   $('#contents').replaceChildren(...v.comments.map((c) => comment(c, id)));
   for (const b of document.querySelectorAll('#videos button')) b.setAttribute('aria-pressed', String(b.dataset.video === id));
+  // Baitline's fish, on top of the imitation and outside it, makes the face each kind of video deserves.
+  $('#mate .fish').dataset.mood = { lure: 'alarmed', one: 'doubt' }[video.kind] ?? 'curious';
 }
 
 $('#movie_player').getPlayerResponse = () => {

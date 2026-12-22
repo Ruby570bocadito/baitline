@@ -1,9 +1,10 @@
 // The page /check as web/check-page.mjs writes it: CSP-safe HTML (scripts and styles from the site only, nothing
 // inline, no data: URL), every fixed text in English and Spanish, the four questions, and bundles that hold no way to
-// send anything (no fetch, XHR, beacon, socket; no eval). Built into a temporary folder with stand-in font addresses.
+// send anything (no fetch, XHR, beacon, socket; no eval) and none of the home page's scripts. Built into a temporary
+// folder, where the shell (web/src/shell) puts the fonts too.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -26,17 +27,24 @@ const skip = !hasEsbuild && 'esbuild is not installed (the census job installs n
 test('the page, its stylesheet and its scripts', { skip }, async () => {
   const out = mkdtempSync(join(tmpdir(), 'baitline-check-page-'));
   try {
-    const dir = await buildCheck(out, { font: '/static/archivo-test.woff2', mono: '/static/space-mono-test.woff2' });
+    const dir = await buildCheck(out);
     const html = readFileSync(join(dir, 'index.html'), 'utf8');
     assert.doesNotThrow(() => assertCspSafe(html));
     assert.deepEqual([...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]), ['/check/lang.js', '/check/page.js']);
     assert.match(html, /<link rel="stylesheet" href="\/check\/check.css">/);
     assert.match(html, /<link rel="canonical" href="https:\/\/baitline.vercel.app\/check">/);
-    assert.match(html, /<link rel="preload" href="\/static\/archivo-test.woff2" as="font" type="font\/woff2" crossorigin>/);
+    // The shell's stylesheet first, then the page's own; every font it asks for is in the built site.
+    assert.deepEqual([...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]), ['/shell/shell.css', '/check/check.css']);
+    const fonts = [...html.matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map((m) => m[1]);
+    assert.equal(fonts.length, 2);
+    for (const f of fonts) assert.ok(existsSync(join(out, f)), f);
     // Every English text has its Spanish twin right after it.
     const en = [...html.matchAll(/<span data-l="en" lang="en">([^<]*)<\/span><span data-l="es" lang="es">([^<]*)<\/span>/g)];
-    assert.equal(en.length, (html.match(/data-l="en"/g) ?? []).length);
-    assert.equal(en.length, (html.match(/data-l="es"/g) ?? []).length);
+    // (The link to the policy is a link per language, each to the policy in that language.)
+    const links = [...html.matchAll(/<a data-l="en" lang="en" href="\/privacy\.html#en">[^<]+<\/a><a data-l="es" lang="es" href="\/privacy\.html#es">[^<]+<\/a>/g)];
+    assert.equal(links.length, 1);
+    assert.equal(en.length + links.length, (html.match(/data-l="en"/g) ?? []).length);
+    assert.equal(en.length + links.length, (html.match(/data-l="es"/g) ?? []).length);
     assert.ok(en.length > 40);
     for (const m of en) assert.ok(m[1].trim() && m[2].trim(), m[0]);
     // The four questions: 4 + 3 + 7 + 4 options, each inside its label.
@@ -44,13 +52,19 @@ test('the page, its stylesheet and its scripts', { skip }, async () => {
     assert.equal((html.match(/<label class="opt"><input type="radio"/g) ?? []).length, 11);
     assert.equal((html.match(/<label class="opt"><input type="checkbox" name="accounts"/g) ?? []).length, 7);
     assert.match(html, /<input type="file" id="file" class="visually-hidden">\s*<label for="file" class="btn">/);
-    const css = readFileSync(join(dir, 'check.css'), 'utf8');
-    assert.ok(css.includes("url('/static/archivo-test.woff2')") && css.includes("url('/static/space-mono-test.woff2')"));
-    assert.doesNotMatch(css, /url\('%(ARCHIVO|MONO)%'\)|url\(\s*['"]?data:/);
+    assert.doesNotMatch(readFileSync(join(dir, 'check.css'), 'utf8'), /url\(|@import/, 'the page’s own stylesheet loads nothing');
+    // Every picture used is one the page carries: no address of a picture, only its own <defs>.
+    const ids = new Set([...html.matchAll(/<g id="([\w-]+)"/g)].map((m) => m[1]));
+    for (const [, id] of html.matchAll(/<use [^>]*href="#([\w-]+)"/g)) assert.ok(ids.has(id), `#${id}`);
+    assert.doesNotMatch(html, /<img|<image|xlink:href/);
     for (const name of ['page.js', 'worker.js', 'lang.js']) {
       const js = readFileSync(join(dir, name), 'utf8');
       assert.doesNotMatch(js, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts|\beval\(|new Function/, name);
+      assert.doesNotMatch(js, /createElement\("canvas"\)|createRoot|react/i, `${name}: nothing of the home page's scripts`);
     }
+    // Often opened on a phone by someone in a hurry: what must arrive before it works stays small.
+    assert.ok(statSync(join(dir, 'page.js')).size < 125_000, 'page.js');
+    assert.ok(Buffer.byteLength(html) < 50_000, 'index.html');
     // The worker posts to the page only, and the page starts it from the site.
     assert.match(readFileSync(join(dir, 'page.js'), 'utf8'), /new Worker\("\/check\/worker\.js"\)/);
   } finally {

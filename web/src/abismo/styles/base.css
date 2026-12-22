@@ -68,6 +68,7 @@ code, pre { font-family: var(--code); font-weight: 500; }
 ::selection { background: var(--ink); color: var(--deep); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
 .on-light :focus-visible, .on-light:focus-visible { outline-color: var(--deep); }
+section:focus-visible, footer:focus-visible, .kind:focus-visible { outline: none; } /* a part that a link lands on (parts.jsx): it is on screen, nothing to point at */
 
 .lead { font-size: var(--s-lead); line-height: 1.32; letter-spacing: -0.008em; max-width: 34ch; }
 .small { font-size: var(--s-small); line-height: 1.45; }

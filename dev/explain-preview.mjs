@@ -37,9 +37,10 @@ const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 export const ASIDE = join(tmpdir(), 'baitline-explain-site');
 
 /** Builds the site into `out` (not web/dist, which other work may be using): the data sync, then vite with the site's
- *  own config and plugins (the 404 page, /demo and /week). */
+ *  own config and plugins (the 404 page, /demo and /week). "Explain it to me" is in it even while the site itself does not
+ *  offer it (web/explain-on.mjs), so the checks keep trying it. */
 export function buildAside(out = ASIDE) {
-  const run = (args) => execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit' });
+  const run = (args) => execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, EXPLAIN_BUTTON: '1' } });
   run([join(ROOT, 'web', 'sync-data.mjs')]);
   run([join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--config', join(ROOT, 'web', 'vite.site.config.mjs'), '--outDir', out, '--emptyOutDir', '--logLevel', 'warn']);
   return out;

@@ -1,108 +1,151 @@
-/* Baitline popup: the site's "Buoy" palette (black and buoy orange) and its typefaces, Archivo and Space Mono,
-   bundled in dist/fonts by build.mjs (SIL Open Font License; nothing is loaded from the network). */
+/* Baitline popup, in the look of the website ("Abismo"): a dark sea, a small fish with a torch, and three colours with one
+   job each. Yellow is the bait, coral is the trap, white is Baitline (what it says and its buttons).
+   Its typeface, Google Sans Flex with round ends, is bundled in dist/fonts by build.mjs (SIL Open Font License; nothing
+   is loaded from the network). */
 @font-face {
-  font-family: "Archivo";
-  src: url("dist/fonts/archivo.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: block;
-}
-@font-face {
-  font-family: "Space Mono";
-  src: url("dist/fonts/space-mono.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Google Sans Flex";
+  src: url("dist/fonts/google-sans-flex.woff2") format("woff2");
+  font-weight: 400 800;
   font-display: block;
 }
 
 :root {
   color-scheme: dark;
-  --bg: #0F0F0F;
-  --surface: #1A1A1A;
-  --line: #2A2A2A;
-  --ink: #F4F4F2;
-  --muted: #C6C4BF;
-  --accent: #FF5A1F;
-  --accent-ink: #0F0F0F;
-  --amber: #F5B000;
+  --ground: #06141B;
+  --surface: #0E2733;
+  --surface-2: #184F5F;
+  --ink: #F2F6F7;
+  --muted: #B4CBD2;
+  --lamp: #FFCF3F;
+  --trap: #FF7A6B;
+  --font: "Google Sans Flex", system-ui, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); }
-/* Chrome caps a popup at 600 px high; past that only the height may scroll, never the width. */
-html { overflow-x: hidden; }
+html, body { margin: 0; background: var(--ground); color: var(--ink); }
+/* Chrome caps a popup at 600 px high; past that only the height may scroll, never the width, on a thin bar. */
+html { overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #2F5262 var(--ground); }
 body {
+  position: relative;
   width: 340px;
-  font: 14px/1.45 "Archivo", system-ui, sans-serif;
+  font: 430 14px/20px var(--font);
   -webkit-font-smoothing: antialiased;
 }
 #app { min-height: 160px; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.brand-mark { display: grid; place-items: center; width: 26px; height: 26px; background: var(--accent); color: var(--accent-ink); }
-.brand-mark svg { width: 17px; height: 17px; }
-.word { font-weight: 800; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; }
+/* --- the header, over the picture ---------------------------------------------------------------------------------- */
+.top { position: absolute; inset: 0 0 auto; z-index: 1; display: flex; align-items: center; gap: 5px; padding: 11px 12px 0 14px; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.brand-mark { display: grid; place-items: center; width: 27px; height: 27px; }
+.brand-mark svg { width: 27px; height: 27px; }
+.brand-mark .baitline-lamp { fill: var(--lamp); }
+.word { font-size: 20px; line-height: 27px; font-weight: 800; letter-spacing: -0.035em; }
 
 /* The language: "English / Español", each in its own words, like the EN | ES switch of the website. */
-.lang { display: inline-flex; margin-left: auto; padding: 2px; border: 1px solid var(--line); background: var(--surface); }
+.lang { display: inline-flex; margin-left: auto; padding: 3px; border-radius: 17px; background: var(--surface); }
 .lang button {
-  min-height: 26px;
+  min-height: 28px;
   margin: 0;
-  padding: 0 9px;
+  padding: 0 11px;
   border: 0;
+  border-radius: 14px;
   background: transparent;
   color: var(--muted);
-  font: 600 12px/26px "Archivo", system-ui, sans-serif;
+  font: 600 13px/28px var(--font);
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 .lang button:hover { color: var(--ink); }
-.lang button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.lang button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
 .lang button:focus-visible { outline-offset: 1px; }
 
-.state {
-  display: grid;
-  grid-template-columns: 28px 1fr;
-  column-gap: 12px;
-  padding: 18px 16px 18px 12px;
-  border-left: 4px solid transparent;
-}
-.state > :not(.state-icon) { grid-column: 2; }
-.state-icon { grid-row: 1 / span 2; display: grid; place-items: center; width: 28px; height: 28px; color: var(--muted); }
-.state-icon svg { width: 24px; height: 24px; }
-.state-title { margin: 2px 0 0; font-size: 19px; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
-.state-body { margin: 8px 0 0; color: var(--muted); }
-.state-items { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; }
-.state-items li { position: relative; padding-left: 16px; font-weight: 600; }
-.state-items li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 7px; height: 7px; background: var(--accent); }
+/* --- the picture ----------------------------------------------------------------------------------------------------- */
+.state-icon { display: block; height: 152px; margin: 0 -18px; }
+.scene { display: block; width: 340px; height: 152px; }
 
-.tone-lure { border-left-color: var(--accent); background: linear-gradient(90deg, rgb(255 90 31 / 0.14), rgb(255 90 31 / 0) 70%); }
-.tone-lure .state-icon { color: var(--accent); }
-/* One warning sign: amber, like the caution note on the page. */
-.tone-caution { border-left-color: var(--amber); background: linear-gradient(90deg, rgb(245 176 0 / 0.12), rgb(245 176 0 / 0) 70%); }
-.tone-caution .state-icon { color: var(--amber); }
-.tone-caution .state-items li::before { background: var(--amber); }
-.tone-clean .state-icon { color: var(--muted); }
-.tone-idle .state-icon { color: var(--accent); }
-.tone-idle .state-icon svg { width: 20px; height: 20px; }
+/* Each level of light has its own set of the same paints. */
+.dark {
+  --water: #06141B; --speck: #12303C; --line: #17323D; --weed: #0B222D; --screen: #16384A;
+  --k2: #091E28; --k3: #0A212C; --k4: #0C2531; --k5: #0E2935; --rim: #4B4620;
+  --mouth: #06151C; --tongue: #0A1D27; --tongue-s: #091A23; --white: #12323F; --shade: #0E2A36; --black: #06141B;
+}
+.half {
+  --water: #0E3340; --speck: #2A5E6C; --line: #2C6373; --weed: #1A4F5E; --screen: #6FA7B3;
+  --k2: #14404D; --k3: #1A4F5E; --k4: #256473; --k5: #33788A; --rim: #256473;
+  --mouth: #0A1C25; --tongue: #5C3A40; --tongue-s: #4A2E35; --white: #6FA7B3; --shade: #4C8493; --black: #071821;
+}
+.lit {
+  --water: #17505F; --speck: #5FA6B4; --line: #57A9B8; --weed: #3C97A6; --screen: #F2F6F7;
+  --k2: #1F6374; --k3: #2F8294; --k4: #57A9B8; --k5: #8FD0DA; --rim: #57A9B8;
+  --mouth: #3B141C; --tongue: #FF7A6B; --tongue-s: #D9564D; --white: #F2F6F7; --shade: #B5D3DA; --black: #06141B;
+}
+.water { fill: var(--water); }
+.specks { fill: var(--speck); }
+.floor { fill: var(--surface); }
+.rod { fill: none; stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
+.weed { fill: none; stroke: var(--weed); stroke-width: 5; stroke-linecap: round; }
+.stone { fill: var(--weed); }
+.screen { fill: none; stroke: var(--screen); stroke-width: 4; }
+.play { fill: var(--screen); stroke: var(--screen); stroke-width: 3; stroke-linejoin: round; }
+.k2 { fill: var(--k2); } .k3 { fill: var(--k3); } .k4 { fill: var(--k4); } .k5 { fill: var(--k5); } .rim { fill: var(--rim); }
+.mouth { fill: var(--mouth); } .tongue { fill: var(--tongue); } .tongue-s { fill: var(--tongue-s); }
+.tooth, .white { fill: var(--white); } .tooth-s { fill: var(--shade); } .black { fill: var(--black); }
+
+.glow-27 { fill: #222A20; } .glow-40 { fill: #121F1E; }
+.bait-ring { fill: none; stroke: var(--lamp); stroke-width: 3; }
+.bait-button { fill: var(--lamp); }
+.bait-arrow, .bait-line { fill: none; stroke: var(--ground); stroke-linecap: round; stroke-linejoin: round; }
+.bait-arrow { stroke-width: 2.6; } .bait-line { stroke-width: 6.5; }
+.bait-dot { fill: var(--ground); }
+
+/* --- what was found ------------------------------------------------------------------------------------------------- */
+.state { padding: 0 18px 17px; background: var(--surface); }
+.state-title { margin: 2px 0 0; font-size: 23px; line-height: 24.5px; font-weight: 780; letter-spacing: -0.022em; text-wrap: balance; }
+.state-body { margin: 9px 0 0; color: var(--muted); text-wrap: pretty; }
+.state-items { margin: 11px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.state-items li { position: relative; padding-left: 20px; font-weight: 560; text-wrap: pretty; }
+.state-items li::before { content: ""; position: absolute; left: 1px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--trap); }
+.tone-caution .state-items li::before { background: var(--lamp); }
 
 .button {
-  justify-self: start;
-  margin-top: 14px;
-  min-height: 36px;
-  padding: 0 14px;
+  display: block;
+  margin-top: 16px;
+  min-height: 42px;
+  padding: 0 20px;
   border: 0;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font: 700 14px/36px "Archivo", system-ui, sans-serif;
+  border-radius: 21px;
+  background: var(--ink);
+  color: var(--ground);
+  font: 680 15px/42px var(--font);
+  letter-spacing: -0.008em;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
-.button:hover { background: #FF6A33; }
-.button:focus-visible { outline-color: var(--ink); }
+.button:hover { background: #FFFFFF; }
 
-.foot { display: grid; gap: 6px; padding: 12px 16px 14px; border-top: 1px solid var(--line); background: var(--surface); font-size: 12px; line-height: 1.4; }
+/* --- the small print -------------------------------------------------------------------------------------------------- */
+.foot { display: grid; gap: 6px; padding: 12px 18px 14px; background: var(--ground); font-size: 12.5px; line-height: 16.5px; }
 .privacy,
-.census { margin: 0; color: var(--muted); }
-.census { font: 11px/1.4 "Space Mono", ui-monospace, monospace; letter-spacing: 0.01em; }
+.census { margin: 0; color: var(--muted); text-wrap: pretty; }
 .foot-row { display: flex; align-items: baseline; gap: 12px; margin: 0; }
-.source { color: var(--ink); text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
-.source::after { content: " \2197"; }
-.source:hover { color: var(--accent); }
-.version { margin-left: auto; font: 11px/1 "Space Mono", ui-monospace, monospace; color: var(--muted); }
+.source { color: var(--ink); font-weight: 600; text-underline-offset: 0.24em; text-decoration-thickness: 1px; }
+.source:hover { text-decoration-thickness: 2px; }
+.version { margin-left: auto; color: var(--muted); }
+
+/* --- motion ------------------------------------------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .fish { animation: bob 2.4s ease-in-out infinite alternate; }
+  .fish-tail { transform-origin: 54px 101px; animation: wag 0.62s ease-in-out infinite alternate; }
+  .fish-fin { transform-origin: 116px 122px; animation: flap 0.9s ease-in-out infinite alternate; }
+  .bait { transform-origin: 0 -30px; animation: sway 2.2s ease-in-out infinite alternate; }
+  .jaw { transform-origin: 150px 104px; animation: chew 2.6s ease-in-out infinite alternate; }
+}
+@keyframes bob { from { transform: translateY(-5px); } to { transform: translateY(6px); } }
+@keyframes wag { from { transform: scaleX(1) skewY(-5deg); } to { transform: scaleX(0.8) skewY(6deg); } }
+@keyframes flap { from { transform: rotate(-9deg); } to { transform: rotate(14deg); } }
+@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+@keyframes chew { from { transform: rotate(0); } to { transform: rotate(-2.4deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .lang button,
+  .button { transition: none; }
+}

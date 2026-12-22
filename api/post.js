@@ -36,7 +36,7 @@
 // dev/post-smoke.mjs (the real services, 3 posts at most).
 
 import { QUOTE_MAX, evidence, scoreVideo } from './_signals.js';
-import { createBudget, createLimiter, ipKey } from './explain.js';
+import { createBudget, createCache, createLimiter, ipKey, toMidnight } from './_limits.js';
 import { LIMITS as VIDEO_LIMITS, SITE, safeText } from './video.js';
 
 export { SITE };
@@ -358,9 +358,6 @@ const header = (req, name) => {
   return (Array.isArray(v) ? v[0] : v) ?? '';
 };
 const intFrom = (v, lo, hi) => (/^\d{1,6}$/.test(String(v ?? '')) && Number(v) >= lo && Number(v) <= hi ? Number(v) : null);
-const dayOf = (t) => new Date(t).toISOString().slice(0, 10);
-/** Seconds to the next UTC midnight (at least 1). */
-const toMidnight = (t) => Math.max(1, Math.ceil((Date.parse(`${dayOf(t)}T00:00:00Z`) + 864e5 - t) / 1000));
 
 function send(res, status, body, extra = {}) {
   if (res.headersSent) return;
@@ -424,27 +421,6 @@ async function readBody(req, max, ms) {
   } catch {
     return { error: 'bad-json' };
   }
-}
-
-/** @param {{ size: number, ttl: number, now: () => number }} o */
-function createCache({ size, ttl, now }) {
-  const m = new Map();
-  return {
-    get(k) {
-      const e = m.get(k);
-      if (!e) return null;
-      m.delete(k);
-      if (now() - e.at > ttl) return null;
-      m.set(k, e);
-      return e.value;
-    },
-    set(k, value) {
-      m.delete(k);
-      while (m.size >= size) m.delete(m.keys().next().value);
-      m.set(k, { value, at: now() });
-    },
-    size: () => m.size,
-  };
 }
 
 /** Under what an answer is kept in memory. */

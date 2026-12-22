@@ -3,169 +3,145 @@
 //   1. Check the file: a worker reads the chosen file's bytes in the browser (web/src/check/: fingerprint, real type,
 //      an archive's list, a program's build, filler, indicator words) and the page says what it is, in plain words.
 //      Nothing is run, unpacked or uploaded; VirusTotal and MalwareBazaar get the fingerprint only when clicked.
-//   2. Did you open it? Four questions, then the steps in order (web/src/check/steps.js), printable on one A4 page.
+//      The file is drawn as something found in the sea, still shut, and the torch of a small fish is the light that
+//      reads it (scene.js, xray.js, art.js); the answer appears in that light.
+//   2. Did you open it? Four questions, side by side on a computer and one at a time on a phone, then the steps in
+//      order (web/src/check/steps.js), on a sheet that prints on one A4 page.
 //
 //   node web/check-page.mjs [dist folder]      (after vite build; default web/dist)
 //
 // Static files that keep the site's CSP: scripts and styles from the site only (/check/lang.js in <head>, page.js at
 // the end of <body>, worker.js started by page.js), no inline script or style, no data: URL. Every address is absolute
-// (/check/…), so /check and /check/ load the same page.
+// (/check/…), so /check and /check/ load the same page. The frame and the look come from web/src/shell.
 import { build } from 'esbuild';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EXPLAIN_ON, define } from './explain-on.mjs';
+import { ITEMS, OUTLINE, VESSELS, VESSEL_BOX } from './src/check/art.js';
 import { CHOICES } from './src/check/steps.js';
 import { T } from './src/check/text.js';
+import { both, esc, fish, footer, head, header, squeeze, writeShell } from './src/shell/shell.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SITE = 'https://baitline.vercel.app';
-const LANGS = ['en', 'es'];
-const ARCHIVO = /^archivo-latin-standard-normal-[\w-]+\.woff2$/;
-const MONO = /^space-mono-latin-400-normal-[\w-]+\.woff2$/;
+const tight = (svg) => svg.replace(/>\s+</g, '><').trim();
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-/** A text in both languages; the stylesheet shows the one marked on <html> by lang.js (web/src/page-head.js). */
-const both = (v) => LANGS.map((l) => `<span data-l="${l}" lang="${l}">${esc(v[l])}</span>`).join('');
-
-/** The address of a font file of the built site, by its name pattern. */
-function fontIn(out, pattern) {
-  const dir = join(out, 'static');
-  const name = existsSync(dir) ? readdirSync(dir).find((f) => pattern.test(f)) : undefined;
-  if (!name) throw new Error(`/check: no font matching ${pattern} in ${dir}; build the site first (npm run web:build)`);
-  return `/static/${name}`;
+/** Every drawing of the page once, used by reference: the shut vessels take the tone of the place that uses them. */
+function drawings() {
+  const g = (id, svg) => `<g id="${id}">${tight(svg)}</g>`;
+  return `<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>${Object.entries(VESSELS)
+    .map(([name, v]) => g(`shut-${name}`, v.shut) + g(`walls-${name}`, v.xray) + g(`line-${name}`, OUTLINE[name]))
+    .join('')}${g('chest-lock', VESSELS.chest.lock)}${Object.entries(ITEMS).map(([name, svg]) => g(`i-${name}`, svg)).join('')}</defs></svg>`;
 }
+const vessel = (cls, inner) => `<svg class="${cls}" viewBox="${VESSEL_BOX.join(' ')}" focusable="false">${inner}</svg>`;
+const thing = (name, cls = '') => `<div class="thing${cls}"><div class="pic"><svg class="ico" viewBox="0 0 96 96"><use href="#i-${name}"/></svg></div></div>`;
 
-function head({ font }) {
-  const title = T.page.docTitle;
-  const description = T.page.description;
-  return `<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${esc(title.en)}</title>
-  <meta name="description" content="${esc(description.en)}">
-  <meta name="theme-color" content="#0F0F0F">
-  <meta name="referrer" content="strict-origin">
-  <link rel="canonical" href="${SITE}/check">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="${esc(title.en)}">
-  <meta property="og:description" content="${esc(description.en)}">
-  <meta property="og:url" content="${SITE}/check">
-  <meta property="og:image" content="${SITE}/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/check/check.css">
-  <script src="/check/lang.js"></script>
-</head>`;
-}
-
-// The group's name is the visible language's word only (the label is visually hidden, the other word display: none).
-const langSwitch = () => `<div class="lang" role="group" aria-labelledby="lang-label">
-        <span id="lang-label" class="visually-hidden">${both(T.page.lang)}</span>
-        <button type="button" data-set-lang="en" lang="en" aria-pressed="false">EN</button><button type="button" data-set-lang="es" lang="es" aria-pressed="false">ES</button>
-      </div>`;
+/** The picture beside the button: a shut chest in the dark, the same at the edge of the light, and its X-ray in it. */
+const pool = () => `<div class="pool" data-in="chest" aria-hidden="true">
+            ${vessel('art dark', '<use class="shut" href="#shut-chest"/>')}
+            <div class="layer half">${vessel('art half', '<use class="shut" href="#shut-chest"/>')}</div>
+            <div class="layer lit">${vessel('xray', '<use class="walls" href="#walls-chest"/><use class="chest-lock" href="#chest-lock"/><use class="pretends"/>')}<div class="inside"><div class="things n3">${thing('document')}${thing('program', ' runs')}${thing('media')}</div></div></div>
+          </div>`;
 
 /** One of the four questions: a group of radio buttons, or of checkboxes for the accounts. */
-function question(name) {
+function question(name, i) {
   const q = T.part2.q[name];
   const type = name === 'accounts' ? 'checkbox' : 'radio';
-  const hint = q.hint ? `\n                <p class="hint" id="${name}-hint">${both(q.hint)}</p>` : '';
+  const hint = q.hint ? `\n              <p class="hint" id="${name}-hint">${both(q.hint)}</p>` : '';
   const options = CHOICES[name].map((v) => `<label class="opt"><input type="${type}" name="${name}" value="${v}"><span>${both(q.options[v])}</span></label>`);
-  return `<fieldset${q.hint ? ` aria-describedby="${name}-hint"` : ''}>
-                <legend>${both(q.legend)}</legend>${hint}
+  return `<fieldset class="stair" data-q="${i + 1}" tabindex="-1"${q.hint ? ` aria-describedby="${name}-hint"` : ''}>
+              <legend>${both(q.legend)}</legend>${hint}
+              <div class="opts">
                 ${options.join('\n                ')}
-              </fieldset>`;
+              </div>
+            </fieldset>`;
 }
 
-function page({ font }) {
+const disc = (n) => `<b class="disc" aria-hidden="true">${n}</b>`;
+
+function page({ shell }) {
   const P = T.page;
   return `<!doctype html>
 <!-- Written by web/check-page.mjs. Part 1 is drawn by /check/page.js (web/src/check/page.js) with the report of
      /check/worker.js (web/src/check/worker.js), which reads the chosen file in this browser and sends nothing. -->
 <html lang="en" data-title-en="${esc(P.docTitle.en)}" data-title-es="${esc(P.docTitle.es)}">
-${head({ font })}
+${head({ path: '/check', title: P.docTitle, description: P.description, shell, css: ['/check/check.css'], script: '/check/lang.js' })}
 <body>
-  <header class="top">
-    <div class="top-in">
-      <a class="brand" href="/">Baitline</a>
-      ${langSwitch()}
-    </div>
-  </header>
-  <main id="main">
-    <div class="wrap">
-      <section class="intro" aria-labelledby="check-h">
-        <h1 id="check-h">${both(P.h1)}</h1>
-        <div class="intro-side">
-          <p class="lead">${both(P.lead)}</p>
-          <nav aria-labelledby="jump-label">
-            <span id="jump-label" class="visually-hidden">${both(P.jump)}</span>
-            <ul class="jump">
-              <li><a href="#part1"><b aria-hidden="true">1</b>${both(P.jump1)}</a></li>
-              <li><a href="#part2"><b aria-hidden="true">2</b>${both(P.jump2)}</a></li>
-            </ul>
-          </nav>
-          <noscript><p class="message">${both(P.noscript)}</p></noscript>
-        </div>
-      </section>
-      <section class="part" id="part1" aria-labelledby="part1-h">
-        <div class="part-head">
-          <span class="part-n" aria-hidden="true">1</span>
-          <h2 id="part1-h"><span class="visually-hidden">1. </span>${both(T.part1.title)}</h2>
-        </div>
-        <div class="part-body">
+  ${header({ here: '/check' })}
+  <main id="main" tabindex="-1">
+    <section class="wrap intro" aria-labelledby="check-h">
+      <h1 id="check-h">${both(P.h1)}</h1>
+      <div class="intro-side">
+        <p class="lead">${both(P.lead)}</p>
+        <nav aria-labelledby="jump-label">
+          <span id="jump-label" class="visually-hidden">${both(P.jump)}</span>
+          <ul class="jump">
+            <li><a href="#part1">${disc(1)}${both(P.jump1)}</a></li>
+            <li><a href="#part2">${disc(2)}${both(P.jump2)}</a></li>
+          </ul>
+        </nav>
+        <noscript><p class="message">${both(P.noscript)}</p></noscript>
+      </div>
+    </section>
+    <section class="wrap part1" id="part1" aria-labelledby="part1-h">
+      <div class="bench" id="bench" data-mode="idle">
+        <div class="water" aria-hidden="true"><svg class="patch" focusable="false"><path class="half"/><path class="lit"/></svg></div>
+        <div class="desk">
+          <h2 id="part1-h">${disc(1)}<span class="visually-hidden">1. </span>${both(T.part1.title)}</h2>
           <p class="part-intro">${both(T.part1.intro)}</p>
           <div class="drop" id="drop">
             <div class="drop-row">
               <input type="file" id="file" class="visually-hidden">
               <label for="file" class="btn">${both(T.part1.choose)}</label>
               <span class="or">${both(T.part1.drop)}</span>
+              <span class="drag-now" aria-hidden="true">${both(T.part1.dropNow)}</span>
             </div>
-            <p class="drag-now" aria-hidden="true">${both(T.part1.dropNow)}</p>
             <p class="where">${both(T.part1.where)}</p>
           </div>
           <div class="busy" id="busy" hidden>
-            <div class="busy-row">
-              <p class="busy-name" id="busy-name"></p>
-              <span class="busy-pct" id="bar-text" aria-hidden="true"></span>
-              <button type="button" class="btn-ghost" id="stop">${both(T.part1.stop)}</button>
-            </div>
+            <p class="busy-name"><span id="busy-name"></span> <span class="busy-pct" id="bar-text" aria-hidden="true"></span></p>
             <progress id="bar" max="100" value="0" aria-labelledby="bar-label"></progress>
             <span id="bar-label" class="visually-hidden">${both(T.part1.progress)}</span>
+            <button type="button" class="link" id="stop">${both(T.part1.stop)}</button>
           </div>
           <p class="message" id="file-message" role="alert" hidden></p>
           <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
-          <div class="result" id="result" hidden></div>
-          <details class="limits">
-            <summary>${both(T.part1.limitsTitle)}</summary>
-            <ul>
-              ${T.part1.limits.map((x) => `<li>${both(x)}</li>`).join('\n              ')}
-            </ul>
-          </details>
         </div>
-      </section>
-      <section class="part" id="part2" aria-labelledby="part2-h">
-        <div class="part-head">
-          <span class="part-n" aria-hidden="true">2</span>
-          <h2 id="part2-h"><span class="visually-hidden">2. </span>${both(T.part2.title)}</h2>
+        <div class="deep" aria-hidden="true">
+          <span class="perch"></span>
+          ${pool()}
         </div>
-        <div class="part-body">
-          <p class="part-intro">${both(T.part2.intro)}</p>
-          <form class="quiz" id="quiz" novalidate>
-            <div class="questions">
-              ${['ran', 'where', 'accounts', 'when'].map(question).join('\n              ')}
-            </div>
-            <div class="quiz-foot">
-              <button type="submit" class="btn">${both(T.part2.submit)}</button>
-              <p class="quiz-error" id="quiz-error" role="alert" hidden></p>
-            </div>
-          </form>
-          <section class="plan" id="plan" aria-labelledby="plan-h" hidden></section>
-          <div id="explain" hidden></div>
+        <div class="mate" aria-hidden="true">${fish('curious', { every: true })}</div>
+        <div class="result" id="result" hidden></div>
+      </div>
+      <details class="limits">
+        <summary>${both(T.part1.limitsTitle)}</summary>
+        <ul>
+          ${T.part1.limits.map((x) => `<li>${both(x)}</li>`).join('\n          ')}
+        </ul>
+      </details>
+    </section>
+    <section class="part2" id="part2" aria-labelledby="part2-h">
+      <div class="wrap open-top">
+        <h2 id="part2-h">${disc(2)}<span class="visually-hidden">2. </span>${both(T.part2.title)}</h2>
+        <p class="part-intro">${both(EXPLAIN_ON ? T.part2.introExplain : T.part2.intro)}</p>
+      </div>
+      <form class="quiz" id="quiz" data-step="1" novalidate>
+        <div class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        ${['ran', 'where', 'accounts', 'when'].map(question).join('\n        ')}
+        <div class="quiz-foot">
+          <button type="button" class="link" id="quiz-back">${both(T.part2.back)}</button>
+          <button type="button" class="btn" id="quiz-next">${both(T.part2.next)}</button>
+          <button type="submit" class="btn">${both(T.part2.submit)}</button>
+          <p class="quiz-error" id="quiz-error" role="alert" hidden></p>
         </div>
-      </section>
-      <p class="after"><a href="/#help">${both(P.home)}</a><a href="/">${both(P.back)}</a></p>
-    </div>
+        <div class="mate guide" aria-hidden="true">${fish('curious', { every: true })}</div>
+      </form>
+      <section class="plan on-light" id="plan" aria-labelledby="plan-h" hidden></section>
+${EXPLAIN_ON ? '      <div class="wrap explain-wrap" id="explain" hidden></div>\n' : ''}    </section>
   </main>
+  ${footer({ here: '/check', first: [['/#help', P.home]] })}
+  ${drawings()}
   <script src="/check/page.js"></script>
 </body>
 </html>
@@ -186,23 +162,21 @@ export function assertCspSafe(htmlText) {
 }
 
 /**
- * Writes /check into `out` (the built site, web/dist by default): index.html, check.css, lang.js, page.js, worker.js.
- * `font` and `mono` are the addresses of the site's Archivo and Space Mono files (found in out/static if not given).
+ * Writes /check into `out` (the built site, web/dist by default): index.html, check.css, lang.js, page.js, worker.js,
+ * and the shell's stylesheet and fonts if they are not there yet.
  */
-export async function buildCheck(out = join(HERE, 'dist'), { font, mono } = {}) {
-  const fontUrl = font ?? fontIn(out, ARCHIVO);
-  const monoUrl = mono ?? fontIn(out, MONO);
+export async function buildCheck(out = join(HERE, 'dist')) {
+  const shell = writeShell(out);
   const dir = join(out, 'check');
   mkdirSync(dir, { recursive: true });
   const common = { bundle: true, format: 'iife', target: ['es2020'], legalComments: 'none', logLevel: 'warning', minify: true };
   await build({ ...common, entryPoints: [join(HERE, 'src', 'page-head.js')], outfile: join(dir, 'lang.js') });
-  await build({ ...common, entryPoints: [join(HERE, 'src', 'check', 'page.js')], outfile: join(dir, 'page.js') });
+  await build({ ...common, entryPoints: [join(HERE, 'src', 'check', 'page.js')], define, outfile: join(dir, 'page.js') });
   await build({ ...common, entryPoints: [join(HERE, 'src', 'check', 'worker.js')], outfile: join(dir, 'worker.js') });
-  const css = readFileSync(join(HERE, 'src', 'check', 'check.css'), 'utf8');
-  if (!css.includes("url('%ARCHIVO%')") || !css.includes("url('%MONO%')")) throw new Error("/check: check.css lost its url('%ARCHIVO%') or url('%MONO%')");
-  const explainCss = readFileSync(join(HERE, 'src', 'explain', 'explain.css'), 'utf8');
-  writeFileSync(join(dir, 'check.css'), `${css.replaceAll("url('%ARCHIVO%')", `url('${fontUrl}')`).replaceAll("url('%MONO%')", `url('${monoUrl}')`)}\n${explainCss}`);
-  const htmlText = page({ font: fontUrl });
+  const css = squeeze([...(EXPLAIN_ON ? [join(HERE, 'src', 'explain', 'explain.css')] : []), join(HERE, 'src', 'check', 'check.css')].map((f) => readFileSync(f, 'utf8')).join('\n'));
+  if (/url\(|@import/.test(css)) throw new Error('/check: its stylesheet loads nothing; the fonts belong to the shell');
+  writeFileSync(join(dir, 'check.css'), css);
+  const htmlText = page({ shell });
   assertCspSafe(htmlText);
   writeFileSync(join(dir, 'index.html'), htmlText);
   return dir;

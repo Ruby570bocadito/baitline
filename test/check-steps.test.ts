@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHOICES, answersLine, missing, plan } from '../web/src/check/steps.js';
+import { T } from '../web/src/check/text.js';
 
 type Answers = { ran: string; where: string; accounts: string[]; when: string };
 const order = (a: Answers) => plan(a).steps.map((s) => s.id);
@@ -63,6 +64,12 @@ test('only downloaded, or only unzipped: the short list', () => {
   assert.match(zip.steps[0].p.en, /folder you unzipped/);
   assert.match(zip.intro[1].en, /Unzipping doesn’t run anything/);
   assert.match(zip.steps[2].p.en, /school’s IT person/);
+  // The good news is about the file only: a typed password or a scanned code needs the other list, by its answer's name.
+  for (const ran of ['no', 'zip']) {
+    const last = plan({ ran, where: 'own', accounts: [], when: 'hour' }).intro.at(-1);
+    assert.match(last?.en ?? '', /password.*QR/);
+    for (const l of ['en', 'es'] as const) assert.ok(last?.[l].includes(T.part2.q.ran.options.unsure[l]), `${ran}: ${last?.[l]}`);
+  }
 });
 
 test('every possible set of answers: right order, both languages, at most ten steps', () => {

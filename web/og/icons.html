@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- The favicon at the sizes of its two bitmap copies (web/og/make.mjs cuts them out of this page): 32 and 16 pixels for
+     favicon.ico, and 180 without round corners for apple-touch-icon.png (iOS rounds them itself). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Baitline: the icon's bitmap copies</title>
+<style>
+html, body { margin: 0; background: none; }
+img, .square { position: absolute; display: block; }
+.square { left: 0; top: 0; width: 180px; height: 180px; background: #1B5A6B; } .square img { left: 18px; top: 18px; width: 144px; height: 144px; }
+#a { left: 200px; top: 0; } #b { left: 240px; top: 0; }
+</style>
+</head>
+<body><div class="square"><img src="../public/favicon.svg" alt=""></div><img id="a" src="../public/favicon.svg" width="32" height="32" alt=""><img id="b" src="../public/favicon.svg" width="16" height="16" alt=""></body>
+</html>

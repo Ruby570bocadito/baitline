@@ -33,8 +33,9 @@ chrome.runtime.onMessage.addListener((msg: any, sender: any) => {
   chrome.action.setBadgeText({ tabId, text: lure ? '!' : '' }).catch(ignore);
   chrome.action.setTitle({ tabId, title: titleFor(state, isLanguage(msg.lang) ? msg.lang : language()) }).catch(ignore);
   if (lure) {
-    chrome.action.setBadgeBackgroundColor({ tabId, color: '#FF5A1F' }).catch(ignore);
-    chrome.action.setBadgeTextColor?.({ tabId, color: '#0F0F0F' })?.catch?.(ignore);
+    // Coral, the colour of the trap, like the edge of the warning (7.4:1 with its dark "!").
+    chrome.action.setBadgeBackgroundColor({ tabId, color: '#FF7A6B' }).catch(ignore);
+    chrome.action.setBadgeTextColor?.({ tabId, color: '#06141B' })?.catch?.(ignore);
   }
 });
 

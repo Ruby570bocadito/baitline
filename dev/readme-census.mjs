@@ -150,7 +150,7 @@ export function censusText(claims) {
   ];
 
   const alt = hasTemplate
-    ? `${t.channels} channels, 1 description template, ${pct1(t.value)} of all the views on lures. Scope: census of ${at}; ${n(lures)} videos flagged as lures by Baitline (signal set ${c.signalSet}) out of ${n(val(c.videosSeen))} from ${c.searches} searches; views, not people.`
+    ? `A shoal swims to one yellow description, which ${t.channels} anglerfish hold out as their bait: ${t.channels} channels, 1 description template, ${pct1(t.value)} of all the views on lures. Scope: census of ${at}; ${n(lures)} videos flagged as lures by Baitline (signal set ${c.signalSet}) out of ${n(val(c.videosSeen))} from ${c.searches} searches; views, not people.`
     : null;
 
   const ai = claims.talksToAi;

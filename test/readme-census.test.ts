@@ -22,7 +22,7 @@ test('the template picture says what the last census says, with its fonts inside
   const claims = JSON.parse(read('data/public/claims.json'));
   const svg = read('docs/img/template.svg');
   assert.equal(svg, mod.svgFor(claims), 'docs/img/template.svg is stale: run node dev/readme-census.mjs');
-  assert.match(svg, /@font-face \{ font-family: Archivo; src: url\(data:font\/woff2;base64,/);
+  assert.match(svg, /@font-face \{ font-family: 'Google Sans Flex'; src: url\(data:font\/woff2;base64,/);
   assert.doesNotMatch(svg, /https?:\/\/(?!www\.w3\.org)/, 'the picture loads nothing from outside');
 });
 

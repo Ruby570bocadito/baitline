@@ -70,7 +70,16 @@ export function useParts() {
       const { id, at } = place(hash);
       if (at < 0) return false;
       const target = () => document.getElementById(id) ?? document.getElementById(PARTS[at].id);
-      const jump = () => target()?.scrollIntoView(instant ? { behavior: 'instant' } : undefined);
+      // The keyboard goes on from the part, as it does when the browser itself follows the link.
+      const jump = () => {
+        const el = target();
+        if (!el) return;
+        el.scrollIntoView(instant ? { behavior: 'instant' } : undefined);
+        if (el.hasAttribute('tabindex')) return;
+        el.tabIndex = -1;
+        el.addEventListener('blur', () => el.removeAttribute('tabindex'), { once: true });
+        el.focus({ preventScroll: true });
+      };
       if (now.current > at) jump();
       else upTo(at, true).then(jump, jump);
       return true;

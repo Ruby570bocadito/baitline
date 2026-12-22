@@ -26,7 +26,7 @@ How it works
 • It reads the title and description of the YouTube video you open and looks for the warning signs the Baitline census uses: a download locked in a ZIP with a password, a request to turn off your antivirus, a link to a file-sharing site or hidden behind a link shortener, a promise that the cheat is "undetected".
 • Two or more signs, or a video on the Baitline census list of lure videos: a warning above the description quotes the video's own lines and says why each one gives it away, and a note sits above the pinned comment. The warning talks about a download only when the video offers one.
 • On those videos, every click on a link that leaves YouTube from the description or the pinned comment is held. A box by the link says where it really goes, with a big "Take me back" and a small "Open anyway". Hiding the warning does not release the links. You decide.
-• One sign: a smaller amber note, and nothing is held.
+• One sign: a smaller note with a yellow edge, and nothing is held.
 • Before you open anything: on search results, the home feed and "up next", a small "Baitline: lure in the census" tag marks each video that is on the Baitline census list.
 • No sign: nothing on the page. The toolbar popup says "No typical warning signs. That doesn't make it safe." Baitline never calls a video safe.
 

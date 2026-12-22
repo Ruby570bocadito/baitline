@@ -902,8 +902,8 @@ website and anyone reading these files:
   Dec there. `history.json` keeps every line of the earlier runs. The report experiment does not depend on the tracker:
   `analysis/reports.ts check` asks YouTube about its own lures directly.
 - **The README follows the census.** The census job now runs `dev/readme-census.mjs` after `claims.ts`: it rewrites
-  the README's headline numbers, its table "What the census found" and `docs/img/template.svg` (with its fonts inside,
-  copies of the site's under the SIL Open Font License in `docs/img/fonts/`) and commits them with `data/public`.
+  the README's headline numbers, its table "What the census found" and `docs/img/template.svg` (with the site's fonts
+  inside, under the SIL Open Font License: `web/src/abismo/fonts/`) and commits them with `data/public`.
   `test/readme-census.test.ts` fails whenever the README or the picture disagrees with `claims.json`.
 
 - **`analysis/reports.ts` rebuilds `claims.json`.** The first check (21 Dec) committed `reports.json` alone and CI
