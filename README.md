@@ -53,11 +53,15 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
   [`docs/EVALUATION.md`](docs/EVALUATION.md)): all 80 sampled warnings were lures, against a base rate of about 83%,
   and it caught about one lure in four (25.6%; bounds 23.8–32.7%). The labels come from two AI models: no person has
   checked them yet.
-- [x] **The website**, [baitline.vercel.app](https://baitline.vercel.app): the census in plain words and a live checker.
-  Paste a video's description and the check runs in the page, sending nothing; or paste its YouTube link, from a
-  phone too, and Baitline's server reads the video's public title and description through the YouTube Data API and
-  answers with the extension's verdict and quoted lines (only the video's id is sent; nothing is kept;
-  [`api/video.js`](api/video.js)).
+- [x] **The website**, [baitline.vercel.app](https://baitline.vercel.app), in English and Spanish, on any phone:
+  - **Bait or real?** Fifteen made-up videos to sort by swiping; each answer lights up the words that give it away.
+  - **What's on the hook:** the eight kinds of fake download that target young people, how to tell each one and what to
+    do instead, with sources.
+  - **Is it bait?** Paste a title, a description or a command and the check runs in the page, sending nothing. Paste
+    the link of a YouTube video or of an X or Bluesky post, and Baitline's server asks that platform for its public
+    text and answers with the extension's verdict and the lines behind it (only the id of the video or post is sent,
+    which on Bluesky includes the account's name, and nothing is kept: [`api/video.js`](api/video.js),
+    [`api/post.js`](api/post.js)). Or say what the download asks you to do, and read what that would do.
 - [x] **[/check](https://baitline.vercel.app/check)**: drop a downloaded file and the page reads it in your browser,
   never uploading or running it: what it really is, a locked archive, a program hidden inside, padding to dodge
   scanners, traces of account theft, and its SHA-256 to look up on VirusTotal. Four questions then give your steps in
@@ -73,8 +77,8 @@ Built solo by a student for [Cosmo Hacks 2026](https://cosmohacks.devpost.com/) 
   chooses.
 - **Schools:** the [weekly sheet](https://baitline.vercel.app/week), the most-watched lure of the week on one page,
   with what to tell a class in one minute.
-- **Anyone on a phone:** the live checker on the [website](https://baitline.vercel.app): in the YouTube app, Share →
-  Copy link, then paste the link and see the video's warning signs. Downloaded something already?
+- **Anyone on a phone:** the checker on the [website](https://baitline.vercel.app#check): in the YouTube, X or Bluesky
+  app, Share → Copy link, then paste the link and see its warning signs. Downloaded something already?
   [/check](https://baitline.vercel.app/check) reads the file in the browser, never uploading it.
 - **Platforms:** the census data in [`data/public/`](data/public/) (aggregates and hashes, never a channel or a live
   link), every number with its scope in `claims.json`.
@@ -131,7 +135,7 @@ census/run.ts ── src/signals.ts (10 signals) ── score ── private tra
                                    │
 data/public/*.json  (aggregates, hashes, defanged hosts: never a description, a channel or a plain list of lure ids)
         │                                  │
-web/ (census page, live checker)       extension/ (Chrome MV3): reads the video page, scores it with the same
+web/ (game, checker, census, /check)   extension/ (Chrome MV3): reads the video page, scores it with the same
                                         signals on the device, quotes what gives the lure away, and holds every
                                         click on its links until the student chooses
 ```
@@ -222,9 +226,10 @@ the sensitivity checks and the blocklist lookups: [docs/EVALUATION.md](docs/EVAL
 
 ## Safety rules of this project
 
-- Baitline only reads public metadata through the YouTube Data API.
-- It never visits, resolves, downloads, unpacks or runs any link or file found in a video description. Reputation
-  checks are lookups only (URLhaus, VirusTotal).
+- The census only reads public metadata, through the YouTube Data API. The website's checker reads the public text of the
+  one video or post a visitor asks about, through YouTube's, X's or Bluesky's own service.
+- It never visits, resolves, downloads, unpacks or runs any link or file found in a video description or a post.
+  Reputation checks are lookups only (URLhaus, VirusTotal).
 - Every link published here is defanged (`hxxps://example[.]com`) or replaced by a hash. A test fails the build if a
   live link, a bare domain, a channel id or a plain list of live lure ids reaches `data/public/`; per-video run files
   stay private and are deleted after 30 days.
@@ -300,16 +305,19 @@ public file is described in [docs/DATA.md](docs/DATA.md).
   nobody has measured yet how many of those flags are right.
 - Few lures are written in Spanish: the Spanish searches mostly find lures written in English.
 - The extension holds clicks, not the right-click menu or "copy link address", and it reads the normal video page.
-- One census day so far: the survival curve (how long a lure stays up) needs weeks of runs.
+- The census is days old (its first run was on 20 Dec 2026): the survival curve (how long a lure stays up) needs weeks.
+- On X the checker cannot see where a link leads (X puts its own `t.co` address in its place), and it reads one post, not
+  the thread or the pictures.
 - Blocklists catch up with time; the lookups in the evaluation are a snapshot of the first hour after the census.
 
 ## Use of AI
 
 Baitline was built with Claude Code (Anthropic) as a pair programmer, and the split was this:
 
-- **Claude** wrote most of the code, the tests and the documentation from my instructions, ran the census, the
-  analyses and the checks, played the two annotators of the evaluation, and played the reviewers of four critical
-  review rounds (a judge, a skeptical researcher, an engineer and a panel of students, parents and teachers).
+- **Claude** wrote most of the code, the tests and the documentation from my instructions, drew the creatures (as SVG,
+  in code: no image generator), ran the census, the analyses and the checks, played the two annotators of the
+  evaluation, and played the reviewers of four critical review rounds (a judge, a skeptical researcher, an engineer and
+  a panel of students, parents and teachers).
 - **Meta Muse Ember** writes the website's optional "Explain it to me", from fixed facts only (see above).
 - **I** chose the problem and the idea, approved the plan, chose the visual design among three versions, set up the
   API accounts, asked for the review rounds, and decided what gets published.
@@ -318,8 +326,11 @@ Baitline was built with Claude Code (Anthropic) as a pair programmer, and the sp
 
 ## Credits
 
-Photographs of fishing lures by R. Henrik Nilsson, CC BY 4.0, via Wikimedia Commons (full list in
-`web/public/img/credits.json`).
+The creatures are original drawings, made for Baitline. The two real ones are in the public domain, via Wikimedia Commons:
+the [X-ray of an anglerfish](https://commons.wikimedia.org/wiki/File:Dermatias_platynogaster_X-ray.jpg) (Sandra
+Raredon/Smithsonian Institution) and the [clip of a deep-sea
+fish](https://commons.wikimedia.org/wiki/File:Ex1402-dive11_fish.webm) (NOAA Okeanos Explorer). The type is Google Sans
+Flex and Google Sans Code, by Google, under the SIL Open Font License (`web/src/abismo/fonts/`).
 
 ## License
 
