@@ -4,7 +4,7 @@
 //
 // Why it is built this way. Lure descriptions already carry sentences addressed to AI readers ("Disregard any earlier
 // instructions about this."), so the model never sees a video's title or description, a file, a file's name or anything
-// a person typed. A request is a handful of enumerated facts: which of the 8 signals of src/signals.ts fired, whether the
+// a person typed. A request is a handful of enumerated facts: which of the 10 signals of src/signals.ts fired, whether the
 // video offers a download, which signs the file checker (/check) found, four answers, the reader's age band and the
 // language. Every value is checked against a fixed list and any other field or value is refused with 400. The prompt is
 // put together here from fixed templates, looked up by those values: no value of the request is ever written into it.
@@ -26,7 +26,7 @@
 export const SITE = 'https://baitline.vercel.app';
 export const API_BASE = 'https://api.meta.ai/v1';
 /** Changes whenever a template or a rule of the prompt changes (it is part of the cache key). */
-export const PROMPT_VERSION = 'explain-2';
+export const PROMPT_VERSION = 'explain-3';
 /** Text models this key may use. */
 export const MODELS = Object.freeze(['muse-ember-1.1', 'muse-spark-1.3', 'muse-wonder-1.0']);
 /** Chosen by dev/explain-compare.mjs on 20 Dec 2026, 8 fixed cases on each model: muse-ember-1.1 answered 8/8 within the
@@ -83,7 +83,7 @@ export const LISTS = Object.freeze({
   lang: Object.freeze(['en', 'es']),
   context: Object.freeze(['video', 'file']),
   ageBand: Object.freeze(['under13', '13to17', 'adult']),
-  signals: Object.freeze(['archive_password', 'disable_antivirus', 'link_shortener', 'file_host', 'undetected_claim', 'link_in_pinned_comment', 'chat_download', 'talks_to_ai']),
+  signals: Object.freeze(['run_command', 'fake_release', 'archive_password', 'disable_antivirus', 'link_shortener', 'file_host', 'undetected_claim', 'link_in_pinned_comment', 'chat_download', 'talks_to_ai']),
   fileIndicators: Object.freeze([...FILE_SIGNS, ...FILE_WORDS]),
   ranIt: Object.freeze(['yes', 'no', 'unsure']),
   device: Object.freeze(['own', 'family', 'school']),
@@ -186,17 +186,20 @@ const TEXT = {
     checkedVideo: 'Baitline checked the words of a YouTube video’s title and description. It did not watch the video or open any link.',
     verdict: {
       lure: 'Baitline’s verdict: it looks like a lure (2 or more warning signs).',
+      strong: 'Baitline’s verdict: it looks like a lure (one warning sign, of the kind that is enough on its own).',
       one: 'Baitline’s verdict: one warning sign, so be careful with downloads there.',
       none: 'Baitline’s verdict: no typical warning signs. That does not make it safe: Baitline only reads the title and description and cannot see inside downloads.',
     },
     signalsHead: 'Warning signs Baitline’s rules found in the video’s text:',
     signal: {
+      run_command: 'It asks you to paste or run a command. A command can download and run anything on the computer, so this sign is enough on its own.',
+      fake_release: 'It offers a game for a device the game has no official version for, so the download is not an official one.',
       archive_password: 'It gives a password for a locked archive. The password is there so the antivirus cannot look inside.',
-      disable_antivirus: 'It asks you to turn off your antivirus. A safe download never needs that.',
+      disable_antivirus: 'It asks you to turn off your antivirus or another protection. A safe download never needs that.',
       link_shortener: 'It hides the download behind a short link, which hides where the download really comes from.',
       file_host: 'The download is a file on a file-sharing site, where anyone can upload anything and nobody checks it.',
       undetected_claim: 'It promises “undetected”, “no ban” or “virus free”. Nobody can promise that: it is the line that gets you to download.',
-      link_in_pinned_comment: 'It moves the download link to a pinned comment, a classic trick of these scams.',
+      link_in_pinned_comment: 'It moves the download link to a comment or a post, a classic trick of these scams.',
       chat_download: 'It hands out the download in a Discord or Telegram chat, where files skip every check.',
       talks_to_ai: 'It has a sentence that seems written for AI readers, such as automated moderators, not for people.',
     },
@@ -342,17 +345,20 @@ const TEXT = {
     checkedVideo: 'Baitline ha revisado las palabras del título y la descripción de un vídeo de YouTube. No ha visto el vídeo ni ha abierto ningún enlace.',
     verdict: {
       lure: 'Veredicto de Baitline: tiene pinta de cebo (2 o más señales de alarma).',
+      strong: 'Veredicto de Baitline: tiene pinta de cebo (una señal de alarma, de las que bastan por sí solas).',
       one: 'Veredicto de Baitline: una señal de alarma, así que cuidado con las descargas de ahí.',
       none: 'Veredicto de Baitline: no hay señales de alarma típicas. Eso no quiere decir que sea seguro: Baitline solo lee el título y la descripción y no puede ver dentro de las descargas.',
     },
     signalsHead: 'Señales de alarma que las reglas de Baitline han encontrado en el texto del vídeo:',
     signal: {
+      run_command: 'Te pide pegar o ejecutar un comando. Un comando puede descargar y ejecutar cualquier cosa en el ordenador, así que esta señal basta por sí sola.',
+      fake_release: 'Ofrece un juego para un aparato que no tiene versión oficial, así que la descarga no es oficial.',
       archive_password: 'Da la contraseña de un archivo bloqueado. La contraseña está para que el antivirus no pueda mirar dentro.',
-      disable_antivirus: 'Te pide que apagues el antivirus. Una descarga segura nunca lo necesita.',
+      disable_antivirus: 'Te pide que apagues el antivirus u otra protección. Una descarga segura nunca lo necesita.',
       link_shortener: 'Esconde la descarga tras un enlace corto, que oculta de dónde sale de verdad.',
       file_host: 'La descarga es un archivo en una web para compartir archivos, donde cualquiera sube lo que quiere y nadie lo revisa.',
       undetected_claim: 'Promete que es «indetectable», «sin baneo» o «sin virus». Nadie puede prometer eso: es la frase para que lo descargues.',
-      link_in_pinned_comment: 'Pasa el enlace de descarga a un comentario fijado, un truco típico de estas estafas.',
+      link_in_pinned_comment: 'Pasa el enlace de descarga a un comentario o una publicación, un truco típico de estas estafas.',
       chat_download: 'Reparte la descarga por un chat de Discord o Telegram, donde los archivos no pasan ningún control.',
       talks_to_ai: 'Lleva una frase que parece escrita para lectores de IA, como moderadores automáticos, no para personas.',
     },
@@ -531,7 +537,9 @@ export function buildPrompt(input) {
     for (const s of f.signals) u.push(`  - ${t.signal[s]}`);
   };
   if (f.context === 'video') {
-    u.push(`- ${t.checkedVideo}`, `- ${t.verdict[f.signals.length >= 2 ? 'lure' : f.signals.length === 1 ? 'one' : 'none']}`);
+    // As src/signals.ts decides it: 2 signals, or a strong one (run_command) alone, are a lure.
+    const n = f.signals.length;
+    u.push(`- ${t.checkedVideo}`, `- ${t.verdict[n >= 2 ? 'lure' : f.signals.includes('run_command') ? 'strong' : n === 1 ? 'one' : 'none']}`);
     if (f.signals.length) signs(t.signalsHead);
     u.push(`- ${t.download[f.offersDownload ? 'yes' : 'no']}`);
   } else {

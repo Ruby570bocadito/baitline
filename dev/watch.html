@@ -502,8 +502,8 @@
     const lure = msg.state.kind === 'lure';
     $('#fx-badge').hidden = !lure;
     $('#fx-badge').textContent = lure ? '!' : '';
-    const download = (msg.state.signals || []).some((x) => ['archive_password', 'file_host', 'link_shortener', 'chat_download', 'link_in_pinned_comment', 'disable_antivirus'].includes(x));
-    $('#fx-action').title = window.__baitlineDev.message(msg.lang, lure ? (download ? 'actionTitleLure' : 'actionTitleLureCheat') : msg.state.kind === 'caution' ? 'actionTitleCaution' : 'actionTitle');
+    const download = (msg.state.signals || []).some((x) => ['fake_release', 'archive_password', 'file_host', 'link_shortener', 'chat_download', 'link_in_pinned_comment', 'disable_antivirus'].includes(x));
+    $('#fx-action').title = window.__baitlineDev.message(msg.lang, lure ? (msg.state.signals?.includes('run_command') ? 'actionTitleLureCommand' : download ? 'actionTitleLure' : 'actionTitleLureVideo') : msg.state.kind === 'caution' ? 'actionTitleCaution' : 'actionTitle');
     log(`state → ${msg.state.kind}${msg.state.signals ? ` (${msg.state.signals.length} sign${msg.state.signals.length === 1 ? '' : 's'}${msg.state.tracked ? ', in census' : ''}${msg.state.dismissed ? ', folded' : ''})` : ''} · ${msg.lang}`);
     // The popup preview shows a new state on its own when it is opened again; a change of language it follows by itself.
     const kind = JSON.stringify(msg.state);

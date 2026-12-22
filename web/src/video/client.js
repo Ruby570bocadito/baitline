@@ -1,9 +1,10 @@
 // The one request of "Check a link": POST /api/video with a YouTube video's id, or POST /api/post with the id of a post on
 // X or Bluesky, on the site itself (the CSP's connect-src 'self') and with nothing else. No cookies, no cache, no
-// redirects. What comes back is checked before it is shown: a known verdict that agrees with the number of signals, known
+// redirects. What comes back is checked before it is shown: a known verdict that agrees with its signals, known
 // signal ids, short texts, and no live link.
 import { DID, HANDLE, RKEY, VIDEO_ID, X_ID } from './link.js';
 import { LISTS } from '../explain/facts.js';
+import { scoreOf } from '../../../src/signals.ts';
 
 export const ENDPOINT = '/api/video';
 export const POST_ENDPOINT = '/api/post';
@@ -54,8 +55,8 @@ function readAnswer(data, field) {
     if (s.quote !== null && !short(s.quote, 200)) return null;
     signals.push({ id: s.id, quote: s.quote });
   }
-  const n = signals.length;
-  if (data.verdict !== (n >= 2 ? 'lure' : n === 1 ? 'suspicious' : 'clean')) return null;
+  const score = scoreOf(signals.map((s) => s.id)); // a strong signal, a command to paste, counts as two
+  if (data.verdict !== (score >= 2 ? 'lure' : score === 1 ? 'suspicious' : 'clean')) return null;
   return { verdict: data.verdict, signals, [field]: data[field] };
 }
 

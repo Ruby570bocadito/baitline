@@ -293,7 +293,7 @@ export function TryIt() {
                 ) : (
                   <>
                     <p className="try-verdict">{tr(C.tryit.verdict[result.verdict])}</p>
-                    <p className="try-count">{C.tryit.found[lang](result.score)}</p>
+                    <p className="try-count">{C.tryit.found[lang](result.signals.length, result.verdict)}</p>
                     {result.signals.length ? (
                       <ul className="try-signals">
                         {result.signals.map((id) => (

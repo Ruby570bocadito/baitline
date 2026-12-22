@@ -1,8 +1,8 @@
 // Writes api/_signals.js: the signal code /api/video runs, bundled from the TypeScript sources into one plain JavaScript
 // module. Vercel runs the files of api/ as plain JavaScript and the deploy folder holds no src/ or extension/, so the
 // function cannot import the .ts files the census and the extension use; this bundle is those same files, nothing
-// added: src/signals.ts (the rules, signal set v2.5), src/defang.ts (links) and the extension's quotes
-// (extension/src/logic.ts evidence(): which lines a warning quotes, and how).
+// added: src/signals.ts (the rules, signal set v3.0), src/command.ts (commands), src/defang.ts (links) and the extension's
+// quotes (extension/src/logic.ts evidence(): which lines a warning quotes, and how).
 //
 //   npm run build:api              writes api/_signals.js
 //   npm run build:api -- --check   exits 1 if api/_signals.js is not what the sources make now
@@ -24,8 +24,8 @@ export { QUOTE_MAX, evidence } from './extension/src/logic.ts';
 `;
 
 const HEADER = `// GENERATED FILE: do not edit. Made by dev/build-api-signals.mjs (npm run build:api) with esbuild ${version} from
-// src/signals.ts, src/defang.ts and extension/src/logic.ts, so /api/video runs the census's and the extension's own
-// signal code as plain JavaScript. test/video.test.ts fails when this file no longer matches those sources: run
+// src/signals.ts, src/command.ts, src/defang.ts and extension/src/logic.ts, so /api/video runs the census's and the
+// extension's own signal code as plain JavaScript. test/video.test.ts fails when this file no longer matches those sources: run
 // npm run build:api again and commit the result.
 `;
 

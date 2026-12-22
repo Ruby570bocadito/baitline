@@ -49,9 +49,9 @@ what every field means, and what is never published. Everything here is produced
   unrelated videos. The honest alternative is to ship no list at all and rely on the extension's own on-device scoring
   of the page.
 - **Every number says which rules produced it.** Run files, tracker entries, history lines and `latest.json` record the
-  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`, `v2.3`, `v2.4`, `v2.5`). Data from before 20 Dec 2026 (runs
-  `2026-12-20T1135` and `2026-12-20T1147`, the tracker entries of that day, and `latest.json` of `2026-12-20T1147`)
-  carried no set; all of it was scored with the six v1 signals, so the scripts record it as `v1`.
+  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`, `v2.3`, `v2.4`, `v2.5`, `v3.0`). Data from
+  before 20 Dec 2026 (runs `2026-12-20T1135` and `2026-12-20T1147`, the tracker entries of that day, and `latest.json`
+  of `2026-12-20T1147`) carried no set; all of it was scored with the six v1 signals, so the scripts record it as `v1`.
 - **Every number says which searches produced it.** Run files, history lines, `latest.json` and `claims.json` record
   the query set (`QUERY_SET` in `census/query-set.ts`: `q1`, `q1.1`, `q2`; see "Searches and quota"). A change of
   searches changes what the counts mean exactly like a change of rules. The two runs of 20 Dec 2026 morning carried no
@@ -244,16 +244,17 @@ Kept 30 days (see Retention). `<stamp>` is the UTC time of the run, e.g. `2026-1
 | `queries`, `controlQueries` | the census searches and the control searches (legitimate tutorials) |
 | `querySet` | name of those two lists (`q2`; see "Searches and quota"); lists that no set names are recorded as `x-<fingerprint>` |
 | `windowDays` | only videos published in this many days before the run are searched (60) |
-| `signalSet` | version of the signal rules that scored the run (`v2.5`) |
+| `signalSet` | version of the signal rules that scored the run (for example `v3.0`) |
 | `signalIds` | ids of the signals active in that version |
 | `videos[]` | one row per video, below |
 
 Each row: `id` (YouTube video id), `title` (defanged), `group` (`census`, or `control` when only a control search
 found it), `published`, `views`, `channelKey` (the channel, keyed for this run only, see Rules), `channelAgeDays`,
 `channelVideos`, `oldQuietChannel` (channel older than 5 years with 20 videos or fewer), `signals` (signal ids found in
-the title and description), `score` (number of signals), `verdict` (`lure` at 2 or more, `suspicious` at 1, `clean`),
-`queries` (which searches found it), `destinations[]` (`host`, `key`; social profiles and official sites are left out),
-`template` (the fingerprint of the description's template, below; `null` under 10 words).
+the title and description), `score` (number of signals; since `v3.0` a strong one, `run_command`, counts as two),
+`verdict` (`lure` at a score of 2 or more, `suspicious` at 1, `clean`), `queries` (which searches found it),
+`destinations[]` (`host`, `key`; social profiles and official sites are left out), `template` (the fingerprint of the
+description's template, below; `null` under 10 words).
 
 `template` is a MinHash of the description (`census/templates.ts`): 64 hashes of its 5-word shingles, taken after
 links and hosts (live or defanged), @handles, the value after "password:", "clave:" and the like, numbers, emoji and
@@ -729,14 +730,15 @@ For the website, the extension and anyone reading these files:
 - **Signal set `v2.5`** (`src/signals.ts`, `src/defang.ts`, round-4 fixes of 20 Dec 2026): v2.4 in linear time on
   hostile text (eight quadratic paths removed; 100,000-character hostile texts score in under 0.2 s) and with every
   guard read in both readings, so a disguise inside a guard no longer sets a signal off. No verdict or signal changes
-  on the 1,214 distinct videos of the two raw exports; frozen in `analysis/frozen/v2.5`, the set round 2 measures.
+  on the 1,214 distinct videos of the two raw exports; frozen in `analysis/frozen/v2.5`, the set round 2 was to
+  measure until v3.0 took its place (22 Dec 2026).
 - **Signal set `v2.4`** (`src/signals.ts`, evasion review of 20 Dec 2026): the rules of v2.3, read twice, as written and
   the way a person sees the text (invisible characters dropped, NFKC, look-alike letters of other alphabets folded only
   when in disguise, small capitals, struck letters, letters spaced out joined). On the two runs with a raw export
   (1,214 distinct videos: 1,999 rows, as the two runs share 785) no score or signal changes. A unit test rewrites each
   flagged lure with the tricks `normalise()` undoes and v2.4 still flags them: that checks the normaliser against its
   own transformations, not resistance to a determined evader (rewording, or moving the text to the thumbnail or a
-  comment), and the lures are Baitline's flags, not labels. Frozen in `analysis/frozen/v2.4`, the set round 2 measures.
+  comment), and the lures are Baitline's flags, not labels. Frozen in `analysis/frozen/v2.4`.
 - **Signal set `v2.3`** (`src/signals.ts`, `src/defang.ts`): the link signals now also see links written without
   `https://` (`gofile[.]io/d/…`), on a subdomain of a listed host (`download9999[.]mediafire[.]com`) or with a final
   dot after the host (`cutt[.]ly[.]/…`), and `chat_download` also sees Discord invites on `discordapp[.]com`. The chat
@@ -822,6 +824,46 @@ website and anyone reading these files:
 - **`analysis/reports.ts` rebuilds `claims.json`.** The first check (21 Dec) committed `reports.json` alone and CI
   failed: `claims.json` still showed no check, so `npm run analysis` on a fresh clone changed it. Every command that
   rewrites `reports.json` now runs `analysis/claims.ts` after it; commit the two together, never while a census is running.
+
+## Changes of 22 Dec 2026 (signal set v3.0: from free cheats to every fake download)
+
+- **Signal set `v3.0`** (`src/signals.ts`, `src/command.ts`, `src/defang.ts`). Two new signals:
+  - `run_command`: the text gives a command that downloads and runs a program (PowerShell, `mshta`, `curl … | bash`, an
+    encoded one…) or tells the reader to paste one into Run or a terminal. The commands of well-known developer tools and
+    the warnings against such commands do not count. It is the first *strong* signal: it counts as two, so `score` is 2
+    and the verdict `lure` with it alone. Every other signal counts one, and the threshold is still 2.
+  - `fake_release`: the text offers a download of GTA 6 for a PC, Android or iPhone, which have no official version
+    (Rockstar's own pages, checked on 21 and 22 Dec 2026).
+
+  And the older ones changed: the title gate and the wordings cover cracks, activators, premium or modded apps, generators
+  and game extensions; `disable_antivirus` reads any protection turned off; `link_in_pinned_comment` (same id) is now "a
+  comment or a post": it also counts a link to a post of the channel where the download goes; `file_host` and
+  `link_shortener` read a listed host broken up ("www .mediafire .com"); and one weak sign on its own (`fake_release`,
+  `disable_antivirus`, `undetected_claim`) is dropped when the video warns about such downloads and hands out none.
+  `signals` still lists each signal once, so `score` can be one more than their number.
+- **What it changes against `v2.5`** on the distinct videos of the two raw exports (both searched only for free cheats;
+  frozen v2.5 against frozen v3.0):
+
+  | | Videos | Lures, v2.5 → v3.0 | suspicious → lure | clean → suspicious | Signals gained | Signals lost |
+  |---|---|---|---|---|---|---|
+  | Lure searches | 849 | 202 → 211 | 9 | 2 | `link_in_pinned_comment` 18, `archive_password` 1, `file_host` 1, `link_shortener` 1 | 0 |
+  | Only control searches | 365 | 2 → 2 | 0 | 1 | `fake_release` 1 | 0 |
+
+  No control video becomes a lure, and no video sets off `run_command`. By run: `2026-12-20T1147`, 5 suspicious → lure and
+  3 clean → suspicious of 898; `2026-12-20T1529`, 9 and 3 of 1,101 (the two share 785 videos). The lines behind every
+  change were read while the rules were written, but nobody labelled these videos: this counts what the rules do, not how
+  often they are right.
+  `test/signals-v3.test.ts` checks these numbers where the exports are.
+- **An evaluation of the other fake downloads must use a later run.** Three of these rules (the download in a post, hosts
+  broken up, videos that warn) were written after reading what v3.0 missed, and what it flagged wrongly, in the first run
+  of the searches for them (22 Dec 2026, 08:29 UTC, a trial that was not published). That run cannot measure them.
+- **No round has measured v3.0.** It is frozen in `analysis/frozen/v3.0`, and round 2 measures it in place of v2.5, on free
+  cheats only (`docs/ROUND2.md` says when and why). `history.json` marks the first run scored with it
+  (`signalSetChanges`): counts before and after are of different rules.
+- **`claims.json`**: `ships.signalSet` is `v3.0`, and `census.rule` and `ships.scope` say that a command to paste counts as
+  two.
+- **No quoted line holds a password.** The lines the extension, `/api/video` and `/api/post` quote are cleaned of every
+  password the text gives, whichever signal they are for ("Get it, pass: …, in our Discord"), before they are cut.
 
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 

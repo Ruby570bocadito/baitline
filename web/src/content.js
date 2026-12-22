@@ -1,12 +1,14 @@
 // Every visible word of the page, in English and Spanish. Numbers come from data/data.json, never from here.
 // Signal names as shown on the page, the same wording as the extension's own (extension/_locales/en, extension/i18n/es.json).
 export const SIGNAL_LABELS = {
+  run_command: { en: 'Asks you to paste or run a command: this sign alone is enough', es: 'Te pide pegar o ejecutar un comando: con esta señal basta' },
+  fake_release: { en: 'Offers a game with no official version for that device', es: 'Ofrece un juego sin versión oficial para ese aparato' },
   archive_password: { en: 'Gives a password for a locked archive', es: 'Da la contraseña de un archivo bloqueado' },
-  disable_antivirus: { en: 'Asks you to turn off your antivirus', es: 'Te pide desactivar el antivirus' },
+  disable_antivirus: { en: 'Asks you to turn off your antivirus or another protection', es: 'Te pide desactivar el antivirus o similar' },
   link_shortener: { en: 'Hides the download behind a link shortener', es: 'Esconde la descarga tras un acortador' },
   file_host: { en: 'Download is a file on a sharing site', es: 'La descarga es un archivo en una web de alojamiento' },
   undetected_claim: { en: 'Promises "undetected", "no ban" or "virus free"', es: 'Promete «indetectable», «sin baneo» o «sin virus»' },
-  link_in_pinned_comment: { en: 'Moves the download link to a pinned comment', es: 'Pasa el enlace a un comentario fijado' },
+  link_in_pinned_comment: { en: 'Moves the download link to a comment or a post', es: 'Pasa el enlace de descarga a un comentario o una publicación' },
   chat_download: { en: 'Sends you to a Discord or Telegram chat for the download', es: 'Te manda a un chat de Discord o Telegram para descargar' },
   talks_to_ai: { en: 'Carries a sentence that seems written for AI readers', es: 'Lleva una frase que parece escrita para lectores de IA' },
 };
@@ -190,7 +192,11 @@ export const C = {
       suspicious: { en: 'One warning sign', es: 'Una señal de alarma' },
       clean: { en: 'No warning signs', es: 'Sin señales de alarma' },
     },
-    found: { en: (n) => (n === 1 ? 'One warning sign' : `${n} warning signs`), es: (n) => (n === 1 ? 'Una señal de alarma' : `${n} señales de alarma`) },
+    // How many signs were found. One sign with the full verdict is a strong one (a command to paste): it says so.
+    found: {
+      en: (n, verdict) => (n !== 1 ? `${n} warning signs` : verdict === 'lure' ? 'One warning sign, and this one is enough' : 'One warning sign'),
+      es: (n, verdict) => (n !== 1 ? `${n} señales de alarma` : verdict === 'lure' ? 'Una señal de alarma, y con esta basta' : 'Una señal de alarma'),
+    },
     signsShort: { en: (n) => (n === 1 ? '1 sign' : `${n} signs`), es: (n) => (n === 1 ? '1 señal' : `${n} señales`) },
     none: { en: 'Nothing here matches the lure signals.', es: 'Aquí nada coincide con las señales de un cebo.' },
     clear: { en: 'Clear', es: 'Borrar' },
@@ -520,12 +526,14 @@ export const C = {
     titleLabel: { en: 'What kind of video:', es: 'Qué tipo de vídeo:' },
     // What the lure does, as a sentence for a class: "If a free mod menu <comes in a locked ZIP> and <...>".
     tells: {
+      run_command: { en: 'asks you to paste a command', es: 'te pide pegar un comando' },
+      fake_release: { en: 'has no official version for that device', es: 'no tiene versión oficial para ese aparato' },
       archive_password: { en: 'comes in a ZIP with a password', es: 'viene en un ZIP con contraseña' },
-      disable_antivirus: { en: 'asks you to turn off your antivirus', es: 'te pide apagar el antivirus' },
+      disable_antivirus: { en: 'asks you to turn off your antivirus or another protection', es: 'te pide apagar el antivirus u otra protección' },
       link_shortener: { en: 'hides its link behind a shortener', es: 'esconde el enlace tras un acortador' },
       file_host: { en: 'sits on a file-sharing site', es: 'está en una web para compartir archivos' },
       undetected_claim: { en: 'promises it is undetected', es: 'promete que es indetectable' },
-      link_in_pinned_comment: { en: 'hides its link in a comment', es: 'esconde el enlace en un comentario' },
+      link_in_pinned_comment: { en: 'hides its link in a comment or a post', es: 'esconde el enlace en un comentario o una publicación' },
       chat_download: { en: 'is handed out on Discord or Telegram', es: 'se reparte por Discord o Telegram' },
       talks_to_ai: { en: 'carries a sentence that seems written for AI readers', es: 'lleva una frase que parece escrita para lectores de IA' },
     },
@@ -717,8 +725,8 @@ export const C = {
     limitsTitle: { en: 'Limits', es: 'Límites' },
     limits: [
       { en: 'Labels come from two AI models of the same family; no panel of experts has checked them.', es: 'Las etiquetas son de dos modelos de IA de la misma familia; ningún panel de expertos las ha revisado.' },
-      { en: 'The full warning needs two signals that agree (one signal gets a small note). Measured on the first signal set, that missed about three lures in four: a warning you can trust, not a net that catches everything.', es: 'El aviso completo necesita dos señales que coincidan (con una sale una nota pequeña). Medido con el primer juego de señales, se escapaban unos tres de cada cuatro cebos: un aviso del que te puedes fiar, no una red que lo pilla todo.' },
-      { en: 'What runs today (v2.5, with Spanish) is not what was measured (v1), and it was tuned partly on that evaluation’s mistakes: only a new sample can measure it.', es: 'Lo que funciona hoy (v2.5, con español) no es lo que se midió (v1), y se ajustó en parte con los fallos de esa evaluación: solo una muestra nueva puede medirlo.' },
+      { en: 'The full warning needs two signals that agree (one signal gets a small note), except a command to paste, which is enough on its own. Measured on the first signal set, that missed about three lures in four: a warning you can trust, not a net that catches everything.', es: 'El aviso completo necesita dos señales que coincidan (con una sale una nota pequeña), salvo un comando que pegar, que basta por sí solo. Medido con el primer juego de señales, se escapaban unos tres de cada cuatro cebos: un aviso del que te puedes fiar, no una red que lo pilla todo.' },
+      { en: 'What runs today (v3.0, with Spanish and more kinds of downloads) is not what was measured (v1), and it was tuned partly on that evaluation’s mistakes: only a new sample can measure it.', es: 'Lo que funciona hoy (v3.0, con español y más tipos de descargas) no es lo que se midió (v1), y se ajustó en parte con los fallos de esa evaluación: solo una muestra nueva puede medirlo.' },
       { en: 'The two AI annotators read descriptions that include sentences written for AI readers.', es: 'Los dos anotadores de IA leyeron descripciones con frases escritas para lectores de IA.' },
       { en: 'A lure is judged from its text; no file was ever downloaded to confirm it.', es: 'Un cebo se juzga por su texto; nunca se descargó un archivo para confirmarlo.' },
       { en: 'The Spanish searches mostly found lures written in English. The language of the descriptions was not measured.', es: 'Las búsquedas en español encontraron sobre todo cebos escritos en inglés. El idioma de las descripciones no se midió.' },

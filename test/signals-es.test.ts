@@ -12,8 +12,8 @@ const has = (title: string, description: string, ...ids: SignalId[]) => {
   return s;
 };
 
-test('Spanish is read since v2.2, and by the current set, v2.5', () => {
-  assert.equal(SIGNAL_SET, 'v2.5');
+test('Spanish is read since v2.2, and by the current set, v3.0', () => {
+  assert.equal(SIGNAL_SET, 'v3.0');
 });
 
 // --- Spanish lures that must be caught ----------------------------------------------------------------------------------

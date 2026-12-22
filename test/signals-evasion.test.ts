@@ -33,15 +33,16 @@ const smallCaps = (t: string) => [...t].map((c) => SMALL_CAPS[c] ?? c).join('');
 const struck = (t: string) => [...t].map((c) => (/\p{L}/u.test(c) ? `${c}\u0336` : c)).join('');
 const spaced = (t: string) => t.split(' ').map((w) => [...w].join(' ')).join('   ');
 
-test('v2.5: the rules of v2.3, read the way a person sees the text, guards included', () => {
-  assert.equal(SIGNAL_SET, 'v2.5');
+test('v2.5 reads the rules of v2.3 the way a person sees the text, guards included, and so does the current set, v3.0', () => {
+  assert.equal(FROZEN['v2.5'].SIGNAL_SET, 'v2.5');
+  assert.equal(SIGNAL_SET, 'v3.0');
 });
 
 // Where the private raw exports are on this machine: neither reading (v2.4) nor reading the guards both ways (v2.5)
-// changes the score or a signal of any video they hold, so frozen v2.3 and frozen v2.4 (the set round 2 measures) give
-// every measured video the verdict the live code gives. Counts only, even on failure.
+// changes the score or a signal of any video they hold: frozen v2.3, v2.4 and v2.5 give every one of them the same. (What
+// v3.0, with its new rules, changes on them is in test/signals-v3.test.ts.) Counts only, even on failure.
 const RAW = ['2026-12-20T1147', '2026-12-20T1529'].map((run) => join(import.meta.dirname, '..', 'data', 'raw', `${run}.jsonl`));
-test('on the two raw exports the live rules give every video the score and signals of frozen v2.3 and v2.4', { skip: !RAW.every(existsSync) && 'raw exports are git-ignored' }, () => {
+test('on the two raw exports frozen v2.5 gives every video the score and signals of frozen v2.3 and v2.4', { skip: !RAW.every(existsSync) && 'raw exports are git-ignored' }, () => {
   let compared = 0;
   const differ = { 'v2.3': 0, 'v2.4': 0 };
   for (const file of RAW) {
@@ -49,7 +50,7 @@ test('on the two raw exports the live rules give every video the score and signa
       if (!line.trim()) continue;
       const x = JSON.parse(line);
       const d = refang(x.description);
-      const now = scoreVideo(x.title, d).signals.join();
+      const now = FROZEN['v2.5'].scoreVideo(x.title, d).signals.join();
       compared++;
       for (const set of ['v2.3', 'v2.4'] as const) if (FROZEN[set].scoreVideo(x.title, d).signals.join() !== now) differ[set]++;
     }
@@ -227,7 +228,7 @@ const GUARDED: [title: string, description: string, id: SignalId][] = [
 
 test('v2.5: a guard whose words are disguised still turns the match down, in the score and in what is marked', () => {
   for (const [title, d, id] of GUARDED) {
-    assert.ok(FROZEN['v2.4'].scoreVideo(title, d).signals.includes(id), `frozen v2.4 set ${id} off on ${JSON.stringify(d)}`);
+    assert.ok((FROZEN['v2.4'].scoreVideo(title, d).signals as string[]).includes(id), `frozen v2.4 set ${id} off on ${JSON.stringify(d)}`);
     lacks(title, d, id);
     assert.deepEqual(signalSpans(d, [id]), [], `${id} marked in ${JSON.stringify(d)}`);
   }

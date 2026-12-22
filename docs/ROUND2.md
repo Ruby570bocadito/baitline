@@ -1,7 +1,7 @@
 # Round 2: pre-registration
 
-**Status: prepared, not drawn.** Written on 20 Dec 2026, before any round-2 sample, seed or label exists. The order
-is fixed: (1) make the seed, (2) write its hash below, commit this file and publish the commit (a Devpost update or a
+**Status: prepared, not drawn.** Written on 20 Dec 2026, before any round-2 sample, seed or label exists; the shipped set
+it names was changed on 22 Dec 2026, still before any of them (see "What is measured"). The order is fixed: (1) make the seed, (2) write its hash below, commit this file and publish the commit (a Devpost update or a
 public issue), (3) draw, (4) label, (5) freeze the labels, (6) evaluate. `node analysis/round2.ts draw` refuses to run
 unless the seed's hash is in this file as committed.
 
@@ -18,21 +18,35 @@ round 1 measured?
 
 - **Signal sets.** Two frozen copies in `analysis/frozen/`, checked by SHA-256 (`analysis/frozen/README.md`,
   `test/frozen.test.ts`):
-  - **v2.5**, commit `3de6d02`, `signals.ts` SHA-256
-    `cdef16320f3276baeb000e23dfc0215cdb0d5a0388aa259bac2de8a22ffa6c32`: the set the extension ships: the rules of v2.3, read
-    the way a person sees the text (v2.4), in linear time on hostile text and with every guard read in both readings.
-    The census run below was scored with v2.2 (also frozen); v2.5 reproduces its score and signals on 1,097 of its
-    1,101 videos (the same verdict on 1,098), and gives every one of them the same score and signals as v2.3 and v2.4
-    (commits `b5bb58c` and `ebb8a93`, also frozen).
+  - **v3.0**, commit `5b83ffd`, `signals.ts` SHA-256
+    `9d996af3345743cafe87f4db717f14f98f24f588acd6af3c2c66718b70b7424b`, `command.ts` SHA-256
+    `ff83435cd348d6cf15c73eb09fc41be015cd9954ae5688c288bd9d5193ca37d6`: the set the extension ships. It is v2.5 (also frozen)
+    widened from free cheats to every fake download: a command to paste and run, which counts as two signals; a download
+    of a game that is not out on that device; the older signals in the words of the other topics; a download link in a
+    post; listed hosts broken up; and one weak sign dropped when the video warns about such downloads. The census run
+    below was scored with v2.2 (also frozen); v3.0 reproduces its score and signals on 1,075 of its 1,101 videos (the
+    same verdict on 1,086). Against v2.5, 9 of them go from suspicious to lure and 3 from clean to suspicious, one of
+    these a control video.
   - **v1**, commit `edc53ff`, `signals.ts` SHA-256 `e29d801afef40705fc883b49d4fa5a598e440b8163b71d7cafb05117e2a45289`:
     the set round 1 measured.
 
   The set measured is the one frozen and named here when this file is committed with the seed hash. If a later set
-  ships before that commit, freeze it (steps in `analysis/frozen/README.md`), name it here in place of v2.5, set it in
+  ships before that commit, freeze it (steps in `analysis/frozen/README.md`), name it here in place of v3.0, set it in
   `ROUND_2_SETS` (`analysis/round2-lib.ts`) and rerun `node analysis/round2.ts check`. After the commit, no change to
   any signal counts for round 2.
-- **Operating points**, for both sets: **2 or more signals** (the extension's warning) and **1 or more** (its caution
-  note). No other operating point is reported as a result; anything else is labelled exploratory.
+- **Why v3.0.** This file named v2.5 until 22 Dec 2026. That day v3.0 became the set that ships, and the rule above asks
+  for that one. The numbers on this page that depend on the set (the strata, the near-duplicates) are v3.0's since then.
+- **What had been seen of this run.** v3.0 was not written blind to it. Its effect on the run was counted before it was
+  frozen, the lines behind each verdict it changes were read, and so were the words that lead to a post. No label existed.
+  The estimates for the shipped set can still be somewhat optimistic for that, most of all for `link_in_pinned_comment`:
+  the results must say so.
+- **What this run cannot measure.** It searched only for free cheats: none of its videos sets off `run_command` and one,
+  a control video, sets off `fake_release`. Round 2 says nothing about those two signals or about the other fake
+  downloads. They need a round of their own, on a later run of the searches for them (docs/DATA.md, "Changes of 22 Dec
+  2026").
+- **Operating points**, for both sets: **2 or more signals** (the extension's warning; a command to paste would count as
+  two, and this run has none) and **1 or more** (its caution note). No other operating point is reported as a result;
+  anything else is labelled exploratory.
 - **Primary**, the shipped set at 2 or more: precision, recall, and the false-alarm rate among the census videos
   labelled legit and in the control group.
 - **Secondary, pre-registered (not exploratory):** the shipped set at 1 or more; v1 at 2 or more and at 1 or more;
@@ -48,8 +62,8 @@ round 1 measured?
 
 - **Census run `2026-12-20T1529`** (query set q2: 15 English and 5 Spanish searches; 766 census videos and 335 control
   videos), from the private run file and raw export. Frozen v2.2 reproduces all 1,101 of its verdicts.
-  Strata come from the measured set, v2.5.
-- **Eligible:** the videos of that run not used before (see Exclusions): **lure 90, suspicious 127, clean 320,
+  Strata come from the measured set, v3.0.
+- **Eligible:** the videos of that run not used before (see Exclusions): **lure 96, suspicious 123, clean 318,
   control 281** (818). The estimates describe these videos, weighted by stratum.
 - **Strata by the shipped set's verdict, sizes fixed here: lure 80, suspicious 80, clean 100, control 60** (320). The
   clean stratum is larger because in round 1 it held most of the missed lures and most of the undecided videos.
@@ -62,8 +76,8 @@ round 1 measured?
 - **The 60 videos of the premise check** on which the 2-or-more threshold was set before round 1
   (`data/raw/labeling/premise-ids.json`, copied from the research notes outside the repository): 33 more videos of
   this run. Together, 101 of the run's 189 v2.2 lures were used before, so the lure stratum is almost a census.
-- **Tagged, not excluded: near-duplicates of round-1 items.** Among the eligible videos: lure 58 of 90, suspicious 45
-  of 127, clean 59 of 320, control 24 of 281. Channel keys are salted per run, so channels cannot be matched across
+- **Tagged, not excluded: near-duplicates of round-1 items.** Among the eligible videos: lure 62 of 96, suspicious 42
+  of 123, clean 58 of 318, control 24 of 281. Channel keys are salted per run, so channels cannot be matched across
   rounds; the template is the link between rounds that keeps no channel id.
 
 ## Seed

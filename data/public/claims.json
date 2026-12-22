@@ -15,11 +15,11 @@
   "Single channels: quote the top channel's share of views only as a rounded share (\"about 38%\"); never its views or its number of videos."
  ],
  "ships": {
-  "signalSet": "v2.5",
+  "signalSet": "v3.0",
   "warningAt": 2,
   "cautionAt": 1,
   "evaluated": false,
-  "scope": "the live signal set (src/signals.ts) and the extension's operating points: a warning at 2 or more signals and a caution note at 1. Not evaluated: the evaluation measured another set (evaluation.signalSet)"
+  "scope": "the live signal set (src/signals.ts) and the extension's operating points: a warning at 2 or more signals, or at one strong signal (a command to paste and run, which counts as two), and a caution note at 1. Not evaluated: the evaluation measured another set (evaluation.signalSet)"
  },
  "sources": {
   "census": "latest.json and the run file 2026-12-22T0650.json",
@@ -38,7 +38,7 @@
   "windowDays": 60,
   "signalSet": "v2.5",
   "querySet": "q2",
-  "rule": "a video is flagged as a lure at 2 or more signals of the signal set the run used",
+  "rule": "a video is flagged as a lure at 2 or more signals of the signal set the run used; since v3.0 a strong signal, a command to paste and run, counts as two",
   "videosSeen": {
    "value": 798,
    "scope": "distinct videos returned by the 20 census searches for free cheats, executors and Robux, published in the 60 days before the run; videos found only by the control searches are not counted"
