@@ -1,113 +1,91 @@
-# V1 · Abismo
+# Abismo, the home page
 
-**On this page, the anglerfish's glowing lamp becomes the "Free download" button, and Baitline is the diver's torch that
-shows what is holding it.**
+**The anglerfish's glowing lamp is the "Free download" button, and Baitline is the diver's torch that shows what is
+holding it.**
 
-The same monster is seen three times, closer each time: **drawn** (the torch shows its skin), **X-rayed** (a real one,
-where the page talks about looking inside a file without opening it) and **made only of words** (the lure's own link,
-password and "undetected"). The last screen repeats the first one, and what the torch finds there is a real, curious fish.
+The same monster comes back closer each time: **drawn** (the torch shows its skin), **X-rayed** (a real one, where the
+page talks about looking inside a file without opening it) and **made only of words** (the lure's own link, password and
+"undetected"). The last screen repeats the first one, and what the torch finds there is a real, curious fish.
+
+## The page, in order
+
+1. **First screen.** The torch over the anglerfish. The button pulls you in: "Snap. That was the bait."
+2. **Bait or real?** (`game/`) Fifteen made-up videos in three rounds of five, honest ones in each. Swipe, ← → or two
+   buttons; the light then shows the exact words that give a bait away and what was behind the picture.
+3. **What's on the hook.** Eight kinds of fake download, one creature each. "What to do instead, and the proof" folds.
+4. **Is it bait?** The checker: a text or a command, a link, or what it asks you to do.
+5. **On YouTube it warns you by itself.** The extension's own pieces, and how to install it by hand.
+6. **Already downloaded it?** `/check`, under the X-ray, and the five steps for whoever opened it.
+7. **The census**, **For class** (`/week`), **Up close, it is only words**, and the close with the credits.
+
+The first screen is in the HTML, in both languages. Every other part is a file of its own (`parts.jsx`, `places.js`),
+drawn when there is a moment or when the reader comes near; until then a box of its measured height holds its place
+(`.later-*` in `styles/base.css`).
 
 ## Three colours that mean something
 
 | Colour | Hex | Its one job |
 |---|---|---|
 | Lamp yellow | `#FFCF3F` | **Bait.** Whatever shines: the button, the floats, what a lure shouts, the words that give it away, the flagged videos |
-| Coral | `#FF7A6B` | **The trap.** Mouths, hooks, "why it is a trap", the border of the warning |
+| Coral | `#FF7A6B` | **The trap.** Mouths, hooks, the border of the warning |
 | White | `#F2F6F7` | **Baitline.** Its text and its buttons |
 
-The page says it once: "On this page, anything yellow is bait." So the primary button is white, not yellow as the brief
-suggested: a yellow "Check something" beside a yellow "Free download" would have looked like bait. To go back to a yellow
-button, change `.btn` in `src/styles/base.css`.
+The page says it once: "On this page, anything yellow is bait." So the primary button is white: a yellow "Check
+something" beside a yellow "Free download" would look like bait.
 
-The water is one hue in flat steps, no gradients: sky `#E6F7F9`, `#BDE8EE`, `#8DD3DD`, `#58B2C1`, `#1B5A6B`, `#154B5A`,
-`#0F3A47`, `#0A2A35`, `#071C25`, ground `#06141B`. Surfaces `#0E2733` and `#16384A`; the torch's light `#0E3340` (edge)
-and `#17505F` (centre). Measured on the built page at 1440 (293 texts): the lowest contrast is **7.09:1**.
+The water is one hue in flat steps, no gradients: `--w1` at the surface to `--ground` on the floor (`styles/base.css`).
+Text keeps at least 7:1 on whatever is behind it.
 
 ## Type
 
-**Google Sans Flex** (SIL OFL, from `@fontsource-variable`), with its roundness axis at 100. One family does everything,
-cut into two files (117 KB): text (400–690) and display (700–900, width 100–125). Headlines are set narrow and heavy; the
-lures shout in the widest cut. Chosen by eye at 1440 and 390 against Parkinsans, Gabarito, National Park and Funnel
-Display. **Google Sans Code** (6 KB) appears only in the commands and the character art.
+**Google Sans Flex** with its roundness axis at 100, one family for everything, cut into two files (117 KB): text
+(400–690) and display (700–900, width 100–125). Headlines are narrow and heavy; the lures shout in the widest cut.
+**Google Sans Code** (6 KB) only in commands and in the character art. Both under the SIL Open Font License, whose text is
+beside them. Nine sizes at most on a screen, all from the `--s-*` tokens.
 
-## The live thing
+## What moves
 
-The torch. The visitor moves a flat beam (mouse, finger, arrow keys on the small fish, or by tabbing to a label) over one
-drawing laid in three light levels. In the light: the fish, what it has swallowed (a key, a cookie, a password), a mouse
-pointer stuck in its teeth, and three short truths. The arrow in the button turns into a hook. Pressing the button:
-"Snap. That was the bait. Nothing was downloaded." Without motion the light stands still over the whole fish with every
-label in it; without scripts there is a still picture, the headline and the two actions.
-
-The checker is the same torch: the answer appears inside its light, and the bait words turn yellow where they were pasted.
-
-## ASCII signature
-
-"Up close, it is only words": `src/lib/words.js` paints the anglerfish's own paths on a hidden canvas and gives each cell
-the next letter of the made-up lure, so the lines can be read. It decodes on entry (1.9 s), then the torch passes over it.
-30 fps at most, paused off screen, one still picture without motion.
-
-## Motion
-
-- Star: the torch and the companion that carries it on a loose lead (springs); the anglerfish breathes, blinks, squints
-  in the light and follows the small fish with its eyes; the lamp breathes; the rod sways.
-- The companion swims from perch to perch beside the reader, with five faces.
-- Parts of each section float up once, 80 ms apart. Nothing is hidden until it is less than a screen away.
-- Eight creatures with small loops, only on screen. Come near and each reacts: the chest snaps shut, the octopus lifts
-  its robot mask, the eel closes its jaw.
-- The floats dip as if something pulled; the light in the checker dips and opens with each answer; the X-ray is scanned;
-  the steps rise; the shoal swims and parts round the pointer.
+- The torch and the companion that carries it on a loose lead are springs on one clock (`lib/motion.js`). The anglerfish
+  breathes, blinks, squints in the light and follows the small fish with its eyes.
+- The companion (`art/pal.js`, five faces) swims from perch to perch beside the reader. A perch (`Perch` in
+  `sections/Swimmer.jsx`) is a place of its own: never over a line of text, and `dev/home-check.mjs` measures it.
+- Each creature has a small loop, only on screen, and reacts when you come near.
+- Every frame moves only what changes: no style that restyles the whole scene, no reading of the layout in the loop. That
+  tripled the frames on a slow processor, so keep it so.
+- With reduced motion everything is there at once and the game is a list of answers. Without scripts there is a still
+  picture, the first words, the kinds and the game's answers as text.
 
 ## What is real and what is an example
 
-- Real, read at build time: the eight kinds, their facts and sources (`../tipos.json`, first fact of each); the census
-  (798 videos, 229 flagged, 1,763,099 views, 22 Dec 2026); the evaluation; the extension's words and its warning (its own
-  code run on a made-up video); this week's sheet; the audience figures.
-- Real, running in the page: the text check (`src/signals.ts`) and "What does it ask you to do?" (`src/asks.ts`, texts as
-  they are).
-- Mine, small, to replace or test before launch: the command reader (`src/lib/command.js`), which explains the pieces of
-  a pasted command.
-- Example, and labelled so: the answer to a link. The YouTube fragments use made-up videos.
-- The extension's fragments keep the structure and words of `extension/content.css` with this page's colours. For the
-  extension to match, its tokens would become: accent `#FFCF3F`, edge `#FF7A6B`, background `#12303D`, ink `#F2F6F7`,
-  muted `#BDD2D8`.
+- Read from the repository at build time (`facts.mjs`), never typed here: the numbers of the census, each family of
+  searches with its own scope; the evaluation; the kinds with their sources (`web/src/kinds.json`); the extension's words
+  and its reading of a made-up video, worked out by its own code; the sheet of the week.
+- Running in the page: `src/signals.ts`, `src/command.ts` and `src/asks.ts` for a text, a command and what it asks;
+  `web/src/video` for a link (`/api/video`, `/api/post`).
+- Made up, and labelled so: the videos of the game, of the extension's pieces and of the checker's samples. Baitline's
+  own rules must agree with every answer of the game in both languages (`test/game.test.ts`).
+- `styles/ext-look.css` is a copy of the extension's own rules (`extension/content.css`). `test/home.test.ts` compares
+  the two and names the rule that is not the same: copy them again when the extension changes.
 
 ## Pictures
 
-Every creature, the companion, the thumbnails and the icons are original SVG drawings (`src/art`). Found pictures,
-credited in the footer:
+Every creature, the companion, the thumbnails and the icons are original SVG drawings (`art/`, `game/thumbs.js`). Two
+pictures were found, and the footer credits them:
 
 - "Dermatias platynogaster X-ray", Sandra Raredon/Smithsonian Institution, public domain,
   https://commons.wikimedia.org/wiki/File:Dermatias_platynogaster_X-ray.jpg (black made transparent, tinted).
 - "Ex1402-dive11 fish", NOAA Okeanos Explorer, CC0,
   https://commons.wikimedia.org/wiki/File:Ex1402-dive11_fish.webm (trimmed to an 11 s square loop, cooled, no sound).
 
-## Checks (built site, served with the site's Content-Security-Policy)
+## Checking a change
 
-| Inspector | 1440 | 768 | 390 |
-|---|---|---|---|
-| `?lang=en` | 0 FAIL, 0 WARN | 0 FAIL, 0 WARN | 0 FAIL, 0 WARN |
-| `?lang=es` | 0 FAIL, 0 WARN | 0 FAIL, 0 WARN | 0 FAIL, 0 WARN |
+`npm run web:build`, then:
 
-- Linter: 0 FAIL, 2 WARN, both the word "unlock" inside a made-up bait address.
-- Console clean. Keyboard walk: every stop has a name and a visible ring. Works from a sub-path.
-- First paint of the headline 0.45 s; settled at 1.2 s with the processor 4 times slower and a 10 Mbit/s line. At that
-  speed the first screen and the creatures run at about 40 frames a second on desktop and 55 at phone size; at normal
-  speed nothing drops. Layout shift 0.01.
-- Tested in headless Chrome only, with emulated phones: not yet on a real phone, nor in Safari or Firefox.
+- `npm test`: the words, the facts, the answers of the game, the look of the extension's pieces, the HTML and its policy.
+- `node dev/home-check.mjs`: the page in Chrome, both languages: language, game, links, keyboard, ten widths, reduced
+  motion, no scripts. With `--axe <axe.min.js>` the accessibility rules too.
+- `node dev/video-check.mjs` and `node dev/explain-check.mjs`: the checker, and that nothing moves while the page is
+  drawn. If a part changes height, measure it again for `.later-*`.
 
-## Last critique
-
-Design 8.3 · usability 8.2 · creativity 9 · content 8.5 → **8.4** (my own score, on the screenshots).
-
-What I would still improve:
-
-1. Length: 19.7 screens on desktop and 27 on a phone. The eight kinds are eight of them. On a phone, the fact of each
-   kind could fold away.
-2. A Spanish visitor sees the English headline for an instant, until the script runs: the static HTML is in English.
-3. The clip is only 480 pixels tall at its source.
-4. `/check`, `/week`, `/demo` and privacy link to the live site (`SITE` in `src/copy.js`); make them relative on merging.
-
-## Run
-
-`npm install`, then `npm run build` (writes `dist/`, relative paths) or `npm run dev` (port 4351). The build reads
-`../../baitline` and `../tipos.json`; it never writes to them.
+Known limits: tested in headless Chrome with emulated phones, not yet on a real phone, in Safari or in Firefox. One HTML
+serves both languages, so the preview of a shared `?lang=es` link is in English.
