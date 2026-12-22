@@ -17,7 +17,7 @@ export function loadFonts(dir = FONTS) {
 }
 
 const face = (family, data, more) => `@font-face { font-family: '${family}'; src: url(data:font/woff2;base64,${data}) format("woff2"); ${more} }`;
-const fontFaces = (f) => [
+export const fontFaces = (f) => [
   face('Google Sans Flex', f.text, 'font-weight: 400 690;'),
   face('Google Sans Flex', f.display, 'font-weight: 700 900; font-stretch: 100% 125%;'),
   face('Google Sans Code', f.code, 'font-weight: 500;'),

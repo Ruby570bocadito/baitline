@@ -8,7 +8,7 @@
 // It rewrites only what sits between its markers, `<!-- census:NAME -->` and `<!-- /census:NAME -->`:
 //   headline  the three numbers at the top, and one line of the downloads family once it has run
 //   run       the sentence that says which run (or runs) the numbers come from
-//   section   "What the census found": the picture, the table and the finding about sentences written for AI readers,
+//   section   "What the census found": the picture and, folded, the table and the finding about sentences written for AI readers,
 //             then a short table of the other fake downloads by kind, once that family has run
 // Every number quoted keeps the scope claims.json gives it ("views, not people", "Baitline's own verdict"). The numbers
 // of the two families of searches (census/families.ts) are never added up: each line and table names its searches.
@@ -166,11 +166,13 @@ export function censusText(claims) {
   const section = [
     '## What the census found',
     ...(alt ? [`![${alt}](docs/img/template.svg)`] : []),
+    '<details>\n<summary><b>Every number of this run</b></summary>',
     para(
       'Coordination shows up in the words more than in the links: a template is the same description with only the links, numbers and passwords changed (a fingerprint of 5-word shingles, kept privately; only the clusters are published). The picture and this table are rewritten from `claims.json` by `dev/readme-census.mjs` after every census.',
     ),
     [`| Census run of ${at}, scored with signal set ${c.signalSet} | |`, '|---|---|', ...rows.map(([k, v]) => `| ${k} | ${v} |`)].join('\n'),
     ...(aiPara ? [aiPara] : []),
+    '</details>',
     ...(d ? [downloadsSection(d)] : []),
   ].join('\n\n');
 
