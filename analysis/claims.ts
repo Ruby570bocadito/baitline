@@ -142,7 +142,7 @@ function censusClaims(latest: any, run: any, runId: string, network: any) {
     signalSet: run?.signalSet ?? latest.signalSet ?? null,
     // The searches behind these numbers (census/query-set.ts): numbers of different query sets are not comparable.
     querySet: typeof latest.querySet === 'string' ? latest.querySet : run ? querySetOfRun(run) : null,
-    rule: `a video is flagged as a lure at 2 or more signals of the signal set the run used${run?.signalSet ?? latest.signalSet ? '' : ' (v1: this run predates the signalSet field)'}`,
+    rule: `a video is flagged as a lure at 2 or more signals of the signal set the run used; since v3.0 a strong signal, a command to paste and run, counts as two${run?.signalSet ?? latest.signalSet ? '' : ' (v1: this run predates the signalSet field)'}`,
     videosSeen: {
       value: latest.videosSeen,
       scope: `distinct videos returned by the ${latest.queries} census searches for free cheats, executors and Robux, published in the ${latest.windowDays ?? 60} days before the run; videos found only by the control searches are not counted`,
@@ -609,7 +609,7 @@ export function buildClaims(pub = join('data', 'public')) {
       warningAt: 2,
       cautionAt: 1,
       evaluated: false,
-      scope: 'the live signal set (src/signals.ts) and the extension\'s operating points: a warning at 2 or more signals and a caution note at 1. Not evaluated: the evaluation measured another set (evaluation.signalSet)',
+      scope: 'the live signal set (src/signals.ts) and the extension\'s operating points: a warning at 2 or more signals, or at one strong signal (a command to paste and run, which counts as two), and a caution note at 1. Not evaluated: the evaluation measured another set (evaluation.signalSet)',
     },
     sources: {
       // Without the run file, the run-level numbers of the same run are kept (keepRunLevel), and so is this line.
