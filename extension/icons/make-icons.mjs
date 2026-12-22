@@ -1,94 +1,101 @@
-// Draws the extension icons (16, 32, 48 and 128 px): the Baitline hook of web/public/favicon.svg in orange #FF5A1F on
-// a #0F0F0F rounded tile. Plain Node (shapes by distance, 8×8 samples per pixel, PNG through node:zlib), so the icons
-// come out the same on every machine. Small sizes get a bolder stroke, a wider eye and a stroke snapped to the pixel
-// grid, so the hook still reads at 16 px.
+// Draws the extension icons (16, 32, 48 and 128 px): Baitline's hook, white with its lamp lit in yellow, on a rounded tile
+// of deep water, so it stands out on light and dark toolbars alike. The hook is the one the extension draws on the page
+// (HOOK in ../src/mark.ts, the one source of its shape). Plain Node (shapes by distance, 8×8 samples per pixel, PNG
+// through node:zlib), so the icons come out the same on every machine.
 //   node extension/icons/make-icons.mjs
+//
+// A small icon is not the big one shrunk: at 16 and 32 px the line and the lamp are thicker for their size, the barb is
+// simpler, and the shank and the lamp sit on whole pixels, so they stay sharp.
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
+import { HOOK } from '../src/mark.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const TILE = [15, 15, 15]; // #0F0F0F
-const HOOK = [255, 90, 31]; // #FF5A1F
+const TILE = [27, 90, 107]; // #1B5A6B
+const LINE = [242, 246, 247]; // #F2F6F7
+const LAMP = [255, 207, 63]; // #FFCF3F
 
-// Per size: tile inset and corner radius (px), px per drawing unit, stroke (px), eye radius (drawing units).
-// The store icon keeps 8 px of air around the tile; the toolbar sizes use the whole square.
-const SIZES = [
-  { size: 16, inset: 0, radius: 3.5, scale: 2 / 9, stroke: 2, eye: 6.5 },
-  { size: 32, inset: 0, radius: 7, scale: 4 / 9, stroke: 3, eye: 6 },
-  { size: 48, inset: 2, radius: 9, scale: 0.6, stroke: 4, eye: 5.6 },
-  { size: 128, inset: 8, radius: 24, scale: 1.5, stroke: 8.5, eye: 5.4 },
+// Per size: the tile's inset and corner (px), px per drawing unit across and down, the width of the line and the radius of
+// the lamp (px), how much of the barb is drawn, and where the centre of the lamp goes (px, the shank hangs from it).
+// Without `at` the drawing is simply centred. The store icon keeps 8 px of air around the tile, as the store asks; the
+// toolbar sizes use the whole square.
+export const SIZES = [
+  { size: 16, inset: 0, radius: 4, scale: [0.3, 0.238], line: 2, lamp: 3, barb: 0.6, at: [10, 4] },
+  { size: 32, inset: 0, radius: 8, scale: [0.6, 0.503], line: 4, lamp: 5, barb: 0.75, at: [21, 8] },
+  { size: 48, inset: 0, radius: 12, scale: [0.85, 0.768], line: 6, lamp: 7, barb: 0.85, at: [31, 12] },
+  { size: 128, inset: 8, radius: 28, scale: [1.78, 1.74], line: 12, lamp: 14, barb: 1 },
 ];
 
-// The hook in favicon units: an eye on top of a shank that curves into a barb (M40 17 v24 c0 12 -18 12 -18 0 v-6 l7 6).
-function hookPath() {
-  const pts = [[40, 17], [40, 41]];
-  const [p0, p1, p2, p3] = [[40, 41], [40, 53], [22, 53], [22, 41]];
+/** The hook's line as points, in drawing units, with `length` of its barb (0 to 1). */
+function linePoints(length) {
+  const [from, foot] = HOOK.shank;
+  const [h1, h2, end] = HOOK.bend;
+  const points = [from, foot];
   for (let i = 1; i <= 48; i++) {
-    const t = i / 48, u = 1 - t;
-    pts.push([
-      u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
-      u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
-    ]);
+    const t = i / 48;
+    const u = 1 - t;
+    points.push([0, 1].map((k) => u * u * u * foot[k] + 3 * u * u * t * h1[k] + 3 * u * t * t * h2[k] + t * t * t * end[k]));
   }
-  pts.push([22, 35], [29, 41]);
-  return pts;
+  const [root, tip] = HOOK.barb;
+  return [...points, root, [0, 1].map((k) => root[k] + (tip[k] - root[k]) * length)];
 }
 
 function segmentDistance(px, py, [ax, ay], [bx, by]) {
-  const dx = bx - ax, dy = by - ay;
+  const dx = bx - ax;
+  const dy = by - ay;
   const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
   return Math.hypot(px - ax - t * dx, py - ay - t * dy);
 }
 
-function roundedRectInside(x, y, x0, y0, x1, y1, r) {
-  const cx = Math.max(x0 + r, Math.min(x1 - r, x));
-  const cy = Math.max(y0 + r, Math.min(y1 - r, y));
-  return Math.hypot(x - cx, y - cy) <= r && x >= x0 && x <= x1 && y >= y0 && y <= y1;
+function inTile(x, y, { size, inset, radius }) {
+  const [a, b] = [inset, size - inset];
+  if (x < a || x > b || y < a || y > b) return false;
+  const cx = Math.max(a + radius, Math.min(b - radius, x));
+  const cy = Math.max(a + radius, Math.min(b - radius, y));
+  return Math.hypot(x - cx, y - cy) <= radius;
 }
 
-function render({ size, inset, radius, scale, stroke, eye }) {
-  const half = stroke / scale / 2; // half the stroke, in drawing units
-  const eyeY = 17 - eye; // the eye sits on top of the shank
-  const path = hookPath();
-  // Centre the drawing (with its stroke) in the tile, then nudge it so the shank lands on the pixel grid.
-  const minX = 22 - half, maxX = 40 + eye + half, minY = eyeY - eye - half, maxY = 50 + half;
-  let ox = size / 2 - ((minX + maxX) / 2) * scale;
-  const oy = size / 2 - ((minY + maxY) / 2) * scale;
-  const shank = 40 * scale + ox;
-  const target = Math.round(stroke) % 2 === 0 ? Math.round(shank) : Math.floor(shank) + 0.5;
-  ox += target - shank;
+/** The pixels of one icon, as RGBA. */
+export function render(spec) {
+  const { size, scale, line, lamp } = spec;
+  const points = linePoints(spec.barb).map(([x, y]) => [x * scale[0], y * scale[1]]);
+  const eye = [HOOK.lamp.x * scale[0], HOOK.lamp.y * scale[1]];
+  const xs = [...points.map((p) => p[0] - line / 2), ...points.map((p) => p[0] + line / 2), eye[0] - lamp, eye[0] + lamp];
+  const ys = [...points.map((p) => p[1] - line / 2), ...points.map((p) => p[1] + line / 2), eye[1] - lamp, eye[1] + lamp];
+  const middle = (list) => size / 2 - (Math.min(...list) + Math.max(...list)) / 2;
+  const move = spec.at ? [spec.at[0] - eye[0], spec.at[1] - eye[1]] : [middle(xs), middle(ys)];
+  const at = ([x, y]) => [x + move[0], y + move[1]];
+  const path = points.map(at);
+  const [lx, ly] = at(eye);
 
   const N = 8;
   const rgba = Buffer.alloc(size * size * 4);
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
-      let r = 0, g = 0, b = 0, a = 0;
-      for (let sy = 0; sy < N; sy++) {
-        for (let sx = 0; sx < N; sx++) {
-          const x = px + (sx + 0.5) / N, y = py + (sy + 0.5) / N;
-          if (!roundedRectInside(x, y, inset, inset, size - inset, size - inset, radius)) continue;
-          const ux = (x - ox) / scale, uy = (y - oy) / scale;
-          let inHook = Math.abs(Math.hypot(ux - 40, uy - eyeY) - eye) <= half;
-          for (let i = 1; !inHook && i < path.length; i++) inHook = segmentDistance(ux, uy, path[i - 1], path[i]) <= half;
-          const [cr, cg, cb] = inHook ? HOOK : TILE;
-          r += cr; g += cg; b += cb; a += 1;
-        }
+      const sum = [0, 0, 0];
+      let inside = 0;
+      for (let s = 0; s < N * N; s++) {
+        const x = px + ((s % N) + 0.5) / N;
+        const y = py + (Math.floor(s / N) + 0.5) / N;
+        if (!inTile(x, y, spec)) continue;
+        inside++;
+        let colour = TILE;
+        if (Math.hypot(x - lx, y - ly) <= lamp) colour = LAMP;
+        else for (let i = 1; i < path.length; i++) if (segmentDistance(x, y, path[i - 1], path[i]) <= line / 2) { colour = LINE; break; }
+        for (let k = 0; k < 3; k++) sum[k] += colour[k];
       }
+      if (!inside) continue;
       const o = (py * size + px) * 4;
-      if (a > 0) {
-        rgba[o] = Math.round(r / a);
-        rgba[o + 1] = Math.round(g / a);
-        rgba[o + 2] = Math.round(b / a);
-        rgba[o + 3] = Math.round((a / (N * N)) * 255);
-      }
+      for (let k = 0; k < 3; k++) rgba[o + k] = Math.round(sum[k] / inside);
+      rgba[o + 3] = Math.round((inside / (N * N)) * 255);
     }
   }
   return rgba;
 }
 
-function png(size, rgba) {
+export function png(size, rgba) {
   const row = size * 4 + 1;
   const raw = Buffer.alloc(row * size);
   for (let y = 0; y < size; y++) rgba.copy(raw, y * row + 1, y * size * 4, (y + 1) * size * 4); // filter 0 per row
@@ -113,8 +120,9 @@ function png(size, rgba) {
   ]);
 }
 
-for (const spec of SIZES) {
-  const file = join(here, `icon${spec.size}.png`);
-  writeFileSync(file, png(spec.size, render(spec)));
-  console.log(`wrote extension/icons/icon${spec.size}.png`);
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  for (const spec of SIZES) {
+    writeFileSync(join(here, `icon${spec.size}.png`), png(spec.size, render(spec)));
+    console.log(`wrote extension/icons/icon${spec.size}.png`);
+  }
 }
