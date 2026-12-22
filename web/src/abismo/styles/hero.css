@@ -22,7 +22,7 @@
 }
 
 /* --- the scene --- */
-.hero { position: relative; height: calc(100 * var(--vh)); min-height: 640px; max-height: 1080px; overflow: hidden; overflow: clip; background: var(--ground); touch-action: pan-y; --ex: 0px; --ey: 0px; }
+.hero { position: relative; height: calc(100 * var(--vh)); min-height: 640px; max-height: 1080px; overflow: hidden; overflow: clip; background: var(--ground); touch-action: pan-y; }
 .scene, .layer { position: absolute; inset: 0; }
 .layer { overflow: hidden; overflow: clip; }
 .layer.dark { background: var(--ground); }
@@ -79,10 +79,8 @@
 
 /* the fish is alive in the dark */
 .angler .a-lid { transform-origin: 566px 240px; } .angler .a-pupil > * { transform-origin: 566px 350px; }
-.a-pupil { transform: translate(var(--ex), var(--ey)); }
-.a-pupil-far { transform: translate(calc(var(--ex) * 0.55), calc(var(--ey) * 0.55)); }
 @media (prefers-reduced-motion: no-preference) {
-  .snow g { animation: drift 26s linear infinite alternate; }
+  .snow { animation: drift 26s linear infinite alternate; }
   .g1 { animation: breathe 3.4s ease-in-out infinite; } .g2 { animation: breathe 3.4s ease-in-out -0.5s infinite; }
   .angler { animation: hover 7s ease-in-out infinite alternate; }
   .angler .a-fin { transform-origin: 936px 586px; animation: fin 1.5s ease-in-out infinite alternate; }
