@@ -1,5 +1,5 @@
-// The anglerfish of the website (web/src/abismo/art/angler.js): its head alone, in the pixels of the popup's picture. What
-// holds the bait. Each shape is a paint (a class, coloured in popup.css once per level of light) and a path, or a circle.
+// The anglerfish of the website's first screen, what holds the bait: its head alone, in the pixels of the popup's
+// picture. Each shape is a paint (a class, coloured in popup.css once per level of light) and a path, or a circle.
 
 export type Piece = readonly [paint: string, d: string] | readonly [paint: string, x: number, y: number, r: number];
 

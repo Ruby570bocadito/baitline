@@ -1,7 +1,7 @@
-// The companion: the small pale fish with a headlamp and a school backpack that goes with the reader on the website
-// (web/src/abismo/art/pal.js draws the same one). It stands for the student, and its light is Baitline's. On YouTube only
-// its face is shown, still, in the header of a warning or a note; the popup shows the whole fish, with the face of the
-// tab's state. Plain data turned into SVG elements one by one: no markup is parsed, so it works under any page's rules.
+// The companion: the small pale fish with a headlamp and a school backpack that goes with the reader on the website, drawn
+// there with the same shapes. It stands for the student, and its light is Baitline's. On YouTube it sits still in the
+// corner of the warning and of the one-sign note; in the popup it swims, with a face for each state of the tab. Plain data
+// turned into SVG elements one by one: no markup is parsed, so it works under any page's rules.
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -20,7 +20,7 @@ type Shape =
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-export function draw(parent: SVGElement, shapes: readonly Shape[], doc: Document = document): SVGElement {
+function draw(parent: SVGElement, shapes: readonly Shape[], doc: Document): SVGElement {
   for (const [paint, at, y, r] of shapes) {
     const e = doc.createElementNS(SVG, typeof at === 'number' ? 'circle' : 'path');
     const set = (name: string, value: string | number) => e.setAttribute(name, String(value));
@@ -113,17 +113,8 @@ const HEADLAMP: Shape[] = [
 
 /** Where the light leaves the headlamp, in the fish's units. */
 export const LAMP_AT = { x: 194, y: 38 };
-/** The whole fish, and its face alone. */
+/** The view box of the fish. */
 export const FISH_BOX = [0, 6, 240, 162] as const;
-
-const svgElement = (box: readonly number[], cls: string, doc: Document): SVGSVGElement => {
-  const svg = doc.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', box.join(' '));
-  svg.setAttribute('class', cls);
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  return svg;
-};
 
 /** The parts of the fish, back to front, each in a group of its own so the popup can move its tail and fin. */
 export function fishParts(mood: Mood, doc: Document = document): SVGElement {
@@ -137,9 +128,12 @@ export function fishParts(mood: Mood, doc: Document = document): SVGElement {
   return fish;
 }
 
-/** The whole fish as a picture of its own. */
-export function fishIcon(mood: Mood, cls = 'baitline-fish', doc: Document = document): SVGSVGElement {
-  const svg = svgElement(FISH_BOX, cls, doc);
+/** The fish as a picture of its own. */
+export function fishIcon(mood: Mood, doc: Document = document): SVGSVGElement {
+  const svg = doc.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', FISH_BOX.join(' '));
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
   svg.append(fishParts(mood, doc));
   return svg;
 }

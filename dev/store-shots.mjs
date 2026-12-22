@@ -104,7 +104,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 /** The extension's own drawings, for the pages being composed: window.Art. */
 async function artScript() {
-  const contents = `export { EYE, HEAD, JAW } from './extension/src/angler.ts'; export { FISH_BOX, fishParts, LAMP_AT } from './extension/src/fish.ts'; export { hookIcon } from './extension/src/mark.ts'; export { beam, pieces } from './extension/src/scene.ts';`;
+  const contents = `export { EYE, HEAD, JAW } from './extension/src/angler.ts'; export { fishParts, LAMP_AT } from './extension/src/fish.ts'; export { hookIcon } from './extension/src/mark.ts'; export { beam, pieces } from './extension/src/scene.ts';`;
   const { outputFiles } = await build({ stdin: { contents, resolveDir: ROOT, loader: 'ts' }, bundle: true, format: 'iife', globalName: 'Art', target: 'chrome111', write: false, logLevel: 'warning' });
   return outputFiles[0].text;
 }

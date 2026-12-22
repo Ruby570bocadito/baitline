@@ -63,8 +63,8 @@ export function beam({ x, y, r }: Light, lamp: { x: number; y: number }): string
   return `M${n1(lamp.x)} ${n1(lamp.y)}L${edge(back + open)}A${n1(r)} ${n1(r)} 0 1 1 ${edge(back - open)}Z`;
 }
 
-/** Specks in the water, always the same ones. */
-const SPECKS = [[118, 34, 1.4], [146, 128, 1.8], [176, 30, 1.2], [205, 142, 1.5], [222, 62, 1.3], [262, 118, 1.7], [254, 72, 1.2], [286, 92, 1.5], [300, 58, 1.3], [318, 122, 1.8], [198, 104, 1.2], [276, 140, 1.3], [128, 84, 1.2], [322, 82, 1.2]];
+/** Specks in the water, always the same ones, none beside the name in the header (it would read as a full stop). */
+const SPECKS = [[146, 128, 1.8], [176, 30, 1.2], [205, 142, 1.5], [222, 62, 1.3], [262, 118, 1.7], [254, 72, 1.2], [286, 92, 1.5], [300, 58, 1.3], [318, 122, 1.8], [198, 104, 1.2], [276, 140, 1.3], [128, 84, 1.2], [322, 82, 1.2]];
 
 /** What is out there, the same in every level of light. */
 function things(find: Find): Element[] {
