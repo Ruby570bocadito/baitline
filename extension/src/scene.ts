@@ -45,13 +45,14 @@ function make(tag: string, attributes: Attributes = {}, ...children: (Element | 
   return e;
 }
 const path = (cls: string, d: string) => make('path', { class: cls, d });
-const pieces = (list: readonly Piece[]) =>
+/** Shapes as SVG elements. The store's pictures (dev/store-shots.mjs) are drawn with these too. */
+export const pieces = (list: readonly Piece[]): SVGElement[] =>
   list.map(([paint, at, y, r]) => (typeof at === 'string' ? path(paint, at) : make('circle', { class: paint, cx: at, cy: y as number, r: r as number })));
 
 const n1 = (n: number) => Math.round(n * 10) / 10;
 
 /** The outline of the light: a disc, and the cone that reaches it from the lamp. */
-function beam({ x, y, r }: Light, lamp: { x: number; y: number }): string {
+export function beam({ x, y, r }: Light, lamp: { x: number; y: number }): string {
   if (r < 0.5) return 'M0 0Z';
   const [dx, dy] = [x - lamp.x, y - lamp.y];
   const far = Math.hypot(dx, dy);
