@@ -258,6 +258,9 @@ async function checkDemo(cdp, origin, lang) {
   check(labels[0].size >= 40 && labels[1].size >= 32 && labels.every((x) => x.seen), `/demo (${lang}): the label is large, on the first screen`, `${labels.map((x) => `${Math.round(x.size)}px`).join(' and ')} at 1440px`);
   check((await tab.evaluate(`document.querySelector('.stage-bar').innerText.trim()`)) === L(DEMO.stage), `/demo (${lang}): the imitation is labelled as one, on it`);
   check((await tab.evaluate('location.search')).includes('v=bltDemoLure'), `/demo (${lang}): the made-up lure's id is in the address`);
+  // The player shows the drawn picture of the video on screen, and only that one.
+  const picture = () => tab.evaluate(`[...document.querySelectorAll('#movie_player .pic')].filter((p) => p.querySelector('svg').getBoundingClientRect().width > 300).map((p) => p.dataset.pic).join()`);
+  check((await picture()) === 'bltDemoLure', `/demo (${lang}): the lure's picture in the player`);
   const banner = await tab.evaluate(`document.querySelector('.baitline-banner .baitline-title')?.innerText ?? ''`);
   check(banner === msg(lang, 'bannerTitle'), `/demo (${lang}): the extension's warning`, banner);
   const quotes = await tab.evaluate(`[...document.querySelectorAll('.baitline-banner .baitline-quote')].map((q) => q.innerText)`);
@@ -319,6 +322,7 @@ async function checkDemo(cdp, origin, lang) {
   await waitFor(tab, `location.search.includes('v=bltDemoTips') && document.querySelector('ytd-watch-flexy').getAttribute('video-id') === 'bltDemoTips'`, `/demo (${lang}): the honest video`);
   await sleep(600);
   check(!(await tab.evaluate(`!!document.querySelector('.baitline-banner, .baitline-note')`)), `/demo (${lang}): no warning on the honest video`);
+  check((await picture()) === 'bltDemoTips', `/demo (${lang}): the honest video's own picture in the player`);
   await click(tab, DESC_LINK);
   check(!(await tab.evaluate(`!!document.querySelector('.baitline-choice')`)), `/demo (${lang}): the honest video's link is not held`);
   check((await tab.evaluate(`document.querySelector('#toast-text').innerText`)) === L(DEMO.toast.pass), `/demo (${lang}): ...and the page says it leads nowhere`);

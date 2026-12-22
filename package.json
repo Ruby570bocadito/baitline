@@ -2,7 +2,7 @@
   "name": "baitline",
   "version": "0.1.0",
   "private": true,
-  "description": "Free-cheat videos are a kill chain we can measure.",
+  "description": "Baitline warns students before they click a fake download, and counts the videos that carry one.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -30,8 +30,6 @@
     "web:verify-check": "node web/verify-check.mjs"
   },
   "devDependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource/space-mono": "^5.3.1",
     "@types/node": "^24.19.5",
     "@vitejs/plugin-react": "^4.7.0",
     "esbuild": "^0.28.2",

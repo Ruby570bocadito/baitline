@@ -92,6 +92,7 @@ function draw(id) {
   const video = BY_ID.get(id);
   const v = video[lang];
   flexy.setAttribute('video-id', id);
+  for (const p of document.querySelectorAll('.pic')) p.hidden = p.dataset.pic !== id;
   $('#yt-title').textContent = v.title;
   $('#yt-channel').textContent = v.channel;
   $('#yt-subscribers').textContent = v.subscribers;

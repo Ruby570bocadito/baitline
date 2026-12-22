@@ -20,6 +20,7 @@ import { JELLY, JELLY_BOX } from './src/abismo/art/jelly.js';
 import { nest } from './src/abismo/art/util.js';
 import { beam } from './src/abismo/lib/light.js';
 import { C, DEMO, WEEK } from './src/content.js';
+import { PICS } from './src/demo/pics.js';
 import { VIDEOS, plain } from './src/demo/videos.js';
 import { LANGS, art, both, esc, fish, footer, head, header, hook, langSwitch, pick, squeeze, writeShell } from './src/shell/shell.mjs';
 import { lureCard } from './src/week/card.js';
@@ -63,12 +64,13 @@ function checkVideos() {
   }
 }
 
-function demoPage({ shell, credit }) {
-  const photo = '/img/bluefox-vibrotail-jig-fishing-lure-29-gr';
+function demoPage({ shell }) {
   const steps = DEMO.steps.map((s) => `<li><span>${both(s)}<span class="step-state visually-hidden">, ${both(DEMO.done)}</span></span></li>`).join('\n              ');
   const videos = VIDEOS.map(
     (v) => `<button type="button" data-video="${v.id}" aria-pressed="false"><b>${both(DEMO.videos[v.kind].name)}</b><span>${both(DEMO.videos[v.kind].hint)}</span></button>`,
   ).join('\n              ');
+  // One drawn picture for each made-up video; page.js shows the one of the video on screen.
+  const pics = VIDEOS.map((v, i) => `<div class="pic" data-pic="${v.id}"${i ? ' hidden' : ''}>${art([0, 0, 640, 320], PICS[v.id], { tone: 'thumb' })}</div>`).join('\n                    ');
   return `<!doctype html>
 <!-- Written by web/pages.mjs. The page that imitates YouTube is drawn by /demo/page.js (web/src/demo/demo.js); the
      Baitline warning, the note and the choice by a held link are drawn by the extension's own content script. -->
@@ -98,7 +100,7 @@ ${head({ path: '/demo', title: DEMO.docTitle, description: DEMO.description, she
               <ytd-watch-flexy video-id="">
                 <div id="columns"><div id="primary"><div id="primary-inner">
                   <div id="player"><div id="movie_player">
-                    <img src="${photo}-1024.jpg" srcset="${photo}-640.jpg 640w, ${photo}-1024.jpg 1024w, ${photo}-1600.jpg 1600w, ${photo}.jpg 1920w" sizes="(max-width: 1100px) calc(100vw - 56px), 60vw" alt="" width="1920" height="767" fetchpriority="high">
+                    ${pics}
                     <span class="yt-play" aria-hidden="true"></span>
                     <span class="yt-progress" aria-hidden="true"></span>
                   </div></div>
@@ -155,7 +157,6 @@ ${head({ path: '/demo', title: DEMO.docTitle, description: DEMO.description, she
           </section>
         </aside>
       </div>
-      <p class="credit small">${both(DEMO.photo)}: <a href="${esc(credit.page)}" target="_blank" rel="noreferrer">${esc(credit.credit)}</a></p>
     </div>
   </main>
   ${footer({ here: '/demo' })}
@@ -189,10 +190,7 @@ async function buildDemo(out, shell) {
   await build({ ...common, entryPoints: [join(ROOT, 'extension', 'src', 'bridge.ts')], banner: { js: extension('bridge') }, outfile: join(dir, 'bridge.js') });
   copyFileSync(join(ROOT, 'extension', 'content.css'), join(dir, 'content.css'));
   writeFileSync(join(dir, 'demo.css'), ownCss(join(HERE, 'src', 'demo', 'demo.css')));
-  const credits = read(join(HERE, 'public', 'img', 'credits.json'));
-  const credit = (credits.assets ?? credits).find((c) => /bluefox-vibrotail/.test(c.file ?? ''));
-  if (!credit) throw new Error('/demo: the credit of the player photo is missing from web/public/img/credits.json');
-  writeFileSync(join(dir, 'index.html'), demoPage({ shell, credit }));
+  writeFileSync(join(dir, 'index.html'), demoPage({ shell }));
 }
 
 // --- /week -----------------------------------------------------------------------------------------------------------

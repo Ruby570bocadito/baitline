@@ -361,7 +361,6 @@ export const DEMO = {
     en: 'This test page needs JavaScript: it runs the code of the Baitline extension.',
     es: 'Esta página de prueba necesita JavaScript: ejecuta el código de la extensión Baitline.',
   },
-  photo: { en: 'Photograph in the player', es: 'Fotografía del reproductor' },
   // YouTube's own words around the video, as YouTube writes them in each language.
   yt: {
     subscribe: { en: 'Subscribe', es: 'Suscribirse' },
