@@ -291,7 +291,7 @@ function Answers({ cards, onPlay, onMore }) {
   const { lang, tr } = useLang();
   return (
     <div className="answers">
-      <p className="lead">{tr(G.listTitle)}</p>
+      <p className="lead">{tr(G.listLead)}</p>
       <ol>
         {cards.map((c) => (
           <li key={c.id}>

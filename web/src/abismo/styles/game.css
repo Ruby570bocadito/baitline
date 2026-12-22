@@ -77,6 +77,7 @@
 .answers ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem clamp(1.5rem, 4vw, 4rem); margin-top: 2.5rem; }
 .answers li { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 1.4rem; align-items: start; }
 .answers .card-pic, .answers .found { border-radius: 18px; } .answers .card-pic > .thumb { border-radius: 18px; }
+.answers .s-line { display: none; } /* the 6's line would cross the words above it */
 .answers .card-text { padding: 0; } .answers .card-m { padding-top: 0.5rem; }
 .answers .why { margin-top: 0.7rem; }
 .answers .actions { margin-top: 2.5rem; }

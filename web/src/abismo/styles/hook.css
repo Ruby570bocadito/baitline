@@ -141,7 +141,7 @@
   .k-art .shout { font-size: var(--s-body); }
   .k-free-cheats .k-art { margin-right: 3%; } .k-cracked-programs .k-art, .k-fake-ai-apps .k-art { margin-left: 2%; } .k-free-robux-nitro .k-art { grid-column: 1 / span 5; margin-inline: 4% 0; }
   .k-fake-mods-extensions .k-art { grid-column: 7 / span 6; margin-inline: 8% 0; }
-  .eel-tail { margin-left: -90px; } .eel-body.wide { display: none; } .eel-body.narrow { display: flex; }
+  .eel-tail { margin-left: -90px; } .eel-body.wide { display: none; } .eel-body.narrow { display: flex; } .k-paste-this-command .k-parts { grid-column: 2 / span 7; }
   /* Narrower drawings, words as long as ever: each cry finds its place beside what it is about. */
   .k-free-robux-nitro .shout { left: 26%; top: -4%; }
   .k-cracked-programs .shout { background: var(--lamp); padding: 0.42em 0.62em 0.5em; left: -4%; top: 4%; translate: none; width: auto; white-space: nowrap; rotate: -6deg; }

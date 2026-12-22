@@ -84,6 +84,7 @@ export const T = {
     list: { en: 'See them as a list', es: 'Verlos en una lista' },
     play: { en: 'Play it card by card', es: 'Jugar carta a carta' },
     listTitle: { en: 'Bait or real? The answers', es: '¿Pica o no pica? Las respuestas' },
+    listLead: { en: 'The five answers, and why.', es: 'Las cinco respuestas y por qué.' },
     score5: { en: 'Your answers so far', es: 'Tus respuestas hasta ahora' },
     got: { en: 'right', es: 'bien' },
     missed: { en: 'wrong', es: 'mal' },

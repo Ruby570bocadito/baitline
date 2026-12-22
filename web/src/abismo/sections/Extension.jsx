@@ -73,7 +73,7 @@ function Watch() {
         <div className="baitline-banner">
           <div className="baitline-head">
             <Mark className="baitline-mark baitline-mark-large" />
-            <div className="baitline-titles"><span className="baitline-eyebrow">Baitline</span><strong className="baitline-title">{w.title}</strong></div>
+            <div className="baitline-titles"><span className="baitline-eyebrow">Baitline</span><strong className="baitline-title">{w.title}</strong></div>{/* taste-skill-ignore: the extension’s own piece */}
             <span className="baitline-pal"><Art box={[0, 6, 240, 162]} svg={FISH} /><Perch mood="alarmed" className="perch-ext" dock /></span>
           </div>
           <p className="baitline-lead"><Whole text={w.lead.text} /> <strong className="baitline-spread">{w.lead.spread}</strong></p>
