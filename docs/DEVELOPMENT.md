@@ -23,7 +23,7 @@ npm install
 npm test                       # signals, census, statistics, extension, "nothing unsafe in published data"
 npm run typecheck              # TypeScript, strict, for the Node code and the extension
 cp .env.example .env           # then put your YouTube Data API key in .env (npm run census reads it)
-npm run census                 # one census run, of the searches whose turn it is (about 2,800 quota units)
+npm run census                 # one census run, of the searches whose turn it is (27 of the API's 100 searches a day)
 npm run analysis               # history (and 30-day retention), survival, network, lure of the week, claims.json
 npm run build:extension        # the extension, into extension/dist
 node dev/e2e-extension.mjs     # the real extension in Chrome on the offline test page, English and Spanish

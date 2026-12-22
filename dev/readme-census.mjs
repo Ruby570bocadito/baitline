@@ -61,6 +61,9 @@ function para(text, width = 118) {
   return lines.join('\n');
 }
 
+/** How few videos hold the views, in words: the total alone would read as if every lure had many. */
+const concentrated = (half) => (half === 1 ? 'at least half of them on a single video' : `half of them on just ${n(half)} videos`);
+
 /** The template finding in words: "copied by 6 channels (2 of them hold 87% of its views)". */
 function copiedBy(t) {
   const two = t.topTwoChannels?.share;
@@ -85,7 +88,7 @@ function downloadsSection(d) {
     [
       `| Census run of ${at}, scored with signal set ${d.signalSet} | Videos checked | Flagged as lures | Views on those lures (views, not people) |`,
       '|---|---|---|---|',
-      `| All ${d.searches} searches, in English and Spanish, published in the last ${d.windowDays} days | ${n(val(d.videosSeen))} | **${n(val(d.lures))}**, from ${n(val(d.lureChannels))} channels | **${n(val(d.viewsOnLures))}** |`,
+      `| All ${d.searches} searches, in English and Spanish, published in the last ${d.windowDays} days | ${n(val(d.videosSeen))} | **${n(val(d.lures))}**, from ${n(val(d.lureChannels))} channels | **${n(val(d.viewsOnLures))}**${typeof val(d.luresHoldingHalfOfViews) === 'number' ? `, ${concentrated(val(d.luresHoldingHalfOfViews))}` : ''} |`,
       ...counts.map(row),
     ].join('\n'),
     para(
@@ -117,7 +120,7 @@ export function censusText(claims) {
     ...(d
       ? [
           item(
-            `**${n(val(d.lures))} of ${n(val(d.videosSeen))}** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone, premium apps, AI apps, free Robux and Nitro, mods) were flagged as lures in the census of ${when(d.date)} (Baitline's own verdict, signal set ${d.signalSet}), with ${n(val(d.viewsOnLures))} views (views, not people).`,
+            `**${n(val(d.lures))} of ${n(val(d.videosSeen))}** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone, premium apps, AI apps, free Robux and Nitro, mods) were flagged as lures in the census of ${when(d.date)} (Baitline's own verdict, signal set ${d.signalSet}).`,
           ),
         ]
       : []),
@@ -136,7 +139,7 @@ export function censusText(claims) {
     ['Flagged as lures by Baitline (2 or more signals)', `**${n(lures)}**, from ${n(val(c.lureChannels))} channels`],
     [
       'Views on those flagged lures (views, not people)',
-      `**${n(views)}**, half of them on just ${n(val(c.luresHoldingHalfOfViews))} videos; about ${pct0(val(c.topChannelShareOfViews))} on one channel`,
+      `**${n(views)}**, ${concentrated(val(c.luresHoldingHalfOfViews))}${typeof val(c.topChannelShareOfViews) === 'number' ? `; about ${pct0(val(c.topChannelShareOfViews))} on one channel` : ''}`,
     ],
     ...(hasTemplate ? [[`One description template, ${copiedBy(t)}`, `**${pct1(t.value)} of all the views on lures** (${n(t.videos)} videos)`]] : []),
     ...(coord?.channels

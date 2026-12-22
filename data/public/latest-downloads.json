@@ -158,5 +158,6 @@
  "rounding": {
   "sharedDestinations[].views": "two significant figures",
   "topics[].viewsOnLures": "two significant figures"
- }
+ },
+ "region": null
 }

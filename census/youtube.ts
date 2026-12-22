@@ -12,8 +12,12 @@
 
 export const API_BASE = 'https://www.googleapis.com/youtube/v3/';
 
-/** Quota units per call (YouTube Data API v3 costs): search.list 100, videos.list and channels.list 1. */
-export const QUOTA_COST: Record<string, number> = { search: 100, videos: 1, channels: 1 };
+/** What a project may ask in a day, both counted again from midnight Pacific time: since 1 June 2026 searches have an
+ *  allowance of their own, 100 search.list calls, and every other method shares 10,000 units
+ *  (developers.google.com/youtube/data/determine_quota_cost, read on 22 Dec 2026). */
+export const DAILY = { searches: 100, units: 10_000 } as const;
+/** Units per call of the other methods the census uses. A search takes none: it is one of the day's searches. */
+export const UNIT_COST: Readonly<Record<string, number>> = { videos: 1, channels: 1 };
 
 const QUOTA_REASONS = new Set(['quotaExceeded', 'dailyLimitExceeded', 'dailyLimitExceededUnreg']);
 const RATE_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded', 'RATE_LIMIT_EXCEEDED']);
@@ -91,8 +95,8 @@ export interface ClientOptions {
 
 export interface YouTubeClient {
   call(endpoint: string, params: Record<string, string>): Promise<any>;
-  /** Requests made, retries, and an estimate of the quota units spent (failed requests count too). */
-  stats: { requests: number; retries: number; units: number };
+  /** Requests made, retries, and an estimate of what they took from the day's two allowances (failed requests count too). */
+  stats: { requests: number; retries: number; searches: number; units: number };
 }
 
 export function createYouTubeClient(opts: ClientOptions): YouTubeClient {
@@ -105,7 +109,7 @@ export function createYouTubeClient(opts: ClientOptions): YouTubeClient {
   const timeoutMs = opts.timeoutMs ?? 30_000;
   const random = opts.random ?? Math.random;
   const redact = (text: string) => text.split(opts.key).join('[key]');
-  const stats = { requests: 0, retries: 0, units: 0 };
+  const stats = { requests: 0, retries: 0, searches: 0, units: 0 };
 
   async function call(endpoint: string, params: Record<string, string>): Promise<any> {
     const url = new URL(endpoint, API_BASE);
@@ -119,7 +123,8 @@ export function createYouTubeClient(opts: ClientOptions): YouTubeClient {
       let detail: string;
       let wait: number | undefined;
       stats.requests++;
-      stats.units += QUOTA_COST[endpoint] ?? 1;
+      if (endpoint === 'search') stats.searches++;
+      else stats.units += UNIT_COST[endpoint] ?? 1;
       try {
         const res = await doFetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { accept: 'application/json' } });
         const body = await res.text();
@@ -151,7 +156,7 @@ export function createYouTubeClient(opts: ClientOptions): YouTubeClient {
       const rateLimited = status === 429 || (reason !== null && RATE_REASONS.has(reason));
       if (attempt >= retries) {
         // A rate limit that outlasts every retry is the quota running out: stop the whole run now, before more searches
-        // spend units for nothing (census/run.ts exits 2 and writes nothing).
+        // are spent for nothing (census/run.ts exits 2 and writes nothing).
         if (rateLimited) throw new QuotaExceededError(endpoint, reason ?? 'rateLimitExceeded');
         throw new YouTubeApiError(endpoint, status, reason, `${what} (gave up after ${attempt + 1} attempts)`);
       }

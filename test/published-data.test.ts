@@ -267,6 +267,14 @@ inBoth('latest-downloads.json: the fields of latest.json, and counts by topic th
   }
 });
 
+inBoth('claims.json gives no share of the biggest channels when each has one lure: it would be the views of one video', (place) => {
+  const claims = readJson(place, 'claims.json');
+  for (const c of [claims?.census, claims?.downloads]) {
+    if (!c || c.lures.value !== c.lureChannels.value) continue;
+    assert.deepEqual([c.topChannelShareOfViews ?? null, c.top2ChannelsShareOfViews ?? null], [null, null], c.run);
+  }
+});
+
 inBoth('every history line says which signal set scored it, and every change of set is listed', (place) => {
   const history = readJson(place, 'history.json');
   if (!history) return;

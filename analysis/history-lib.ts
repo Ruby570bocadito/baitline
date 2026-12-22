@@ -17,7 +17,7 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
-import { FAMILIES, familyOf, isFamily, type Family } from '../census/families.ts';
+import { FAMILIES, LATEST_FILE, familyOf, isFamily, type Family } from '../census/families.ts';
 import { LEGACY_SIGNAL_SET, RETENTION_DAYS, channelOf, compactTracker, normalizeTracker, upgradeLatest, viewsTotal, withGains } from '../census/lib.ts';
 import { querySetOfRun } from '../census/query-set.ts';
 import { cohortPathIn, readCohort, readRun, runNames, trackerPathIn } from '../census/runs.ts';
@@ -38,6 +38,8 @@ export interface RunAggregate {
    *  "unknown" only for a line without one whose run file is gone (there is none: the lines of the two runs before
    *  2026-12-20T1529 were named from their run files). */
   querySet: string;
+  /** The country the searches were asked as (census/lib.ts SEARCH_REGION); absent for a run that named none. */
+  region?: string;
   queries: number;
   videosSeen: number;
   lures: number;
@@ -90,6 +92,7 @@ interface RunContent {
   queries?: string[];
   controlQueries?: string[];
   querySet?: unknown;
+  region?: unknown;
   signalSet?: unknown;
   videos: RunRow[];
 }
@@ -111,6 +114,7 @@ function line(a: Partial<RunAggregate> & { run: string }): RunAggregate {
     ...(isFamily(a.family) ? { family: a.family } : {}),
     signalSet: a.signalSet ?? LEGACY_SIGNAL_SET,
     querySet: typeof a.querySet === 'string' ? a.querySet : 'unknown',
+    ...(typeof a.region === 'string' ? { region: a.region } : {}),
     queries: a.queries ?? 0,
     videosSeen: a.videosSeen ?? 0,
     lures: a.lures ?? 0,
@@ -139,6 +143,7 @@ export function aggregateRun(run: string, file: RunContent): RunAggregate {
     family: isFamily(file.family) ? file.family : undefined,
     signalSet: signalSetOf(file),
     querySet: querySetOfRun(file),
+    region: typeof file.region === 'string' ? file.region : undefined,
     queries: file.queries?.length ?? 0,
     videosSeen: census.length,
     lures: lures.length,
@@ -261,20 +266,21 @@ export interface HistoryResult {
   cohortDeleted: boolean;
   /** Tracker entries whose views were dropped because they could not be refreshed for the retention period. */
   droppedViews: number;
-  /** latest.json was in an older form (plain lure ids, link keys, vendor hosts or exact views) and was brought up to date. */
+  /** A family's summary was in an older form (plain lure ids, link keys, vendor hosts, exact views or no region) and was
+   *  brought up to date. */
   latestUpgraded: boolean;
   /** Days since tracker.json was last refreshed, when it is older than the retention period. */
   staleTrackerDays: number | null;
 }
 
-/** Updates <dir>/history.json from every run file in <runsDir>, brings <runsDir>/tracker.json and <dir>/latest.json to
- *  their minimal form, then deletes the expired run files. A dry run writes only history.json and deletes nothing. */
+/** Updates <dir>/history.json from every run file in <runsDir>, brings <runsDir>/tracker.json and each family's summary
+ *  (latest.json, latest-downloads.json) to their minimal form, then deletes the expired run files. A dry run writes only
+ *  history.json and deletes nothing. */
 export function updateHistory(opts: { dir: string; runsDir: string; now?: number; days?: number; dryRun?: boolean }): HistoryResult {
   const now = opts.now ?? Date.now();
   const days = opts.days ?? RETENTION_DAYS;
   const historyPath = join(opts.dir, 'history.json');
   const trackerPath = trackerPathIn(opts.runsDir);
-  const latestPath = join(opts.dir, 'latest.json');
 
   const files = runNames(opts.runsDir).map((run) => {
     const content: RunContent = readRun(opts.runsDir, run);
@@ -289,6 +295,10 @@ export function updateHistory(opts: { dir: string; runsDir: string; now?: number
       `One line per census run. Run files are deleted ${days} days after the run (YouTube API Services terms); their line stays here. ` +
       'Counts are comparable only between runs scored with the same signalSet and searched with the same querySet; ' +
       'signalSetChanges lists where the rules changed and querySetChanges where the searches changed (census/query-set.ts).' +
+      // Only once a run has named its country: until then every line is alike.
+      (runs.some((a) => a.region)
+        ? ' YouTube also answers a search differently by country: region is the country the searches were asked as, and a line without one let YouTube go by the place of the machine that asked, so part of a jump between the two is the place.'
+        : '') +
       // Only once there is a run of the second family, so a history of cheats runs alone reads as it always did.
       (runs.some((a) => familyOf(a) !== 'cheats')
         ? ' Two families of searches take turns (census/families.ts): a line whose family is "downloads" is not comparable with the others, which are the cheats family (also those that name none); each list of changes follows one family at a time.'
@@ -335,10 +345,13 @@ export function updateHistory(opts: { dir: string; runsDir: string; now?: number
   }
 
   let latestUpgraded = false;
-  if (existsSync(latestPath)) {
-    const latest = JSON.parse(readFileSync(latestPath, 'utf8'));
-    latestUpgraded = upgradeLatest(latest);
-    if (latestUpgraded && !opts.dryRun) writeFileAtomic(latestPath, JSON.stringify(latest, null, 1));
+  for (const file of Object.values(LATEST_FILE)) {
+    const path = join(opts.dir, file);
+    if (!existsSync(path)) continue;
+    const latest = JSON.parse(readFileSync(path, 'utf8'));
+    if (!upgradeLatest(latest)) continue;
+    latestUpgraded = true;
+    if (!opts.dryRun) writeFileAtomic(path, JSON.stringify(latest, null, 1));
   }
 
   // Delete only what the history now on disk really contains.

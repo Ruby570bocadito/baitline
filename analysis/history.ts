@@ -41,7 +41,7 @@ console.log(
     (archivedGains ? ` · first-flag views of ${archivedGains} lure(s) flagged ${history.retentionDays}+ days ago folded into the gain archive` : '') +
     (cohortDeleted ? ` · ${dryRun ? 'would delete' : 'deleted'} the removal cohort (not refreshed for ${history.retentionDays} days)` : '') +
     (droppedViews ? ` · views dropped for ${droppedViews} lure(s) not refreshed for ${history.retentionDays} days` : '') +
-    (latestUpgraded ? ' · latest.json brought to its current public form' : ''),
+    (latestUpgraded ? ' · the summaries (latest.json, latest-downloads.json) brought to their current public form' : ''),
 );
 if (staleTrackerDays !== null) {
   console.warn(

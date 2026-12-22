@@ -32,7 +32,7 @@
 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createYouTubeClient, QuotaExceededError } from './youtube.ts';
+import { createYouTubeClient, DAILY, QuotaExceededError } from './youtube.ts';
 import { LATEST_FILE, isFamily, lastRuns, nextFamily, type Family } from './families.ts';
 import { CensusWriteError, exitCodeFor, runCensus, type CensusResult } from './pipeline.ts';
 import { CURRENT_SET, TOPICS, querySetOf } from './query-set.ts';
@@ -60,15 +60,19 @@ export function options(args: string[]): { family: Family | null; out: string | 
   return { family, out };
 }
 
+type Cost = { requests: number; searches: number; units: number };
+/** What a pass took from the day's two allowances (census/youtube.ts): "84 requests: 27 of the day's 100 searches and 57 units". */
+const spentOf = (c: Cost) => `${c.requests} requests: ${c.searches} of the day's ${DAILY.searches} searches and ${c.units} units`;
+
 /** The lines of a finished pass: counts only. */
-export function report(result: CensusResult, cost: { requests: number; units: number }): string[] {
+export function report(result: CensusResult, cost: Cost): string[] {
   const { run, family, summary: s, check, cohort } = result;
   const lines = [
     `run ${run} (${family}, signals ${s.signalSet}, searches ${s.querySet}) · seen ${s.videosSeen} (+${s.control.videos} control, ${s.control.flaggedAsLure} flagged)` +
       ` · lures ${s.lures} (${s.viewsOnLures} views, ${s.lureChannels} channels) · suspicious ${s.suspicious}` +
       ` · tracked ${s.tracked} of this family: removed ${s.trackedRemoved}, cleaned ${s.trackedCleaned}, re-opened ${s.trackedReopened}` +
       ` · check of both families: ${check.asked} asked, ${check.alive} up, ${check.removed} removed, ${check.cleaned} cleaned, ${check.reopened} back, ${check.unchecked} unchecked` +
-      ` · shared destinations ${s.sharedDestinations.length} · ${cost.requests} requests, ~${cost.units} quota units`,
+      ` · shared destinations ${s.sharedDestinations.length} · ${spentOf(cost)}`,
   ];
   for (const t of s.topics ?? []) {
     const name = TOPICS[t.topic] ?? t.topic;
@@ -136,7 +140,7 @@ async function main(args: string[]): Promise<number> {
     }
     return 0;
   } catch (err: any) {
-    const spent = `${client.stats.requests} requests, ~${client.stats.units} quota units spent`;
+    const spent = spentOf(client.stats);
     if (err instanceof QuotaExceededError) {
       console.error(
         `census stopped: ${err.message}. Nothing was written: ${LATEST_FILE[family]}, the tracker and the run files are unchanged (${spent}).` +

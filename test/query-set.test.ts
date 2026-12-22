@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { CURRENT_SET, QUERY_SET, QUERY_SETS, TOPICS, fingerprint, querySetNamed, querySetOf, querySetOfRun } from '../census/query-set.ts';
 import { FAMILIES, familyOf } from '../census/families.ts';
 import { readSearches } from '../census/searches.ts';
-import { QUOTA_COST } from '../census/youtube.ts';
+import { DAILY, UNIT_COST } from '../census/youtube.ts';
 import { COHORT_REFRESH_UNITS } from '../census/cohort.ts';
 import { querySetChanges, type RunAggregate } from '../analysis/history-lib.ts';
 
@@ -80,20 +80,23 @@ test('the fingerprint ignores order, capitals, spaces and repeats, which change 
   assert.equal(querySetOfRun({}), 'unknown');
 });
 
-// docs/DATA.md ("Searches and quota") shows the same arithmetic. Per run: 100 units per search; videos.list and
-// channels.list take 50 ids per call (1 unit), at most one call each per search; the tracker refresh asks 50 tracked lures
-// per call (1 unit): 100 units cover 5,000 lures asked, far more than the census follows; the removal cohort
-// (census/cohort.ts) asks at most 400 ids, 50 per call: 8 units. Two runs a day.
-test('two census runs a day stay under 6,000 of the 10,000 daily quota units, whichever family each one searches', () => {
-  assert.equal(QUOTA_COST.search, 100);
+// docs/DATA.md ("Searches and quota") shows the same arithmetic. A project has 100 searches a day, and 10,000 units for every
+// other method. Per run: one search per query; videos.list and channels.list take 50 ids per call (1 unit), at most one
+// call each per search; the tracker refresh asks 50 tracked lures per call (1 unit): 100 units cover 5,000 lures asked, far
+// more than the census follows; the removal cohort (census/cohort.ts) asks at most 400 ids, 50 per call: 8 units. Two runs
+// a day by themselves, and room for one more by hand.
+test("two census runs a day and one by hand fit in the day's 100 searches, whichever family each one searches", () => {
+  assert.deepEqual({ ...DAILY }, { searches: 100, units: 10_000 });
   assert.equal(COHORT_REFRESH_UNITS, 8);
-  const bounds = FAMILIES.map((family) => {
+  const cost = FAMILIES.map((family) => {
     const { queries, controlQueries } = readSearches(family);
     const searches = queries.length + controlQueries.length;
-    return searches * QUOTA_COST.search + searches * QUOTA_COST.videos + searches * QUOTA_COST.channels + 100 + COHORT_REFRESH_UNITS;
+    return { searches, units: searches * (UNIT_COST.videos + UNIT_COST.channels) + 100 + COHORT_REFRESH_UNITS };
   });
-  assert.deepEqual(bounds, [2862, 2862], 'the bounds docs/DATA.md gives for one run of each family');
-  assert.ok(2 * Math.max(...bounds) <= 6000, `two runs cost ${2 * Math.max(...bounds)} units a day at most`);
+  assert.deepEqual(cost, [{ searches: 27, units: 162 }, { searches: 27, units: 162 }], 'what docs/DATA.md gives for one run of each family');
+  const most = Math.max(...cost.map((c) => c.searches));
+  assert.ok(3 * most <= DAILY.searches, `three runs of ${most} searches need ${3 * most} of the day's ${DAILY.searches}`);
+  assert.ok(3 * Math.max(...cost.map((c) => c.units)) <= DAILY.units / 10, 'the other calls take under a tenth of their allowance');
 });
 
 test('every published history line names its query set, and every change of query set is listed', { skip: !existsSync(join(ROOT, 'data', 'public', 'history.json')) && 'no history.json' }, () => {

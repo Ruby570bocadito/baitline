@@ -28,8 +28,9 @@ const EXAMPLE = {
   es: { id: 'example', title: 'Aimbot GRATIS para Fortnite 2026 (indetectable)', description: 'Descarga: hxxps://www[.]mediafire[.]com/folder/…\nContraseña: 1234\nDesactiva el antivirus antes de abrirlo' },
 };
 
-/** The numbers of one family of searches that the page shows; their scopes are in the words around them (copy.js). */
-const numbers = (c) => ({ date: c.date, days: c.windowDays, seen: c.videosSeen.value, lures: c.lures.value, views: c.viewsOnLures.value });
+/** The numbers of one family of searches that the page shows; their scopes are in the words around them (copy.js). `half` is
+ *  how few of the lures hold half of the views, so the total is never read as if every lure had many. */
+const numbers = (c) => ({ date: c.date, days: c.windowDays, seen: c.videosSeen.value, lures: c.lures.value, views: c.viewsOnLures.value, half: c.luresHoldingHalfOfViews?.value ?? null });
 
 export function repoFacts({ root = ROOT, data = join(root, 'data', 'public') } = {}) {
   const claims = json(data, 'claims.json');

@@ -10,6 +10,7 @@ import { chatLinkCount, hostKind, lookupKey, pointsToComment, summarise, type Ca
 import { aiSentences, sentenceAround, talksToAiFinding } from '../analysis/findings.ts';
 import { buildSurvival } from '../analysis/survival.ts';
 import { RUN_LEVEL, WORDS, buildClaims, keepRunLevel, spanishQueries, twoFigures } from '../analysis/claims.ts';
+import { SEARCH_REGION } from '../census/lib.ts';
 import { TOPICS } from '../census/query-set.ts';
 import { templateFingerprint } from '../census/templates.ts';
 import { madeUpCensus } from './helpers/made-up-census.ts';
@@ -250,6 +251,9 @@ test('run-level census numbers are kept for the same run when its file is gone, 
   const scrubbed = keepRunLevel({ ...fresh, topChannelShareOfViews: null, top2ChannelsShareOfViews: null }, older) as any;
   assert.deepEqual(scrubbed.topChannelShareOfViews, { value: 0.38, of: 1929269 });
   assert.deepEqual(scrubbed.top2ChannelsShareOfViews, { value: 0.73, videos: 29, of: 1929269 });
+  // As many lures as channels: what an older file said of the biggest ones is not brought back, the rest is.
+  const each = keepRunLevel({ ...fresh, lures: { value: 49 }, lureChannels: { value: 49 }, topChannelShareOfViews: null, top2ChannelsShareOfViews: null }, older) as any;
+  assert.deepEqual([each.topChannelShareOfViews, each.top2ChannelsShareOfViews, each.luresHoldingHalfOfViews], [null, null, { value: 7 }]);
 });
 
 test('claims.ts on a clone without the private run file keeps every published census number', () => {
@@ -363,6 +367,9 @@ test('claims: the downloads section has the same kind of numbers as census, with
   assert.deepEqual([downloads.run, downloads.querySet, downloads.searches], [latest.run, 'd1', 20]);
   assert.deepEqual([downloads.videosSeen.value, downloads.lures.value, downloads.lures.of, downloads.viewsOnLures.value], [latest.videosSeen, latest.lures, latest.videosSeen, latest.viewsOnLures]);
   assert.deepEqual([downloads.spanishSearches.querySet, downloads.spanishSearches.searches], ['d1', 5]);
+  // The country its searches were asked as is part of what was counted.
+  assert.equal(downloads.region, SEARCH_REGION);
+  assert.match(downloads.videosSeen.scope, /, asked as from the United States \(YouTube answers a search differently by country\), published in the 60 days before the run;/);
   // Its own words: what was searched, not evaluated, never labelled, its own network file.
   for (const name of Object.values(TOPICS)) assert.ok(downloads.videosSeen.scope.toLowerCase().includes(name.toLowerCase()), `the scope names ${name}`);
   assert.equal(WORDS.downloads.searches.split(';').length, Object.keys(TOPICS).length);
@@ -403,6 +410,12 @@ test('claims: a small downloads run gives no number that isolates one lure; the 
     assert.match(c.downloads.medianViewsPerLure.scope, /rounded to two significant figures/);
     assert.equal(c.downloads.top7ShareOfViews, null);
     assert.equal(c.downloads.viewsOnLures.value, 441270, 'the total of the run stays exact');
+    // Every channel has one lure here, so a channel's share of that total would be the views of one known video: neither
+    // family gives it. How few lures hold half of the views is still said.
+    for (const f of [c.census, c.downloads]) assert.deepEqual([f.topChannelShareOfViews, f.top2ChannelsShareOfViews, f.luresHoldingHalfOfViews.value], [null, null, 3]);
+    // These runs named no country, and nothing is said of one.
+    assert.equal(c.census.region, null);
+    assert.doesNotMatch(c.census.videosSeen.scope + c.downloads.videosSeen.scope, /asked as from/);
     // With enough lures beside the top 7 it comes back.
     writeFileSync(join(pub, 'latest-downloads.json'), JSON.stringify({ ...run('2026-12-24T0000', 'downloads', [...views, 5, 4, 3]), topics: [] }));
     assert.equal((buildClaims(pub) as any).downloads.top7ShareOfViews.views, 420028);

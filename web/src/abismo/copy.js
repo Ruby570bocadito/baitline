@@ -293,7 +293,10 @@ export const T = {
     },
     seen: { en: 'videos checked', es: 'vídeos revisados' },
     lures: { en: 'flagged as bait: Baitline’s own verdict', es: 'marcados como cebo: el veredicto es de Baitline' },
-    views: { en: 'views on those videos: views, not people', es: 'visitas en esos vídeos: visitas, no personas' },
+    views: {
+      en: (half) => `views on those videos${!half ? '' : half === 1 ? ', at least half on a single one' : `, half of them on just ${half}`}: views, not people`,
+      es: (half) => `visitas en esos vídeos${!half ? '' : half === 1 ? ', al menos la mitad en uno solo' : `, la mitad en solo ${half}`}: visitas, no personas`,
+    },
     date: {
       en: (d, days) => `Census of ${d}: videos published in the ${days} days before. It reads public titles and descriptions, nothing else.`,
       es: (d, days) => `Censo del ${d}: vídeos publicados en los ${days} días anteriores. Solo lee títulos y descripciones públicas.`,

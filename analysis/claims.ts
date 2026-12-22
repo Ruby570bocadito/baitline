@@ -70,9 +70,20 @@ export const RUN_LEVEL = [
 export function keepRunLevel<T extends Record<string, any>>(fresh: T, old: Record<string, any> | null | undefined): T {
   if (!old || old.run !== fresh.run) return fresh;
   const out: Record<string, any> = { ...fresh };
-  for (const k of RUN_LEVEL) if ((out[k] === null || out[k] === undefined) && old[k] != null) out[k] = currentChannelForm(k, old[k]);
+  const single = oneLureEach(fresh.lures?.value, fresh.lureChannels?.value);
+  for (const k of RUN_LEVEL) {
+    if (single && CHANNEL_SHARES.has(k)) continue;
+    if ((out[k] === null || out[k] === undefined) && old[k] != null) out[k] = currentChannelForm(k, old[k]);
+  }
   return out as T;
 }
+
+/** The two figures about the biggest channels. In a run with as many lures as lure channels every channel has one lure, so
+ *  its number of videos is known and a share of the exact total would be the views of that one video: neither figure is
+ *  given then (docs/DATA.md, "No exact numbers for one video, channel or link"). luresHoldingHalfOfViews still says when a
+ *  single video holds half of the views. */
+const CHANNEL_SHARES: ReadonlySet<string> = new Set(['topChannelShareOfViews', 'top2ChannelsShareOfViews']);
+const oneLureEach = (lures: unknown, channels: unknown): boolean => typeof lures === 'number' && lures > 0 && lures === channels;
 
 /** A channel figure kept from an older claims.json in today's form: no views and no video count of a single channel
  *  (docs/DATA.md), shares to two decimals, the two top channels' videos as one sum. Other values pass unchanged. */
@@ -92,6 +103,8 @@ function currentChannelForm(key: string, value: any): any {
 /** Views rounded to two significant figures (728,465 → 730,000). No single channel's views are published any more, rounded
  *  or not (docs/DATA.md); kept for the tests and for sums of several channels. */
 export const twoFigures = (n: number): number => (n > 0 ? Number(n.toPrecision(2)) : n);
+/** "the United States" for US: the country of a run's searches, in words. */
+const countryName = (code: string): string => (code === 'US' ? 'the United States' : (new Intl.DisplayNames('en', { type: 'region' }).of(code) ?? code));
 /** A share of one or two channels, to two decimals: with the total views public, a finer share would give their views. */
 const round2 = (x: unknown) => (typeof x === 'number' && !Number.isNaN(x) ? Math.round(x * 100) / 100 : null);
 
@@ -117,6 +130,9 @@ function censusClaims(latest: any, run: any, runId: string, network: any, family
   // Views on lures by channel (the run's salted channel key, never an id or a name).
   const byChannel = lures ? [...Map.groupBy(lures, (v: any) => v.channelKey ?? v.channelId ?? v.id).values()].map((vs) => ({ views: vs.reduce((a: number, v: any) => a + v.views, 0), videos: vs.length })) : null;
   byChannel?.sort((a, b) => b.views - a.views);
+  const single = oneLureEach(latest.lures, latest.lureChannels);
+  // The country the searches were asked as, for the runs that named one (census/lib.ts SEARCH_REGION).
+  const askedAs = typeof latest.region === 'string' ? `, asked as from ${countryName(latest.region)} (YouTube answers a search differently by country)` : '';
   // A share of the top one or two channels, to two decimals; never views, and never the video count of one channel.
   const topChannels = (n: number) => {
     const top = byChannel!.slice(0, n);
@@ -161,13 +177,15 @@ function censusClaims(latest: any, run: any, runId: string, network: any, family
     date: latest.generatedAt,
     searches: latest.queries,
     windowDays: latest.windowDays ?? 60,
+    // The country the searches were asked as; null for a run that named none.
+    region: latest.region ?? null,
     signalSet: run?.signalSet ?? latest.signalSet ?? null,
     // The searches behind these numbers (census/query-set.ts): numbers of different query sets are not comparable.
     querySet: typeof latest.querySet === 'string' ? latest.querySet : run ? querySetOfRun(run) : null,
     rule: `a video is flagged as a lure at 2 or more signals of the signal set the run used; since v3.0 a strong signal, a command to paste and run, counts as two${run?.signalSet ?? latest.signalSet ? '' : ' (v1: this run predates the signalSet field)'}`,
     videosSeen: {
       value: latest.videosSeen,
-      scope: `distinct videos returned by the ${latest.queries} census searches for ${words.searches}, published in the ${latest.windowDays ?? 60} days before the run; videos found only by the control searches are not counted`,
+      scope: `distinct videos returned by the ${latest.queries} census searches for ${words.searches}${askedAs}, published in the ${latest.windowDays ?? 60} days before the run; videos found only by the control searches are not counted`,
     },
     lures: {
       value: latest.lures,
@@ -187,14 +205,14 @@ function censusClaims(latest: any, run: any, runId: string, network: any, family
       ? { value: r3(top7! / totalViews), views: top7, of: totalViews, scope: 'share of the views on flagged lures held by the 7 most-viewed lures: the views total is driven by a few videos' }
       : null,
     luresHoldingHalfOfViews: views ? { value: half, of: lureCount, scope: 'fewest flagged lures that together hold half of the views on lures' } : null,
-    topChannelShareOfViews: byChannel?.length
+    topChannelShareOfViews: byChannel?.length && !single
       ? (({ videos: _one, ...top }) => ({
           ...top,
           scope: "share of the views on flagged lures held by the one channel with the most (never named), to two decimals; no views and no video count of a single channel are published, as they would help identify it (docs/DATA.md)",
         }))(topChannels(1))
       : null,
     top2ChannelsShareOfViews:
-      byChannel && byChannel.length >= 2
+      byChannel && byChannel.length >= 2 && !single
         ? { ...topChannels(2), scope: 'share of the views on flagged lures held by the two channels with the most, to two decimals; videos: their flagged lures together (never per channel)' }
         : null,
     sharedTemplates: net?.templates

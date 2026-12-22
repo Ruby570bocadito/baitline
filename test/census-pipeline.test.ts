@@ -241,8 +241,8 @@ test('a full pass writes the private run, the minimal tracker and the summary: d
     assert.equal(rawLines.length, 6);
     assert.match(rawLines.find((l) => l.id === 'fxLureA0001').description, /hxxps:\/\/www\[\.\]mediafire\[\.\]com/);
 
-    // 3 searches (100 units each) + 1 videos + 1 channels + 1 refresh of open lures + 1 re-check of removed ones.
-    assert.equal(client.stats.units, 3 * 100 + 4);
+    // 3 searches; then 1 videos + 1 channels + 1 refresh of open lures + 1 re-check of removed ones, a unit each.
+    assert.deepEqual([client.stats.searches, client.stats.units], [3, 4]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

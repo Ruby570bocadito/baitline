@@ -247,7 +247,7 @@ test('the census draws the cohort once, then refreshes it with part=status only,
     const w = cohortWorld();
     const first = await pass(dir, w, new Date(T0));
     assert.deepEqual([first.result.cohort?.drawn, first.result.cohort?.size], [true, 24]);
-    assert.equal(first.client.stats.units, 100 + 1 + 1, 'drawing costs nothing: the search just saw every video');
+    assert.deepEqual([first.client.stats.searches, first.client.stats.units], [1, 1 + 1], 'drawing costs nothing: the search just saw every video');
     const path = join(dir, 'runs-private', 'removal-cohort.json');
     const c0 = JSON.parse(readFileSync(path, 'utf8'));
     assert.deepEqual(c0.population, { lure: 12, suspicious: 0, clean: 12 });
@@ -266,7 +266,7 @@ test('the census draws the cohort once, then refreshes it with part=status only,
     const statusCalls = second.yt.calls.filter((call) => call.endpoint === 'videos' && call.params.part === 'status');
     assert.equal(statusCalls.length, 1, 'one call for the ids nobody had settled');
     assert.deepEqual(statusCalls[0].params.id.split(',').sort(), [id('fxCl', 8), id('fxCl', 9), id('fxCl', 10), id('fxCl', 11)].sort());
-    assert.equal(second.client.stats.units, 100 + 1 + 1 + 1 + 1, 'search, details, channels, tracker refresh, cohort refresh');
+    assert.deepEqual([second.client.stats.searches, second.client.stats.units], [1, 1 + 1 + 1 + 1], 'details, channels, tracker refresh, cohort refresh');
     const c1 = JSON.parse(readFileSync(path, 'utf8'));
     assert.equal(c1.videos[id('fxLu', 0)].removedAt, at(0.5));
     assert.equal(c1.videos[id('fxCl', 11)].removedAt, at(0.5));

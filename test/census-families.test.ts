@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FAMILIES, familyOf, lastRuns, nextFamily, type Family } from '../census/families.ts';
-import { TOPIC_MIN, addLures, applyRefresh, compactTracker, lureHash, summarize, topicCounts, viewsTotal, withGains, type Tracker, type VideoRow } from '../census/lib.ts';
+import { SEARCH_REGION, TOPIC_MIN, addLures, applyRefresh, compactTracker, lureHash, summarize, topicCounts, viewsTotal, withGains, type Tracker, type VideoRow } from '../census/lib.ts';
 import { familySince, familyTracker, joinFamily, newestRun, type TrackerFile } from '../census/runs.ts';
 import { readSearches } from '../census/searches.ts';
 import { options, report } from '../census/run.ts';
@@ -98,11 +98,12 @@ test('a run writes the summary of its own family and leaves the other family\'s 
     const downloads = JSON.parse(readFileSync(join(pub, 'latest-downloads.json'), 'utf8'));
     assert.deepEqual(downloads, JSON.parse(JSON.stringify(result.summary)));
     assert.deepEqual([downloads.family, downloads.querySet, downloads.queries, downloads.run], ['downloads', 'd1', 20, '2026-12-22T2128']);
-    // It searched its own lists, with the same rules: the last 60 days, one page of ids, 27 searches of 100 units.
+    // It searched its own lists, with the same rules: the last 60 days, one page of ids, always asked as from one country.
     const searches = calls.filter((c) => c.endpoint === 'search');
     const { queries, controlQueries } = readSearches('downloads');
     assert.deepEqual(searches.map((c) => c.params.q), [...queries, ...controlQueries]);
-    for (const c of searches) assert.deepEqual([c.params.publishedAfter, c.params.maxResults], [at(12 - 60 * 24), '50']);
+    for (const c of searches) assert.deepEqual([c.params.publishedAfter, c.params.maxResults, c.params.regionCode], [at(12 - 60 * 24), '50', SEARCH_REGION]);
+    assert.equal(downloads.region, SEARCH_REGION, 'and the summary says which');
     // The run file names its family and the topic of each search.
     const file = read(root, 'runs-private', '2026-12-22T2128.json');
     assert.equal(familyOf(file), 'downloads');
@@ -114,8 +115,11 @@ test('a run writes the summary of its own family and leaves the other family\'s 
   }
 });
 
-test('the quota of a run of either family is what it was: 27 searches and a few calls of 1 unit', () => {
-  for (const { family, units } of made.runs) assert.ok(units >= 2700 && units <= 2862, `a ${family} run took ${units} units`);
+test('a run of either family takes 27 searches and a few calls of 1 unit', () => {
+  for (const { family, searches, units } of made.runs) {
+    assert.equal(searches, 27, family);
+    assert.ok(units > 0 && units <= 162, `a ${family} run took ${units} units`);
+  }
 });
 
 // --- counts by topic ------------------------------------------------------------------------------------------------------
@@ -413,7 +417,8 @@ test('census/run.ts takes a family and a folder to write to, and refuses anythin
 
 test('what a run prints is counts only: no id, title, channel or link, and no count that is not published', () => {
   for (const { result } of made.runs) {
-    const text = report(result, { requests: 60, units: 2740 }).join('\n');
+    const text = report(result, { requests: 66, searches: 27, units: 39 }).join('\n');
+    assert.ok(text.includes("66 requests: 27 of the day's 100 searches and 39 units"), text);
     const names = made.runs.flatMap((r) => Object.keys(read(made.root, 'runs-private', 'tracker.json').videos)).filter((id) => text.includes(id));
     assert.deepEqual(names, [], 'a video id');
     assert.doesNotMatch(text, /Photoshop Free|Keyless|UCfx|https?:|mediafire|vendor/i);

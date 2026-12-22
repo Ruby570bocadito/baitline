@@ -367,7 +367,7 @@ test('shared destinations: two channels on one link count, one channel on its ow
 test('run names and run files carry the signal set and the query set', () => {
   assert.equal(runName('2026-12-20T15:30:12.345Z'), '2026-12-20T1530');
   const f = runFile({ stamp: 's', queries: ['q'], controlQueries: ['c'], rows: [row('v1')] });
-  assert.deepEqual(Object.keys(f), ['generatedAt', 'family', 'queries', 'controlQueries', 'querySet', 'windowDays', 'signalSet', 'signalIds', 'videos']);
+  assert.deepEqual(Object.keys(f), ['generatedAt', 'family', 'queries', 'controlQueries', 'querySet', 'windowDays', 'region', 'signalSet', 'signalIds', 'videos']);
   assert.equal(f.family, 'cheats');
   assert.equal(f.signalSet, SIGNAL_SET);
   assert.equal(f.signalSet, SIGNAL_SET);
@@ -441,7 +441,7 @@ test('every row carries its template fingerprint, never its words', () => {
 test('latest.json lists the live lures as hashes of their ids, never the ids, and keeps the fields the web page reads', () => {
   const tracker: Tracker = { up1: entry(), up2: entry(), gone: entry({ removedAt: 'r' }), clean: entry({ cleanedAt: 'c', cleanedSet: 'v2.1' }) };
   const s = summarize({ rows: [row('v1')], tracker, stamp: 's', run: 'r', queries: 1 });
-  for (const k of ['generatedAt', 'signalSet', 'querySet', 'windowDays', 'queries', 'videosSeen', 'lures', 'suspicious', 'lureChannelsOldQuiet', 'lureChannels',
+  for (const k of ['generatedAt', 'signalSet', 'querySet', 'windowDays', 'region', 'queries', 'videosSeen', 'lures', 'suspicious', 'lureChannelsOldQuiet', 'lureChannels',
     'control', 'viewsOnLures', 'trackingSince', 'tracked', 'trackedRemoved', 'trackedCleaned', 'trackedReopened', 'liveLureHashes', 'sharedDestinations']) {
     assert.ok(k in s, `latest.json lost ${k}`);
   }
@@ -456,8 +456,10 @@ test('latest.json lists the live lures as hashes of their ids, never the ids, an
 test('an older latest.json with plain live lure ids is upgraded to hashes', () => {
   const latest: Record<string, any> = { generatedAt: 'g', liveLureIds: ['b', 'a', 'a'] };
   assert.equal(upgradeLatest(latest), true);
-  assert.deepEqual(latest, { generatedAt: 'g', liveLureHashes: [lureHash('a'), lureHash('b')].sort(), signalSet: 'v1' });
+  assert.deepEqual(latest, { generatedAt: 'g', liveLureHashes: [lureHash('a'), lureHash('b')].sort(), signalSet: 'v1', region: null });
   assert.equal(upgradeLatest(latest), false);
+  // A run that named its country keeps it.
+  assert.equal(upgradeLatest({ generatedAt: 'g', signalSet: 'v3.0', region: 'US' }), false);
 });
 
 // --- network --------------------------------------------------------------------------------------------------------

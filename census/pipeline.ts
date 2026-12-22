@@ -20,6 +20,7 @@ import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import {
   DAY,
+  SEARCH_REGION,
   WINDOW_DAYS,
   addLures,
   applyRefresh,
@@ -124,11 +125,12 @@ export async function runCensus(o: CensusOptions): Promise<CensusResult> {
   const since = new Date(now.getTime() - WINDOW_DAYS * DAY).toISOString();
   const items = (r: any): any[] => (Array.isArray(r?.items) ? r.items : []);
 
-  // 1. Search: this family's census queries first, then its control group (honest videos on the same subjects).
+  // 1. Search: this family's census queries first, then its control group (honest videos on the same subjects), all asked
+  //    as from the same country.
   const results: SearchResult[] = [];
   for (const [list, control] of [[o.queries, false], [o.controlQueries, true]] as const) {
     for (const q of list) {
-      const r = await o.client.call('search', { part: 'id', type: 'video', maxResults: '50', q, publishedAfter: since });
+      const r = await o.client.call('search', { part: 'id', type: 'video', maxResults: '50', q, publishedAfter: since, regionCode: SEARCH_REGION });
       results.push({ query: q, control, ids: items(r).map((it) => it?.id?.videoId).filter((id): id is string => typeof id === 'string') });
     }
   }

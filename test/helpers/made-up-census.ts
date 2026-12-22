@@ -93,13 +93,13 @@ export const refreshFrom = (w: FakeWorld) => (call: FakeCall) => {
 
 /** One census pass of a family over a made-up world, into <root>/data, with the lists that family really searches. `hook`
  *  can answer a call instead (a quota error, a broken answer). */
-export async function pass(root: string, family: Family, now: number, w: FakeWorld, hook?: Hook): Promise<{ result: CensusResult; units: number; calls: FakeCall[] }> {
+export async function pass(root: string, family: Family, now: number, w: FakeWorld, hook?: Hook): Promise<{ result: CensusResult; searches: number; units: number; calls: FakeCall[] }> {
   const refresh = refreshFrom(w);
   const yt = fakeYouTube(w, (call, n) => hook?.(call, n) ?? refresh(call));
   const client = createYouTubeClient({ key: 'fixture-key', fetch: yt.fetch, sleep: async () => {}, random: () => 0 });
   const data = join(root, 'data');
   const result = await runCensus({ client, family, ...readSearches(family), outDir: join(data, 'public'), runsDir: join(data, 'runs-private'), now: new Date(now), cohortSeed: 7 });
-  return { result, units: client.stats.units, calls: yt.calls };
+  return { result, searches: client.stats.searches, units: client.stats.units, calls: yt.calls };
 }
 
 /** The analysis scripts the census Action runs after a census, in its order, in <root>. */
@@ -123,15 +123,15 @@ export function emptyRoot(): string {
 
 /** Two days of censuses, the families taking turns (cheats, downloads, cheats, downloads), then the analysis. Between
  *  runs a cheats lure and a downloads lure are taken down. Remove `root` when done. */
-export async function madeUpCensus(): Promise<{ root: string; log: string; runs: { family: Family; result: CensusResult; units: number }[] }> {
+export async function madeUpCensus(): Promise<{ root: string; log: string; runs: { family: Family; result: CensusResult; searches: number; units: number }[] }> {
   const root = emptyRoot();
   try {
     const w = madeUpWorld();
-    const runs: { family: Family; result: CensusResult; units: number }[] = [];
+    const runs: { family: Family; result: CensusResult; searches: number; units: number }[] = [];
     for (const [i, family] of (['cheats', 'downloads', 'cheats', 'downloads'] as const).entries()) {
       if (i === 2) for (const id of [vid('Cheat', 0), vid('Photo', 0)]) w.videos.find((v) => v.id === id)!.privacy = 'gone';
-      const { result, units } = await pass(root, family, START + i * 12 * HOUR, w);
-      runs.push({ family, result, units });
+      const { result, searches, units } = await pass(root, family, START + i * 12 * HOUR, w);
+      runs.push({ family, result, searches, units });
     }
     return { root, log: analyse(root), runs };
   } catch (err) {

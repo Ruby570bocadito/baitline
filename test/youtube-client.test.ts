@@ -51,7 +51,16 @@ test('5xx answers are retried with exponential backoff, then succeed', async () 
   assert.equal(urls.length, 3);
   assert.deepEqual(waits, [100, 200]);
   assert.equal(client.stats.retries, 2);
-  assert.equal(client.stats.units, 3);
+  assert.deepEqual([client.stats.searches, client.stats.units], [0, 3], 'a failed request counts too');
+});
+
+test('a search takes one of the day\'s searches and no units; the other methods, one unit a call', async () => {
+  const { client } = scripted([ok({ items: [] }), new Response('oops', { status: 503 }), ok({ items: [] }), ok({ items: [] }), ok({ items: [] })]);
+  await client.call('search', { q: 'x' });
+  await client.call('search', { q: 'y' });
+  await client.call('videos', { id: 'a' });
+  await client.call('channels', { id: 'b' });
+  assert.deepEqual([client.stats.requests, client.stats.searches, client.stats.units], [5, 3, 2]);
 });
 
 test('network errors and timeouts are retried', async () => {

@@ -45,6 +45,7 @@ test('the numbers keep their scope and read well without a template finding', ()
   assert.doesNotMatch(headline + section, /NaN|undefined|null/);
   const none = structuredClone(claims);
   none.census.mostViewedTemplateShareOfViews = null;
+  none.census.topChannelShareOfViews = null; // as many lures as channels
   const bare = mod.censusText(none);
   assert.doesNotMatch(bare.headline + bare.section, /NaN|undefined|template\.svg/);
 });
@@ -64,10 +65,14 @@ test('with a downloads run: one line in the headline, both dates, and a short ta
   assert.match(headline, /The census runs twice a day, for free cheats and for other fake downloads in turns, and rewrites these lines\./);
   assert.equal(wrapped.split('\n- ').length, mod.censusText({ ...claims, downloads: undefined }).headline.split('\n- ').length + 1, 'one line more');
   assert.ok(headline.includes(`**${d.lures.value} of ${d.videosSeen.value}** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone,`));
-  assert.match(headline, /with 207,507 views \(views, not people\)\.$/);
+  assert.match(headline, /in the census of 23 Dec 2026, 21:28 UTC \(Baitline's own verdict, signal set v\d\.\d\)\.$/, 'its views are in the table, with how few videos hold them');
   assert.equal(run, 'The free-cheat numbers on this page come from its run of 23 Dec 2026, 09:28 UTC, and those of the other fake downloads from its run of 23 Dec 2026, 21:28 UTC.');
   // The table: one row for all the searches, one per kind; what is withheld says why.
   const table = section.slice(section.indexOf('### Other fake downloads'));
+  assert.ok(table.includes(`| **207,507**, half of them on just ${d.luresHoldingHalfOfViews.value} videos |`));
+  const one = structuredClone(claims);
+  one.downloads.luresHoldingHalfOfViews.value = 1;
+  assert.ok(mod.censusText(one).section.includes('| **207,507**, at least half of them on a single video |'));
   for (const name of Object.values(TOPICS)) assert.ok(table.includes(`| ${name} |`), name);
   assert.ok(table.includes('| GTA 6 for PC, phone or beta | 10 | 2 | not given: fewer than 5 lures |'));
   assert.ok(table.includes('| Free AI video and image apps | fewer than 5 | | |'));

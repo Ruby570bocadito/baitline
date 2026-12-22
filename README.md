@@ -39,7 +39,7 @@ Two-factor codes do not help, because an open session is already past them. Noth
   views).
 - **49 of 952** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone, premium
   apps, AI apps, free Robux and Nitro, mods) were flagged as lures in the census of 22 Dec 2026, 21:33 UTC (Baitline's
-  own verdict, signal set v3.0), with 685,636 views (views, not people).
+  own verdict, signal set v3.0).
 
 <!-- /census:headline -->
 
@@ -139,7 +139,7 @@ are Baitline's own flags, and nobody has checked yet how many are right.
 
 | Census run of 22 Dec 2026, 21:33 UTC, scored with signal set v3.0 | Videos checked | Flagged as lures | Views on those lures (views, not people) |
 |---|---|---|---|
-| All 20 searches, in English and Spanish, published in the last 60 days | 952 | **49**, from 49 channels | **685,636** |
+| All 20 searches, in English and Spanish, published in the last 60 days | 952 | **49**, from 49 channels | **685,636**, at least half of them on a single video |
 | Cracked programs and activators | 195 | 27 | about 16,000 |
 | GTA 6 for PC, phone or beta | 177 | 4 | not given: fewer than 5 lures |
 | Premium apps for free and modded APKs | 196 | 1 | not given: fewer than 5 lures |
@@ -204,6 +204,8 @@ It speaks English, with Español one click away in its menu, and it only runs on
 - Nobody has measured yet how many flags are right in the searches for other fake downloads.
 - It holds clicks on the video page, not the right-click menu or "copy link address".
 - On X it cannot see where a link leads, because X replaces it with its own address.
+- YouTube answers a search differently in each country. The census asks as from the United States, so students elsewhere
+  may meet other lures.
 - The census is days old, so it cannot say yet how long a lure stays up.
 
 ## Run it yourself

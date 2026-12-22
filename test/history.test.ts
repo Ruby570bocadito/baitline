@@ -113,6 +113,23 @@ test('every run records its query set; runs from before the field get it from th
   assert.equal(aggregateRun('r', { generatedAt: 'g', videos: [] }).querySet, 'unknown');
 });
 
+test('a line says the country its searches were asked as only when the run named one, and then the note explains it', () => {
+  const file = { generatedAt: '2026-12-23T10:23:00.000Z', querySet: 'q2', signalSet: 'v3.0', videos: [] };
+  assert.equal(aggregateRun('2026-12-23T1023', { ...file, region: 'US' }).region, 'US');
+  assert.ok(!('region' in aggregateRun('2026-12-22T0650', file)), 'older lines stay as they were');
+  // A kept line of a run already deleted keeps its country too.
+  assert.equal(mergeHistory([aggregateRun('2026-12-23T1023', { ...file, region: 'US' })], [])[0].region, 'US');
+  const { dir, pub, priv } = folder([]);
+  try {
+    writeFileSync(join(priv, '2026-12-22T0650.json'), JSON.stringify({ ...file, generatedAt: '2026-12-22T06:50:00.000Z' }));
+    assert.doesNotMatch(updateHistory({ dir: pub, runsDir: priv, now: NOW, dryRun: true }).history.note, /country/);
+    writeFileSync(join(priv, '2026-12-23T1023.json'), JSON.stringify({ ...file, region: 'US' }));
+    assert.match(updateHistory({ dir: pub, runsDir: priv, now: NOW, dryRun: true }).history.note, /region is the country the searches were asked as/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('a change of searches is marked where it happens, like a change of rules, and is written into history.json', () => {
   const runs = [line('2026-12-20T1135', 141, 'v1', 'q1'), line('2026-12-20T1147', 139, 'v1', 'q1.1'), line('2026-12-20T1600', 180, 'v2.2', 'q2'), line('2026-12-21T0617', 181, 'v2.2', 'q2')];
   assert.deepEqual(querySetChanges(runs), [
@@ -253,7 +270,24 @@ test('the tracker loses channel ids, and the views of lures not seen public for 
     assert.deepEqual(t.old, { firstSeen: 'f', lastAlive: old.lastAlive, removedAt: old.removedAt, signals: ['file_host'], signalSet: 'v1', family: 'cheats' });
     assert.equal(t.up.views, 7);
     assert.ok(!('channelId' in t.up));
-    assert.deepEqual(JSON.parse(readFileSync(join(pub, 'latest.json'), 'utf8')), { generatedAt: 'g', liveLureHashes: [lureHash('up')], signalSet: 'v1' });
+    assert.deepEqual(JSON.parse(readFileSync(join(pub, 'latest.json'), 'utf8')), { generatedAt: 'g', liveLureHashes: [lureHash('up')], signalSet: 'v1', region: null });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the summaries of both families are brought to the same form, so a new field in one never leaves the other behind', () => {
+  const { dir, pub, priv } = folder([]);
+  try {
+    const now = { generatedAt: 'g', signalSet: 'v3.0', region: 'US' };
+    writeFileSync(join(pub, 'latest.json'), JSON.stringify(now));
+    writeFileSync(join(pub, 'latest-downloads.json'), JSON.stringify({ generatedAt: 'f', signalSet: 'v3.0', family: 'downloads' }));
+    const dry = updateHistory({ dir: pub, runsDir: priv, now: NOW, dryRun: true });
+    assert.deepEqual([dry.latestUpgraded, JSON.parse(readFileSync(join(pub, 'latest-downloads.json'), 'utf8')).region], [true, undefined], 'a dry run writes no summary');
+    assert.equal(updateHistory({ dir: pub, runsDir: priv, now: NOW }).latestUpgraded, true);
+    assert.equal(JSON.parse(readFileSync(join(pub, 'latest-downloads.json'), 'utf8')).region, null);
+    assert.deepEqual(JSON.parse(readFileSync(join(pub, 'latest.json'), 'utf8')), now, 'one already in its form is left alone');
+    assert.equal(updateHistory({ dir: pub, runsDir: priv, now: NOW }).latestUpgraded, false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

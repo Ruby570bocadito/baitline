@@ -14,7 +14,8 @@
 // only the control searches (honest videos on the same subjects, never counted in the census), so census counts stay
 // comparable across it and only the control counts start again. A search that moves to another topic is a new set too.
 //
-// Cost: every search is 100 units of the YouTube Data API's 10,000 a day; see docs/DATA.md ("Searches and quota").
+// Cost: every search is one of the 100 the YouTube Data API allows a project in a day; see docs/DATA.md ("Searches and
+// quota").
 
 import { createHash } from 'node:crypto';
 import type { Family } from './families.ts';
@@ -130,7 +131,7 @@ export const QUERY_SETS: readonly QuerySet[] = [
   {
     id: 'd1',
     family: 'downloads',
-    firstRun: null,
+    firstRun: '2026-12-22T2133',
     why: 'the downloads family begins (22 Dec 2026): 15 English and 5 Spanish searches for six documented kinds of fake download, and 7 control searches for honest videos on the same subjects',
     census: Object.values(DOWNLOADS).flat(),
     control: Object.values(DOWNLOADS_CONTROL).flat(),

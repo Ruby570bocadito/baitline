@@ -25,7 +25,8 @@ what every field means, and what is never published. Everything here is produced
   too (over one lure, the total is its exact views). The counts by topic of the downloads family need at least 5 videos,
   and their views at least 5 lures (see `latest-downloads.json`). The lure of the week goes further (an order of
   magnitude, a week or coarser: see `week.json`), and a single channel gets a share of the views to two decimals at
-  most: never its views and never its number of videos.
+  most: never its views and never its number of videos. In a run with as many lures as lure channels each channel has one
+  lure, so not even that share is given: with the total public, it would be the views of one video.
 - **No description**, ever.
 - **No channel.** No channel id and no name is published: many lure channels are hijacked accounts of real creators.
   Inside one run a channel is a key, an HMAC-SHA-256 of its id under a random salt made for that run and never stored:
@@ -226,7 +227,7 @@ family has used, with the reason and the first run:
 | `q1` | `cheats` | `2026-12-20T1135` | 15 English | none | the first census |
 | `q1.1` | `cheats` | `2026-12-20T1147` | the same 15 | 5 English | the control group began |
 | `q2` | `cheats` | `2026-12-20T1529` | the 15 + 5 Spanish | the 5 + 2 Spanish | Spanish premise check of 20 Dec 2026 |
-| `d1` | `downloads` | the family's first (its first line in `history.json`) | 15 English + 5 Spanish | 5 English + 2 Spanish | the downloads family begins, 22 Dec 2026 |
+| `d1` | `downloads` | `2026-12-22T2133` | 15 English + 5 Spanish | 5 English + 2 Spanish | the downloads family begins, 22 Dec 2026 |
 
 The Spanish census searches of `q2` are `executor roblox gratis`, `hack fortnite gratis descargar`,
 `mod menu gta 5 gratis pc`, `cheat valorant gratis` and `hack minecraft descargar gratis`; the Spanish control searches
@@ -255,34 +256,45 @@ Robux is searched as a giveaway: `q2` already has the Robux generator, and `robu
 **To change a list**, edit the JSON file and add a new set at the end of its family's in `QUERY_SETS` of
 `census/query-set.ts`, and name it in `CURRENT_SET`: a new number before the dot when the census searches change (or one
 moves to another topic), after the dot when only the control searches change. `test/query-set.test.ts` fails while the
-lists and the newest set of their family disagree, and when two runs a day would cost more than 6,000 units. A run made
-with lists that no set names records `x-<fingerprint>`, never a borrowed name.
+lists and the newest set of their family disagree, and when a day's runs would not fit in the day's searches (below). A
+run made with lists that no set names records `x-<fingerprint>`, never a borrowed name.
+
+**The country.** YouTube answers a search differently by country and, when the question names none, by the place of the
+machine that asks. On 22 Dec 2026 six of the downloads searches were asked from Spain twice within two minutes, once
+without a country and once as from the United States: of the 50 videos of each answer, between 7 and 43 were the same.
+So every search now names one, `regionCode=US` (`SEARCH_REGION` in `census/lib.ts`): a run sees the same from GitHub's
+machines and from anyone's computer, and its files record it in `region`. Runs with `region` `null` or absent named
+none: the three of 20 Dec 2026 were asked from the author's computer in Spain, and those of 21 and 22 Dec 2026 from
+GitHub's machines. Part of the difference between them is the place, not a change on YouTube. A census as from the
+United States is not what a student in Spain sees, and the five Spanish searches do not make it so.
 
 **A first look at new searches** without touching the repository's data: `npm run census -- --family downloads --out
 <folder>` writes everything under `<folder>/data` (with a tracker of its own) and prints counts only. The folder holds
 API data, titles included, like `data/runs-private/`: keep it out of git and delete it within 30 days. `--family` alone
 does that family's turn in place of the older one.
 
-**Quota.** The YouTube Data API gives 10,000 units a day, reset at midnight Pacific time. `search.list` costs 100 units
-and returns one page of up to 50 videos; `videos.list` and `channels.list` cost 1 unit per call of up to 50 ids.
+**Quota.** Since 1 June 2026 the YouTube Data API counts searches apart: a project has 100 `search.list` calls a day, and
+10,000 units a day for all its other methods together ([quota
+calculator](https://developers.google.com/youtube/data/determine_quota_cost), read on 22 Dec 2026). Both start again at
+midnight Pacific time (09:00 in Spain in winter). A search returns one page of up to 50 videos; `videos.list` and
+`channels.list` cost 1 unit per call of up to 50 ids.
 
 | Per census run (`q2`, and `d1`: 27 searches each) | Upper bound | First `q2` run (`2026-12-20T1529`) |
 |---|---|---|
-| Searches: 20 census + 7 control = 27 × 100 | 2,700 | 2,700 |
-| Video details: at most 50 new ids per search, 50 ids per call | 27 | 23 (1,101 videos) |
-| Channel details: at most one call per video call | 27 | 15 |
-| Tracker refresh: 50 tracked lures of both families per call, plus re-checks of removed ones | 100 allowed (5,000 lures) | 1 (22 lures asked) |
-| Removal cohort refresh (28 days after its draw): at most 400 ids, 50 per call, part=status; ids that the search or the tracker refresh already settled are not asked | 8 | 0 (no cohort yet) |
-| **One run of the cheats family (`q2`)** | **2,862** | **2,739** (66 requests) |
-| **One run of the downloads family (`d1`)** | **2,862** | not run yet; about the same |
-| **A day: two runs at most, 11 hours apart or more, usually one of each** | **5,724** | about 5,480 |
+| **Searches**, of the day's 100: 20 census + 7 control | **27** | **27** |
+| Video details: at most 50 new ids per search, 50 ids per call | 27 units | 23 (1,101 videos) |
+| Channel details: at most one call per video call | 27 units | 15 |
+| Tracker refresh: 50 tracked lures of both families per call, plus re-checks of removed ones | 100 units allowed (5,000 lures) | 1 (22 lures asked) |
+| Removal cohort refresh (28 days after its draw): at most 400 ids, 50 per call, part=status; ids that the search or the tracker refresh already settled are not asked | 8 units | 0 (no cohort yet) |
+| **Units**, of the day's 10,000 | **162** | **39** |
 
-A day of scheduled census stays under 6,000 units, which leaves at least 4,276 for a manual run (`workflow_dispatch`,
-about 2,750) and checks. Each extra search in a family costs 102 units in each of its runs, and the bound of a day
-counts two runs of the dearer family, so each list can grow by one search at most before it passes 6,000. Before `q2`
-(20 searches) a day cost at most 4,280 units. The report experiment's checks (`analysis/reports.ts check`, run by hand)
-cost 1 unit each: one call for its 30 ids. `test/query-set.test.ts` computes the same bound (2,862 a run, of either
-family) and fails above 6,000 a day.
+The first `d1` run (`2026-12-22T2133`) took 27 searches and 57 units. Two runs a day, 11 hours apart or more, take 54 of
+the 100 searches, and the other 46 are enough for one more by hand (`workflow_dispatch`, or `npm run census` with the
+same key) and 19 searches: a second one by hand could leave the next scheduled run without searches, and then it stops,
+writes nothing, and its family goes again. `test/query-set.test.ts` computes the same and fails when three runs no longer
+fit in a day, so each list can grow to 33 searches. A day whose searches are spent does not stop the rest: the website's
+checker (`api/video.js`) and the report experiment's checks (`analysis/reports.ts check`, one call for its 30 ids) only
+use `videos.list`.
 
 ## Files and fields
 
@@ -298,6 +310,7 @@ Kept 30 days (see Retention). `<stamp>` is the UTC time of the run, e.g. `2026-1
 | `topics` | the topic id of every search, census and control (`downloads` only) |
 | `querySet` | name of those two lists (`q2`; see "Searches and quota"); lists that no set names are recorded as `x-<fingerprint>` |
 | `windowDays` | only videos published in this many days before the run are searched (60) |
+| `region` | the country its searches were asked as (`US`; see "Searches and quota"); absent in a run that named none |
 | `signalSet` | version of the signal rules that scored the run (for example `v3.0`) |
 | `signalIds` | ids of the signals active in that version |
 | `videos[]` | one row per video, below |
@@ -424,7 +437,8 @@ inside the cohort only, never with another run.
 ### `latest.json` — the summary of the cheats family's last census
 
 `generatedAt`, `run` (name of the run file), `family` (`cheats`; absent before 22 Dec 2026), `signalSet`, `querySet`,
-`windowDays`, `queries` (number of census searches), `videosSeen`, `lures`, `suspicious`, `lureChannels`,
+`windowDays`, `region` (the country the searches were asked as; `null` when the run named none), `queries` (number of
+census searches), `videosSeen`, `lures`, `suspicious`, `lureChannels`,
 `lureChannelsOldQuiet`, `control` (`videos`, `flaggedAsLure`), `talksToAi` (`videos`, `channels` with the "talks to AI"
 signal), `viewsOnLures`, `trackingSince` (when the tracker behind the next counts began; see "If the cache is lost"),
 `tracked`, `trackedRemoved`, `trackedCleaned`, `trackedReopened`, `trackerCheck` (what this census's refresh did to the
@@ -462,15 +476,17 @@ lures are given only with 0 or at least 5 of them, so no small count points at a
 ### `history.json` — one line per census, kept for good
 
 `updatedAt` (date of the newest run in it), `retentionDays`, `note`, `signalSetChanges[]`, `querySetChanges[]`, and
-`runs[]`, one line per run, oldest first: `run`, `date`, `family` (absent on the lines of runs from before 22 Dec 2026,
-which are `cheats`), `signalSet`, `querySet`, `queries`, `videosSeen`, `lures`, `suspicious`, `viewsOnLures`,
-`lureChannels`, `sharedDestinations` (links shared by 2 or more lure channels), `control` (`videos`, `flaggedAsLure`;
-`null` before the control group existed). Only counts and sums: no video, channel or title. A line is recomputed while
-its run file exists and kept as it is after the run file is deleted; a kept line without a query set would say `unknown`
-(none does: the lines of the two morning runs of 20 Dec 2026 got theirs from their run files).
+`runs[]`, one line per run, oldest first: `run`, `date`, `family` (absent on the lines of runs from before 22 Dec
+2026, which are `cheats`), `signalSet`, `querySet`, `region` (the country the searches were asked as; absent when the
+run named none), `queries`, `videosSeen`, `lures`, `suspicious`, `viewsOnLures`, `lureChannels`, `sharedDestinations`
+(links shared by 2 or more lure channels), `control` (`videos`, `flaggedAsLure`; `null` before the control group
+existed). Only counts and sums: no video, channel or title. A line is recomputed while its run file exists and kept as
+it is after the run file is deleted; a kept line without a query set would say `unknown` (none does: the lines of the
+two morning runs of 20 Dec 2026 got theirs from their run files).
 
 Counts are comparable only between runs of the same family, with the same `signalSet` and the same `querySet`; the runs
 of the two families alternate in the list, so a chart takes the lines of one family (the website's shows `cheats`).
+Between a line with a `region` and one without, part of the difference can be the country (see "Searches and quota").
 `signalSetChanges` and `querySetChanges` list each change (`run`: the first run of its family scored with the new set or
 searched with the new list, `date`, `family` when it is not `cheats`, `from`, `to`), one family at a time: a chart must
 break its lines there and say so, never draw the jump as a trend. A query set that changes only after the dot (`q1` →
@@ -862,7 +878,7 @@ website and anyone reading these files:
   in `data/raw/reports/` and the checklist outside the repository. `claims.json` gained `reportExperiment`.
 - **Removal cohort**: the census draws and follows `data/runs-private/removal-cohort.json` (private);
   `analysis/survival.ts` writes the new `data/public/removals.json` from it. `claims.json` gained `removalLabel`. The
-  quota bound of a run grew by 8 units (2,862; 5,724 a day).
+  bound of a run's quota grew by 8 units.
 - **Tracker**: entries gained `firstViews`, the file gained `gainArchive`; `analysis/history.ts` fills `firstViews` for
   older entries from the run files and deletes the cohort 30 days after its last refresh.
 - **`survival.json`** gained `afterFlagged` and `viewsGainedAfterFlagged`; `claims.json` → `survival` gained
@@ -958,7 +974,7 @@ searches of its own. The free-cheat searches (`q2`) are unchanged, so their hist
 
 - **Runs take turns**: each census does the family whose last run is older, so the first one after this change does
   `downloads`, and each family is searched about once a day instead of the free cheats twice. The Action's look for a due
-  census reads the newest run of either family. The bound of a run, 2,862 units, is the same for both.
+  census reads the newest run of either family. A run of either costs the same, 27 searches.
 - **New files**: `latest-downloads.json` (the summary of the downloads family, with counts by topic) and
   `network-downloads.json`. `latest.json`, `network.json`, `week.json` and `removals.json` stay on the cheats family, and
   the website's trend chart shows its runs only.
@@ -978,6 +994,22 @@ searches of its own. The free-cheat searches (`q2`) are unchanged, so their hist
   `census.json`), and its popup shows both dates.
 - **The README** gets one line and a short table for the downloads family after its first run, written by
   `dev/readme-census.mjs` like the rest.
+
+## Changes of 22 Dec 2026, night (after the first run of the downloads family)
+
+The first run of that family, `2026-12-22T2133`, flagged 49 of 952 videos, from 49 channels.
+
+- **Every search names a country**, the United States, and run files, summaries, the lines of `history.json` and
+  `claims.json` record it in `region` ("Searches and quota" says why). `analysis/history.ts` gives `region: null` to a summary from before, and now brings
+  both families' summaries to their current form, not only `latest.json`.
+- **`claims.json`: no share of the biggest channels when each has one lure.** That run gave the top channel's share of
+  the views (and the top two's) although every channel had a single lure: with the exact total beside it, that was the
+  views of one video to two significant figures. Both are `null` in such a run, and `keepRunLevel` does not bring them
+  back. `luresHoldingHalfOfViews` stays: it says that one video holds at least half of the views, not how many.
+- **The views of a run come with how few videos hold them**, in the README's table and on the home page: the total of
+  that run reads as if 49 lures were watched, and one of them has most of it. The README's headline leaves it out.
+- **The quota was described as it was before June 2026** (100 units a search, of 10,000 a day). Searches have an allowance
+  of their own, 100 a day: "Searches and quota" and its test follow it, and a census prints both.
 
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 
@@ -1009,7 +1041,7 @@ that family's first run); census claims that need the run file are null once the
 
 | Section | Claims |
 |---|---|
-| `census` | `run`, `date`, `searches`, `windowDays`, `signalSet`, `querySet`, `rule`; `videosSeen`, `lures`, `viewsOnLures`, `medianViewsPerLure`, `top7ShareOfViews`, `luresHoldingHalfOfViews`, `topChannelShareOfViews` (a share to two decimals: no views and no video count of a single channel) and `top2ChannelsShareOfViews` (a share to two decimals, and the two channels' flagged lures together), `lureChannels`, `controlFlagged` (control videos Baitline flagged: unlabelled, so not a false-alarm rate), `sharedTemplates`, `coordination` and `largestSharedLink` (from `network.json` for the same run), `mostViewedTemplateShareOfViews` (exact share from the run file, no views; `channels`, `videos`, and `topTwoChannels`: `share` of the template's views held by its two channels with the most, to two decimals, and their `videos` together), `spanishSearches` (flagged lures found by at least one Spanish search, and only by Spanish searches; the language of the descriptions is not recorded) |
+| `census` | `run`, `date`, `searches`, `windowDays`, `region`, `signalSet`, `querySet`, `rule`; `videosSeen`, `lures`, `viewsOnLures`, `medianViewsPerLure`, `top7ShareOfViews`, `luresHoldingHalfOfViews`, `topChannelShareOfViews` (a share to two decimals: no views and no video count of a single channel) and `top2ChannelsShareOfViews` (a share to two decimals, and the two channels' flagged lures together), both `null` in a run with as many lures as lure channels, `lureChannels`, `controlFlagged` (control videos Baitline flagged: unlabelled, so not a false-alarm rate), `sharedTemplates`, `coordination` and `largestSharedLink` (from `network.json` for the same run), `mostViewedTemplateShareOfViews` (exact share from the run file, no views; `channels`, `videos`, and `topTwoChannels`: `share` of the template's views held by its two channels with the most, to two decimals, and their `videos` together), `spanishSearches` (flagged lures found by at least one Spanish search, and only by Spanish searches; the language of the descriptions is not recorded) |
 | `downloads` | the last run of the downloads family (absent before its first): the claims of `census` with their own scopes (other searches; not evaluated; its controls not labelled), its median rounded to two significant figures and no `top7ShareOfViews` while fewer than 5 lures are left beside the top 7 (the exact total minus the top 7 would give theirs); `topics` (`counts[]`: `name` and the fields of `latest-downloads.json`'s `topics[]`; `scope`) and `survival` (the claims of `survival` for its lures, or `null`). A rule says never to add it to `census`, draw both as one trend, or quote the evaluation for it |
 | `evaluation` | `labels` (annotators, `sameModelFamily`, `humanLabelled`, `humanAdjudicated`, agreement and kappa on the sample, per stratum and `agreementCensusWeighted`/`kappaCensusWeighted`, `sameDecidedLabel`, disputes, undecided videos, `aiAddressedText`), `provenance` (what was measured, how the threshold was set, what was tuned on round 1, what ships), `precision` (exact Clopper–Pearson, with counts and `channelsAsUnit`), `baseline` (flag every video), `prevalence` (with `estimatedLures` and `leanToDecided`), `recall` (central, `ci95`, `bounds`, `leanToDecided`), `controlFalseAlarms` (exact, with `channelsAsUnit`), `exploratoryOneSignal`, `blocklists` (`allLures`, `luresWithLookedUpLink`, `luresWithoutLookedUpLink`, `hitsByGranularity`, `genericHostLinks`, `domains`, `lookups`, `differences`: paired, with `clear`), `sensitivity` (`leanToDecided`, `withoutPremise`), `missedLures` (by number of signals, by single signal, by how the download is handed out) |
 | `survival` | `tracked`, `withPublishDate`, `removed`, `followUp` (`from`, `to`, `days`, `hours`), `curve`, `medianDaysUp`, `status`; `afterFlagged` (`medianDays`, `stillUp[]`, `lures`: days since the first flag), `viewsGainedAfterFlagged` (`value`, `lures`; `null` value until 7 days of follow-up), and `sentence`: the January sentence built only from the numbers that are ready ("The census followed N lures for D days: half of them were removed within X days of being flagged, and they gained Y views after Baitline flagged them"; with fewer than half removed, the share still up at the longest day that is ready), `null` until one of them is |

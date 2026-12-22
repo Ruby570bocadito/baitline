@@ -38,6 +38,7 @@
   "date": "2026-12-22T06:50:34.706Z",
   "searches": 20,
   "windowDays": 60,
+  "region": null,
   "signalSet": "v2.5",
   "querySet": "q2",
   "rule": "a video is flagged as a lure at 2 or more signals of the signal set the run used; since v3.0 a strong signal, a command to paste and run, counts as two",
@@ -161,6 +162,7 @@
   "date": "2026-12-22T21:33:02.702Z",
   "searches": 20,
   "windowDays": 60,
+  "region": null,
   "signalSet": "v3.0",
   "querySet": "d1",
   "rule": "a video is flagged as a lure at 2 or more signals of the signal set the run used; since v3.0 a strong signal, a command to paste and run, counts as two",
@@ -195,17 +197,8 @@
    "of": 49,
    "scope": "fewest flagged lures that together hold half of the views on lures"
   },
-  "topChannelShareOfViews": {
-   "value": 0.6,
-   "of": 685636,
-   "scope": "share of the views on flagged lures held by the one channel with the most (never named), to two decimals; no views and no video count of a single channel are published, as they would help identify it (docs/DATA.md)"
-  },
-  "top2ChannelsShareOfViews": {
-   "value": 0.77,
-   "videos": 2,
-   "of": 685636,
-   "scope": "share of the views on flagged lures held by the two channels with the most, to two decimals; videos: their flagged lures together (never per channel)"
-  },
+  "topChannelShareOfViews": null,
+  "top2ChannelsShareOfViews": null,
   "sharedTemplates": {
    "value": 4,
    "channels": 21,

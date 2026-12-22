@@ -122,7 +122,7 @@ function Family({ id, n, i }) {
         <dl className="figures">
           <div data-rise><dt>{tr(C.seen)}</dt><dd>{num(n.seen)}</dd></div>
           <div className="lit" data-rise style={{ '--i': 1 }}><dt>{tr(C.lures)}</dt><dd>{num(n.lures)}</dd></div>
-          <div data-rise style={{ '--i': 2 }}><dt>{tr(C.views)}</dt><dd>{num(n.views)}</dd></div>
+          <div data-rise style={{ '--i': 2 }}><dt>{tr(C.views)(n.half)}</dt><dd>{num(n.views)}</dd></div>
         </dl>
         <p className="small when" data-rise>{tr(C.date)(day(n.date), n.days)}</p>
       </div>

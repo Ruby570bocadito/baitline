@@ -19,6 +19,10 @@ import { querySetOf } from './query-set.ts';
 import { TEMPLATE_METHOD, TEMPLATE_THRESHOLD, templateFingerprint, templateGroups } from './templates.ts';
 
 export const WINDOW_DAYS = 60;
+/** The country every search is asked as (search.list's regionCode). YouTube answers a search differently by country and,
+ *  when the question names none, by the place of the machine that asks; with one always named, a run sees the same from
+ *  GitHub's machines and from anyone's computer. Written into every run file and summary. */
+export const SEARCH_REGION = 'US';
 export const DAY = 864e5;
 /** YouTube API Services terms: API data that is not refreshed is not kept longer than this. */
 export const RETENTION_DAYS = 30;
@@ -739,6 +743,7 @@ export function summarize(input: {
     signalSet: SIGNAL_SET,
     querySet: input.querySet ?? null,
     windowDays: WINDOW_DAYS,
+    region: SEARCH_REGION as string | null,
     queries: input.queries,
     videosSeen: census.length,
     lures: lures.length,
@@ -764,8 +769,8 @@ export function summarize(input: {
 export type Summary = ReturnType<typeof summarize>;
 
 /** Brings a latest.json written by an older census to the current public form: live lures as hashes instead of plain ids
- *  (liveLureIds), signal set v1 when none is recorded, and shared links without their key, with generic hosts only and
- *  rounded views. Returns true if anything changed. */
+ *  (liveLureIds), signal set v1 when none is recorded, region null for a run that named no country, and shared links
+ *  without their key, with generic hosts only and rounded views. Returns true if anything changed. */
 export function upgradeLatest(latest: Record<string, any>): boolean {
   let changed = false;
   if (Array.isArray(latest.liveLureIds)) {
@@ -777,6 +782,10 @@ export function upgradeLatest(latest: Record<string, any>): boolean {
   }
   if (typeof latest.signalSet !== 'string' && typeof latest.generatedAt === 'string') {
     latest.signalSet = LEGACY_SIGNAL_SET;
+    changed = true;
+  }
+  if (latest.region === undefined && typeof latest.generatedAt === 'string') {
+    latest.region = null;
     changed = true;
   }
   // Before the review of 20 Dec 2026, shared links carried their key, any host and exact views.
@@ -817,6 +826,7 @@ export function runFile(input: {
     ...(input.topics ? { topics: input.topics } : {}),
     querySet: querySetOf(input.queries, input.controlQueries),
     windowDays: WINDOW_DAYS,
+    region: SEARCH_REGION,
     signalSet: SIGNAL_SET,
     signalIds: SIGNAL_IDS,
     videos: input.rows,
