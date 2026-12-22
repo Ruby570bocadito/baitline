@@ -56,8 +56,8 @@ const S = {
     school: {
       h: { en: 'Tell your teacher or the school’s IT person today', es: 'Avisa hoy a tu profesor o a quien lleve la informática del centro' },
       p: {
-        en: 'Say a program from a free-cheat video ran on that PC. Other students’ accounts used on it may be at risk too, and the school decides what to do with the PC. Tell an adult at home as well.',
-        es: 'Di que en ese PC se ejecutó un programa de un vídeo de cheats gratis. Las cuentas de otros alumnos que lo usaron también pueden estar en peligro, y el centro decide qué hacer con el PC. Avisa también a un adulto en casa.',
+        en: 'Say a program from a “free download” video ran on that PC. Other students’ accounts used on it may be at risk too, and the school decides what to do with the PC. Tell an adult at home as well.',
+        es: 'Di que en ese PC se ejecutó un programa de un vídeo de «descarga gratis». Las cuentas de otros alumnos que lo usaron también pueden estar en peligro, y el centro decide qué hacer con el PC. Avisa también a un adulto en casa.',
       },
     },
   },
@@ -177,8 +177,8 @@ const S = {
   watch: {
     h: { en: 'If anything odd happens, come back', es: 'Si pasa algo raro, vuelve' },
     p: {
-      en: 'A window that flashes and closes, a “cheat” that never works, the antivirus off by itself, friends getting messages you didn’t send: answer “I’m not sure” to question 1.',
-      es: 'Una ventana que se abre y se cierra sola, un «cheat» que nunca funciona, el antivirus apagado solo, amigos que reciben mensajes que no mandaste: responde «No lo sé» en la pregunta 1.',
+      en: 'A window that flashes and closes, a program that never does what it promised, the antivirus off by itself, friends getting messages you didn’t send: answer “I’m not sure” to question 1.',
+      es: 'Una ventana que se abre y se cierra sola, un programa que nunca hace lo que prometía, el antivirus apagado solo, amigos que reciben mensajes que no mandaste: responde «No lo sé» en la pregunta 1.',
     },
   },
   // --- under the list -----------------------------------------------------------------------------------------------------

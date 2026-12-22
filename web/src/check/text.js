@@ -126,8 +126,8 @@ export const T = {
   page: {
     docTitle: { en: 'Downloaded it already? Check the file · Baitline', es: '¿Ya lo has descargado? Revisa el archivo · Baitline' },
     description: {
-      en: 'Check a downloaded free-cheat file without opening it (it never leaves your device) and, if you opened it, get your steps in order.',
-      es: 'Revisa un archivo de cheats gratis que ya has descargado sin abrirlo (no sale de tu dispositivo) y, si lo abriste, consigue tus pasos en orden.',
+      en: 'Check a download without opening it (the file never leaves your device) and, if you opened it, get your steps in order.',
+      es: 'Revisa una descarga sin abrirla (el archivo no sale de tu dispositivo) y, si la abriste, consigue tus pasos en orden.',
     },
     lang: { en: 'Language', es: 'Idioma' },
     h1: { en: 'Downloaded it already?', es: '¿Ya lo has descargado?' },
@@ -448,8 +448,8 @@ export const T = {
       es: (/** @type {string} */ fmt) => `Es un ${fmt} con contraseña. La contraseña es un truco para que el antivirus no pueda mirar dentro.${DONT_OPEN.es}`,
     },
     archiveProgram: {
-      en: (/** @type {string} */ fmt) => `This is a ${fmt} with a Windows program inside. A program from a free-cheat video can copy your passwords the moment it runs.${DONT_RUN.en}`,
-      es: (/** @type {string} */ fmt) => `Es un ${fmt} con un programa de Windows dentro. Un programa de un vídeo de cheats gratis puede copiar tus contraseñas en cuanto se ejecuta.${DONT_RUN.es}`,
+      en: (/** @type {string} */ fmt) => `This is a ${fmt} with a Windows program inside. A program from a “free download” video can copy your passwords the moment it runs.${DONT_RUN.en}`,
+      es: (/** @type {string} */ fmt) => `Es un ${fmt} con un programa de Windows dentro. Un programa de un vídeo de «descarga gratis» puede copiar tus contraseñas en cuanto se ejecuta.${DONT_RUN.es}`,
     },
     archiveRunner: {
       en: (/** @type {string} */ fmt) => `This is a ${fmt} with a script, shortcut or installer inside: they run commands when you double-click them.${DONT_OPEN.en}`,
@@ -464,8 +464,8 @@ export const T = {
       es: (/** @type {string} */ s) => `Es un programa de Windows inflado con relleno hasta ${s}. Los programas que roban cuentas se rellenan así para que los escáneres en línea los rechacen por demasiado grandes.${DONT_RUN.es}`,
     },
     program: {
-      en: `This is a Windows program. If it came from a free-cheat video, don’t run it: that is the usual way account-stealing programs get in.${PART2.en}`,
-      es: `Es un programa de Windows. Si viene de un vídeo de cheats gratis, no lo ejecutes: es la forma habitual de entrar de los programas que roban cuentas.${PART2.es}`,
+      en: `This is a Windows program. If it came from a “free download” video, don’t run it: that is the usual way account-stealing programs get in.${PART2.en}`,
+      es: `Es un programa de Windows. Si viene de un vídeo de «descarga gratis», no lo ejecutes: es la forma habitual de entrar de los programas que roban cuentas.${PART2.es}`,
     },
     script: {
       en: `This is a script: text with commands that Windows runs when you double-click it.${DONT_RUN.en}`,
@@ -513,8 +513,8 @@ export const T = {
     },
     text: { en: 'This is a text file. No warning sign found.', es: 'Es un archivo de texto. No hay señales de alarma.' },
     unknown: {
-      en: "This page can’t tell what this file is from its first bytes. Treat it as unknown: don’t open it if it came from a free-cheat video.",
-      es: 'Esta página no sabe qué es este archivo por sus primeros bytes. Trátalo como desconocido: no lo abras si viene de un vídeo de cheats gratis.',
+      en: "This page can’t tell what this file is from its first bytes. Treat it as unknown: don’t open it if it came from a “free download” video.",
+      es: 'Esta página no sabe qué es este archivo por sus primeros bytes. Trátalo como desconocido: no lo abras si viene de un vídeo de «descarga gratis».',
     },
     empty: { en: 'This file is empty: 0 bytes. There is nothing in it to run.', es: 'Este archivo está vacío: 0 bytes. No hay nada dentro que ejecutar.' },
   },
@@ -798,7 +798,7 @@ export const T = {
     back: { en: 'Back', es: 'Atrás' },
     submit: { en: 'Show my steps', es: 'Ver mis pasos' },
     planTitle: { en: 'Your steps, in order', es: 'Tus pasos, en orden' },
-    planSheet: { en: 'Steps after a fake-cheat download', es: 'Pasos tras descargar un cheat falso' },
+    planSheet: { en: 'Steps after a fake download', es: 'Pasos tras una descarga falsa' },
     missing: { en: (/** @type {number} */ n) => `Answer question ${n} first.`, es: (/** @type {number} */ n) => `Responde primero a la pregunta ${n}.` },
     print: { en: 'Print the steps (one page)', es: 'Imprimir los pasos (una página)' },
     edit: { en: 'Change my answers', es: 'Cambiar mis respuestas' },
