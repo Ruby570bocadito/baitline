@@ -4,7 +4,7 @@
 .perch svg { width: 100%; height: auto; overflow: visible; }
 .flip { transform: scaleX(-1); }
 .swimmer { position: absolute; left: 0; top: 0; z-index: 12; visibility: hidden; pointer-events: none; will-change: transform; }
-.swimmer.out { visibility: visible; }
+.swimmer.out { visibility: visible; } .swimmer.docked { visibility: hidden; }
 .swimmer svg { width: 100%; height: auto; overflow: visible; }
 .torch.gone { visibility: hidden; }
 

@@ -9,12 +9,13 @@ import { palStore } from '../lib/pal-store.js';
 import { Art } from '../ui.jsx';
 
 /** `hop`: a new value makes it jump: a somersault if it ends in "+", a start if it ends in "-". When the fish gets here it
- *  tells its perch (an "arrive" event), so a light can come on. */
-export function Perch({ mood = 'curious', face = 'left', className = '', hop }) {
+ *  tells its perch (an "arrive" event), so a light can come on. `dock`: the fish is already drawn here, still, as in the
+ *  extension's warning: the one that swims goes into it, and comes out of it when it leaves. */
+export function Perch({ mood = 'curious', face = 'left', className = '', hop, dock = false }) {
   const still = useCalm();
   return (
-    <span className={`perch ${className}`} data-perch={mood} data-face={face} data-hop={hop || undefined} aria-hidden="true">
-      {still && <Art box={PAL_BOX} svg={PAL} data-mood={mood} className={face === 'left' ? 'flip' : ''} />}
+    <span className={`perch ${className}`} data-perch={mood} data-face={face} data-hop={hop || undefined} data-dock={dock || undefined} aria-hidden="true">
+      {still && !dock && <Art box={PAL_BOX} svg={PAL} data-mood={mood} className={face === 'left' ? 'flip' : ''} />}
     </span>
   );
 }
@@ -26,7 +27,7 @@ export function Swimmer() {
     if (still) return undefined;
     const el = ref.current, page = el.closest('.page'), svg = el.querySelector('svg'), hero = document.getElementById('top');
     const torch = hero.querySelector('.torch');
-    const s = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, w: { x: 110, v: 0 }, face: 1, turn: { x: 1, v: 0 }, perches: [], out: false, mood: '', read: 0, at: null, hop: '', flip: 1 };
+    const s = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, w: { x: 110, v: 0 }, face: 1, turn: { x: 1, v: 0 }, perches: [], out: false, mood: '', read: 0, at: null, hop: '', flip: 1, docked: false };
     const measure = () => {
       const top = page.getBoundingClientRect().top;
       s.perches = [...page.querySelectorAll('[data-perch]')].map((p) => {
@@ -61,8 +62,11 @@ export function Swimmer() {
       // It never falls a whole screen behind: it catches up from just outside the view.
       const far = to.y - s.y.x, reach = innerHeight * 1.1;
       if (Math.abs(far) > reach) { s.y.x = to.y - Math.sign(far) * reach; }
-      spring(s.x, to.x, 16, 6.6, dt); spring(s.y, to.y + Math.sin(t * 1.7) * 6, 16, 6.6, dt); spring(s.w, to.w, 20, 9, dt);
+      const dock = to.p?.dataset.dock !== undefined;
+      spring(s.x, to.x, 16, 6.6, dt); spring(s.y, to.y + (dock ? 0 : Math.sin(t * 1.7) * 6), 16, 6.6, dt); spring(s.w, to.w, 20, 9, dt);
       const travelling = Math.hypot(s.x.v, s.y.v) > 130;
+      const docked = dock && Math.hypot(s.x.x - to.x, s.y.x - to.y) < 7;
+      if (docked !== s.docked) { s.docked = docked; el.classList.toggle('docked', docked); }
       if (travelling && Math.abs(s.x.v) > 60) s.face = s.x.v < 0 ? -1 : 1;
       else if (!travelling) s.face = to.face;
       spring(s.turn, s.face, 120, 16, dt);

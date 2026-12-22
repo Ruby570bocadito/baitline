@@ -211,11 +211,13 @@ export const T = {
     results: [
       { t: { en: 'FREE Fortnite aimbot 2026 (undetected)', es: 'Aimbot GRATIS para Fortnite 2026 (indetectable)' }, m: { en: 'Example channel · 12K views', es: 'Canal de ejemplo · 12 mil visualizaciones' }, d: '4:02', tag: true, c: 'a' },
       { t: { en: 'Fortnite building tips for beginners', es: 'Trucos de construcción en Fortnite para empezar' }, m: { en: 'Example channel · 8K views', es: 'Canal de ejemplo · 8 mil visualizaciones' }, d: '9:41', c: 'b' },
+      { t: { en: 'My first Fortnite cup, start to finish', es: 'Mi primera copa de Fortnite, de principio a fin' }, m: { en: 'Example channel · 3K views', es: 'Canal de ejemplo · 3 mil visualizaciones' }, d: '15:20', c: 'c', more: true },
     ],
     search: { en: 'fortnite aimbot free', es: 'aimbot fortnite gratis' },
     desc: { en: 'Description', es: 'Descripción' },
     dl: { en: 'Download here:', es: 'Descárgalo aquí:' },
     safe: { en: 'You are still on the video. Nothing was opened.', es: 'Sigues en el vídeo. No se ha abierto nada.' },
+    opened: { en: 'On YouTube the link would open now. This one leads nowhere.', es: 'En YouTube ahora se abriría el enlace. Este no lleva a ningún sitio.' },
     // The one honest sentence about installing it by hand; {store} and {code} are links (kinds.json has the source).
     honest: {
       en: ['It is not in the Chrome Web Store yet, so it is installed by hand, with Developer mode on, and ', { store: 'fake extensions are spread the same way' }, '. Install it only if you, or someone you trust, can ', { code: 'read its code' }, '. The ', { check: 'checker' }, ' is for everyone.'],

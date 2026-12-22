@@ -5,70 +5,44 @@
 .ext-top h2 { grid-column: 1 / span 7; } .ext-top .lead { grid-column: 8 / span 5; margin-left: 4%; }
 .m0 { grid-column: 1 / span 5; } .m1 { grid-column: 6 / span 7; grid-row: 2 / span 2; margin-left: 4%; } .install { grid-column: 1 / span 5; }
 .move-say { margin-bottom: 1rem; } .move-say h3 { font-size: var(--s-lead); letter-spacing: -0.02em; line-height: 1.15; font-weight: 760; } .move-say p { margin-top: 0.3rem; max-width: 54ch; }
-.perch-ext { position: absolute; right: 0; top: -1.2rem; }
 .install a:not(.btn) { font-weight: 640; text-underline-offset: 0.2em; }
 .install .actions { margin: 1.1rem 0 0.6rem; } .install ol { list-style: decimal; padding-left: 1.3em; display: grid; gap: 0.4rem; }
 .install .fold { display: block; }
 
-/* A page that imitates YouTube's dark theme. */
-[data-ui].yt { --bl-accent: #FFCF3F; --bl-edge: #FF7A6B; --bl-bg: #12303D; --bl-ink: #F2F6F7; --bl-muted: #BDD2D8; --bl-tint: rgb(255 255 255 / 0.11); --bl-solid: #F2F6F7; --bl-solid-ink: #06141B; background: #0F0F0F; color: #F1F1F1; border-radius: 26px; padding: clamp(0.9rem, 1.4vw, 1.35rem); font-size: 15px; line-height: 21px; }
-[data-ui] p { max-width: none; }
-[data-ui] .yt-search { display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 16px; border-radius: 19px; background: #222222; margin-bottom: 12px; }
-[data-ui] .yt-search svg { width: 22px; height: 22px; fill: none; stroke: #F1F1F1; stroke-width: 2; stroke-linecap: round; }
-[data-ui] .yt-row { display: grid; grid-template-columns: minmax(0, 37%) 1fr; gap: 14px; }
-[data-ui] .yt-row + .yt-row { margin-top: 11px; }
-[data-ui] .yt-thumb { position: relative; border-radius: 12px; overflow: hidden; }
-[data-ui] .yt-thumb svg { width: 100%; height: auto; }
-[data-ui] .yt-time { position: absolute; right: 6px; bottom: 6px; padding: 1px 5px; border-radius: 4px; background: rgb(0 0 0 / 0.8); font-size: 13px; line-height: 17px; font-weight: 560; }
-[data-ui] .yt-title { font-size: 16px; line-height: 21px; font-weight: 580; }
-[data-ui] .yt-title.big { font-size: 21px; line-height: 27px; font-weight: 680; }
-[data-ui] .yt-meta { margin-top: 4px; color: #BFBFBF; font-size: 13.5px; line-height: 18px; }
-[data-ui] .yt-desc { margin-top: 12px; background: #272727; border-radius: 14px; padding: 11px 14px 8px; }
-[data-ui] .yt-desc > p + p { margin-top: 6px; }
-[data-ui] .yt-link { border: 0; background: none; margin-left: 5px; padding: 2px 1px; color: #7CC4FF; font-size: 15px; text-align: left; border-radius: 3px; }
-[data-ui] .yt-link:hover { text-decoration: underline; }
-[data-ui] .yt-safe { min-height: 21px; font-weight: 600; }
-/* From extension/content.css, with this page's tokens. */
-[data-ui] .baitline-tag { position: absolute; top: 7px; left: 7px; display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 14px); padding: 3px 9px 3px 5px; border-radius: 7px; background: var(--bl-accent); color: #06141B; font-size: 13px; line-height: 17px; font-weight: 690; white-space: nowrap; }
-[data-ui] .baitline-tag .hook { width: 13px; height: 16px; } [data-ui] .hook-eye { fill: currentColor; }
-[data-ui] .baitline-banner { margin-top: 12px; padding: 15px 17px 15px; border: 2px solid var(--bl-edge); border-radius: 18px; background: var(--bl-bg); color: var(--bl-ink); }
-[data-ui] .baitline-head { display: flex; align-items: center; gap: 13px; }
-[data-ui] .baitline-mark { display: inline-grid; place-items: center; flex: none; background: var(--bl-accent); color: #06141B; }
-[data-ui] .baitline-mark-large { width: 46px; height: 46px; border-radius: 14px; } [data-ui] .baitline-mark-large .hook { width: 25px; height: 32px; }
-[data-ui] .baitline-mark-small { width: 28px; height: 28px; border-radius: 9px; } [data-ui] .baitline-mark-small .hook { width: 15px; height: 19px; }
-[data-ui] .baitline-titles { display: flex; flex-direction: column; min-width: 0; }
-[data-ui] .baitline-name { color: var(--bl-muted); font-size: 13px; line-height: 17px; font-weight: 600; }
-[data-ui] .baitline-title { font-size: clamp(19px, 1.65vw, 24px); line-height: 1.18; font-weight: 720; letter-spacing: -0.015em; text-wrap: balance; }
-[data-ui] .baitline-lead { margin-top: 13px; }
-[data-ui] .baitline-evidence-head { margin: 12px 0 8px; color: var(--bl-muted); font-size: 14px; line-height: 19px; font-weight: 560; }
-[data-ui] .baitline-signals { display: grid; gap: 9px; }
-[data-ui] .baitline-evidence { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 11px; }
-[data-ui] .baitline-quote { padding: 2px 9px; border-radius: 8px; background: var(--bl-accent); color: #06141B; font-weight: 620; font-size: 14px; overflow-wrap: anywhere; }
-[data-ui] .baitline-reason { flex: 1 1 17em; min-width: 0; font-weight: 540; }
-[data-ui] .baitline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 17px; }
-[data-ui] .baitline-button { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 17px; border: 0; border-radius: 22px; background: var(--bl-tint); color: inherit; text-align: left; font-weight: 580; font-size: 14px; }
-[data-ui] .baitline-privacy { color: var(--bl-muted); font-size: 13px; line-height: 17px; }
-[data-ui] .baitline-collapsed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 9px 10px 9px 13px; }
-[data-ui] .baitline-collapsed p { flex: 1 1 12em; min-width: 0; font-weight: 620; }
-[data-ui] .baitline-choice { display: flex; align-items: flex-start; gap: 11px; margin-top: 11px; padding: 14px 16px 14px 14px; border: 2px solid var(--bl-edge); border-radius: 18px; background: var(--bl-bg); color: var(--bl-ink); }
-[data-ui] .baitline-choice-body { display: grid; gap: 12px; }
-[data-ui] .baitline-choice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
-[data-ui] .baitline-choice-back { min-height: 44px; padding: 0 24px; border: 0; border-radius: 22px; background: var(--bl-solid); color: var(--bl-solid-ink); font-size: 16px; font-weight: 660; transition: transform 420ms var(--float); }
-[data-ui] .baitline-choice-back:active { transform: scale(0.95); }
-[data-ui] .baitline-choice-open { color: var(--bl-muted); font-size: 13.5px; text-decoration: underline; text-underline-offset: 0.2em; }
-[data-ui] .baitline-held { outline: 2px dashed var(--bl-accent); outline-offset: 2px; }
+/* A page that imitates YouTube's dark theme. What Baitline adds to it is in ext-look.css. */
+.yt { background: #0F0F0F; color: #F1F1F1; border-radius: 26px; padding: clamp(0.9rem, 1.4vw, 1.35rem); font-size: 15px; line-height: 21px; }
+.yt p { max-width: none; }
+.yt .baitline-lead { max-width: 75ch; }
+.yt-search { display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 16px; border-radius: 19px; background: #222222; margin-bottom: 12px; }
+.yt-search svg { width: 22px; height: 22px; fill: none; stroke: #F1F1F1; stroke-width: 2; stroke-linecap: round; }
+.yt-row { display: grid; grid-template-columns: minmax(0, 37%) 1fr; gap: 14px; }
+.yt-row + .yt-row { margin-top: 11px; } .yt-more { display: none; }
+.yt-thumb { position: relative; border-radius: 12px; overflow: hidden; }
+.yt-thumb > svg { width: 100%; height: auto; }
+.yt-time { position: absolute; right: 6px; bottom: 6px; padding: 1px 5px; border-radius: 4px; background: rgb(0 0 0 / 0.8); font-size: 13px; line-height: 17px; font-weight: 560; }
+.yt-title { font-size: 16px; line-height: 21px; font-weight: 580; }
+.yt-title.big { font-size: 21px; line-height: 27px; font-weight: 680; }
+.yt-meta { margin-top: 4px; color: #BFBFBF; font-size: 13.5px; line-height: 18px; }
+.yt-desc { margin-top: 12px; background: #272727; border-radius: 14px; padding: 11px 14px 12px; }
+.yt-link { border: 0; background: none; margin: 0; padding: 2px 0; color: #7CC4FF; font-size: 15px; text-align: left; border-radius: 3px; }
+.yt-link:hover { text-decoration: underline; }
+.yt-safe { font-weight: 600; }
+.yt-safe:not(:empty) { margin-top: 6px; }
+/* The fish of the page swims into the one in the warning: the same size, eye on eye. */
+.baitline-pal :is(.p-tail, .p-side) { animation: none; }
+.perch-ext { position: absolute; left: 0; top: -3.7%; width: 100%; }
+@supports not (width: 1cqi) { .baitline-pal { display: none; } }
 @media (max-width: 899px) {
   .ext-grid, .ext-top { display: flex; flex-direction: column; align-items: stretch; } .ext-grid { gap: 2rem; }
-  .ext-top .lead { margin: 0.8rem 0 0; } .m1 { margin-left: 0; } .perch-ext { display: none; }
+  .ext-top .lead { margin: 0.8rem 0 0; } .m1 { margin-left: 0; }
 }
-@media (min-width: 900px) and (max-width: 1259px) { [data-ui] .baitline-tag { left: 5px; top: 5px; padding: 2px 6px 2px 3px; font-size: 11px; letter-spacing: -0.02em; } [data-ui] .yt-row { grid-template-columns: minmax(0, 42%) 1fr; } }
+@media (min-width: 900px) and (max-width: 1259px) { .yt-row { grid-template-columns: minmax(0, 42%) 1fr; } .yt-more { display: grid; } }
 @media (max-width: 599px) {
   .ext-grid { gap: 1.5rem; } .move-say { margin-bottom: 0.75rem; }
-  [data-ui].yt { margin-inline: calc(-0.5 * var(--margin)); }
+  .yt { margin-inline: calc(-0.5 * var(--margin)); }
   .m0 .yt-search { display: none; }
-  [data-ui] .baitline-tag { left: 5px; top: 5px; padding: 2px 6px 2px 3px; font-size: 11.5px; letter-spacing: -0.01em; }
-  [data-ui] .yt-row { grid-template-columns: minmax(0, 42%) 1fr; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  [data-ui] .baitline-choice { animation: surface-in 620ms var(--float); }
+  .yt-row { grid-template-columns: minmax(0, 46%) 1fr; }
+  /* Narrower than any YouTube the extension runs on: the folded line takes two, and its buttons a thumb's height. */
+  .yt .baitline-collapsed { flex-wrap: wrap; padding: 10px 12px 12px; } .yt .baitline-collapsed-text { flex: 1 1 10em; }
+  .yt .baitline-button { height: auto; min-height: 44px; padding-block: 9px; border-radius: 22px; line-height: 19px; white-space: normal; text-align: left; }
 }

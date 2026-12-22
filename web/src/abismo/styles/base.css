@@ -137,16 +137,16 @@ html[data-lang='es'] [data-l='en'], html:not([data-lang='es']) [data-l='es'] { d
 .later { background: var(--ground); min-height: var(--h); }
 .later-game { --h: 780px } .later-hook { --h: 4170px } .later-check { --h: 1280px } .later-extension { --h: 1660px } .later-downloaded { --h: 1570px } .later-census { --h: 815px } .later-class { --h: 722px } .later-words { --h: 510px } .later-close { --h: 990px }
 @media (min-width: 600px) {
-  .later-game { --h: 827px } .later-hook { --h: 4630px } .later-check { --h: 1130px } .later-extension { --h: 1790px } .later-downloaded { --h: 1495px } .later-census { --h: 765px } .later-class { --h: 683px } .later-words { --h: 489px } .later-close { --h: 1036px }
+  .later-game { --h: 827px } .later-hook { --h: 4630px } .later-check { --h: 1130px } .later-extension { --h: 1970px } .later-downloaded { --h: 1495px } .later-census { --h: 765px } .later-class { --h: 683px } .later-words { --h: 489px } .later-close { --h: 1036px }
 }
 @media (min-width: 700px) {
-  .later-game { --h: 620px } .later-hook { --h: 3870px } .later-check { --h: 1100px } .later-extension { --h: 1750px } .later-downloaded { --h: 1090px } .later-census { --h: 725px } .later-class { --h: 446px } .later-words { --h: 410px } .later-close { --h: 567px }
+  .later-game { --h: 620px } .later-hook { --h: 3870px } .later-check { --h: 1100px } .later-extension { --h: 1890px } .later-downloaded { --h: 1090px } .later-census { --h: 725px } .later-class { --h: 446px } .later-words { --h: 410px } .later-close { --h: 567px }
 }
 @media (min-width: 900px) {
-  .later-game { --h: 655px } .later-hook { --h: 3760px } .later-check { --h: 800px } .later-extension { --h: 1090px } .later-downloaded { --h: 1020px } .later-census { --h: 730px } .later-class { --h: 438px } .later-words { --h: 410px } .later-close { --h: 577px }
+  .later-game { --h: 655px } .later-hook { --h: 3760px } .later-check { --h: 800px } .later-extension { --h: 1280px } .later-downloaded { --h: 1020px } .later-census { --h: 730px } .later-class { --h: 438px } .later-words { --h: 410px } .later-close { --h: 577px }
 }
 @media (min-width: 1200px) {
-  .later-game { --h: 740px } .later-hook { --h: calc(640px + 247vw) } .later-check { --h: 840px } .later-extension { --h: 1085px } .later-downloaded { --h: 1100px } .later-census { --h: min(230px + 43.5vw, 975px) } .later-class { --h: calc(280px + 15.6vw) } .later-words { --h: min(36vw, 640px) } .later-close { --h: calc(390px + 19vw) }
+  .later-game { --h: 740px } .later-hook { --h: calc(640px + 247vw) } .later-check { --h: 840px } .later-extension { --h: 1175px } .later-downloaded { --h: 1100px } .later-census { --h: min(230px + 43.5vw, 975px) } .later-class { --h: calc(280px + 15.6vw) } .later-words { --h: min(36vw, 640px) } .later-close { --h: calc(390px + 19vw) }
 }
 .later-hook, .later-class { background: #E6F7F9; } .later-extension { background: var(--w6); }
 /* Where an address of the page before this one still leads (#help, printed on the sheet for class). */

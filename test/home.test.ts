@@ -72,6 +72,43 @@ test('the extension’s pieces are its own words and its own reading of a made-u
   assert.equal(facts.ext.en.choiceBack, en.choiceBack.message);
 });
 
+// Its look too, because a visitor installs it right after seeing it here. (Skipped only where the extension still has the
+// look before this one, which has no fish.)
+test('the extension’s pieces look like the extension: the same rules, the same hook and the same fish', { skip: !existsSync(join(ROOT, 'extension', 'src', 'fish.ts')) }, async () => {
+  /** A stylesheet as { "context | selector": declarations }, without comments, its typefaces under one name. */
+  const rules = (css: string) => {
+    const out = new Map<string, string[]>();
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, '').replaceAll('"Roboto", "Arial", sans-serif', 'var(--font)').replace(/ !important/g, '');
+    const read = (body: string, context: string): void => {
+      for (let i = 0; i < body.length; ) {
+        const open = body.indexOf('{', i);
+        if (open < 0) return;
+        let end = open + 1;
+        for (let depth = 1; depth > 0; end++) depth += body[end] === '{' ? 1 : body[end] === '}' ? -1 : 0;
+        const name = body.slice(i, open).replace(/\s+/g, ' ').trim();
+        const inside = body.slice(open + 1, end - 1);
+        if (inside.includes('{')) read(inside, `${context}${name} > `);
+        else out.set(context + name, inside.split(';').map((d) => d.replace(/\s+/g, ' ').trim()).filter(Boolean));
+        i = end;
+      }
+    };
+    read(plain, '');
+    return out;
+  };
+  const real = rules(text('extension', 'content.css'));
+  const here = rules(text('web', 'src', 'abismo', 'styles', 'ext-look.css'));
+  assert.ok(here.size > 40);
+  for (const [name, declarations] of here) assert.deepEqual(declarations, real.get(name.replace('.yt .baitline-held', 'a.baitline-held')), `ext-look.css, ${name}: copy it again from extension/content.css`);
+
+  const { hookPath }: any = await import('../extension/src/mark.ts');
+  assert.ok(text('web', 'src', 'abismo', 'sections', 'Extension.jsx').includes(`d="${hookPath()}"`), 'the hook');
+  const { pal, MOODS } = await import('../web/src/abismo/art/pal.js');
+  const fish = MOODS.map((m: string) => pal(m)).join('');
+  const shapes = [...text('extension', 'src', 'fish.ts').matchAll(/'(M[\d][^']+)'/g)].map((m) => m[1]);
+  assert.ok(shapes.length >= 20);
+  for (const d of shapes) assert.ok(fish.includes(`"${d}"`), `the fish: ${d}`);
+});
+
 test('every kind of fake download has its creature, its cry and its words, with two sourced facts at most', () => {
   const { kinds, checkedOn, audience }: any = kindsFacts();
   const all = json('web', 'src', 'kinds.json').types;
