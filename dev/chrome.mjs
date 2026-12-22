@@ -92,9 +92,10 @@ export const text = (selector) => `(document.querySelector(${J(selector)})?.inne
  *   mobile    a phone: its touch screen, and twice the pixels
  *   calm      with prefers-reduced-motion
  *   scripts   false: the page without JavaScript
+ *   broken    the files the browser cannot read, as an old one would see them
  *   quiet     what may be an error in the log without being one of the page (a refused check answers 404 or 503 on purpose)
  */
-export async function openTab(cdp, origin, { width = 1440, height = 900, mobile = false, calm = false, scripts = true, quiet = /favicon/, out = '.' } = {}) {
+export async function openTab(cdp, origin, { width = 1440, height = 900, mobile = false, calm = false, scripts = true, broken = null, quiet = /favicon/, out = '.' } = {}) {
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
   const s = (method, params) => cdp.send(method, params, sessionId);
@@ -103,7 +104,9 @@ export async function openTab(cdp, origin, { width = 1440, height = 900, mobile 
     if (m.sessionId !== sessionId) return;
     if (m.method === 'Fetch.requestPaused') {
       const { requestId, request } = m.params;
-      if (request.url.startsWith(origin)) {
+      if (broken?.test(request.url)) {
+        s('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: 'text/javascript' }], body: Buffer.from('/(?<=/').toString('base64') }).catch(() => {});
+      } else if (request.url.startsWith(origin)) {
         const [, name] = /^\/api\/(\w+)$/.exec(new URL(request.url).pathname) ?? [];
         if (name) (log.api[name] ??= []).push({ method: request.method, body: request.postData ?? '', headers: request.headers });
         s('Fetch.continueRequest', { requestId }).catch(() => {});

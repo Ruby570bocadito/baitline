@@ -10,11 +10,12 @@
 // walks the whole page, always on something that can be seen and with its focus ring; the pieces of the extension fold,
 // hold the link and say what happened; from 320 to 1920 px nothing is wider than the screen, and the fish, a label or a
 // step never lies on a line of text; with less motion the page has everything at once and the game is a list of answers;
-// and without scripts it can still be read. No CSP violation, a clean console, no request leaves 127.0.0.1.
+// without scripts it can still be read; and when a browser cannot read the checker's file, its place says so and the rest
+// of the page is there. No CSP violation, a clean console, no request leaves 127.0.0.1.
 //
 // With --axe (axe-core's file: npm i axe-core anywhere outside this repo) the whole page is audited too, on a computer and
 // on a phone. It takes some five minutes; --only runs the parts named, of language, game, anchors, keyboard, pieces,
-// widths, calm, plain and audit. Pictures go to --out. Exit code 1 if a check fails.
+// widths, calm, plain, lost and audit. Pictures go to --out. Exit code 1 if a check fails.
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -314,6 +315,19 @@ async function plain(cdp, url) {
   }
 }
 
+/** A browser from before 2023: the checker's file does not even parse there. */
+async function lost(cdp, url, lang) {
+  const where = `${lang}, the checker's file cannot be read`;
+  const tab = await open(cdp, url, { broken: /\/static\/Check-[^/]*\.js$/ });
+  await tab.go(`${url}/?lang=${lang}#census`);
+  await whole(tab, where);
+  const at = await tab.evaluate(`({ says: document.querySelector('#check')?.innerText ?? '', empty: ${J(PARTS)}.filter((id) => !document.getElementById(id)?.innerText.trim()) })`);
+  check(at.says.includes(T.lost.say[lang]) && at.says.includes(T.lost.again[lang]), `${where}: its place says so`, at.says.slice(0, 80));
+  check(at.empty.length === 0, `${where}: every other part is there`, at.empty.join(' '));
+  await tab.shot('#check', `lost-${lang}.png`);
+  await finish(tab, where);
+}
+
 async function audit(cdp, url, lang) {
   for (const options of [{}, PHONE]) {
     const where = `${lang} axe, ${options.width ?? 1440}px`;
@@ -355,6 +369,7 @@ try {
       await part(widths);
       await part(calm);
       if (lang === 'en') await part(plain);
+      await part(lost);
       if (AXE) await part(audit);
     } finally {
       await cdp.close();

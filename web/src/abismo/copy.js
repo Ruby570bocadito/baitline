@@ -26,6 +26,13 @@ export const T = {
       es: 'El comprobador y el juego necesitan JavaScript. Esta parte no: es cómo reconocer tú una descarga falsa.',
     },
   },
+  lost: {
+    say: {
+      en: 'This part did not load. Reload the page and, if it stays like this, update your browser.',
+      es: 'Esta parte no se ha cargado. Recarga la página y, si sigue igual, actualiza el navegador.',
+    },
+    again: { en: 'Reload the page', es: 'Recargar la página' },
+  },
   hero: {
     h: { en: ['See the bait', 'before you bite.'], es: ['Mira el cebo', 'antes de picar.'] },
     sub: {

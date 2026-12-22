@@ -5,6 +5,7 @@
 import { memo, startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { T } from './copy.js';
+import { useLang } from './i18n.jsx';
 import { PARTS as ORDER, placeOf } from './places.js';
 
 const LOAD = {
@@ -21,11 +22,23 @@ const LOAD = {
 const PARTS = ORDER.map((id) => ({ id, load: LOAD[id], Part: null, ready: null }));
 const place = (hash) => placeOf(hash, Object.keys(T.hook.shout));
 
+/** In the place of a part whose file did not arrive, or which this browser is too old to read. */
+function Lost({ id }) {
+  const { tr } = useLang();
+  return (
+    <section id={id} className="lost">
+      <p className="lead">{tr(T.lost.say)}</p>
+      <button type="button" className="btn" onClick={() => location.reload()}>{tr(T.lost.again)}</button>
+    </section>
+  );
+}
+
+/** A file that fails is asked for once more. If it fails again its place says so, and the parts after it are drawn all
+ *  the same: Safari before 16.4 cannot read the checker's rules (they look behind a word), and the rest needs none. */
 const fetchPart = (p) =>
-  (p.ready ??= p.load().then(
-    (C) => { p.Part = memo(C); },
-    (err) => { p.ready = null; throw err; }, // tried again the next time it is needed
-  ));
+  (p.ready ??= p.load()
+    .catch(() => new Promise((ok) => { setTimeout(ok, 1500); }).then(p.load))
+    .then((C) => { p.Part = memo(C); }, () => { p.Part = () => <Lost id={p.id} />; }));
 const whenIdle = (f) => {
   if (typeof requestIdleCallback === 'function') { const id = requestIdleCallback(f, { timeout: 900 }); return () => cancelIdleCallback(id); }
   const id = setTimeout(f, 60);
@@ -49,7 +62,7 @@ export function useParts() {
   useEffect(() => {
     if (drawn >= PARTS.length) return undefined;
     let cancel = () => {};
-    const raf = requestAnimationFrame(() => { cancel = whenIdle(() => upTo(drawn, false).catch(() => {})); });
+    const raf = requestAnimationFrame(() => { cancel = whenIdle(() => upTo(drawn, false)); });
     return () => { cancelAnimationFrame(raf); cancel(); };
   }, [drawn, upTo]);
 
@@ -57,7 +70,7 @@ export function useParts() {
   useEffect(() => {
     const io = new IntersectionObserver((list) => {
       const near = list.filter((e) => e.isIntersecting).map((e) => Number(e.target.dataset.at));
-      if (near.length) upTo(Math.max(...near), false).catch(() => {});
+      if (near.length) upTo(Math.max(...near), false);
     }, { rootMargin: '100% 0px' });
     for (const el of holders.current.values()) io.observe(el);
     return () => io.disconnect();
@@ -81,7 +94,7 @@ export function useParts() {
         el.focus({ preventScroll: true });
       };
       if (now.current > at) jump();
-      else upTo(at, true).then(jump, jump);
+      else upTo(at, true).then(jump);
       return true;
     };
     const onClick = (e) => {

@@ -156,6 +156,7 @@ html[data-lang='es'] [data-l='en'], html:not([data-lang='es']) [data-l='es'] { d
 
 /* Without scripts: the first screen, and under it how to tell a fake download, in plain text. */
 .no-js .langs, .no-js .menu-btn, .no-js .top nav, .no-js .top .btn:not(.skip) { display: none; }
+.lost { display: grid; gap: 1.5rem; justify-items: start; padding: var(--pad) var(--margin); }
 .plain { max-width: 72ch; margin-inline: auto; padding: 3rem var(--margin); display: grid; gap: 1.1rem; }
 .plain h2 { margin-top: 2rem; font-size: var(--s-h3); } .plain h3 { font-size: var(--s-lead); line-height: 1.25; }
 .plain ol, .plain ul { display: grid; gap: 1.75rem; } .plain li { display: grid; gap: 0.5rem; }
