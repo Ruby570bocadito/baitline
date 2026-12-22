@@ -14,7 +14,7 @@ import { PER_STRATUM, STRATA, drawSample, type Stratum } from './sample-lib.ts';
  *  undecided videos of round 1. */
 export const ROUND_2_PER_STRATUM: Record<Stratum, number> = { lure: 80, suspicious: 80, clean: 100, control: 60 };
 /** The shipped set first, then the set round 1 measured. */
-export const ROUND_2_SETS: FrozenSet[] = ['v2.5', 'v1'];
+export const ROUND_2_SETS: FrozenSet[] = ['v3.0', 'v1'];
 export const ROUND_2_THRESHOLDS = [2, 1];
 /** Near-duplicate of an earlier round's item: Jaccard of word 5-shingles at or above this. */
 export const TEMPLATE_JACCARD = 0.5;
