@@ -23,7 +23,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import gifenc from 'gifenc';
-import { templateSvg } from './template-svg.mjs';
+import { svgFor } from './readme-census.mjs';
 
 const { GIFEncoder, quantize, applyPalette } = gifenc;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -382,16 +382,9 @@ function encodeGif(frames) {
   return { bytes: gif.bytes(), width, height };
 }
 
-/** docs/img/template.png: the SVG with the site's fonts (Archivo, Space Mono), rendered by headless Chrome. */
+/** docs/img/template.png: the SVG, with the site's fonts inside, rendered by headless Chrome. */
 function renderPng(svg, out, width, height) {
-  const files = join(ROOT, 'node_modules');
-  const font = (p) => pathToFileURL(join(files, p)).href;
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-@font-face { font-family: Archivo; src: url("${font('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2')}") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
-@font-face { font-family: 'Space Mono'; src: url("${font('@fontsource/space-mono/files/space-mono-latin-400-normal.woff2')}") format("woff2"); font-weight: 400; }
-@font-face { font-family: 'Space Mono'; src: url("${font('@fontsource/space-mono/files/space-mono-latin-700-normal.woff2')}") format("woff2"); font-weight: 700; }
-html, body { margin: 0; background: #0b0b0b; } svg { display: block; }
-</style></head><body>${svg}</body></html>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>html, body { margin: 0; background: #06141B; } svg { display: block; }</style></head><body>${svg}</body></html>`;
   const dir = mkdtempSync(join(tmpdir(), 'baitline-img-'));
   try {
     const page = join(dir, 'page.html');
@@ -417,7 +410,7 @@ if (ONLY !== 'template') {
 if (ONLY !== 'gif') {
   // template.svg itself is written by dev/readme-census.mjs (after every census, with the fonts inside); this draws the
   // same picture as a PNG for places that take no SVG, such as Devpost's gallery.
-  const svg = templateSvg(JSON.parse(readFileSync(join(ROOT, 'data', 'public', 'claims.json'), 'utf8')));
+  const svg = svgFor(JSON.parse(readFileSync(join(ROOT, 'data', 'public', 'claims.json'), 'utf8')));
   renderPng(svg, join(IMG, 'template.png'), 1200, 800);
   console.log(`wrote ${join(IMG, 'template.png')} (1200x800)`);
 }

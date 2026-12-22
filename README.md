@@ -98,7 +98,7 @@ nobody publishes a running count.
 
 ## What the census found
 
-![6 channels, 1 description template, 79.7% of all the views on lures. Scope: census of 22 Dec 2026, 06:50 UTC; 229 videos flagged as lures by Baitline (signal set v2.5) out of 798 from 20 searches; views, not people.](docs/img/template.svg)
+![A shoal swims to one yellow description, which 6 anglerfish hold out as their bait: 6 channels, 1 description template, 79.7% of all the views on lures. Scope: census of 22 Dec 2026, 06:50 UTC; 229 videos flagged as lures by Baitline (signal set v2.5) out of 798 from 20 searches; views, not people.](docs/img/template.svg)
 
 Coordination shows up in the words more than in the links: a template is the same description with only the links,
 numbers and passwords changed (a fingerprint of 5-word shingles, kept privately; only the clusters are published). The
