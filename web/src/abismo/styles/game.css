@@ -41,6 +41,7 @@
 /* The words that give it away light up one after another, like bulbs. */
 .card-text mark, .answers mark { background: none; color: inherit; }
 .card-text mark span { background: var(--lamp); color: var(--lamp-ink); padding-block: 0.06em 0.09em; }
+.card-text mark span:not(:last-child) { padding-right: 1px; margin-right: -1px; } /* each word overlaps the next by a hair: at 125% zoom a seam showed between them */
 .card-text mark span:first-child { border-radius: 0.32em 0 0 0.32em; padding-left: 0.22em; } .card-text mark span:last-child { border-radius: 0 0.32em 0.32em 0; padding-right: 0.22em; } .card-text mark span:only-child { border-radius: 0.32em; }
 
 .stamp { position: absolute; z-index: 2; top: 1.1rem; padding: 0.18em 0.55em 0.26em; border-radius: 0.5em; font-size: 2.25rem; line-height: 1; font-weight: 880; font-stretch: 118%; letter-spacing: -0.04em; opacity: 0; pointer-events: none; }
