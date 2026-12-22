@@ -58,3 +58,11 @@
   @keyframes wag { from { transform: scaleX(1) skewY(-5deg) } to { transform: scaleX(0.8) skewY(6deg) } }
   @keyframes flap { from { transform: rotate(-9deg) } to { transform: rotate(14deg) } }
 }
+
+/* The pictures of the game's made-up videos (game/thumbs.js): blues only, so none tells the answer. */
+.art.thumb {
+  --k1: #08222D; --k2: #124351; --k3: #1F6374; --k4: #2F8294; --k5: #7CC4CE; --k6: #D6F0F3;
+  --white: #FFFFFF; --shade: #B5D3DA; --black: #06141B;
+}
+.t-word { font-weight: 900; font-stretch: 112%; letter-spacing: -0.05em; }
+.t-word.k1 { fill: var(--k1) }

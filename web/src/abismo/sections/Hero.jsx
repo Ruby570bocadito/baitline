@@ -2,51 +2,20 @@
 // holding it. The same drawing is laid three times, one per light level: the dark one is always there, the other two are
 // cut by the outline of the beam. Works with a mouse, a finger, the arrow keys and focus; without motion it stands still
 // with the fish already lit.
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ANGLER, ANGLER_BOX, EYES, ROD_ROOT } from '../art/angler.js';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { ANGLER_BOX, EYES, ROD_ROOT } from '../art/angler.js';
 import { PAL, PAL_BOX, PAL_LAMP } from '../art/pal.js';
-import { rng } from '../art/util.js';
-import { REPO, T } from '../copy.js';
+import { T } from '../copy.js';
 import { useLang } from '../i18n.jsx';
 import { beam, clamp } from '../lib/light.js';
 import { calm, every, spring, useCalm } from '../lib/motion.js';
 import { palStore } from '../lib/pal-store.js';
 import { Art } from '../ui.jsx';
+import { HeroCopy } from './HeroCopy.jsx';
+import { Water } from './Water.jsx';
 
 /** Where the button hangs, in the drawing's units. */
 const LAMP = { x: 62, y: 92 };
-
-function Snow({ n, seed }) {
-  const dots = useMemo(() => {
-    const r = rng(seed);
-    return Array.from({ length: n }, () => [Math.round(r() * 1600), Math.round(r() * 1000), Math.round((1.2 + r() * 2.6) * 10) / 10]);
-  }, [n, seed]);
-  return (
-    <svg className="snow" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <g>{dots.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} />)}</g>
-    </svg>
-  );
-}
-
-/** The sea floor: rocks, and the pointers of everyone who pressed the button before. */
-const FLOOR = `<path class="k2" d="M0 190C160 120 300 176 460 148C640 116 720 70 900 96C1080 122 1180 60 1360 84C1500 102 1560 80 1600 70L1600 320L0 320Z"/>
-<path class="k1" d="M0 236C200 196 380 238 600 214C840 188 1000 226 1220 196C1400 172 1520 196 1600 186L1600 320L0 320Z"/>
-${[[300, 170, -24, 0.9], [742, 150, 18, 1.15], [812, 178, -62, 0.8], [1150, 150, 34, 1], [1392, 140, -12, 0.86]].map(([x, y, a, s]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><path class="black" d="M-5 -8L-5 56L10 43L20 66L34 60L24 38L43 37Z"/><path class="shade" d="M0 3L0 46L11 35L22 58L28 55L18 32L33 31Z"/></g>`).join('')}`;
-
-function Water({ tone, children }) {
-  return (
-    <div className={`layer ${tone}`}>
-      <Snow n={46} seed={11} />
-      <Art box={[0, 0, 1600, 320]} svg={FLOOR} tone={tone} className="floor" preserveAspectRatio="xMidYMax slice" />
-      <svg className="rod" aria-hidden="true" focusable="false">
-        {tone === 'dark' && <><circle className="glow g2" r="1" /><circle className="glow g1" r="1" /></>}
-        <path className="rod-line" />
-      </svg>
-      <Art box={ANGLER_BOX} svg={ANGLER} tone={tone} className="angler" />
-      {children}
-    </div>
-  );
-}
 
 export function Hero() {
   const { tr } = useLang();
@@ -106,7 +75,7 @@ export function Hero() {
       parts.half.style.clipPath = `path('${beam(c, r * 1.17, l)}')`;
       parts.lit.style.clipPath = `path('${beam(c, r)}')`;
       parts.pal.style.transform = `translate(${pal.x - s.palW / 2}px, ${pal.y - s.palW * 0.4}px) scaleX(${s.face}) rotate(${tilt}rad)`;
-      palStore.hero = { x: pal.x, y: pal.y, w: s.palW, face: s.face };
+      palStore.hero = { x: pal.x, y: pal.y, w: s.palW, face: s.face, clear: s.zone.r, top: s.zone.t, wide: s.w };
       const lx = s.lamp.x + s.sway.x, ly = s.lamp.y;
       parts.lure.style.transform = `translate(${lx - parts.lure.offsetWidth / 2}px, ${ly}px) rotate(${s.sway.x * 0.12}deg)`;
       const d = `M${s.root.x} ${s.root.y}C${s.root.x - 44 * s.k} ${s.root.y - 226 * s.k} ${lx + 150 * s.k} ${ly - 150 * s.k} ${lx} ${ly - 4}`;
@@ -214,7 +183,6 @@ export function Hero() {
     setTimeout(() => setSnap(false), calm() ? 5200 : 3600);
   }, [snap]);
 
-  const h = tr(T.hero.h);
   return (
     <section className={`hero${snap ? ' snap' : ''}`} ref={box} id="top">
       <div className="scene" role="group" aria-label={tr(T.hero.scene)}>
@@ -243,16 +211,7 @@ export function Hero() {
         <span className="sr" aria-live="polite">{told}</span>
         <p className="torch-hint small" aria-hidden="true">{tr(T.hero.torch)}</p>
       </div>
-      <div className="wrap hero-wrap">
-        <div className="hero-copy">
-          <h1>{h[0]} <br />{h[1]}</h1>
-          <p className="hero-sub">{tr(T.hero.sub)}</p>
-          <div className="actions">
-            <a className="btn" href="#check">{tr(T.hero.check)}</a>
-            <a className="link" href={`${REPO}/releases/latest`} target="_blank" rel="noreferrer">{tr(T.hero.get)}</a>
-          </div>
-        </div>
-      </div>
+      <HeroCopy />
     </section>
   );
 }

@@ -1,26 +1,21 @@
 <!doctype html>
-<html lang="en">
+<!-- The home page. The four marks below are filled in at build time by web/src/abismo/first/html.mjs: the head's words, the
+     small script that shows the visitor's language before anything is painted (web/src/abismo/head.js), the first screen in
+     both languages, and the page for a visitor without scripts. -->
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Baitline: see the bait before you bite</title>
-  <meta name="description" content="Baitline spots YouTube videos that offer free cheats and Robux as downloads, the usual bait for programs that steal accounts, and warns you before the click.">
-  <meta name="theme-color" content="#0F0F0F">
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Baitline: see the bait before you bite">
-  <meta property="og:description" content="A public census of YouTube free-cheat lure videos, and a browser warning before the click.">
-  <meta property="og:url" content="https://baitline.vercel.app/">
-  <meta property="og:image" content="https://baitline.vercel.app/og.png">
-  <link rel="canonical" href="https://baitline.vercel.app/">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://baitline.vercel.app/og.png">
+  <!--%head%-->
+  <meta name="theme-color" content="#06141B">
   <meta name="referrer" content="strict-origin">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <!--%lang%-->
+  <link rel="stylesheet" href="../src/abismo/styles/index.css">
 </head>
 <body>
-  <div id="root"><noscript><p class="noscript">Baitline needs JavaScript for the live census and the description checker. The code and the data are on GitHub: github.com/Ruby570bocadito/baitline</p></noscript></div>
-  <script type="module" src="../src/main-site.jsx"></script>
+  <div id="root"><!--%first%--></div>
+  <!--%plain%-->
+  <script type="module" src="../src/abismo/main.jsx"></script>
 </body>
 </html>
