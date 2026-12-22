@@ -74,7 +74,7 @@ function plain(l, kinds) {
         <ol>${cards.join('\n        ')}</ol>
         <h2${l === 'en' ? ' id="hook"' : ''}>${esc(T.hook.h[l])}</h2>
         <ul>${list.join('\n        ')}</ul>
-        <p><a href="/week">${esc(T.class.go[l])}</a> · <a href="/privacy.html">${esc(T.foot.privacy[l])}</a> · <a href="${REPO}">${esc(T.foot.code[l])}</a></p>
+        <p><a href="/week">${esc(T.class.go[l])}</a> · <a href="/privacy.html#${l}">${esc(T.foot.privacy[l])}</a> · <a href="${REPO}">${esc(T.foot.code[l])}</a></p>
       </section>`;
 }
 

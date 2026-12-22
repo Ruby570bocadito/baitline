@@ -10,7 +10,7 @@ export function Langs() {
   return (
     <div className="langs" role="group" aria-label={tr(T.nav.lang)}>
       {['en', 'es'].map((l) => (
-        <button key={l} type="button" lang={l} aria-pressed={lang === l} aria-label={l === 'en' ? 'English' : 'Español'} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
+        <button key={l} type="button" lang={l} aria-pressed={lang === l} aria-label={l === 'en' ? 'EN, English' : 'ES, español'} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
       ))}
     </div>
   );

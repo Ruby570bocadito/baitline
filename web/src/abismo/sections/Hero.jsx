@@ -56,9 +56,9 @@ export function Hero() {
       s.root = at({ x: ROD_ROOT[0], y: ROD_ROOT[1] });
       s.eye = at(EYES.near);
       s.home = at(calm() ? { x: 600, y: 470 } : phone ? { x: 470, y: 440 } : { x: 478, y: 430 });
-      s.palHome = phone ? { x: b.width * 0.15, y: s.lamp.y + 150 } : { x: b.width * 0.2, y: b.height * 0.34 };
-      s.zone = phone ? { r: b.width, t: c.top - b.top - 6 } : { r: c.right - b.left + 40, t: c.top - b.top - 10 };
       s.palW = parts.pal.offsetWidth;
+      s.palHome = phone ? { x: Math.max(b.width * 0.15, s.palW * 0.55 + 8), y: s.lamp.y + 150 } : { x: b.width * 0.2, y: b.height * 0.34 };
+      s.zone = phone ? { r: b.width, t: c.top - b.top - 6 } : { r: c.right - b.left + 40, t: c.top - b.top - 10 };
       const o = parts.finds.getBoundingClientRect();
       s.spots = parts.labels.map((l) => {
         l.style.marginLeft = '0px';

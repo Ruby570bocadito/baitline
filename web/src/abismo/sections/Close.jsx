@@ -63,7 +63,7 @@ const SOURCES = (() => {
 })();
 
 export function Close() {
-  const { tr, day } = useLang();
+  const { lang, tr, day } = useLang();
   const line = tr(T.last.line);
   return (
     <footer className="close" id="close">
@@ -95,7 +95,7 @@ export function Close() {
             </Fold>
           </div>
           <div className="foot-end">
-            <p className="foot-links"><Out href={REPO}>{tr(F.code)}</Out><a href="/privacy.html">{tr(F.privacy)}</a></p>
+            <p className="foot-links"><Out href={REPO}>{tr(F.code)}</Out><a href={`/privacy.html#${lang}`}>{tr(F.privacy)}</a></p>
             <Langs />
           </div>
         </div>

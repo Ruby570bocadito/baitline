@@ -145,7 +145,7 @@
 @media (max-width: 699px) {
   .surface-top { display: block; } .surface-top h2 { font-size: clamp(2.6rem, 9vw, 4.5rem); }
   .surface-text { margin-top: 0.8rem; }
-  .perch-surface { bottom: auto; top: 0; right: 0; }
+  .perch-surface { bottom: auto; top: 0; }
   .kind { padding-block: 2rem 1.75rem; }
   .kind-grid { display: flex; flex-direction: column; align-items: stretch; row-gap: 0.6rem; }
   /* The creature on one side or the other, reaching over the swell; the companion on the side it leaves free. */
@@ -171,6 +171,15 @@
   .eel-body.narrow { display: flex; padding-inline: var(--margin) 0; } .eel-body .mid { display: none; }
   .floats { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 0.3rem; margin-inline: -0.35rem; padding-inline: var(--margin); }
   .float span { font-size: clamp(0.875rem, 3vw, 1.125rem); font-stretch: 100%; letter-spacing: -0.045em; }
+}
+/* The narrowest phones, and a page made four times bigger: every cry still fits. */
+@media (max-width: 359px) {
+  .floats { grid-template-columns: 1.3fr 1fr 1fr 1fr; column-gap: 0.2rem; }
+  .perch-surface { width: 60px; }
+  .k-art .shout { font-size: 1rem; }
+  .k-fake-ai-apps .shout { left: -42%; } .k-fake-mods-extensions .shout { left: -40%; }
+  .eel-body { font-size: 0.9375rem; }
+  .kind { padding-bottom: 2.6rem; } /* the line that unfolds takes two, and the next cry must not touch it */
 }
 @media (min-width: 700px) {
   .fold-in > .k-looks, .fold-in > .k-parts { display: none; }

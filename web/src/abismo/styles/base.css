@@ -49,7 +49,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--ground); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; }
+html { background: var(--ground); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-bottom: 6.5rem; } /* what the keyboard reaches is never at the very edge, nor under .see */
 body { margin: 0; background: var(--ground); color: var(--ink); font: 430 var(--s-body)/1.5 var(--font); font-kerning: normal; -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip; }
 h1, h2, h3, h4, p, ul, ol, figure, blockquote, dl, dd { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
@@ -106,7 +106,7 @@ code, pre { font-family: var(--code); font-weight: 500; }
 
 /* Entrances: every part floats up once, a little after the one before it. Without motion, all of it is simply there. */
 @media (prefers-reduced-motion: no-preference) {
-  .js [data-rise][data-wait] { opacity: 0; transform: translateY(46px); }
+  .js [data-rise][data-wait]:not(:focus-within) { opacity: 0; transform: translateY(46px); } /* the keyboard is never on something unseen */
   .js [data-rise][data-in] { transition: transform 1150ms var(--float) calc(var(--i, 0) * 80ms), opacity 380ms ease calc(var(--i, 0) * 80ms); }
 }
 @media (prefers-reduced-motion: reduce) {

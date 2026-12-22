@@ -122,3 +122,7 @@
   .link-row { display: grid; } .field { flex: none; width: 100%; }
   .samples span { width: 100%; font-size: var(--s-small); margin-bottom: -0.5rem; } .samples { justify-content: space-between; gap: 0 0.5rem; }
 }
+@media (max-width: 359px) {
+  .tabs button { padding-inline: 0.6em; font-size: 0.9375rem; }
+  .ask-side { padding-inline: 1rem; } .light-side { padding-inline: 1.25rem; }
+}
