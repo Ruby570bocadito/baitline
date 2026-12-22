@@ -34,7 +34,7 @@ const args = process.argv.slice(2);
 const FRAMES = args.find((a) => a.startsWith('--frames='))?.slice(9);
 const ONLY = args.find((a) => a.startsWith('--only='))?.slice(7);
 const WIDTH = 800;
-const HEIGHT = 740;
+const HEIGHT = 792;
 const CHROME =
   process.env.CHROME ??
   [
@@ -160,16 +160,16 @@ const STAGE = `(() => {
     .fx-layout { padding-top: 0 !important; }
     body { padding-bottom: ${HEIGHT}px; }
     #gif-label, #gif-caption, #gif-pointer, #gif-ring { position: fixed; z-index: 2147483647; pointer-events: none; }
-    #gif-label { top: 0; left: 0; right: 0; height: 30px; display: flex; align-items: center; justify-content: space-between;
-      padding: 0 14px; background: #0b0b0b; color: #f4f4f2; border-bottom: 2px solid #ff5a1f;
-      font: 700 12px/1 Consolas, "Courier New", monospace; letter-spacing: 0.06em; text-transform: uppercase; }
-    #gif-label span { color: #ff5a1f; }
-    #gif-caption { left: 0; right: 0; bottom: 0; min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 16px;
-      background: #0b0b0b; color: #f4f4f2; border-top: 1px solid #2a2a2a; font: 600 16px/1.3 Arial, sans-serif; }
-    #gif-caption b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; background: #ff5a1f; color: #0b0b0b;
-      font: 800 14px/1 Arial, sans-serif; }
+    @font-face { font-family: 'Google Sans Flex'; src: url('/extension/fonts/google-sans-flex.woff2') format('woff2'); font-weight: 400 800; }
+    #gif-label { top: 0; left: 0; right: 0; height: 32px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; background: #06141B; color: #B4CBD2; font: 560 14px/1 'Google Sans Flex', Arial, sans-serif; }
+    #gif-label span { color: #F2F6F7; font-weight: 760; }
+    #gif-caption { left: 0; right: 0; bottom: 0; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px;
+      background: #06141B; color: #F2F6F7; font: 640 17.5px/1.3 'Google Sans Flex', Arial, sans-serif; letter-spacing: -0.005em; }
+    #gif-caption b { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #1B5A6B; color: #F2F6F7;
+      font: 760 15px/1 'Google Sans Flex', Arial, sans-serif; }
     #gif-pointer { width: 22px; height: 30px; left: 0; top: 0; }
-    #gif-ring { width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 3px solid #ff5a1f; border-radius: 50%; display: none; }
+    #gif-ring { width: 36px; height: 36px; margin: -18px 0 0 -18px; border: 3px solid #1B5A6B; border-radius: 50%; display: none; }
   \`;
   document.head.append(css);
   const label = document.createElement('div');

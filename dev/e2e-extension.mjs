@@ -17,6 +17,8 @@
 //       Spanish, and nothing on the page is ever drawn in English first.
 // The first run also compares Chrome's own chrome.i18n.getMessage with Baitline's copy of its rules
 // (extension/src/messages.ts), case by case, on probe extensions made for that in a temporary folder.
+// The look: the contrast of every text Baitline shows is measured as the browser draws it, on YouTube's light and dark
+// themes, on the lists and in every popup (texts 7:1 or more, buttons 4.5:1 or more).
 //   npm run build:extension && node dev/e2e-extension.mjs        (English and Spanish)
 //   node dev/e2e-extension.mjs --lang=es --headed                 (one language, visible window)
 //   node dev/e2e-extension.mjs --ext=<folder>                     (an unzipped store package instead of extension/)
@@ -27,6 +29,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileBundle, fileProblems, formatMessage } from '../extension/src/messages.ts';
+import { contrastOf, lowest } from './contrast.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const EXT = join(ROOT, 'extension');
@@ -354,6 +357,13 @@ async function run(lang, { compare = false } = {}) {
     console.log(`  ${ok ? '✓' : '✗'} ${what}${ok || !detail ? '' : `: ${detail}`}`);
   };
   const problems = [];
+  /** Every text measured so far, with where it was. */
+  const contrasts = [];
+  const measure = async (page, where, roots) => {
+    const found = await page.evaluate(contrastOf(roots));
+    if (found.length === 0) problems.push(`nothing to measure: ${where}`);
+    contrasts.push(...found.map((f) => ({ ...f, where })));
+  };
 
   const cdp = await launch(browser);
   try {
@@ -408,11 +418,13 @@ async function run(lang, { compare = false } = {}) {
       const p = await attach(cdp, target.targetId);
       await p.s('Page.enable');
       await p.s('Emulation.setDeviceMetricsOverride', { width: 340, height: 600, deviceScaleFactor: 2, mobile: false }); // Chrome's largest popup
+      await p.s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); // the picture, still
       await p.s('Page.addScriptToEvaluateOnNewDocument', { source: `chrome.tabs.query = async () => ${tab ? `[{ id: ${tab.tabId} }]` : '[]'}; window.__titles = []; window.__langAt = {}; new MutationObserver(() => { const l = document.documentElement?.lang; if (l && !window.__langAt[l]) window.__langAt[l] = Date.now(); }).observe(document, { subtree: true, attributes: true, attributeFilter: ['lang'] }); new MutationObserver(() => { const h = document.querySelector('.state-title'); if (h && window.__titles.at(-1) !== h.textContent) window.__titles.push(document.documentElement.lang + ':' + h.textContent); }).observe(document, { childList: true, subtree: true });` });
       await p.s('Page.navigate', { url: `chrome-extension://${id}/popup.html` });
       await waitFor(p, `!!document.querySelector('.state-title')${idle ? '' : ` && !document.querySelector('.tone-idle')`}`, `the ${name} popup`);
-      const read = () => p.evaluate(`(async () => ({ tone: document.querySelector('.state').className, title: document.querySelector('.state-title').textContent, body: document.querySelector('.state-body')?.textContent ?? null, items: [...document.querySelectorAll('.state-items li')].map((li) => li.textContent), again: document.querySelector('.button')?.textContent ?? null, privacy: document.querySelector('.privacy').textContent, census: document.querySelector('.census')?.textContent ?? null, link: document.querySelector('.source').href, source: document.querySelector('.source').textContent, lang: document.documentElement.lang, choice: { label: document.querySelector('.lang').getAttribute('aria-label'), role: document.querySelector('.lang').getAttribute('role'), buttons: [...document.querySelectorAll('.lang button')].map((b) => ({ text: b.textContent, lang: b.lang, pressed: b.getAttribute('aria-pressed') })), outsideLive: !document.querySelector('.lang').closest('[aria-live]') }, titles: window.__titles, font: await document.fonts.ready.then((set) => [...set].some((f) => f.family.replace(/"/g, '') === 'Archivo' && f.status === 'loaded')) }))()`);
+      const read = () => p.evaluate(`(async () => ({ tone: document.querySelector('.state').className, title: document.querySelector('.state-title').textContent, body: document.querySelector('.state-body')?.textContent ?? null, items: [...document.querySelectorAll('.state-items li')].map((li) => li.textContent), again: document.querySelector('.button')?.textContent ?? null, privacy: document.querySelector('.privacy').textContent, census: document.querySelector('.census')?.textContent ?? null, link: document.querySelector('.source').href, source: document.querySelector('.source').textContent, lang: document.documentElement.lang, choice: { label: document.querySelector('.lang').getAttribute('aria-label'), role: document.querySelector('.lang').getAttribute('role'), buttons: [...document.querySelectorAll('.lang button')].map((b) => ({ text: b.textContent, lang: b.lang, pressed: b.getAttribute('aria-pressed') })), outsideLive: !document.querySelector('.lang').closest('[aria-live]') }, titles: window.__titles, font: await document.fonts.ready.then((set) => [...set].some((f) => f.family.replace(/"/g, '') === 'Google Sans Flex' && f.status === 'loaded')), picture: document.querySelector('.state-icon[aria-hidden="true"] > .scene')?.getAttribute('class').split('scene-')[1] ?? null, wide: document.documentElement.scrollWidth, high: Math.ceil(document.body.getBoundingClientRect().height) }))()`);
       const info = await read();
+      await measure(p, `${name} popup`, 'body');
       if (record) popupWords.push(...info.titles);
       const snap = async (file) => {
         const { data } = await p.s('Page.captureScreenshot', { format: 'png' });
@@ -442,7 +454,7 @@ async function run(lang, { compare = false } = {}) {
       check(facts.ui.toLowerCase().startsWith(browser) && facts.page.toLowerCase().startsWith(browser) && Object.keys(facts.saved).length === 0, `Chrome is in ${browser === 'es' ? 'Spanish' : 'English'} (${facts.ui}, pages see ${facts.page}) and nothing is saved yet`, JSON.stringify(facts));
       check(facts.self.name === FILES.en.extName.message && facts.self.description === FILES.en.extDescription.message && facts.title === FILES.en.actionTitle.message, "English by default: the extension's name, description and default tooltip, whatever the browser's language", JSON.stringify(facts));
       check(JSON.stringify(facts.self.permissions) === '["storage"]' && facts.self.hostPermissions.length === 0, 'its only permission is "storage" (no install warning), next to its content scripts on www.youtube.com', JSON.stringify(facts.self));
-      check(pop.info.lang === 'en' && pop.info.title === FILES.en.popupNoPage.message && choiceOk(pop.info.choice, 'en'), 'the popup opens in English, with "English / Español" and English pressed', JSON.stringify(pop.info));
+      check(pop.info.lang === 'en' && pop.info.title === FILES.en.popupNoPage.message && choiceOk(pop.info.choice, 'en') && pop.info.picture === 'video', 'the popup opens in English, with "English / Español" and English pressed, and a picture of a video to open', JSON.stringify(pop.info));
       if (lang !== 'en') {
         // Before any page opens: "Español" in the popup, with the keyboard.
         const chosen = await choose(pop, lang, 'keyboard');
@@ -482,6 +494,9 @@ async function run(lang, { compare = false } = {}) {
     const note = await page.evaluate(`(() => { const n = document.querySelector('.baitline-note'); return { pinned: n.parentElement.querySelector('#comment[pinned]') !== null, first: n.parentElement.firstElementChild === n, title: n.querySelector('.baitline-note-title').textContent }; })()`);
     check(note.pinned && note.first && note.title === msg('noteTitle'), 'note sits on the pinned comment', JSON.stringify(note));
     await shot(page, '#above-the-fold', `${lang}-light-warning.png`);
+    await measure(page, 'light theme, warning and note', '.baitline-banner, .baitline-note');
+    const looks = await page.evaluate(`(() => { const b = document.getElementById('baitline-banner'); const s = getComputedStyle(b); const fish = b.querySelector('.baitline-pal svg').getBoundingClientRect(); const title = b.querySelector('.baitline-title').getBoundingClientRect(); return { edge: s.borderTopColor, font: s.fontFamily, quote: getComputedStyle(b.querySelector('.baitline-quote')).backgroundColor, fish: fish.width > 40 && fish.left >= title.right, still: b.getAnimations({ subtree: true }).length }; })()`);
+    check(looks.edge === 'rgb(255, 122, 107)' && looks.quote === 'rgb(255, 207, 63)' && /^"?Roboto/.test(looks.font) && looks.fish && looks.still === 0, "the warning's look: coral edge, the video's words in yellow, YouTube's own font, the fish still beside the title", JSON.stringify(looks));
 
     // 2b. Nothing was ever drawn in another language first, and waiting for the saved language cost no visible time.
     const seen = await page.evaluate(`window.__baitlineSeen`);
@@ -497,6 +512,9 @@ async function run(lang, { compare = false } = {}) {
     check(choice?.visible && choice.near && choice.held, 'the choice shows right under the link, even in the clamped description', JSON.stringify(choice));
     check(choice?.focus && choice.back === msg('choiceBack') && choice.open === msg('choiceOpen'), 'big "Take me back" has the focus, small "Open anyway" next to it', JSON.stringify(choice));
     await shot(page, '#above-the-fold', `${lang}-light-choice.png`);
+    await measure(page, 'light theme, held link', '.baitline-choice, a.baitline-held');
+    const lit = await page.evaluate(`getComputedStyle(document.querySelector('a.baitline-held')).backgroundColor`);
+    check(lit === 'rgb(255, 207, 63)', 'the held link is lit in yellow, like the words of the warning', lit);
     await click(page, '.baitline-choice-back');
     const back = await page.evaluate(`({ choice: !!document.querySelector('.baitline-choice'), focus: !!document.activeElement && document.activeElement.matches('#snippet a[href*="mediafire"]'), held: document.querySelectorAll('a.baitline-held').length })`);
     check(!back.choice && back.focus && back.held === 0 && (await opened('www.mediafire.com')) === 0, '"Take me back" only closes it, and gives the focus back to the link', JSON.stringify(back));
@@ -541,6 +559,7 @@ async function run(lang, { compare = false } = {}) {
     await press(page, 'Escape');
     const folded = await page.evaluate(`({ collapsed: document.getElementById('baitline-banner').classList.contains('baitline-collapsed'), focus: document.activeElement.textContent, text: document.querySelector('.baitline-collapsed-text').textContent })`);
     check(folded.collapsed && folded.focus === msg('bannerShow') && folded.text === msg('bannerCollapsed'), 'Esc folds the warning, focus stays on "show"', JSON.stringify(folded));
+    await measure(page, 'light theme, folded', '.baitline-banner');
     await click(page, '#expanded a[href*="mediafire"]');
     await click(page, '#expanded a[href*="mediafire"]');
     check((await opened('www.mediafire.com')) === 1 && (await hasChoice()), 'folded, the warning still holds every click, a quick second one too');
@@ -572,7 +591,7 @@ async function run(lang, { compare = false } = {}) {
     check(pop.info.privacy === msg('popupPrivacy') && pop.info.link === REPO && pop.info.source === msg('popupSource') && pop.info.lang === lang, 'popup: privacy line (only youtube.com, sends nothing), source link and language', JSON.stringify(pop.info));
     check(choiceOk(pop.info.choice, lang), `popup: "English / Español", each in its own language (lang attributes), ${lang} pressed, the group named "${msg('popupLanguage')}" and outside the part read out on changes`, JSON.stringify(pop.info.choice));
     check(censusOk(pop.info.census), 'popup: date of the census list', pop.info.census);
-    check(pop.info.font, 'popup typeface loads from the extension');
+    check(pop.info.font && pop.info.picture === 'lure' && pop.info.wide === 340 && pop.info.high <= 600, `popup: its typeface loads from the extension, its picture shows the lure, and with 3 signs it fits without scrolling (${pop.info.high} px of 600)`, JSON.stringify(pop.info));
     await click(pop.p, '.button');
     await sleep(300);
     check(await page.evaluate(`!document.getElementById('baitline-banner').classList.contains('baitline-collapsed')`), '"Show the warning again" unfolds the warning on the page');
@@ -590,24 +609,25 @@ async function run(lang, { compare = false } = {}) {
     let state = await tabInfo();
     check(s.banners === 0 && s.notes === 0 && state?.badge === '' && state.state.kind === 'clean', 'clean video: no warning, no note, no badge', JSON.stringify({ s, state }));
     pop = await popup('clean');
-    check(pop.info.title === msg('popupClean') && pop.info.body === msg('popupCleanBody') && pop.info.tone.includes('tone-clean'), 'popup on a clean video: "no typical warning signs, that doesn’t make it safe"', JSON.stringify(pop.info));
+    check(pop.info.title === msg('popupClean') && pop.info.body === msg('popupCleanBody') && pop.info.tone.includes('tone-clean') && pop.info.picture === 'clean', 'popup on a clean video: "no typical warning signs, that doesn’t make it safe"', JSON.stringify(pop.info));
     await pop.close();
 
-    // 10. One warning sign: a smaller amber caution note, no pinned-comment note, no held clicks, no badge.
+    // 10. One warning sign: a smaller caution note with a yellow edge, no pinned-comment note, no held clicks, no badge.
     s = await go('fixture-one');
     await waitFor(page, `!!document.querySelector('#baitline-banner.baitline-caution .baitline-quote')`, 'the caution note');
     const caution = await page.evaluate(BANNER);
     check(caution.caution && caution.title === msg('cautionTitle') && JSON.stringify(caution.rows) === JSON.stringify([{ quote: msg('quote', 'mediafire.com/…'), text: msg('reason_file_host') }]), 'one sign: a caution note that quotes it', JSON.stringify(caution));
     check(caution.notes === 0 && caution.nextId === 'bottom-row', 'no pinned-comment note with a single sign', JSON.stringify(caution));
-    const amber = await page.evaluate(`getComputedStyle(document.getElementById('baitline-banner')).borderTopColor`);
-    check(amber === 'rgb(168, 100, 0)', 'the caution note is amber, not the warning orange', amber);
+    const edge = await page.evaluate(`getComputedStyle(document.getElementById('baitline-banner')).borderTopColor`);
+    check(edge === 'rgb(255, 207, 63)', "the caution note's edge is yellow, not the coral of the warning", edge);
+    await measure(page, 'light theme, caution note', '.baitline-banner');
     await click(page, '#snippet a[href*="mediafire"]');
     check((await opened('www.mediafire.com')) === 2 && !(await hasChoice()), 'its links are not held');
     state = await tabInfo();
     check(state?.state.kind === 'caution' && state.badge === '' && state.title === msg('actionTitleCaution'), 'no badge; the tooltip names the one sign', JSON.stringify(state));
     await shot(page, '#above-the-fold', `${lang}-light-caution.png`);
     pop = await popup('caution');
-    check(pop.info.title === msg('popupCaution') && JSON.stringify(pop.info.items) === JSON.stringify([msg('signal_file_host')]) && pop.info.tone.includes('tone-caution'), 'popup: "one warning sign, be careful with downloads here"', JSON.stringify(pop.info));
+    check(pop.info.title === msg('popupCaution') && JSON.stringify(pop.info.items) === JSON.stringify([msg('signal_file_host')]) && pop.info.tone.includes('tone-caution') && pop.info.picture === 'caution', 'popup: "one warning sign, be careful with downloads here"', JSON.stringify(pop.info));
     await pop.close();
 
     // 10b. A lure that offers no download (an "undetected" claim and a line for AI readers): the title is about videos
@@ -709,11 +729,13 @@ async function run(lang, { compare = false } = {}) {
     await shot(page, '#above-the-fold', `${lang}-dark-warning.png`);
     await click(page, '#snippet a[href*="mediafire"]');
     await shot(page, '#above-the-fold', `${lang}-dark-choice.png`);
+    await measure(page, 'dark theme, warning, note and held link', '.baitline-banner, .baitline-note, .baitline-choice, a.baitline-held');
     await press(page, 'Escape');
     await shot(page, 'ytd-comments', `${lang}-dark-pinned-comment.png`);
     await go('fixture-one');
     await waitFor(page, `!!document.querySelector('#baitline-banner.baitline-caution')`, 'the caution note, dark');
     await shot(page, '#above-the-fold', `${lang}-dark-caution.png`);
+    await measure(page, 'dark theme, caution note', '.baitline-banner');
 
     // 16. Still without player data, a clean video: a click before the verdict waits, and goes through the moment the
     //     verdict says "clean", with no choice shown.
@@ -766,6 +788,7 @@ async function run(lang, { compare = false } = {}) {
       check(tagsOk(s.tags, lang) && s.tags.every((t) => t.text === msg('tagText')), `each tag sits on its thumbnail's top left corner, says "${msg('tagText')}", is named "${msg('tagLabel')}" (role img, lang ${lang}) and lets clicks through`, JSON.stringify(s.tags));
       check(shift === 0 && JSON.stringify(rectsBefore) === JSON.stringify(rectsAfter), 'nothing on the page moved (no layout shift, every result and thumbnail where it was)', JSON.stringify({ shift, moved: rectsBefore.filter((r, i) => r !== rectsAfter[i]).length }));
       await shot(page, 'ytd-search', `${lang}-tags-search.png`, 8);
+      await measure(page, 'tags on the search results', '.baitline-tag');
 
       // YouTube re-uses its items; more results come; each video id is hashed only once (counted in Baitline's world).
       const counted = baitlineWorld !== null && (await page.s('Runtime.evaluate', { contextId: baitlineWorld, returnByValue: true, expression: `(() => { const digest = crypto.subtle.digest.bind(crypto.subtle); globalThis.__digests = 0; crypto.subtle.digest = (...a) => { globalThis.__digests++; return digest(...a); }; return true; })()` })).result.value;
@@ -895,6 +918,14 @@ async function run(lang, { compare = false } = {}) {
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
+    }
+
+    // 20. The contrast of everything measured on the way.
+    {
+      const [texts, buttons] = [contrasts.filter((c) => !c.button), contrasts.filter((c) => c.button)];
+      const [t, b] = [lowest(texts), lowest(buttons)];
+      check(texts.length > 60 && t.ratio >= 7, `every text at 7:1 or more, on both themes and in every popup: ${texts.length} measured, the lowest ${t.ratio}:1 ("${t.text}", ${t.where})`, JSON.stringify(texts.filter((c) => c.ratio < 7)));
+      check(buttons.length > 15 && b.ratio >= 4.5, `every button at 4.5:1 or more: ${buttons.length} measured, the lowest ${b.ratio}:1 ("${b.text}", ${b.where})`, JSON.stringify(buttons.filter((c) => c.ratio < 4.5)));
     }
 
     if (lang !== 'en') {
