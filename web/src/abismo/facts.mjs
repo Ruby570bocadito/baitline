@@ -48,7 +48,7 @@ export function repoFacts({ root = ROOT, data = join(root, 'data', 'public') } =
       choiceFileHost: msg(l)('choiceFileHost', 'mediafire.com'),
     })),
     reasons: both((l) => Object.fromEntries(Object.keys(locales.en).filter((k) => /^(?:reason|signal)_/.test(k)).map((k) => [k, msg(l)(k)]))),
-    warning: both((l) => warningModel({ scoreVideo, evidence, lureTitleKey, refang, msg: msg(l) }, EXAMPLE[l], true)),
+    warning: both((l) => warningModel({ scoreVideo, evidence, lureTitleKey, refang, msg: msg(l) }, EXAMPLE[l])),
     card: both((l) => lureCard(l, week.lure ? { ...week.lure, weekFrom: week.weekFrom, weekTo: week.weekTo } : null, SPECIMENS[0])),
   };
 }

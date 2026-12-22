@@ -1,5 +1,5 @@
-// The extension's message lookup, as chrome.i18n does it, for any messages table ({ en: {...}, es: {...} }). No imports,
-// so web/sync-data.mjs runs it at build time (for the first screen) and ext-copy.js in the page.
+// The extension's message lookup, as chrome.i18n does it, for any messages table ({ en: {...}, es: {...} }). No imports:
+// web/src/abismo/facts.mjs runs it when the site is built, for the pieces of the extension on the home page.
 
 /** A message of the extension in `lang` (English if missing), with its $PLACEHOLDERS$ filled in. */
 export function fillMessage(locales, lang, key, ...subs) {
