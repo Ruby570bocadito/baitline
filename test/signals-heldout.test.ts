@@ -92,18 +92,19 @@ test('on the distinct videos of the two raw exports: what is still flagged, with
   const lures = videos.filter(lure(FROZEN['v2.3'].scoreVideo));
   assert.deepEqual([rows, videos.length, rowLures, lures.length], [1999, 1214, 357, 204], 'rows, distinct videos, lures on rows, distinct lures');
   assert.equal(videos.filter(lure(FROZEN['v2.4'].scoreVideo)).length, 204);
-  assert.equal(videos.filter(lure(scoreVideo)).length, 204);
+  assert.equal(videos.filter(lure(FROZEN['v2.5'].scoreVideo)).length, 204);
+  assert.equal(videos.filter(lure(scoreVideo)).length, 213, 'v3.0 finds 9 more (docs/DATA.md)');
 
   const designed = Object.fromEntries(Object.keys(DESIGNED).map((name) => [name, 204]));
   assert.deepEqual(stillLures(DESIGNED, lures, scoreVideo), designed);
   assert.deepEqual(Object.values(stillLures(DESIGNED, lures, FROZEN['v2.3'].scoreVideo)), [12, 12, 12, 12, 28, 1, 12, 12]);
   assert.deepEqual(stillLures(HELD_OUT, lures, scoreVideo), {
-    'a combining acute accent on every letter': 12,
-    'a combining acute accent on the vowels': 12,
-    'look-alike letters outside the fold table': 12,
+    'a combining acute accent on every letter': 13,
+    'a combining acute accent on the vowels': 13,
+    'look-alike letters outside the fold table': 13,
     [ON_LINKS]: 179,
-    'an emoji in the middle of each word': 13,
-    'digits for letters (leetspeak)': 12,
+    'an emoji in the middle of each word': 14,
+    'digits for letters (leetspeak)': 14,
     'soft hyphens between the letters (designed for: a control)': 204,
   });
   // No trick gives a control video (found by the control searches, not a lure) a signal it did not have.

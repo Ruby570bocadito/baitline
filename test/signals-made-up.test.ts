@@ -20,6 +20,8 @@ const FILES = [
   'signals-evasion.test.ts',
   'signals-heldout.test.ts',
   'signals-perf.test.ts',
+  'signals-v3.test.ts',
+  'command.test.ts',
   'defang.test.ts',
   'helpers/disguises.ts',
 ];
