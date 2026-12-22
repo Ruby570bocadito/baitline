@@ -1,0 +1,55 @@
+/* The creatures are alive while they are on screen (.awake, set by Hook.jsx), and answer when a pointer or a finger comes
+   near. Each moving part is two groups (nest() in util.js): the outer one reacts, the inner one (.in) loops. Transforms
+   only; pivots are in each drawing's own units. */
+.c-lid, .c-lid > .in { transform-origin: 400px 372px } .c-tongue, .c-tongue > .in { transform-origin: 392px 372px } .c-lock, .c-lock > .in { transform-origin: 231px 440px }
+.m-top, .m-top > .in { transform-origin: 430px 486px } .m-eyes, .m-eyes > .in { transform-origin: 430px 444px } .m-pearl, .m-pearl > .in { transform-origin: 430px 500px }
+.r-eyes, .r-eyes > .in { transform-origin: 370px 370px } .r-claw, .r-claw > .in { transform-origin: 322px 476px } .r-shell, .r-shell > .in { transform-origin: 560px 460px } .r-claw-small, .r-claw-small > .in { transform-origin: 484px 470px }
+.o-mask, .o-mask > .in { transform-origin: 420px 440px } .o-star { transform-origin: 282px 28px } .o-blink { transform-origin: 282px 242px } .o-back, .o-back > .in, .o-front, .o-front > .in { transform-origin: 520px 470px } .o-head, .o-head > .in { transform-origin: 560px 470px }
+.e-jaw, .e-jaw > .in { transform-origin: 84px 196px }
+.j-bell, .j-bell > .in { transform-origin: 380px 340px } .j-arms, .j-arms > .in, .j-arms-b, .j-arms-b > .in { transform-origin: 380px 420px } .j-loot-1, .j-loot-1 > .in { transform-origin: 126px 700px } .j-loot-2, .j-loot-2 > .in { transform-origin: 330px 760px } .j-loot-3, .j-loot-3 > .in { transform-origin: 620px 720px }
+.z-tail, .z-tail > .in { transform-origin: 566px 284px } .z-fin, .z-fin > .in { transform-origin: 356px 384px } .z-fin-t, .z-fin-t > .in { transform-origin: 316px 90px } .z-eye, .z-eye > .in { transform-origin: 362px 222px }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.k-art, .eel-row) svg > g, .k-art .o-grip { transition: transform 620ms var(--float); }
+  .awake .k-in { animation: afloat 5.2s ease-in-out infinite alternate }
+  .awake .c-lid > .in { animation: lid 3.6s ease-in-out infinite alternate } .awake .c-tongue > .in { animation: lick 2.7s ease-in-out infinite alternate } .awake .c-lock > .in { animation: dangle 2.2s ease-in-out infinite alternate }
+  .awake .m-top > .in { animation: fan 4.2s ease-in-out infinite alternate } .awake .m-pearl > .in { animation: roll 4.2s ease-in-out infinite alternate }
+  .awake .k-in:has(.s-all) { animation: swing 3.4s ease-in-out infinite alternate } .awake .s-b0 { animation: bulb 1.5s steps(1) infinite } .awake .s-b1 { animation: bulb 1.5s steps(1) -0.5s infinite } .awake .s-b2 { animation: bulb 1.5s steps(1) -1s infinite }
+  .awake .r-eyes > .in { animation: stalks 2.6s ease-in-out infinite alternate } .awake .r-claw > .in { animation: claw 3.2s ease-in-out infinite alternate } .awake .r-shell > .in { animation: sit 2.6s ease-in-out infinite alternate } .awake .r-claw-small > .in { animation: claw 1.9s ease-in-out infinite alternate-reverse }
+  .awake .o-mask > .in { animation: hold 4s ease-in-out infinite alternate } .awake .o-star { animation: twinkle 2.4s ease-in-out infinite alternate } .awake .o-blink { animation: wink 4.6s linear infinite } .awake .o-back > .in { animation: sway 4.4s ease-in-out infinite alternate } .awake .o-front > .in { animation: sway 3.7s ease-in-out infinite alternate-reverse }
+  .awake .e-jaw > .in { animation: chomp 2.3s ease-in-out infinite alternate }
+  .awake .j-bell > .in { animation: pulse 2.4s ease-in-out infinite alternate } .awake .j-arms > .in { animation: drag 3.6s ease-in-out infinite alternate } .awake .j-arms-b > .in { animation: drag 4.6s ease-in-out infinite alternate-reverse }
+  .awake .j-loot-1 > .in { animation: dangle 2.8s ease-in-out infinite alternate } .awake .j-loot-2 > .in { animation: dangle 3.3s ease-in-out infinite alternate-reverse } .awake .j-loot-3 > .in { animation: dangle 2.5s ease-in-out infinite alternate }
+  .awake .z-tail > .in { animation: ztail 900ms ease-in-out infinite alternate } .awake .z-fin > .in { animation: zfin 1.1s ease-in-out infinite alternate } .awake .z-fin-t > .in { animation: zfin 1.9s ease-in-out infinite alternate }
+}
+@keyframes afloat { from { transform: translateY(-5px) } to { transform: translateY(7px) } }
+@keyframes lid { from { transform: translateY(0) } to { transform: translateY(17px) rotate(-1.2deg) } }
+@keyframes lick { from { transform: rotate(-3deg) } to { transform: rotate(5deg) } }
+@keyframes dangle { from { transform: rotate(-4deg) } to { transform: rotate(5deg) } }
+@keyframes fan { from { transform: scaleY(1) } to { transform: scaleY(0.94) } }
+@keyframes roll { from { transform: rotate(-3deg) } to { transform: rotate(4deg) } }
+@keyframes swing { from { transform: rotate(-2.6deg) } to { transform: rotate(2.6deg) } }
+@keyframes bulb { 0%, 32% { opacity: 1 } 33%, 65% { opacity: 0.35 } 66%, 100% { opacity: 1 } }
+@keyframes stalks { from { transform: rotate(-2.5deg) } to { transform: rotate(3.5deg) } }
+@keyframes claw { from { transform: rotate(-3deg) } to { transform: rotate(4deg) } }
+@keyframes sit { from { transform: rotate(-1deg) } to { transform: rotate(1.6deg) translateY(4px) } }
+@keyframes hold { from { transform: rotate(-1.6deg) } to { transform: rotate(2deg) translateY(-6px) } }
+@keyframes twinkle { from { transform: scale(0.82) rotate(-8deg) } to { transform: scale(1.12) rotate(8deg) } }
+@keyframes wink { 0%, 90%, 100% { transform: scaleY(1) } 93%, 95% { transform: scaleY(0.12) } }
+@keyframes sway { from { transform: rotate(-2.2deg) } to { transform: rotate(2.6deg) } }
+@keyframes chomp { from { transform: rotate(0) } to { transform: rotate(-5deg) } }
+@keyframes pulse { from { transform: scale(1) } to { transform: scale(1.035, 0.95) } }
+@keyframes drag { from { transform: skewX(-2.4deg) } to { transform: skewX(2.8deg) scaleY(0.985) } }
+@keyframes ztail { from { transform: skewY(-6deg) } to { transform: skewY(7deg) scaleX(0.86) } }
+@keyframes zfin { from { transform: rotate(-7deg) } to { transform: rotate(9deg) } }
+
+/* Come near, and it shows what it is. */
+.k-art:is(:hover, :active) .c-lid { transform: translateY(80px) } .k-art:is(:hover, :active) .c-tongue { transform: scaleY(1.12) }
+.k-art:is(:hover, :active) .m-top { transform: scaleY(0.7) } .k-art:is(:hover, :active) .m-eyes { transform: scale(1.12, 1.16) }
+.k-gta-6-fake-versions .k-in { transform-origin: 77.7% -8%; transition: rotate 700ms var(--float) } .k-art:is(:hover, :active) .k-in:has(.s-all) { rotate: 4.5deg }
+.k-art:is(:hover, :active) .r-claw { transform: rotate(-11deg) } .k-art:is(:hover, :active) .r-eyes { transform: scale(1.06, 1.14) }
+.k-art:is(:hover, :active) .o-mask { transform: translate(-14px, -58px) rotate(-12deg) } .k-art:is(:hover, :active) .o-grip { transform: translate(-6px, -30px) } .k-art:is(:hover, :active) .o-head { transform: translateX(-86px) }
+.eel-row:is(:hover, :active) .e-jaw { transform: rotate(-9deg) }
+.k-art:is(:hover, :active) :is(.j-arms, .j-loot-1, .j-loot-2, .j-loot-3) { transform: translateY(-34px) }
+.k-art:is(:hover, :active) .z-eye { transform: scale(1.1) } .k-art:is(:hover, :active) .z-tail { transform: scale(0.8, 1.1) }
+.k-art .shout { transition: scale 520ms var(--float) } .k-art:is(:hover, :active) .shout { scale: 1.06 }

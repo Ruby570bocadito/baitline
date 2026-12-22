@@ -1,0 +1,81 @@
+// The companion outside the first screen. A Perch is a place where it rests, with the face it has there; one fish swims
+// from perch to perch as the reader goes down, so it is always beside what is being read. Without motion every perch
+// simply has the fish in it.
+import { useEffect, useRef } from 'react';
+import { PAL, PAL_BOX } from '../art/pal.js';
+import { clamp } from '../lib/light.js';
+import { every, spring, useCalm } from '../lib/motion.js';
+import { palStore } from '../lib/pal-store.js';
+import { Art } from '../ui.jsx';
+
+export function Perch({ mood = 'curious', face = 'left', className = '' }) {
+  const still = useCalm();
+  return (
+    <span className={`perch ${className}`} data-perch={mood} data-face={face} aria-hidden="true">
+      {still && <Art box={PAL_BOX} svg={PAL} data-mood={mood} className={face === 'left' ? 'flip' : ''} />}
+    </span>
+  );
+}
+
+export function Swimmer() {
+  const still = useCalm();
+  const ref = useRef(null);
+  useEffect(() => {
+    if (still) return undefined;
+    const el = ref.current, page = el.closest('.page'), svg = el.querySelector('svg'), hero = document.getElementById('top');
+    const torch = hero.querySelector('.torch');
+    const s = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, w: { x: 110, v: 0 }, face: 1, turn: { x: 1, v: 0 }, perches: [], out: false, mood: '', read: 0 };
+    const measure = () => {
+      const top = page.getBoundingClientRect().top;
+      s.perches = [...page.querySelectorAll('[data-perch]')].map((p) => {
+        const r = p.getBoundingClientRect();
+        return { p, x: r.left + r.width / 2, y: r.top - top + r.height / 2, w: r.width };
+      }).filter((p) => p.w > 0);
+      s.heroH = hero.offsetHeight;
+    };
+    const place = () => { el.style.transform = `translate(${s.x.x - s.w.x / 2}px, ${s.y.x - s.w.x * 0.4}px)`; };
+    const step = (t, dt) => {
+      const mid = scrollY + innerHeight * 0.46;
+      const home = scrollY < s.heroH * 0.5;
+      if (home && !s.out) return;
+      if (t - s.read > 0.35) { s.read = t; measure(); }
+      let to, mood;
+      if (home) {
+        const h = palStore.hero;
+        to = { x: h.x, y: h.y, w: h.w, face: h.face }; mood = 'curious';
+      } else {
+        let best = null, gap = Infinity;
+        for (const p of s.perches) { const d = Math.abs(p.y - mid); if (d < gap) { gap = d; best = p; } }
+        if (!best) return;
+        to = { x: best.x, y: best.y, w: best.w, face: best.p.dataset.face === 'right' ? 1 : -1 }; mood = best.p.dataset.perch;
+        if (!s.out) {
+          const h = palStore.hero;
+          s.x.x = h.x; s.y.x = h.y; s.w.x = h.w; s.x.v = 0; s.y.v = 0; s.out = true;
+          el.classList.add('out'); torch.classList.add('gone');
+        }
+      }
+      // It never falls a whole screen behind: it catches up from just outside the view.
+      const far = to.y - s.y.x, reach = innerHeight * 1.1;
+      if (Math.abs(far) > reach) { s.y.x = to.y - Math.sign(far) * reach; }
+      spring(s.x, to.x, 16, 6.6, dt); spring(s.y, to.y + Math.sin(t * 1.7) * 6, 16, 6.6, dt); spring(s.w, to.w, 20, 9, dt);
+      const travelling = Math.hypot(s.x.v, s.y.v) > 130;
+      if (travelling && Math.abs(s.x.v) > 60) s.face = s.x.v < 0 ? -1 : 1;
+      else if (!travelling) s.face = to.face;
+      spring(s.turn, s.face, 120, 16, dt);
+      const tilt = clamp(s.y.v / 1500, -0.5, 0.55);
+      svg.style.transform = `scaleX(${s.turn.x}) rotate(${tilt}rad)`;
+      el.style.width = `${s.w.x}px`;
+      place();
+      const m = travelling ? 'focus' : mood;
+      if (m !== s.mood) { s.mood = m; svg.dataset.mood = m; }
+      if (home && Math.hypot(s.x.x - to.x, s.y.x - to.y) < 8) { s.out = false; el.classList.remove('out'); torch.classList.remove('gone'); }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(page);
+    const stop = every(step);
+    return () => { stop(); ro.disconnect(); torch.classList.remove('gone'); };
+  }, [still]);
+  if (still) return null;
+  return <div className="swimmer" ref={ref} aria-hidden="true"><Art box={PAL_BOX} svg={PAL} data-mood="curious" /></div>;
+}

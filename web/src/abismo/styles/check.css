@@ -1,0 +1,90 @@
+/* Is it bait? The question on the dark side, the answer in the light. */
+.check { background: var(--ground); }
+.check-top { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: end; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+.check-top h2 { grid-column: 1 / span 6; }
+.check-top .lead { grid-column: 7 / span 6; }
+.bench-check { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); border-radius: 44px; background: var(--surface); overflow: clip; min-height: 640px; }
+.bench-wait { min-height: 640px; border-radius: 44px; background: var(--surface); }
+.ask-side { padding: clamp(1.25rem, 2.6vw, 2.5rem); align-self: start; position: sticky; top: 0; min-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: clamp(1.5rem, 2.4vw, 2.25rem); }
+.tabs button { min-height: 48px; padding: 0.4em 1.15em; border: 0; border-radius: 999px; background: transparent; font-weight: 640; transition: background-color 180ms ease, transform 420ms var(--float); }
+.tabs button[aria-selected='true'] { background: var(--surface-2); }
+.tabs button:active { transform: scale(0.95); }
+.panel label:not(.ask), .panel legend { display: block; padding: 0; font-weight: 660; font-size: var(--s-lead); line-height: 1.25; letter-spacing: -0.012em; }
+.panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.hint { margin-top: 0.35rem; color: var(--ink); }
+.panel form .hint { margin: 0.7rem 0 1.5rem; }
+.field { margin-top: 0.9rem; width: 100%; min-height: 64px; border: 0; border-radius: 22px; padding: 0 1.25rem; background: var(--ground); font-size: var(--s-body); }
+.field::placeholder, .litbox textarea::placeholder { color: #8FB0BA; opacity: 1; }
+
+.litbox { position: relative; margin-top: 0.9rem; border-radius: 26px; background: var(--ground); overflow: clip; }
+.twin, .litbox textarea { font: 430 var(--s-body)/1.62 var(--font); letter-spacing: 0; padding: 1.15rem 1.35rem 4.4rem; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; tab-size: 4; }
+.twin { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.twin mark { background: var(--lamp); color: var(--deep); border-radius: 7px; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0.06em 0; }
+.litbox textarea { position: relative; display: block; width: 100%; min-height: clamp(250px, 25vw, 390px); border: 0; margin: 0; background: transparent; color: transparent; caret-color: var(--ink); resize: vertical; scrollbar-width: none; }
+.litbox textarea::-webkit-scrollbar { display: none; }
+.litbox textarea::selection { background: rgb(242 246 247 / 0.28); color: transparent; }
+.clear { position: absolute; right: 0.75rem; bottom: 0.75rem; min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--surface-2); font-size: var(--s-small); font-weight: 640; }
+.litbox:focus-within, .field:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.litbox textarea:focus-visible { outline: none; }
+.samples { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; margin-top: 0.8rem; max-width: none; }
+
+.asks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 1.1rem; }
+.ask { display: flex; align-items: center; gap: 0.7rem; min-height: 60px; padding: 0.55rem 0.95rem; border-radius: 20px; background: var(--surface-2); font-size: var(--s-small); line-height: 1.25; font-weight: 560; cursor: pointer; transition: background-color 160ms ease, color 160ms ease, transform 420ms var(--float); }
+.ask input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ask:has(input:checked) { background: var(--lamp); color: var(--deep); }
+.ask:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ask:active { transform: scale(0.96); }
+.again { margin-top: 0.6rem; }
+.ask-i { flex: none; width: 26px; height: 26px; }
+.ask-i path { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The light: a flat disc that opens when there is something to see in it (drawn by Light in Check.jsx). */
+.light-side { position: relative; isolation: isolate; overflow: clip; padding: clamp(6.5rem, 9.4vw, 8.5rem) clamp(2rem, 4.4vw, 4.6rem) clamp(2.75rem, 4.2vw, 4.25rem); display: flex; flex-direction: column; background: #081A23; }
+.patch { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.patch .half { fill: #0E3340; } .patch .lit { fill: #17505F; }
+.answer { margin-block: auto; }
+.perch-check { position: absolute; left: clamp(1rem, 2.2vw, 2.2rem); top: clamp(1rem, 1.8vw, 1.9rem); }
+.answer h3 { font-size: var(--s-h3); }
+.answer > p { margin-top: 0.8rem; }
+.answer h4 { font-size: var(--s-body); font-weight: 680; margin-top: 1.4rem; }
+.answer .example { margin: 0 0 1.1rem; font-size: var(--s-small); }
+.signs { margin-top: 1.1rem; display: grid; gap: 0.95rem; }
+.signs li { display: grid; gap: 0.25rem; }
+.signs q { justify-self: start; quotes: none; background: var(--lamp); color: var(--deep); font-weight: 660; border-radius: 9px; padding: 0.12em 0.5em 0.16em; overflow-wrap: anywhere; line-height: 1.3; }
+.whys { margin-top: 1rem; display: grid; gap: 0.7rem; }
+.whys li { display: grid; grid-template-columns: 38px 1fr; gap: 0.8rem; align-items: start; }
+.whys .ask-i { width: 38px; height: 38px; padding: 7px; border-radius: 13px; background: var(--trap); color: var(--deep); }
+.none .whys .ask-i { background: var(--ink); }
+.advice { margin-top: 0.45rem; display: grid; gap: 0.45rem; }
+.did { margin-top: 1.6rem; }
+.did-btn { min-height: 52px; padding: 0.35em 1.3em; border: 0; border-radius: 999px; background: var(--ink); color: var(--deep); font-weight: 660; transition: transform 420ms var(--float); }
+.did-btn:active { transform: scale(0.95); }
+.did-what { margin-top: 1rem; padding: 1.25rem 1.4rem 1.4rem; border-radius: 28px; background: var(--ink); color: var(--deep); }
+.did-what h4 { margin: 0; font-size: var(--s-lead); line-height: 1.15; letter-spacing: -0.02em; }
+.did-what ol { margin: 0.6rem 0 1.1rem; padding-left: 1.25rem; list-style: decimal; display: grid; gap: 0.4rem; }
+.did-what .small { margin-top: 0.7rem; }
+.did-what :focus-visible { outline-color: var(--deep); }
+@media (hover: hover) and (pointer: fine) {
+  .tabs button:not([aria-selected='true']):hover { background: #14303D; }
+  .ask:not(:has(input:checked)):hover { background: #1D475C; }
+  .did-btn:hover { background: #FFFFFF; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .answer > * { animation: surface-in 760ms var(--float) both; }
+  .answer > :nth-child(2) { animation-delay: 70ms; } .answer > :nth-child(3) { animation-delay: 140ms; } .answer > :nth-child(n + 4) { animation-delay: 210ms; }
+  @keyframes surface-in { from { opacity: 0; transform: translateY(30px) } to { opacity: 1; transform: none } }
+}
+@media (forced-colors: active) {
+  .twin { display: none; }
+  .litbox textarea { color: CanvasText; }
+}
+@media (max-width: 1099px) { .asks { grid-template-columns: 1fr; } }
+@media (max-width: 899px) {
+  .check-top { display: block; } .check-top .lead { margin-top: 1rem; }
+  .bench-check { grid-template-columns: 1fr; border-radius: 34px; }
+  .ask-side { position: static; }
+  .litbox textarea { min-height: 330px; }
+  .light-side { min-height: 340px; padding: 6.6rem 1.6rem 2.6rem; }
+}
+@media (min-width: 600px) and (max-width: 899px) { .asks { grid-template-columns: 1fr 1fr; } }

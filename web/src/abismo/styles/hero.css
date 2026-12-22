@@ -1,0 +1,143 @@
+/* --- header --- */
+.top { position: absolute; inset: 0 0 auto; z-index: 20; }
+.top .wrap { display: flex; align-items: center; gap: 1.75rem; min-height: 84px; }
+.brand { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 800; font-stretch: 108%; font-size: 1.5rem; letter-spacing: -0.035em; text-decoration: none; min-height: 44px; }
+.hook { width: 1.5em; height: 1.9em; flex: none; overflow: visible; }
+.hook-eye { fill: var(--lamp); }
+.brand .hook { transform-origin: 70% 10%; transition: transform 700ms var(--float); }
+.top nav { margin-left: auto; }
+.top nav ul { display: flex; gap: clamp(1rem, 2.1vw, 2rem); }
+.top nav a, .langs button, .menu-btn { font-size: var(--s-small); }
+.top nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+.langs { display: flex; gap: 0.15rem; }
+.langs button { min-width: 44px; min-height: 44px; border: 0; border-radius: 999px; background: none; font-weight: 640; }
+.langs button[aria-pressed='true'] { background: var(--surface-2); }
+.menu-btn { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .brand:hover .hook { transform: rotate(-16deg); }
+  .top nav a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.3em; text-decoration-thickness: 0.12em; transition: text-decoration-color 180ms ease; }
+  .top nav a:hover { text-decoration-color: currentColor; }
+  .langs button:hover { background: var(--surface); }
+  .langs button[aria-pressed='true']:hover { background: var(--surface-2); }
+}
+
+/* --- the scene --- */
+.hero { position: relative; height: 100svh; min-height: 640px; max-height: 1080px; overflow: clip; background: var(--ground); touch-action: pan-y; --ex: 0px; --ey: 0px; }
+.scene, .layer { position: absolute; inset: 0; }
+.layer { overflow: clip; }
+.layer.dark { background: var(--ground); }
+.layer.half { background: #0E3340; }
+.layer.lit { background: #17505F; }
+.layer.half, .layer.lit { visibility: hidden; }
+.ready .layer.half, .ready .layer.lit { visibility: visible; }
+.angler { position: absolute; --fw: min(71vw, 116svh, 1290px); width: var(--fw); height: auto; right: calc(var(--fw) * -0.135); bottom: -3%; overflow: visible; }
+.floor { position: absolute; inset: auto 0 0; width: 100%; height: 26%; }
+.layer.dark .floor { opacity: 0.55; }
+.snow { position: absolute; inset: -6% 0; width: 100%; height: 112%; }
+.dark .snow { fill: #0F2A35; } .half .snow { fill: #2A5E6C; } .lit .snow { fill: #5FA6B4; }
+.rod { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rod-line { fill: none; stroke-width: 9; stroke-linecap: round; }
+.dark .rod-line { stroke: #17323D; } .half .rod-line { stroke: #2C6373; } .lit .rod-line { stroke: #57A9B8; }
+.glow { transform-box: fill-box; transform-origin: center; }
+.g1 { r: clamp(74px, 8.2vw, 118px); fill: #222A20; } .g2 { r: clamp(112px, 13vw, 190px); fill: #121F1E; }
+
+.lure {
+  position: absolute; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 60px; padding: 0 1.6rem 0 1.25rem; border: 0; border-radius: 999px;
+  background: var(--lamp); color: var(--lamp-ink); font-weight: 720; font-size: var(--s-body); letter-spacing: -0.012em; white-space: nowrap; transform-origin: 50% 0; will-change: transform;
+}
+.lure-ring { position: absolute; left: 50%; top: -17px; width: 24px; height: 24px; margin-left: -12px; }
+.lure-ring circle { fill: none; stroke: var(--lamp); stroke-width: 6; }
+.lure-icon { width: 28px; height: 28px; overflow: visible; }
+.lure-icon path { fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; transition: opacity 180ms ease, transform 520ms var(--float); transform-origin: 14px 4px; }
+.i-hook { opacity: 0; transform: rotate(-50deg); }
+.lure-lit .i-arrow { opacity: 0; transform: rotate(50deg); }
+.lure-lit .i-hook { opacity: 1; transform: none; }
+
+.torch { position: absolute; left: 0; top: 0; z-index: 4; width: clamp(92px, 9.6vw, 150px); padding: 0; border: 0; background: none; will-change: transform; cursor: grab; border-radius: 40%; }
+.torch svg { width: 100%; height: auto; overflow: visible; }
+.torch-hint { position: absolute; right: max(var(--margin), calc((100vw - 1760px) / 2 + var(--margin))); bottom: 22px; z-index: 5; color: var(--ink); font-weight: 600; }
+
+.finds { position: absolute; --fw: min(71vw, 116svh, 1290px); width: var(--fw); aspect-ratio: 1200 / 960; right: calc(var(--fw) * -0.135); bottom: -3%; pointer-events: none; }
+.finds li { display: contents; }
+.find { position: absolute; border: 0; border-radius: 14px; padding: 0.42em 0.8em 0.46em; background: var(--trap); color: var(--deep); font-weight: 680; font-size: var(--s-body); line-height: 1.12; letter-spacing: -0.01em; text-align: left; transform: scale(0.72); opacity: 0; transition: transform 620ms var(--float), opacity 140ms ease; pointer-events: auto; cursor: inherit; }
+.find.on, .find:focus-visible { transform: none; opacity: 1; }
+.find-av { left: 45%; top: 13%; transform-origin: 0 100%; }
+.find-run { left: 53%; top: 47.5%; width: 9.6em; transform-origin: 0 0; }
+.find-login { left: 56%; top: 63.5%; transform-origin: 50% 100%; }
+
+.snap-says { position: absolute; z-index: 6; left: 33%; top: 18%; display: flex; flex-direction: column; gap: 0.4rem; font-size: var(--s-lead); line-height: 1.25; pointer-events: none; }
+.snap-says strong { font-size: var(--s-h2); font-weight: 880; font-stretch: 118%; letter-spacing: -0.04em; line-height: 1; }
+
+.hero-wrap { position: relative; z-index: 2; height: 100%; display: flex; align-items: flex-end; pointer-events: none; }
+.hero-copy { padding-bottom: clamp(1.75rem, 4.2svh, 3rem); width: max-content; max-width: 46%; pointer-events: auto; }
+.hero h1 { white-space: nowrap; margin-left: -0.03em; }
+.hero-sub { margin-top: 1.5rem; max-width: 33rem; line-height: 1.45; }
+.hero .actions { margin-top: 1.75rem; }
+
+/* Without motion the light stands still over the whole fish and every label is in it. */
+@media (prefers-reduced-motion: reduce) { .find { transform: none; opacity: 1; } }
+
+/* the fish is alive in the dark */
+.angler .a-lid { transform-origin: 566px 240px; } .angler .a-pupil > * { transform-origin: 566px 350px; }
+.a-pupil { transform: translate(var(--ex), var(--ey)); }
+.a-pupil-far { transform: translate(calc(var(--ex) * 0.55), calc(var(--ey) * 0.55)); }
+@media (prefers-reduced-motion: no-preference) {
+  .snow g { animation: drift 26s linear infinite alternate; }
+  .g1 { animation: breathe 3.4s ease-in-out infinite; } .g2 { animation: breathe 3.4s ease-in-out -0.5s infinite; }
+  .angler { animation: hover 7s ease-in-out infinite alternate; }
+  .angler .a-fin { transform-origin: 936px 586px; animation: fin 1.5s ease-in-out infinite alternate; }
+  .angler .a-tail { transform-origin: 1082px 448px; animation: tail 2.1s ease-in-out infinite alternate; }
+  .angler .a-lid { transition: transform 260ms var(--out); }
+  .angler .a-pupil > * { transition: scale 260ms var(--out); }
+  .angler .a-lid-far { transform-origin: 390px 170px; animation: blink 6.4s linear infinite; }
+  .angler .a-jaw, .angler .a-beard { transform-origin: 790px 552px; animation: chew 5.2s ease-in-out infinite alternate; }
+  .asleep *, .asleep *::before { animation-play-state: paused !important; }
+}
+.glare .angler .a-lid { transform: scaleY(1.34); }
+.glare .angler .a-pupil > * { scale: 0.8; }
+@keyframes drift { from { transform: translateY(-26px) } to { transform: translateY(30px) } }
+@keyframes breathe { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.09) } }
+@keyframes hover { from { transform: translateY(-5px) } to { transform: translateY(7px) } }
+@keyframes fin { from { transform: rotate(-7deg) scaleX(1) } to { transform: rotate(8deg) scaleX(0.86) } }
+@keyframes tail { from { transform: skewY(-3deg) } to { transform: skewY(4deg) scaleX(0.92) } }
+@keyframes blink { 0%, 91%, 100% { transform: scaleY(1) } 94%, 96% { transform: scaleY(1.7) } }
+@keyframes chew { from { transform: rotate(0) } to { transform: rotate(-1.6deg) } }
+
+/* Snap: the jaw shuts, the light goes out, and the button turns out to have been the bait. */
+.snap .lure, .snap .glow { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .snap .angler { animation: lunge 1.5s var(--out) both; }
+  .snap .angler .a-jaw { animation: bite 1.5s var(--out) both; }
+  .snap-says strong, .snap-says span { animation: pop 720ms var(--float) 260ms both; }
+  .snap-says span { animation-delay: 420ms; }
+}
+@keyframes lunge { 0% { transform: none } 12% { transform: translate(-7%, -3%) scale(1.07) } 40% { transform: translate(-5%, -2%) scale(1.05) } 100% { transform: none } }
+@keyframes bite { 0% { transform: rotate(-7deg) } 12% { transform: rotate(15deg) } 45% { transform: rotate(13deg) } 100% { transform: none } }
+@keyframes pop { from { opacity: 0; transform: translateY(26px) scale(0.86) } to { opacity: 1; transform: none } }
+
+@media (max-width: 1080px) and (min-aspect-ratio: 1/1) {
+  .hero-copy { max-width: 52%; }
+}
+@media (max-width: 900px) {
+  .top .wrap > nav, .top .wrap > .btn { display: none; }
+  .menu-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--surface-2); font-weight: 640; }
+  .top .wrap { justify-content: space-between; gap: 0.5rem; min-height: 72px; }
+  .langs { margin-left: auto; }
+}
+@media (max-width: 699px), (max-aspect-ratio: 1/1) {
+  .hero { min-height: 660px; max-height: 1180px; }
+  .hero-copy { width: auto; max-width: none; padding-bottom: 1.4rem; }
+  .hero-sub { margin-top: 0.9rem; }
+  .hero .actions { margin-top: 1.1rem; gap: 0.5rem 1.4rem; }
+  .angler, .finds { --fw: min(122vw, 62svh); right: calc(var(--fw) * -0.24); bottom: auto; top: clamp(112px, 16svh, 150px); }
+  .floor { bottom: 34%; height: 16%; }
+  .torch-hint { display: none; }
+  .find-av { left: 45.5%; top: 0.5%; width: 8.6em; } .find-run { left: 12%; top: 66%; width: 9.4em; } .find-login { left: 27%; top: 73%; width: 9.8em; }
+  .snap-says { left: var(--margin); top: 16%; }
+}
+@media (max-width: 699px) {
+  .hero { max-height: 940px; }
+  .lure { min-height: 52px; padding: 0 1.2rem 0 0.95rem; }
+  .lure-icon { width: 24px; height: 24px; }
+  .find { font-size: 0.9375rem; border-radius: 12px; }
+}

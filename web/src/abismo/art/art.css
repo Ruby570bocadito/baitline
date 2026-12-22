@@ -1,0 +1,60 @@
+/* The drawings' own colours. Every creature uses the same few classes, so one set of values per light level is enough:
+   .lit (under the torch), .half (the edge of the beam), .dark (no light: one step from the ground). */
+.art.lit {
+  --k1: #0B2C38; --k2: #1F6374; --k3: #2F8294; --k4: #57A9B8; --k5: #8FD0DA; --k6: #C9ECF0; --rim: #57A9B8;
+  --mouth: #3B141C; --tongue: #FF7A6B; --tongue-s: #D9564D;
+  --white: #F2F6F7; --shade: #B5D3DA; --black: #06141B; --lamp: #FFCF3F; --lamp-s: #E3A920;
+}
+.art.half {
+  --k1: #0A222D; --k2: #14404D; --k3: #1A4F5E; --k4: #256473; --k5: #33788A; --k6: #4C93A3; --rim: #256473;
+  --mouth: #0A1C25; --tongue: #5C3A40; --tongue-s: #4A2E35;
+  --white: #6FA7B3; --shade: #4C8493; --black: #071821; --lamp: #FFCF3F; --lamp-s: #E3A920;
+}
+.art.dark {
+  --k1: #081A23; --k2: #091E28; --k3: #0A212C; --k4: #0C2531; --k5: #0E2935; --k6: #102E3B; --rim: #4B4620;
+  --mouth: #06151C; --tongue: #0A1D27; --tongue-s: #091A23;
+  --white: #12323F; --shade: #0E2A36; --black: #06141B; --lamp: #FFCF3F; --lamp-s: #E3A920;
+}
+.k1 { fill: var(--k1) } .k2 { fill: var(--k2) } .k3 { fill: var(--k3) } .k4 { fill: var(--k4) } .k5 { fill: var(--k5) } .k6 { fill: var(--k6) }
+.rim { fill: var(--rim) } .mouth { fill: var(--mouth) } .tongue { fill: var(--tongue) } .tongue-s { fill: var(--tongue-s) }
+.tooth, .white { fill: var(--white) } .tooth-s, .shade { fill: var(--shade) }
+.black { fill: var(--black) } .lamp { fill: var(--lamp) } .lamp-s { fill: var(--lamp-s) }
+
+/* The companion keeps its colours at every depth: it is the one that carries the light. */
+.p-body, .p-lid { fill: #F2F6F7 } .p-shade { fill: #C3DEE4 } .p-band { fill: #8FD0DA } .p-fin { fill: #3C97A6 } .p-fin-l { fill: #8FD0DA }
+.p-bag-b { fill: #1B5A6B } .p-bag-p { fill: #2F8294 } .p-bag-d { fill: #0E3846 } .p-white, .p-lamp { fill: #FFFFFF } .p-black { fill: #06141B }
+.p-ring { fill: #A9D6DE } .p-trap { fill: #FF7A6B }
+.p-line-s { fill: none; stroke: #06141B; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round } .p-thick { stroke-width: 7 }
+
+/* Grounds. A creature on a bright step is drawn in the deeper tones, one on a deep step in the lighter ones. */
+.art.on-bright {
+  --k1: #0B2C38; --k2: #1F6374; --k3: #2F8294; --k4: #57A9B8; --k5: #A9DFE7; --k6: #E6F7F9; --rim: #57A9B8;
+  --mouth: #3B141C; --tongue: #FF7A6B; --tongue-s: #D9564D;
+  --white: #FFFFFF; --shade: #BFE0E6; --black: #06141B; --lamp: #FFCF3F; --lamp-s: #E3A920;
+}
+.art.on-mid {
+  --k1: #06202A; --k2: #114350; --k3: #1B5A6B; --k4: #2F8294; --k5: #9ADBE4; --k6: #E0F5F8; --rim: #2F8294;
+  --mouth: #34121A; --tongue: #FF7A6B; --tongue-s: #D9564D;
+  --white: #FFFFFF; --shade: #BFE0E6; --black: #06141B; --lamp: #FFCF3F; --lamp-s: #E3A920;
+}
+.art.on-deep {
+  --k1: #06202A; --k2: #256E80; --k3: #37909F; --k4: #57A9B8; --k5: #8FD0DA; --k6: #D6F0F3; --rim: #57A9B8;
+  --mouth: #2E1018; --tongue: #FF7A6B; --tongue-s: #D9564D;
+  --white: #F2F6F7; --shade: #B5D3DA; --black: #06141B; --lamp: #FFCF3F; --lamp-s: #E3A920;
+}
+.s-line { fill: none; stroke: var(--k1); stroke-width: 7 } .s-ring { fill: none; stroke: var(--k1); stroke-width: 15 }
+.s-face { fill: none; stroke: var(--lamp); stroke-width: 74; stroke-linecap: butt; stroke-linejoin: round } .s-back { fill: none; stroke: var(--k1); stroke-width: 74 }
+.r-thigh { fill: none; stroke-width: 31; stroke-linecap: round } .s2 { stroke: var(--k2) } .s3 { stroke: var(--k3) }
+.r-stalk { fill: none; stroke: var(--k4); stroke-width: 16; stroke-linecap: round } .r-arm { fill: none; stroke: var(--k2); stroke-width: 34; stroke-linecap: round }
+.o-aerial { fill: none; stroke: var(--k5); stroke-width: 12; stroke-linecap: round } .o-smile { fill: none; stroke: var(--lamp); stroke-width: 13; stroke-linecap: round }
+.j-arm { fill: none; stroke: var(--k4); stroke-width: 20; stroke-linecap: round } .j-arm-b { fill: none; stroke: var(--k2); stroke-width: 15; stroke-linecap: round }
+.j-glass { fill: var(--k6); opacity: 0.55 } .j-mouth { fill: none; stroke: var(--black); stroke-width: 6; stroke-linecap: round }
+.eel { fill: var(--eel, var(--k3)) }
+.face { display: none }
+[data-mood='curious'] .f-curious, [data-mood='alarmed'] .f-alarmed, [data-mood='doubt'] .f-doubt, [data-mood='happy'] .f-happy, [data-mood='focus'] .f-focus { display: inline }
+@media (prefers-reduced-motion: no-preference) {
+  .p-tail { transform-origin: 54px 101px; animation: wag 620ms ease-in-out infinite alternate }
+  .p-side { transform-origin: 116px 122px; animation: flap 900ms ease-in-out infinite alternate }
+  @keyframes wag { from { transform: scaleX(1) skewY(-5deg) } to { transform: scaleX(0.8) skewY(6deg) } }
+  @keyframes flap { from { transform: rotate(-9deg) } to { transform: rotate(14deg) } }
+}

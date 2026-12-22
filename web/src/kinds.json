@@ -1,0 +1,684 @@
+{
+  "checkedOn": "2026-12-22",
+  "types": [
+    {
+      "id": "free-cheats",
+      "name": {
+        "en": "Free cheats and executors",
+        "es": "Cheats y executors gratis"
+      },
+      "looksLike": {
+        "en": "A video shows a free aimbot, mod menu or Roblox executor working, with the download link right below.",
+        "es": "Un vídeo enseña un aimbot, un mod menu o un executor de Roblox gratis en acción, con el enlace de descarga justo debajo."
+      },
+      "tell": {
+        "en": "It tells you to turn off your antivirus or gives you a password to open the file. Both keep your antivirus from checking it, and the happy comments can be fake.",
+        "es": "Te dice que quites el antivirus o te da una contraseña para abrir el archivo. Las dos cosas impiden que el antivirus lo revise, y los comentarios contentos pueden ser falsos."
+      },
+      "do": {
+        "en": "Play without cheats, because even a clean one can get you banned, and never turn off your antivirus for a download.",
+        "es": "Juega sin cheats, porque hasta uno limpio puede costarte la cuenta, y nunca quites el antivirus por una descarga."
+      },
+      "platforms": ["youtube", "discord", "forums", "github", "reddit"],
+      "evidence": [
+        {
+          "fact": {
+            "en": "Check Point found more than 3,000 YouTube videos spreading malware, most often dressed up as game cheats or cracked programs; Roblox was the most targeted game.",
+            "es": "Check Point encontró más de 3000 vídeos de YouTube que repartían malware, sobre todo disfrazado de cheats o de programas pirata; Roblox era el juego más usado como cebo."
+          },
+          "source": {
+            "publisher": "Check Point Research",
+            "title": "Dissecting YouTube’s Malware Distribution Network",
+            "date": "2025-10-23",
+            "url": "https://research.checkpoint.com/2025/youtube-ghost-network/"
+          }
+        },
+        {
+          "fact": {
+            "en": "A fake “undetected” Roblox executor, passed around on forums and Discord, could steal Discord, Roblox and Minecraft accounts and use the webcam.",
+            "es": "Un falso executor de Roblox «indetectable», que circulaba por foros y Discord, podía robar cuentas de Discord, Roblox y Minecraft y usar la webcam."
+          },
+          "source": {
+            "publisher": "Bitdefender Labs",
+            "title": "Fake Xeno Roblox Cheats Deliver Powerful Java Stealer Through Discord and Forums",
+            "date": "2026-08-03",
+            "url": "https://www.bitdefender.com/en-us/blog/labs/fake-xeno-roblox-discord-executor"
+          }
+        },
+        {
+          "fact": {
+            "en": "Acronis found hundreds of GitHub pages, and also posts on Reddit, with free cheats that were really malware; it warns that minors may be over-represented among the victims.",
+            "es": "Acronis encontró cientos de páginas en GitHub, y también publicaciones en Reddit, con cheats gratis que en realidad eran malware; avisa de que entre las víctimas puede haber una proporción alta de menores."
+          },
+          "source": {
+            "publisher": "Acronis Threat Research Unit",
+            "title": "Vidar Stealer 2.0 distributed via fake game cheats on GitHub and Reddit",
+            "date": "2026-03-17",
+            "url": "https://www.acronis.com/en/tru/posts/vidar-stealer-20-distributed-via-fake-game-cheats-on-github-and-reddit/"
+          }
+        },
+        {
+          "fact": {
+            "en": "Roblox’s rules ban executors even when they carry no malware, so using one can cost you the account.",
+            "es": "Las normas de Roblox prohíben los executors aunque no lleven malware, así que usar uno puede costarte la cuenta."
+          },
+          "source": {
+            "publisher": "ESET",
+            "title": "Roblox executors: It’s all fun and games until someone gets hacked",
+            "date": "2025-09-26",
+            "url": "https://www.eset.com/blog/en/home-topics/family-safety-online/roblox-executors-fun-games-someone-gets-hacked/"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cracked-programs",
+      "name": {
+        "en": "Cracked programs and activators",
+        "es": "Programas pirata y activadores"
+      },
+      "looksLike": {
+        "en": "A tutorial promises Photoshop, FL Studio, Office or Windows for free with a crack or an activator.",
+        "es": "Un tutorial promete Photoshop, FL Studio, Office o Windows gratis con un crack o un activador."
+      },
+      "tell": {
+        "en": "A crack never comes from the company that makes the program. Sometimes the program really is in the pack, with a password thief next to it.",
+        "es": "Un crack nunca viene de la empresa que hace el programa. A veces el programa sí está en el paquete, pero con un ladrón de contraseñas al lado."
+      },
+      "do": {
+        "en": "Use Word, Excel and PowerPoint for free in your browser on Microsoft’s own site, and free programs such as Krita for images or LMMS for music.",
+        "es": "Usa Word, Excel y PowerPoint gratis en el navegador, en la web de Microsoft, y programas gratuitos como Krita para imágenes o LMMS para música."
+      },
+      "platforms": ["youtube", "instagram", "facebook", "tiktok"],
+      "evidence": [
+        {
+          "fact": {
+            "en": "The most-watched malicious video in Check Point’s data offered Photoshop and had 293,000 views; the second offered FL Studio and had 147,000.",
+            "es": "El vídeo malicioso más visto en los datos de Check Point ofrecía Photoshop y tenía 293.000 visitas; el segundo ofrecía FL Studio y tenía 147.000."
+          },
+          "source": {
+            "publisher": "Check Point Research",
+            "title": "Dissecting YouTube’s Malware Distribution Network",
+            "date": "2025-10-23",
+            "url": "https://research.checkpoint.com/2025/youtube-ghost-network/"
+          }
+        },
+        {
+          "fact": {
+            "en": "A doctored copy of KMSAuto, an unofficial activator for Microsoft programs, took malware to about 2.8 million computers worldwide between April 2020 and January 2023, according to INCIBE, Spain’s national cybersecurity institute.",
+            "es": "Una copia manipulada de KMSAuto, un activador no oficial de programas de Microsoft, llevó malware a unos 2,8 millones de equipos de todo el mundo entre abril de 2020 y enero de 2023, según INCIBE."
+          },
+          "source": {
+            "publisher": "INCIBE-CERT",
+            "title": "International cooperation halts global malware campaign distributed via KMSAuto",
+            "date": "2026-01-15",
+            "url": "https://www.incibe.es/en/incibe-cert/publications/cybersecurity-highlights/international-cooperation-halts-global-malware-campaign-distributed-kmsauto"
+          }
+        },
+        {
+          "fact": {
+            "en": "WithSecure traced hundreds of short videos on Instagram, Facebook and TikTok posing as tips, for example to activate Windows, Office or Photoshop, that led to a data stealer.",
+            "es": "WithSecure localizó cientos de vídeos cortos en Instagram, Facebook y TikTok que parecían trucos, por ejemplo para activar Windows, Office o Photoshop, y llevaban a un programa que roba datos."
+          },
+          "source": {
+            "publisher": "WithSecure",
+            "title": "The ‘vice’ in tech advice: ClickFix-style commands disguised as tech tips across social media platforms and beyond",
+            "date": "2026-04-15",
+            "url": "https://www.withsecure.com/en/resources-hub/w-labs/clickfix-social-media/"
+          }
+        },
+        {
+          "fact": {
+            "en": "The Photoshop download Check Point took apart did include a cracked Photoshop, together with the malware.",
+            "es": "La descarga de Photoshop que analizó Check Point sí incluía un Photoshop pirata, junto con el malware."
+          },
+          "source": {
+            "publisher": "Check Point Research",
+            "title": "Dissecting YouTube’s Malware Distribution Network",
+            "date": "2025-10-23",
+            "url": "https://research.checkpoint.com/2025/youtube-ghost-network/"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gta-6-fake-versions",
+      "name": {
+        "en": "GTA 6 for PC, phone or beta",
+        "es": "GTA 6 para PC, móvil o beta"
+      },
+      "looksLike": {
+        "en": "A video or a website offers GTA 6 for PC, Android or iPhone, or a secret beta, ready to download.",
+        "es": "Un vídeo o una web ofrece GTA 6 para PC, Android o iPhone, o una beta secreta, listo para descargar."
+      },
+      "tell": {
+        "en": "GTA 6 is only out on PS5 and Xbox Series X|S. Rockstar has not announced a PC or phone version, so no download that offers one is official.",
+        "es": "GTA 6 solo ha salido para PS5 y Xbox Series X|S. Rockstar no ha anunciado ninguna versión para PC ni para móvil, así que ninguna descarga que la ofrezca es oficial."
+      },
+      "do": {
+        "en": "Look up the platforms on Rockstar’s own website, and remember that in Europe the game is rated for over-18s.",
+        "es": "Mira las plataformas en la web de Rockstar y recuerda que en Europa es un juego para mayores de 18 años."
+      },
+      "platforms": ["youtube", "search results", "github", "social media ads"],
+      "evidence": [
+        {
+          "fact": {
+            "en": "The game came out on 19 November 2026 for PlayStation 5 and Xbox Series X|S; as of 22 December 2026, neither Rockstar’s news page nor the game’s own site announces a PC or phone version.",
+            "es": "El juego salió el 19 de noviembre de 2026 para PlayStation 5 y Xbox Series X|S; a 22 de diciembre de 2026, ni la página de noticias de Rockstar ni la web del juego anuncian una versión para PC o móvil."
+          },
+          "source": {
+            "publisher": "Rockstar Games",
+            "title": "Grand Theft Auto VI Now Available",
+            "date": "2026-11-19",
+            "url": "https://www.rockstargames.com/newswire/article/39akk424a9oo53/grand-theft-auto-vi-now-available"
+          }
+        },
+        {
+          "fact": {
+            "en": "Huntress found fake PC versions on YouTube, in Google results and on GitHub; it warns that these downloads are usually malware and, in the best case, an unauthorised copy.",
+            "es": "Huntress encontró falsas versiones para PC en YouTube, en resultados de Google y en GitHub; avisa de que lo habitual es que sean malware y, en el mejor de los casos, una copia no autorizada."
+          },
+          "source": {
+            "publisher": "Huntress",
+            "title": "GTA VI Release Sparks a New Wave of Malware",
+            "date": "2026-12-10",
+            "url": "https://www.huntress.com/blog/gta-vi-malware"
+          }
+        },
+        {
+          "fact": {
+            "en": "Social media ads offered a free GTA 6 that would run in a browser, even on a school Chromebook; its PC download button asked people to run a command that installed malware on Windows.",
+            "es": "Unos anuncios en redes ofrecían un GTA 6 gratis que funcionaría en el navegador, hasta en un Chromebook del instituto; su botón de descarga para PC pedía ejecutar un comando que instalaba malware en Windows."
+          },
+          "source": {
+            "publisher": "Netcraft",
+            "title": "Fake GTA VI Download and Cloud Gaming Sites use ClickFix to Deliver HijackLoader",
+            "date": "2026-12-04",
+            "url": "https://www.netcraft.com/blog/fake-gta-vi-download-use-clickfix-to-deliver-hijackloader"
+          }
+        },
+        {
+          "fact": {
+            "en": "A fake GTA 6 demo weighed only 1.1 MB: it was a program that looked for saved passwords in 19 browsers, and also in the browser built into Roblox Studio.",
+            "es": "Una falsa demo de GTA 6 pesaba solo 1,1 MB: era un programa que buscaba contraseñas guardadas en 19 navegadores, y también en el que lleva dentro Roblox Studio."
+          },
+          "source": {
+            "publisher": "Malwarebytes",
+            "title": "Fake GTA 6 Extended Look and demo sites deliver an infostealer",
+            "date": "2026-08-24",
+            "url": "https://www.malwarebytes.com/blog/threat-intel/2026/08/fake-gta-6-extended-look-and-demo-sites-deliver-an-infostealer"
+          }
+        },
+        {
+          "fact": {
+            "en": "ESET has detected dozens of malicious files with GTA 6 names, among them a “GTA6.apk” posing as a phone version.",
+            "es": "ESET ha detectado decenas de archivos maliciosos con nombre de GTA 6, entre ellos un «GTA6.apk» que se hacía pasar por la versión para móvil."
+          },
+          "source": {
+            "publisher": "ESET",
+            "title": "GTA VI isn’t out yet – and the scams are already in full swing",
+            "date": "2026-11-13",
+            "url": "https://www.eset.com/blog/en/home-topics/cybersecurity-protection/gta-vi-isnt-out-yet-scams-full-swing/"
+          }
+        },
+        {
+          "fact": {
+            "en": "Kaspersky’s products detected 27,416 attacks by malware or unwanted programs posing as GTA 6 content between June and November 2026.",
+            "es": "Los productos de Kaspersky detectaron 27.416 ataques de malware o programas no deseados con apariencia de GTA 6 entre junio y noviembre de 2026."
+          },
+          "source": {
+            "publisher": "Kaspersky (Securelist)",
+            "title": "Black Friday, red flags: too-good-to-be-true deals hiding real threats",
+            "date": "2026-11-23",
+            "url": "https://securelist.com/black-friday-threat-report-2026/122061/"
+          }
+        },
+        {
+          "fact": {
+            "en": "Someone who owns an Xbox Series X|S and has bought the game can stream it from the console to a phone or PC: that is not a phone or PC version, and there is no game file to download.",
+            "es": "Quien tiene una Xbox Series X|S y ha comprado el juego puede verlo en el móvil o en el PC en remoto, desde la consola: eso no es una versión para móvil ni para PC, y no hay ningún archivo del juego que descargar."
+          },
+          "source": {
+            "publisher": "Xbox Wire",
+            "title": "How to Play Grand Theft Auto VI in the Cloud and with Remote Play",
+            "date": "2026-11-23",
+            "url": "https://news.xbox.com/en-us/2026/11/23/grand-theft-auto-vi-xbox-cloud-and-remote-play/"
+          }
+        },
+        {
+          "fact": {
+            "en": "PlayStation’s Spanish site lists the game for PS5 only, with a PEGI 18 age rating.",
+            "es": "La web española de PlayStation ofrece el juego solo para PS5 y con la clasificación por edades PEGI 18."
+          },
+          "source": {
+            "publisher": "PlayStation",
+            "title": "Grand Theft Auto VI - Juegos para PS5",
+            "date": null,
+            "url": "https://www.playstation.com/es-es/games/grand-theft-auto-vi/"
+          }
+        }
+      ]
+    },
+    {
+      "id": "premium-apps",
+      "name": {
+        "en": "Premium apps for free",
+        "es": "Apps premium gratis"
+      },
+      "looksLike": {
+        "en": "A post shows off free Spotify Premium, CapCut Pro or TV streaming and gives you a link to install the app.",
+        "es": "Una publicación presume de Spotify Premium, CapCut Pro o tele en streaming gratis y te da un enlace para instalar la app."
+      },
+      "tell": {
+        "en": "It asks you to allow apps from “unknown sources” on your phone, which skips the store’s checks. No company gives away its paid plan through a stranger’s link.",
+        "es": "Te pide permitir apps de «orígenes desconocidos» en el móvil, y así se salta los controles de la tienda. Ninguna empresa regala su plan de pago con el enlace de un desconocido."
+      },
+      "do": {
+        "en": "Use the app’s own free version or a family plan, from the official store, and check that the real company publishes it.",
+        "es": "Usa la versión gratis de la propia app o un plan familiar, desde la tienda oficial, y comprueba que la publica la empresa de verdad."
+      },
+      "platforms": ["tiktok", "instagram", "facebook", "google play"],
+      "evidence": [
+        {
+          "fact": {
+            "en": "Ads on Meta’s networks and TikTok pushed a fake free-TV app that let thieves control the phone. One campaign reached about 570,000 Meta users between 11 June and 3 July 2026 (people who saw the ad, not infections), and the vast majority of the victims seen were in Spain.",
+            "es": "Anuncios en las redes de Meta y en TikTok promocionaban una app falsa de tele gratis que daba a los ladrones el control del móvil. Una campaña llegó a unos 570.000 usuarios de Meta entre el 11 de junio y el 3 de julio de 2026 (gente que vio el anuncio, no infectados), y la gran mayoría de las víctimas detectadas estaba en España."
+          },
+          "source": {
+            "publisher": "ThreatFabric",
+            "title": "Uncovering StreamRat: From Meta Ads to Full Device Takeover",
+            "date": "2026-09-02",
+            "url": "https://www.threatfabric.com/blogs/from-meta-ads-to-full-device-takeover-uncovering-streamrat"
+          }
+        },
+        {
+          "fact": {
+            "en": "McAfee found more than 1,900 fake apps, most of them on Google Play, that copied names such as CapCut, Roblox or Netflix; there was no real app inside, only pages full of ads, some leading to subscription scams. Google has removed them.",
+            "es": "McAfee encontró más de 1900 apps falsas, la mayoría en Google Play, que copiaban nombres como CapCut, Roblox o Netflix; dentro no había ninguna app de verdad, solo páginas llenas de anuncios, y algunos llevaban a suscripciones fraudulentas. Google ya las ha retirado."
+          },
+          "source": {
+            "publisher": "McAfee Labs",
+            "title": "Android/RewaFake: Uncovering a Large-Scale Fake Apps Adware Campaign on Google Play",
+            "date": "2026-10-07",
+            "url": "https://www.mcafee.com/blogs/other-blogs/mcafee-labs/malicious-apps-google-play-store-adware-campaign/"
+          }
+        },
+        {
+          "fact": {
+            "en": "On TikTok and Instagram, accounts showing off free Spotify Premium asked people to comment and then sent them to a site that demanded surveys before any download.",
+            "es": "En TikTok e Instagram, cuentas que presumían de Spotify Premium gratis pedían un comentario y luego mandaban a una web que exigía encuestas antes de cualquier descarga."
+          },
+          "source": {
+            "publisher": "ReversingLabs",
+            "title": "Phishing attacks leverage TikTok, Instagram Reels",
+            "date": "2026-06-09",
+            "url": "https://www.reversinglabs.com/blog/social-media-attacks-phishing"
+          }
+        },
+        {
+          "fact": {
+            "en": "A modified Spotify app, offered with the paid plan unlocked, carried a Trojan that could install other apps and potentially sign the phone up for paid services.",
+            "es": "Una versión modificada de Spotify, con el plan de pago desbloqueado, llevaba un troyano que podía instalar otras apps y quizá también contratar suscripciones de pago."
+          },
+          "source": {
+            "publisher": "Kaspersky",
+            "title": "How the Necro Trojan attacked 11 million Android users",
+            "date": "2024-09-23",
+            "url": "https://www.kaspersky.com/blog/necro-infects-android-users/52201/"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fake-ai-apps",
+      "name": {
+        "en": "Fake AI apps",
+        "es": "Apps de IA falsas"
+      },
+      "looksLike": {
+        "en": "An ad offers a free AI that turns your photos into videos, or the app of a famous chatbot.",
+        "es": "Un anuncio ofrece una IA gratis que convierte tus fotos en vídeos, o la app de un chatbot famoso."
+      },
+      "tell": {
+        "en": "You ask for a video and get a ZIP or a program (.exe) instead. A real video or picture never needs installing.",
+        "es": "Pides un vídeo y te dan un ZIP o un programa (.exe). Un vídeo o una imagen de verdad no se instala."
+      },
+      "do": {
+        "en": "Go to the AI’s official website by typing the address yourself, or use the official store and check which company publishes the app.",
+        "es": "Entra en la web oficial de la IA escribiendo tú la dirección, o usa la tienda oficial y mira qué empresa publica la app."
+      },
+      "platforms": ["facebook", "linkedin", "app store"],
+      "evidence": [
+        {
+          "fact": {
+            "en": "Google’s Mandiant team found more than 30 fake AI video websites in thousands of ads, most of them on Facebook and a few on LinkedIn; a sample of over 120 ads reached more than 2.3 million users in the EU (people who saw an ad, not victims).",
+            "es": "El equipo Mandiant de Google encontró más de 30 webs falsas de vídeos con IA en miles de anuncios, la mayoría en Facebook y unos pocos en LinkedIn; una muestra de más de 120 anuncios llegó a más de 2,3 millones de usuarios de la UE (gente que vio un anuncio, no víctimas)."
+          },
+          "source": {
+            "publisher": "Mandiant (Google Cloud)",
+            "title": "Text-to-Malware: How Cybercriminals Weaponize Fake AI-Themed Websites",
+            "date": "2025-05-27",
+            "url": "https://cloud.google.com/blog/topics/threat-intelligence/cybercriminals-weaponize-fake-ai-websites"
+          }
+        },
+        {
+          "fact": {
+            "en": "A copy of a real AI image tool, promoted in about 70 paid posts on fake Facebook pages, returned a “generated picture” that was really a program in disguise, made to steal data saved in the browser.",
+            "es": "Una copia de una herramienta real de imágenes con IA, promocionada en unas 70 publicaciones de pago desde páginas falsas de Facebook, devolvía una «imagen generada» que en realidad era un programa disfrazado para robar los datos guardados en el navegador."
+          },
+          "source": {
+            "publisher": "Check Point Research",
+            "title": "The Sting of Fake Kling: Facebook Malvertising Lures Victims to Fake AI Generation Website",
+            "date": "2025-05-20",
+            "url": "https://research.checkpoint.com/2025/impersonated-kling-ai-site-installs-malware/"
+          }
+        },
+        {
+          "fact": {
+            "en": "Kaspersky’s products detected more than 92,000 attacks disguised as AI services worldwide between January and early May 2026; 49% posed as ChatGPT.",
+            "es": "Los productos de Kaspersky detectaron en todo el mundo más de 92.000 ataques disfrazados de servicios de IA entre enero y principios de mayo de 2026; el 49 % se hacía pasar por ChatGPT."
+          },
+          "source": {
+            "publisher": "Kaspersky",
+            "title": "Kaspersky detected more than 92,000 malware attacks disguised as AI services in 2026",
+            "date": "2026-05-21",
+            "url": "https://me-en.kaspersky.com/about/press-releases/kaspersky-detected-more-than-92000-malware-attacks-disguised-as-ai-services-in-2026"
+          }
+        },
+        {
+          "fact": {
+            "en": "Five fake AI-assistant apps got into Apple’s App Store and could take over Facebook accounts even with two-step verification on; Apple has removed them.",
+            "es": "Cinco apps falsas de un asistente de IA se colaron en la App Store de Apple y podían quedarse con cuentas de Facebook aunque tuvieran la verificación en dos pasos; Apple ya las ha retirado."
+          },
+          "source": {
+            "publisher": "Malwarebytes",
+            "title": "Fake Muse apps stole Facebook accounts, even with 2FA switched on",
+            "date": "2026-12-21",
+            "url": "https://www.malwarebytes.com/blog/ai/2026/12/fake-muse-apps-stole-facebook-accounts-even-with-2fa-switched-on"
+          }
+        },
+        {
+          "fact": {
+            "en": "Facebook groups promoted fake AI video makers, with over 62,000 views on a single post; the “finished video” was a ZIP with a data stealer inside.",
+            "es": "Grupos de Facebook promocionaban falsos generadores de vídeo con IA, con más de 62.000 visitas en una sola publicación; el «vídeo terminado» era un ZIP con un programa que roba datos."
+          },
+          "source": {
+            "publisher": "Morphisec",
+            "title": "New Noodlophile Stealer Distributes Via Fake AI Video Generation Platforms",
+            "date": "2025-05-08",
+            "url": "https://www.morphisec.com/blog/new-noodlophile-stealer-fake-ai-video-generation-platforms/"
+          }
+        }
+      ]
+    },
+    {
+      "id": "paste-this-command",
+      "name": {
+        "en": "“Paste this command” videos",
+        "es": "Vídeos de «pega este comando»"
+      },
+      "looksLike": {
+        "en": "A short video says you can unlock Spotify, Windows or Photoshop by opening a command window and pasting one line.",
+        "es": "Un vídeo corto dice que puedes desbloquear Spotify, Windows o Photoshop abriendo una ventana de comandos y pegando una línea."
+      },
+      "tell": {
+        "en": "That line is an order: your computer downloads and runs a program you never see. No company unlocks its app with a line from a video.",
+        "es": "Esa línea es una orden: tu ordenador descarga y ejecuta un programa que no ves. Ninguna empresa desbloquea su app con una línea sacada de un vídeo."
+      },
+      "do": {
+        "en": "Don’t paste commands you don’t understand; if you already did, disconnect the computer from the internet and tell an adult.",
+        "es": "No pegues comandos que no entiendas; si ya lo has hecho, desconecta el ordenador de internet y díselo a un adulto."
+      },
+      "platforms": ["tiktok", "instagram", "youtube", "facebook", "threads", "search ads"],
+      "evidence": [
+        {
+          "fact": {
+            "en": "One TikTok video about Spotify, whose steps installed a data stealer, reached nearly 500,000 views and over 20,000 likes, according to Trend Micro.",
+            "es": "Un vídeo de TikTok sobre Spotify, cuyos pasos instalaban un programa que roba datos, llegó a casi 500.000 visitas y más de 20.000 me gusta, según Trend Micro."
+          },
+          "source": {
+            "publisher": "Trend Micro",
+            "title": "TikTok Videos Promise Pirated Apps, Deliver Vidar and StealC Infostealers Instead",
+            "date": "2025-05-21",
+            "url": "https://www.trendmicro.com/en_us/research/25/e/tiktok-videos-infostealers.html"
+          }
+        },
+        {
+          "fact": {
+            "en": "In 2026 WithSecure found the same kind of video on YouTube, Facebook, TikTok, Instagram and Threads, with millions of views when added together.",
+            "es": "En 2026 WithSecure encontró el mismo tipo de vídeos en YouTube, Facebook, TikTok, Instagram y Threads, con millones de visitas entre todos."
+          },
+          "source": {
+            "publisher": "WithSecure",
+            "title": "The ‘vice’ in tech advice: ClickFix-style commands disguised as tech tips across social media platforms and beyond",
+            "date": "2026-04-15",
+            "url": "https://www.withsecure.com/en/resources-hub/w-labs/clickfix-social-media/"
+          }
+        },
+        {
+          "fact": {
+            "en": "A TikTok video promising free Photoshop, with more than 500 likes, had people run a line that installed a data stealer.",
+            "es": "Un vídeo de TikTok que prometía Photoshop gratis, con más de 500 me gusta, hacía ejecutar una línea que instalaba un programa que roba datos."
+          },
+          "source": {
+            "publisher": "SANS Internet Storm Center",
+            "title": "TikTok Videos Promoting Malware Installation",
+            "date": "2025-10-17",
+            "url": "https://isc.sans.edu/diary/32380"
+          }
+        },
+        {
+          "fact": {
+            "en": "In February 2026 Switzerland’s national cyber security centre was getting more and more reports of this trick, which also appears on websites as a fake “I’m not a robot” check.",
+            "es": "En febrero de 2026, el centro nacional de ciberseguridad de Suiza recibía cada vez más avisos de este truco, que también aparece en webs como una falsa prueba de «no soy un robot»."
+          },
+          "source": {
+            "publisher": "National Cyber Security Centre (Switzerland)",
+            "title": "Week 8: \"ClickFix\" – When a supposed fix or verification installs malware",
+            "date": "2026-02-24",
+            "url": "https://www.bacs.admin.ch/en/26w8-en"
+          }
+        }
+      ]
+    },
+    {
+      "id": "free-robux-nitro",
+      "name": {
+        "en": "Free Robux, V-Bucks and Nitro",
+        "es": "Robux, paVos y Nitro gratis"
+      },
+      "looksLike": {
+        "en": "A video or a message promises free Robux, V-Bucks or Discord Nitro through a generator, a giveaway or a QR code.",
+        "es": "Un vídeo o un mensaje promete Robux, paVos o Discord Nitro gratis con un generador, un sorteo o un código QR."
+      },
+      "tell": {
+        "en": "Roblox itself says free Robux do not exist, so every generator is a trick. Discord’s QR scanner does only one thing: it logs a device in to your account.",
+        "es": "La propia Roblox dice que los Robux gratis no existen, así que todo generador es un engaño. Y el escáner de QR de Discord solo hace una cosa: iniciar sesión con tu cuenta en otro dispositivo."
+      },
+      "do": {
+        "en": "Get them only inside the official app or with a gift card, and scan a Discord QR code only to log yourself in.",
+        "es": "Consíguelos solo dentro de la app oficial o con una tarjeta regalo, y escanea un QR de Discord solo para iniciar tú la sesión."
+      },
+      "platforms": ["youtube", "tiktok", "discord"],
+      "evidence": [
+        {
+          "fact": {
+            "en": "Roblox’s help page says any offer of free Robux is a scam meant to take your account, and that no trick or code for them exists.",
+            "es": "La página de ayuda de Roblox dice que toda oferta de Robux gratis es una estafa para quedarse con tu cuenta, y que no existe ningún truco ni código para conseguirlos."
+          },
+          "source": {
+            "publisher": "Roblox Support",
+            "title": "Free Robux or Subscription Generators",
+            "date": null,
+            "url": "https://en.help.roblox.com/hc/en-us/articles/204262550-Free-Robux-or-Subscription-Generators"
+          }
+        },
+        {
+          "fact": {
+            "en": "Discord calls the QR code for free Nitro one of its most common and dangerous scams: if you scan it, the thief gets into your account without your password or your two-step code.",
+            "es": "Discord dice que el QR de Nitro gratis es una de sus estafas más comunes y peligrosas: si lo escaneas, el ladrón entra en tu cuenta sin tu contraseña ni tu código de verificación."
+          },
+          "source": {
+            "publisher": "Discord",
+            "title": "Securing Your Discord Account",
+            "date": null,
+            "url": "https://discord.com/safety/securing-your-discord-account"
+          }
+        },
+        {
+          "fact": {
+            "en": "ESET describes fake Robux giveaways on YouTube, TikTok and Discord, and generators that may ask you to install software that could carry malware.",
+            "es": "ESET describe sorteos falsos de Robux en YouTube, TikTok y Discord, y generadores que pueden pedirte instalar un programa que quizá lleve malware."
+          },
+          "source": {
+            "publisher": "ESET",
+            "title": "Looking for free Robux? Here’s what’s real, and what’s a scam",
+            "date": "2026-09-22",
+            "url": "https://www.eset.com/blog/en/home-topics/family-safety-online/looking-for-free-robux-heres-whats-real-whats-scam/"
+          }
+        },
+        {
+          "fact": {
+            "en": "Epic, the company behind Fortnite, says real offers of free games or V-Bucks appear only in its own store, websites and official social media.",
+            "es": "Epic, la empresa de Fortnite, dice que las ofertas reales de juegos o paVos gratis solo salen en su tienda, sus webs y sus redes oficiales."
+          },
+          "source": {
+            "publisher": "Epic Games",
+            "title": "Account Security",
+            "date": null,
+            "url": "https://safety.epicgames.com/policies/account-security"
+          }
+        },
+        {
+          "fact": {
+            "en": "INCIBE, Spain’s national cybersecurity institute, warns that offers of free V-Bucks outside the official channels can cost you the account, install malware and steal bank details.",
+            "es": "INCIBE avisa de que las ofertas de paVos gratis fuera de los canales oficiales pueden costarte la cuenta, instalar malware y robar datos bancarios."
+          },
+          "source": {
+            "publisher": "INCIBE (Internet Segura for Kids)",
+            "title": "Historia real: ‘mi hijo/a ha hecho compras en el juego Fortnite sin saber que gastaba dinero real’",
+            "date": "2022-11-07",
+            "url": "https://www.incibe.es/menores/blog/historia-real-mi-hijoa-ha-hecho-compras-en-el-juego-fortnite-sin-saber-que-gastaba"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fake-mods-extensions",
+      "name": {
+        "en": "Fake mods and extensions",
+        "es": "Mods y extensiones falsos"
+      },
+      "looksLike": {
+        "en": "A video offers a mod or a browser extension for Minecraft or Roblox, or a friend on Discord asks you to try their game.",
+        "es": "Un vídeo ofrece un mod o una extensión del navegador para Minecraft o Roblox, o un amigo de Discord te pide que pruebes su juego."
+      },
+      "tell": {
+        "en": "It comes from outside the official store, so it never went through its checks. It may even work while it copies your accounts, and your “friend” may be a thief using a stolen account.",
+        "es": "Viene de fuera de la tienda oficial, así que no ha pasado sus controles. Puede que hasta funcione mientras copia tus cuentas, y tu «amigo» puede ser un ladrón con una cuenta robada."
+      },
+      "do": {
+        "en": "Get extensions only from your browser’s official store and mods from well-known mod sites, and ask your friend by phone or in person before opening anything.",
+        "es": "Instala extensiones solo desde la tienda oficial del navegador y mods desde webs de mods conocidas, y pregunta a tu amigo por teléfono o en persona antes de abrir nada."
+      },
+      "platforms": ["youtube", "discord", "github"],
+      "evidence": [
+        {
+          "fact": {
+            "en": "Check Point found 1,075 YouTube videos on 334 channels, with 3.57 million views by 23 November 2026, leading to browser extensions for Roblox players; every extension it analysed stole user data.",
+            "es": "Check Point encontró 1075 vídeos de YouTube en 334 canales, con 3,57 millones de visitas a 23 de noviembre de 2026, que llevaban a extensiones del navegador para jugadores de Roblox; todas las que analizó robaban datos."
+          },
+          "source": {
+            "publisher": "Check Point Research",
+            "title": "Hidden Infostealers in Browser Extensions: A YouTube Campaign Targeting Roblox Players",
+            "date": "2026-12-04",
+            "url": "https://research.checkpoint.com/2026/hidden-infostealers-in-browser-extensions-a-youtube-campaign-targeting-roblox-players/"
+          }
+        },
+        {
+          "fact": {
+            "en": "Malwarebytes describes Discord messages, sometimes from stolen accounts, that ask you to try a new game; the download is a data stealer that goes after your Discord account.",
+            "es": "Malwarebytes describe mensajes de Discord, a veces desde cuentas robadas, que piden probar un juego nuevo; la descarga es un programa que roba datos y va a por tu cuenta de Discord."
+          },
+          "source": {
+            "publisher": "Malwarebytes",
+            "title": "“Can you try a game I made?” Fake game sites lead to information stealers",
+            "date": "2025-01-03",
+            "url": "https://www.malwarebytes.com/blog/news/2025/01/can-you-try-a-game-i-made-fake-game-sites-lead-to-information-stealers"
+          }
+        },
+        {
+          "fact": {
+            "en": "Check Point also found fake Minecraft mods on GitHub, several named after cheat tools, that stole data; at the time no antivirus on VirusTotal detected the first file.",
+            "es": "Check Point encontró también mods falsos de Minecraft en GitHub, varios con nombre de cheats, que robaban datos; entonces ningún antivirus de VirusTotal detectaba el primer archivo."
+          },
+          "source": {
+            "publisher": "Check Point Research",
+            "title": "Fake Minecraft mods distributed by the Stargazers Ghost Network to steal gamers’ data",
+            "date": "2025-06-18",
+            "url": "https://research.checkpoint.com/2025/minecraft-mod-malware-stargazers/"
+          }
+        },
+        {
+          "fact": {
+            "en": "ESET advises getting Minecraft mods only from established sites such as CurseForge or Modrinth, not from links in YouTube descriptions or on Discord, and says no mod is guaranteed to be safe.",
+            "es": "ESET aconseja bajar mods de Minecraft solo de webs consolidadas, como CurseForge o Modrinth, y no de enlaces en descripciones de YouTube o en Discord, y avisa de que ningún mod es seguro al cien por cien."
+          },
+          "source": {
+            "publisher": "ESET",
+            "title": "Minecraft mods: Should you 'hack' your game?",
+            "date": "2025-10-16",
+            "url": "https://www.eset.com/blog/en/home-topics/family-safety-online/minecraft-mods-minefield-risks/"
+          }
+        }
+      ]
+    }
+  ],
+  "audience": {
+    "us": {
+      "fact": {
+        "en": "92% of US teens aged 13 to 17 say they use YouTube, 68% TikTok, 63% Instagram and 55% Snapchat.",
+        "es": "El 92 % de los adolescentes de EE. UU. de 13 a 17 años dice que usa YouTube; el 68 %, TikTok; el 63 %, Instagram, y el 55 %, Snapchat."
+      },
+      "scope": {
+        "en": "Share who say they ever use each one. Survey of 1,458 US teens, 25 September to 9 October 2025; margin of error ±3.3 points.",
+        "es": "Porcentaje que dice usar alguna vez cada una. Encuesta a 1458 adolescentes de EE. UU., del 25 de septiembre al 9 de octubre de 2025; margen de error de ±3,3 puntos."
+      },
+      "figures": [
+        { "platform": "youtube", "percent": 92, "dailyPercent": 76 },
+        { "platform": "tiktok", "percent": 68, "dailyPercent": 61 },
+        { "platform": "instagram", "percent": 63, "dailyPercent": 55 },
+        { "platform": "snapchat", "percent": 55, "dailyPercent": 46 }
+      ],
+      "source": {
+        "publisher": "Pew Research Center",
+        "title": "Teens, Social Media and AI Chatbots 2025",
+        "date": "2025-12-09",
+        "url": "https://www.pewresearch.org/internet/2025/12/09/teens-social-media-and-ai-chatbots-2025/"
+      }
+    },
+    "spain": {
+      "fact": {
+        "en": "Among students in Spain aged 10 to 20, the most used networks are YouTube and WhatsApp (78.4% each), TikTok (66.9%) and Instagram (60.6%).",
+        "es": "Entre estudiantes de España de 10 a 20 años, las redes más utilizadas son YouTube y WhatsApp (78,4 % cada una), TikTok (66,9 %) e Instagram (60,6 %)."
+      },
+      "scope": {
+        "en": "75,329 valid answers from students in the last two years of primary, secondary and vocational education, November 2024 to June 2025. Not comparable with the US figures: different ages and questions.",
+        "es": "75.329 respuestas válidas de alumnado de 5.º y 6.º de Primaria, ESO, Bachillerato y FP, de noviembre de 2024 a junio de 2025. No es comparable con el dato de EE. UU.: cambian las edades y la pregunta."
+      },
+      "figures": [
+        { "platform": "youtube", "percent": 78.4 },
+        { "platform": "whatsapp", "percent": 78.4 },
+        { "platform": "tiktok", "percent": 66.9 },
+        { "platform": "instagram", "percent": 60.6 },
+        { "platform": "snapchat", "percent": 28.8 }
+      ],
+      "source": {
+        "publisher": "UNICEF España, Universidad de Santiago de Compostela, CCII y Red.es",
+        "title": "Infancia, adolescencia y bienestar digital",
+        "date": "2025-11-11",
+        "url": "https://www.lamoncloa.gob.es/presidente/actividades/Documents/2025/111125-Informe-InfanciaDigital-Alumnado.pdf"
+      }
+    }
+  }
+}

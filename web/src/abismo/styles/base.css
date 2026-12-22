@@ -1,0 +1,110 @@
+/* Baitline · V1 Abismo
+   Three meanings, kept everywhere: yellow is bait (what shines), coral is the trap, white is Baitline (its light and its
+   buttons). The water is one hue in flat steps, from the surface (--w1) to the floor (--ground). */
+@font-face { font-family: 'Google Sans Flex'; src: url('../fonts/google-sans-flex-text.woff2') format('woff2'); font-weight: 400 690; font-stretch: 100%; font-display: swap; }
+@font-face { font-family: 'Google Sans Flex'; src: url('../fonts/google-sans-flex-display.woff2') format('woff2'); font-weight: 700 900; font-stretch: 100% 125%; font-display: swap; }
+@font-face { font-family: 'Google Sans Code'; src: url('../fonts/google-sans-code-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --ground: #06141B;
+  --surface: #0E2733;
+  --surface-2: #16384A;
+  --ink: #F2F6F7;
+  --muted: #B4CBD2;
+  --lamp: #FFCF3F;
+  --lamp-ink: #06141B;
+  --trap: #FF7A6B;
+  --deep: #06141B;
+
+  --w1: #BDE8EE; --w2: #8DD3DD; --w3: #58B2C1; --w4: #1B5A6B; --w5: #154B5A; --w6: #0F3A47; --w7: #0A2A35; --w8: #071C25;
+
+  --font: 'Google Sans Flex', ui-rounded, 'Segoe UI', Arial, sans-serif;
+  --code: 'Google Sans Code', ui-monospace, Consolas, monospace; /* taste-skill-ignore: only for commands and the character art */
+
+  --s-small: 1rem;
+  --s-body: clamp(1.0625rem, 1rem + 0.27vw, 1.25rem);
+  --s-lead: clamp(1.25rem, 1.12rem + 0.55vw, 1.625rem);
+  --s-h3: clamp(1.9rem, 1.25rem + 2.3vw, 3.5rem);
+  --s-h2: clamp(2.375rem, 1.6rem + 3.3vw, 4.75rem);
+  --s-h1: clamp(2.7rem, 1.15rem + 4.55vw, 6rem);
+  --s-giant: clamp(2.7rem, 0.95rem + 6.35vw, 8rem);
+
+  --margin: clamp(1.25rem, 2.3vw, 2rem);
+  --gutter: clamp(1rem, 1.7vw, 1.5rem);
+  --gap: clamp(6rem, 11vw, 10.5rem);
+
+  /* A body that floats up, passes its place by a hair and settles: the page's one entrance curve. */
+  --float: linear(0, 0.018 2.4%, 0.072 5%, 0.17 8%, 0.52 17.5%, 0.71 23.6%, 0.84 29.4%, 0.93 35.6%, 0.985 42%, 1.015 49.6%, 1.022 57%, 1.013 71%, 1.002 86%, 1);
+  --out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--ground); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 430 var(--s-body)/1.5 var(--font); font-kerning: normal; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+h1, h2, h3, h4, p, ul, ol, figure, blockquote, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-weight: 780; font-stretch: 104%; line-height: 0.98; letter-spacing: -0.032em; text-wrap: balance; }
+h1 { font-size: var(--s-h1); line-height: 0.94; letter-spacing: -0.038em; }
+h2 { font-size: var(--s-h2); }
+h3 { font-size: var(--s-h3); letter-spacing: -0.026em; line-height: 1.02; }
+p { max-width: 62ch; text-wrap: pretty; }
+b, strong { font-weight: 660; }
+img, svg, canvas { display: block; max-width: 100%; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:where(a) { color: inherit; }
+code, pre { font-family: var(--code); font-weight: 500; }
+::selection { background: var(--ink); color: var(--deep); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
+.on-light :focus-visible, .on-light:focus-visible { outline-color: var(--deep); }
+
+.lead { font-size: var(--s-lead); line-height: 1.32; letter-spacing: -0.008em; max-width: 34ch; }
+.small { font-size: var(--s-small); line-height: 1.45; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: var(--margin); top: -80px; z-index: 50; }
+.skip:focus { top: 12px; }
+
+.wrap { padding-inline: var(--margin); max-width: 1760px; margin-inline: auto; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); }
+.section { position: relative; padding-block: var(--gap); scroll-margin-top: calc(var(--gap) * -0.45); }
+
+/* Baitline's own buttons are white: on this page yellow is always the bait. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0.4em 1.55em; border: 0; border-radius: 999px;
+  background: var(--ink); color: var(--deep); font-weight: 660; font-size: var(--s-body); line-height: 1.15; letter-spacing: -0.008em; text-decoration: none; text-align: center;
+  transition: transform 420ms var(--float), background-color 180ms ease;
+}
+.btn:active { transform: scale(0.95); transition-duration: 90ms; }
+.btn.dark { background: var(--deep); color: var(--ink); }
+.btn.small-btn { min-height: 44px; padding-inline: 1.25em; font-size: var(--s-small); }
+.link {
+  display: inline-flex; align-items: center; min-height: 44px; border-radius: 6px; background: none; border: 0; padding: 0; font-weight: 620;
+  text-decoration: underline; text-decoration-thickness: 0.11em; text-underline-offset: 0.26em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  transition: text-decoration-color 180ms ease, text-underline-offset 320ms var(--out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transform: translateY(-3px); background: #FFFFFF; }
+  .btn.dark:hover { background: #0E2733; }
+  .btn:active { transform: scale(0.95); }
+  .link:hover { text-decoration-color: currentColor; text-underline-offset: 0.36em; }
+}
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.6rem; }
+
+/* What a lure says. It always shouts: the widest, heaviest cut on yellow. */
+.shout { display: inline-block; background: var(--lamp); color: var(--lamp-ink); font-weight: 880; font-stretch: 122%; letter-spacing: -0.03em; line-height: 1; }
+
+/* Entrances: every part floats up once, a little after the one before it. Without motion, all of it is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-rise][data-wait] { opacity: 0; transform: translateY(46px); }
+  .js [data-rise][data-in] { transition: transform 1150ms var(--float) calc(var(--i, 0) * 80ms), opacity 380ms ease calc(var(--i, 0) * 80ms); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* The page before its script, and without it. */
+.plain img { width: min(100%, 34rem); height: auto; }
+@media (min-width: 1000px) { .plain img { position: absolute; right: var(--margin); bottom: 6vh; width: 52vw; } }
+.plain { min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.5rem; padding: var(--margin); max-width: 46rem; }
