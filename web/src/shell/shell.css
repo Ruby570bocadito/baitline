@@ -32,7 +32,7 @@ a.link { color: inherit; }
   .lang button[aria-pressed='true']:hover { background: var(--surface-2); }
 }
 @media (max-width: 760px) {
-  .top nav { display: none; } /* the same links are in the footer */
+  .top nav:not(.lang) { display: none; } /* the same links are in the footer; the language is not */
   .top .wrap { min-height: 72px; justify-content: space-between; }
 }
 

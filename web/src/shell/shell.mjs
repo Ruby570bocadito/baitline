@@ -9,7 +9,7 @@
 //   fonts/            the font files. The built home page already serves them from /static under a hashed name: those are
 //                     used if they are there, so a visitor downloads each one once; if not, they are written there.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PAL, PAL_BOX, pal } from '../abismo/art/pal.js';
@@ -74,6 +74,21 @@ function baseCss(fonts) {
 /** The colours of the drawings: the tones of a creature (lit, dark, on a bright ground…) and the fish's own. */
 export const artCss = () => readFileSync(join(ABISMO, 'art', 'art.css'), 'utf8');
 
+/** The faces of a first screen, asked for with the page, so its words do not change shape (or place) when they arrive. */
+const preloads = (fonts) => [fonts.display, fonts.text].map((f) => `  <link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`).join('\n');
+
+/** The pages written by hand, which the site's build copies as they are. The fonts' names change with their content, so
+ *  they are put in here; a link to a part of the policy needs them, or the text moves after the browser has gone to it. */
+const BY_HAND = ['privacy.html', '404.html'];
+function preloadByHand(out, fonts) {
+  const sheet = '  <link rel="stylesheet" href="/shell/shell.css">';
+  for (const page of BY_HAND.map((p) => join(out, p)).filter((p) => existsSync(p))) {
+    const html = readFileSync(page, 'utf8').replace(/^ *<link rel="preload" [^>]*as="font"[^>]*>\r?\n/gm, '');
+    if (!html.includes(sheet)) throw new Error(`shell: ${page} does not use /shell/shell.css`);
+    writeFileSync(page, html.replace(sheet, () => `${preloads(fonts)}\n${sheet}`));
+  }
+}
+
 /** Writes /shell/shell.css and the fonts into the built site; returns their addresses. Safe to call more than once. */
 export function writeShell(out) {
   const fonts = fontFiles(out);
@@ -82,6 +97,7 @@ export function writeShell(out) {
   if (/@import/.test(css)) throw new Error('shell: a stylesheet with an @import');
   mkdirSync(join(out, 'shell'), { recursive: true });
   writeFileSync(join(out, 'shell', 'shell.css'), squeeze(css));
+  preloadByHand(out, fonts);
   return { css: '/shell/shell.css', fonts };
 }
 
@@ -114,8 +130,7 @@ export function head({ path, title, description, shell, css = [], script }) {
   <meta property="og:url" content="${SITE}${path}">
   <meta property="og:image" content="${SITE}/og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="${shell.fonts.display}" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="${shell.fonts.text}" as="font" type="font/woff2" crossorigin>
+${preloads(shell.fonts)}
 ${[shell.css, ...css].map((href) => `  <link rel="stylesheet" href="${href}">`).join('\n')}${script ? `\n  <script src="${script}"></script>` : ''}
 </head>`;
 }

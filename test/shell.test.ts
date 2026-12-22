@@ -37,6 +37,20 @@ test('the stylesheet carries the home page’s tokens and loads only fonts that 
   });
 });
 
+test('the pages written by hand get the fonts of the build in their head, once', () => {
+  inTemp((out) => {
+    writeFileSync(join(out, 'privacy.html'), read('web', 'public', 'privacy.html'));
+    writeFileSync(join(out, '404.html'), read('web', 'site', 'not-found.html'));
+    const { fonts } = writeShell(out);
+    writeShell(out);
+    for (const page of ['privacy.html', '404.html']) {
+      const html = readFileSync(join(out, page), 'utf8');
+      assert.deepEqual([...html.matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map((m) => m[1]), [fonts.display, fonts.text], page);
+      assert.ok(html.indexOf('rel="preload"') < html.indexOf('rel="stylesheet"'), page);
+    }
+  });
+});
+
 test('a font the home page already serves is used, not written twice', () => {
   inTemp((out) => {
     mkdirSync(join(out, 'static'));
@@ -82,8 +96,8 @@ test('the static pages keep the site’s policy, and nobody’s age or city is i
 
 test('the policy shows one language at a time, chosen by the address, and both where a browser cannot', () => {
   const css = read('web', 'public', 'privacy.css');
-  assert.match(css, /html:has\(#es:target, #es :target\) #es \{ display: block; \}/);
-  assert.match(css, /@supports not selector\(:has\(a\)\) \{ #es \{ display: block; \} \}/);
+  assert.match(css, /html:has\(#es:target, #es :target\) #es \{ display: contents; \}/);
+  assert.match(css, /@supports not selector\(:has\(a\)\) \{\s*main, #en, #es \{ display: block; \}/);
   // Nothing in the page points at a part of no language: it would turn the Spanish page English.
   const html = read('web', 'public', 'privacy.html');
   for (const [, id] of html.matchAll(/href="#([\w-]+)"/g)) {

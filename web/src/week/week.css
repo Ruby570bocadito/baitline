@@ -23,7 +23,7 @@
 .sheet-label { margin-top: 1.5em; }
 .sheet-title { margin-top: 0.25em; font-size: 1.5em; font-weight: 760; line-height: 1.32; letter-spacing: -0.02em; }
 .sheet-title mark { padding: 0.08em 0.36em 0.16em; border-radius: 0.36em; background: var(--lamp); color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.sheet-note { margin-top: 0.7em; font-size: max(1rem, 0.72em); line-height: 1.4; }
+.sheet-note { margin-top: 0.8em; font-size: max(1rem, 0.68em); line-height: 1.4; }
 .sheet-brand { grid-area: 1 / 2; justify-self: end; display: inline-flex; align-items: center; gap: 0.35em; font-weight: 800; font-stretch: 108%; letter-spacing: -0.035em; align-self: start; }
 .sheet .hook-eye { fill: currentColor; }
 .sheet .creature { grid-area: 1 / 2 / 7 / 3; align-self: end; justify-self: end; width: 100%; height: auto; max-height: 24em; margin-top: 3.2em; overflow: visible; }
@@ -33,7 +33,7 @@
 .sheet-list dt { margin-bottom: 0.25em; font-size: 1.2em; font-weight: 760; letter-spacing: -0.02em; line-height: 1.15; }
 .sheet-list :is(ul, ol) { display: grid; gap: 0.35em; margin-top: 0.3em; padding-left: 1.2em; list-style: disc; } .sheet-list ol { list-style: decimal; } .sheet-list li::marker { font-weight: 700; }
 .say { grid-column: 1 / -1; padding: 1.1em 1.4em 1.35em; border-radius: 1.3em; background: #D3F1F4; }
-.say dd { margin-top: 0.35em; font-size: 1.62em; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+.say dd { margin-top: 0.35em; font-size: min(1.34em, 36px); font-weight: 700; line-height: 1.22; letter-spacing: -0.02em; text-wrap: balance; }
 .words li b { font-weight: 720; }
 .tutor { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2em 1.6em; align-items: baseline; margin-top: 2em; padding: 1em 1.4em 1.15em; border-radius: 1.3em; background: var(--deep); color: var(--ink); }
 .tutor h2 { font-size: 1.2em; letter-spacing: -0.02em; } .tutor p { font-weight: 540; } .tutor a { text-underline-offset: 0.2em; } .tutor :focus-visible { outline-color: var(--ink); }
@@ -59,7 +59,7 @@
 @media screen and (max-width: 760px) {
   .sheet { border-radius: 6px; }
   .sheet-top { display: flex; flex-direction: column; align-items: flex-start; } .sheet-brand { display: none; } .sheet-title { line-height: 1.52; } .sheet .creature { order: 9; align-self: center; width: min(82%, 20rem); margin-top: 1.5rem; }
-  .sheet-list { grid-template-columns: minmax(0, 1fr); } .say, .tutor { margin-inline: -0.35rem; padding: 1.1rem 1.15rem 1.3rem; border-radius: 1.4rem; } .say dd { font-size: 1.4em; }
+  .sheet-list { grid-template-columns: minmax(0, 1fr); } .say, .tutor { margin-inline: -0.35rem; padding: 1.1rem 1.15rem 1.3rem; border-radius: 1.4rem; } .say dd { font-size: 1.32em; }
   .tutor { grid-template-columns: minmax(0, 1fr); } .sheet-foot { display: grid; }
 }
 

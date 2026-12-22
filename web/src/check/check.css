@@ -271,7 +271,7 @@ legend + * { clear: both; }
 }
 @media (max-width: 699px) {
   .bench { --mate: 78px; }
-  .part1 h2 { font-size: 1.625rem; } .open-top h2 { font-size: 1.75rem; }
+  .part1 .desk h2 { font-size: 1.625rem; } .part2 > .open-top h2 { font-size: 1.6875rem; }
   .jump { display: grid; } .jump a { display: flex; min-height: 60px; }
   .drop-row { align-items: stretch; } .desk .drop-row .btn { flex: 1; } [data-mode='done'] .drop-row .btn { padding-inline: 1.1em; }
   .facts > div { grid-template-columns: minmax(0, 1fr); } .facts > div + div { margin-top: 0.9rem; }

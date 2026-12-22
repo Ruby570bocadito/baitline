@@ -93,7 +93,7 @@ ${head({ path: '/demo', title: DEMO.docTitle, description: DEMO.description, she
         <section class="stage" aria-labelledby="stage-label">
           <div class="mate bob" id="mate" aria-hidden="true">${fish('alarmed', { every: true })}</div>
           <p class="stage-bar" id="stage-label">${both(DEMO.stage)}</p>
-          <div class="stage-body" data-ui>
+          <div class="stage-body">
             <ytd-app>
               <ytd-watch-flexy video-id="">
                 <div id="columns"><div id="primary"><div id="primary-inner">
@@ -103,7 +103,7 @@ ${head({ path: '/demo', title: DEMO.docTitle, description: DEMO.description, she
                     <span class="yt-progress" aria-hidden="true"></span>
                   </div></div>
                   <div id="below">
-                    <ytd-watch-metadata>
+                    <ytd-watch-metadata data-ui>
                       <div id="above-the-fold">
                         <div id="title"><h2 id="yt-title"></h2></div>
                         <div id="top-row">
@@ -125,7 +125,7 @@ ${head({ path: '/demo', title: DEMO.docTitle, description: DEMO.description, she
                         </div>
                       </div>
                     </ytd-watch-metadata>
-                    <ytd-comments id="comments">
+                    <ytd-comments id="comments" data-ui>
                       <h3 id="comments-header"></h3>
                       <ytd-item-section-renderer id="sections"><div id="contents"></div></ytd-item-section-renderer>
                     </ytd-comments>
