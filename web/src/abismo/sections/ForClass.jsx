@@ -1,7 +1,7 @@
 // For class: this week's sheet, with the real card of the last census (web/src/week/card.js writes the same words on /week).
 import DATA from 'virtual:repo';
 import { CHEST, CHEST_BOX } from '../art/chest.js';
-import { SITE, T } from '../copy.js';
+import { T } from '../copy.js';
 import { useLang } from '../i18n.jsx';
 import { Art, Hook } from '../ui.jsx';
 import { Perch } from './Swimmer.jsx';
@@ -18,7 +18,7 @@ export function ForClass() {
           <h2 id="class-h" data-rise>{tr(C.h)}</h2>
           <p className="lead" data-rise style={{ '--i': 1 }}>{tr(C.lead)}</p>
           <p data-rise style={{ '--i': 2 }}>{tr(C.p)}</p>
-          <div className="actions" data-rise style={{ '--i': 3 }}><a className="btn dark" href={`${SITE}/week`}>{tr(C.go)}</a></div>
+          <div className="actions" data-rise style={{ '--i': 3 }}><a className="btn dark" href="/week">{tr(C.go)}</a></div>
           <Perch mood="focus" face="right" className="perch-class" />
         </div>
         <div className="sheet-wrap" data-rise>

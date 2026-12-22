@@ -47,13 +47,14 @@ function Monster({ label }) {
     const sheet = (colors, back) => { const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const c = o.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); runs(c, colors, back); return o; };
     const fit = () => {
       const b = cv.getBoundingClientRect();
+      if (b.width < 80 || b.height < 80) return; // no room to draw in, for a moment, while the page is laid out
       d = Math.min(2, devicePixelRatio || 1); w = b.width; h = b.height; cv.width = Math.round(w * d); cv.height = Math.round(h * d);
       const phone = w < 640;
       ch = phone ? 10.5 : Math.max(12.5, Math.min(17, w / 82));
       ctx.font = font(ch * 0.9); cw = ctx.measureText('0'.repeat(40)).width / 40;
       const cols = Math.floor(w / cw), rows = Math.floor(h / ch), ratio = ch / cw;
-      // The fish fills the height, with room above it for the rod.
-      const fw = phone ? cols * 1.12 : Math.min(cols * 0.93, (rows * ratio * 1200 * 0.86) / 930);
+      // The fish fills the height, with room above it for the rod; on a phone it is as wide as the screen and a little more.
+      const fw = Math.min(cols * (phone ? 1.12 : 0.93), (rows * ratio) / 0.9);
       const at = { x: phone ? cols * 0.06 : cols - fw * 0.985, y: rows - (fw * 0.768) / ratio - 0.4, w: fw };
       const lamp = { x: Math.max((SIGN[lang].length + 6) / 2, at.x + fw * (phone ? 0.2 : 0.045)), y: at.y + (fw * 0.03) / ratio };
       g = wordGrid(cols, rows, ratio, at, lamp, TEXT[lang], SIGN[lang]);
@@ -63,6 +64,7 @@ function Monster({ label }) {
       if (!s.x.x) { s.x.x = s.home.x; s.y.x = s.home.y; }
     };
     const show = () => {
+      if (!g) return;
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
       if (still) { ctx.drawImage(lit, 0, 0); return; }
       ctx.drawImage(dim, 0, 0);

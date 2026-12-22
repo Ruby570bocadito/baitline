@@ -1,20 +1,24 @@
+// The end: the tagline again, the two ways to go on, and the first screen once more with a real fish in the light. Then who
+// made it, where the facts come from, and whose pictures and letters these are.
 import KINDS from 'virtual:kinds';
-import DATA from 'virtual:repo';
 import { useEffect, useRef } from 'react';
-import { PICTURES, REPO, SITE, T } from '../copy.js';
+import { PICTURES, REPO, T } from '../copy.js';
+import oflCode from '../fonts/OFL-google-sans-code.txt?url';
+import oflFlex from '../fonts/OFL-google-sans-flex.txt?url';
 import { useLang } from '../i18n.jsx';
 import { beam } from '../lib/light.js';
 import { useCalm } from '../lib/motion.js';
 import mp4 from '../pics/curious-fish.mp4';
 import poster from '../pics/curious-fish.webp';
 import webm from '../pics/curious-fish.webm';
+import { Fold, Out } from '../ui.jsx';
 import { Langs } from './Header.jsx';
 import { Perch } from './Swimmer.jsx';
 
 const F = T.foot;
 
-/** The first screen again, with a real fish in the light: the companion's beam ends in a round window with a clip. The
- *  clip is fetched when the reader is near, plays only in view, and without motion stays a still picture. */
+/** The companion's beam ends in a round window with a clip. The clip is fetched when the reader is near, plays only in
+ *  view, and without motion stays a still picture. */
 function Porthole() {
   const { tr } = useLang();
   const ref = useRef(null);
@@ -49,39 +53,50 @@ function Porthole() {
     </figure>
   );
 }
+
 /** Every page this site quotes, once, gathered by who published it. */
-const PAGES = [...new Map([...KINDS.kinds.flatMap((k) => k.evidence.slice(0, 1)), { source: KINDS.audience.us.source }, { source: KINDS.audience.spain.source }].map((e) => [e.source.url, e.source])).values()];
-const SOURCES = [...Map.groupBy(PAGES, (s) => s.publisher)];
+const SOURCES = (() => {
+  const all = [...KINDS.kinds.flatMap((k) => k.evidence), KINDS.audience.us, KINDS.audience.spain].map((e) => e.source);
+  const by = new Map();
+  for (const s of new Map(all.map((x) => [x.url, x])).values()) by.set(s.publisher, [...(by.get(s.publisher) ?? []), s]);
+  return [...by];
+})();
 
 export function Close() {
-  const { tr, day } = useLang();
+  const { lang, tr, day } = useLang();
+  const line = tr(T.last.line);
   return (
-    <footer className="close">
+    <footer className="close" id="close">
       <div className="wrap">
-        <h2 className="last" data-rise>{tr(T.hero.h).join(' ')}</h2>
-        <div className="close-do">
-          <div className="actions" data-rise style={{ '--i': 1 }}>
-            <a className="btn" href="#check">{tr(T.hero.check)}</a>
-            <a className="link" href={`${REPO}/releases/latest`} target="_blank" rel="noreferrer">{tr(T.hero.get)}</a>
+        <div className="close-grid">
+          <div className="close-say">
+            <h2 className="last" data-rise>{tr(T.hero.h)[0]} <br />{tr(T.hero.h)[1]}</h2>
+            <div className="actions" data-rise style={{ '--i': 1 }}>
+              <a className="btn" href="#check">{tr(T.hero.check)}</a>
+              <a className="link" href="#extension">{tr(T.hero.get)}</a>
+            </div>
+            <p className="curious" data-rise style={{ '--i': 2 }}>{line[0]} <br />{line[1]}</p>
           </div>
-          <p className="lead curious" data-rise style={{ '--i': 2 }}>{tr(T.last.line)[0]}<br />{tr(T.last.line)[1]}</p>
           <Porthole />
         </div>
         <div className="foot">
           <div>
-            <p>{tr(F.made)}</p>
-            <p>{tr(DATA.texts.ai)}</p>
-            <p className="foot-links"><a href={REPO} target="_blank" rel="noreferrer">{tr(F.code)}</a> <a href={`${SITE}/privacy.html`}>{tr(F.privacy)}</a></p>
+            <p><b>{tr(F.made)}</b></p>
+            <p>{tr(F.ai)}</p>
+          </div>
+          <div>
+            <Fold label={tr(F.sources)}>
+              <ul className="sources">{SOURCES.map(([who, list]) => <li key={who}>{who}: {list.map((s, i) => <span key={s.url}>{i > 0 && ', '}<Out href={s.url}>{s.title}</Out></span>)}</li>)}</ul>
+              <p>{tr(F.checked)(day(KINDS.checkedOn))}</p>
+            </Fold>
+            <Fold label={tr(F.credits)}>
+              <p>{tr(F.drawn)} {tr(F.xray)}: <Out href={PICTURES.xray.url}>“{PICTURES.xray.title}”</Out>, {PICTURES.xray.by}, {tr(F.public)}. {tr(F.clip)}: <Out href={PICTURES.clip.url}>“{PICTURES.clip.title}”</Out>, {PICTURES.clip.by}, CC0. {tr(F.commons)}</p>
+              <p>{tr(F.type)} {tr(F.ofl)} (<a href={oflFlex}>Flex</a>, <a href={oflCode}>Code</a>).</p>
+            </Fold>
+          </div>
+          <div className="foot-end">
+            <p className="foot-links"><Out href={REPO}>{tr(F.code)}</Out><a href={`/privacy.html#${lang}`}>{tr(F.privacy)}</a></p>
             <Langs />
-          </div>
-          <div>
-            <h3>{tr(F.sources)}</h3>
-            <ul className="sources">{SOURCES.map(([who, list]) => <li key={who}>{who}: {list.map((s, i) => <span key={s.url}>{i > 0 && ', '}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>)}</li>)}</ul>
-            <p>{tr(F.checked)(day(KINDS.checkedOn))}</p>
-          </div>
-          <div>
-            <h3>{tr(F.credits)}</h3>
-            <p>{tr(F.creditsText)}<a href={PICTURES.xray.url} target="_blank" rel="noreferrer">“{PICTURES.xray.title}”</a>, {PICTURES.xray.by}, {tr({ en: 'public domain', es: 'dominio público' })}. {tr({ en: 'Clip', es: 'Vídeo' })}: <a href={PICTURES.clip.url} target="_blank" rel="noreferrer">“{PICTURES.clip.title}”</a>, {PICTURES.clip.by}, CC0. {tr({ en: 'Both via Wikimedia Commons.', es: 'Los dos, vía Wikimedia Commons.' })} {tr(F.type)}</p>
           </div>
         </div>
       </div>

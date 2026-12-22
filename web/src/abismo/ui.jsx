@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-/** A drawing from src/art as inline SVG. The markup carries classes only (no style attributes), so the site's policy holds. */
+/** A drawing from art/ as inline SVG. The markup carries classes only (no style attributes), so the site's policy holds. */
 export function Art({ box, svg, tone = 'lit', className = '', label, ...rest }) {
   const html = useMemo(() => ({ __html: svg }), [svg]);
   return (
@@ -22,3 +22,24 @@ export function Hook({ className = '' }) {
 export function Whole({ text }) {
   return text.split(/(\S+-\S+)/).map((t, i) => (i % 2 ? <span className="nb" key={i}>{t}</span> : t));
 }
+
+/** Something secondary, folded away: a line that opens it, and its content. */
+export function Fold({ label, className = '', children }) {
+  return (
+    <details className={`fold ${className}`}>
+      <summary><svg className="fold-i" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 4v12M4 10h12" /></svg><span>{label}</span></summary>
+      <div className="fold-in">{children}</div>
+    </details>
+  );
+}
+
+/** A link to a source or to the code, in a new tab and without saying where the reader comes from. */
+export const Out = ({ href, children, ...rest }) => <a href={href} target="_blank" rel="noreferrer" {...rest}>{children}</a>;
+
+/** A sentence with links in it, written as a list: words, and { name: 'words of the link' }. `to` has each name's link. */
+export const Linked = ({ parts, to }) => parts.map((p, i) => {
+  if (typeof p === 'string') return p;
+  const [[name, text]] = Object.entries(p);
+  const href = to[name];
+  return href.startsWith('#') || href.startsWith('/') ? <a key={i} href={href}>{text}</a> : <Out key={i} href={href}>{text}</Out>;
+});

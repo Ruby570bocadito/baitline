@@ -1,5 +1,6 @@
-// Copies the published census numbers into the web build (web/src/data/data.json), so the page always shows the
-// figures of the last census and never a number typed by hand.
+// Copies the published census numbers into web/src/data/data.json for the pages beside the home page (/week), so they
+// always show the figures of the last census and never a number typed by hand. The home page reads what it needs from
+// data/public itself (web/src/abismo/facts.mjs).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,44 +77,10 @@ const data = {
 
 mkdirSync(join(here, 'src', 'data'), { recursive: true });
 
-// The extension's own words for the warning drawn on the site, without the notes for translators: English from
-// extension/_locales/en (the only locale Chrome sees) and Spanish from extension/i18n/es.json (the extension bundles
-// both and shows the one chosen in its popup).
-const EXT = join(here, '..', 'extension');
-const MESSAGE_FILES = { en: join(EXT, '_locales', 'en', 'messages.json'), es: join(EXT, 'i18n', 'es.json') };
-const slim = (lang) =>
-  Object.fromEntries(
-    Object.entries(JSON.parse(readFileSync(MESSAGE_FILES[lang], 'utf8'))).map(([k, m]) => [
-      k,
-      m.placeholders ? { message: m.message, placeholders: Object.fromEntries(Object.entries(m.placeholders).map(([p, v]) => [p, { content: v.content }])) } : { message: m.message },
-    ]),
-  );
-const LOCALES = { en: slim('en'), es: slim('es') };
-writeFileSync(join(here, 'src', 'data', 'ext-messages.json'), JSON.stringify(LOCALES));
 writeFileSync(join(here, 'src', 'data', 'data.json'), JSON.stringify(data, null, 1));
 
-// The specimens as the page shows them (without emoji), so the page never compiles the emoji pattern.
-const { SPECIMENS, noEmoji, refang } = await import('./src/specimens.js');
+// The specimens without emoji, for the sheet at /week when the census has no lure of the week.
+const { SPECIMENS, noEmoji } = await import('./src/specimens.js');
 const specimens = SPECIMENS.map((s) => ({ ...s, title: noEmoji(s.title), description: noEmoji(s.description) }));
 writeFileSync(join(here, 'src', 'data', 'specimens.json'), JSON.stringify(specimens));
-
-// What the first screen shows (web/src/hero.jsx): a few census figures, the first specimen, and the extension's warning
-// about it in both languages. The warning is worked out here with the extension's own code and words (the functions
-// the page and the extension run), so the first chunk carries neither the signal rules nor the extension's messages;
-// the rest of the page reads data.json and runs the rules in its own chunk.
-const { scoreVideo } = await import('../src/signals.ts');
-const { evidence, lureTitleKey } = await import('../extension/src/logic.ts');
-const { fillMessage } = await import('./src/ext-fill.js');
-const { warningModel } = await import('./src/warning.js');
-const first = specimens[0];
-const hero = {
-  census: data.census && { lures: data.census.lures },
-  claims: data.claims && { census: data.claims.census ?? null },
-  reputation: data.reputation && { genericHostLinks: data.reputation.genericHostLinks },
-  specimen: { title: first.title, description: first.description.split('\n').slice(0, 2).join(' ') },
-  warning: Object.fromEntries(
-    ['en', 'es'].map((lang) => [lang, warningModel({ scoreVideo, evidence, lureTitleKey, refang, msg: (key, ...subs) => fillMessage(LOCALES, lang, key, ...subs) }, first)]),
-  ),
-};
-writeFileSync(join(here, 'src', 'data', 'hero.json'), JSON.stringify(hero));
 console.log(`web data: census ${data.census?.generatedAt ?? 'missing'} · evaluation ${data.evaluation ? 'yes' : 'not yet'}`);

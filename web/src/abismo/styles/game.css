@@ -1,0 +1,114 @@
+/* --- "Bait or real?": the cards under the torch (game/Game.jsx) --- */
+.game { background: var(--ground); overflow: hidden; overflow: clip; }
+.game-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: var(--gutter); }
+.game-say { grid-column: 1 / span 5; align-self: end; position: relative; z-index: 2; }
+.game-say .lead { margin-top: 1.1rem; }
+.game-table { position: relative; isolation: isolate; grid-column: 6 / span 7; grid-row: 1 / span 2; --card: clamp(330px, 31vw, 460px); --card-h: clamp(372px, 31vw, 460px); height: clamp(470px, 40.5vw, 610px); }
+.game-turn { grid-column: 1 / span 5; margin-top: 2rem; min-height: 21rem; position: relative; z-index: 2; }
+
+.game .patch { overflow: visible; }
+.perch-game { position: absolute; left: 1%; top: 3%; }
+.slot { position: absolute; left: 58%; top: 50%; translate: -50% -50%; width: var(--card); height: var(--card-h); }
+.under, .card, .side { position: absolute; inset: 0; border-radius: 30px; }
+.under { background: #153C4C; transition: transform 560ms var(--float), opacity 300ms ease; }
+.u1 { transform: rotate(-4deg) translate(-10px, 6px); background: #1B4A5C; } .u2 { transform: rotate(3.4deg) translate(12px, 4px); } .u3 { transform: rotate(-1.4deg) translate(-2px, 17px); background: #12323F; }
+.under.none { opacity: 0; transform: none; }
+
+.card { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.card.top { cursor: grab; }
+.dragging .card.top { cursor: grabbing; }
+.told .card.top { cursor: default; }
+.side { background: #17445A; color: var(--ink); overflow: hidden; overflow: clip; display: flex; flex-direction: column; }
+.lit-side { background: #0B222D; overflow: visible; }
+.card-pic { position: relative; flex: none; aspect-ratio: 16 / 9; }
+.card-pic > .thumb { display: block; width: 100%; height: 100%; border-radius: 30px 30px 0 0; }
+.card-text { flex: 1; display: flex; flex-direction: column; padding: 1rem 1.35rem 1.1rem; }
+.card-text p { max-width: none; }
+.card-t { font-size: 1.5rem; line-height: 1.16; font-weight: 740; letter-spacing: -0.02em; text-wrap: balance; }
+.card-d { margin-top: 0.5rem; font-size: 1.1875rem; line-height: 1.42; }
+.card-m { margin-top: auto; padding-top: 0.4rem; font-size: 0.9375rem; line-height: 1.3; color: var(--muted); }
+
+/* What the light finds behind a bait: the creature, bigger than its frame. */
+.found { background: #1B5A6B; border-radius: 30px 30px 0 0; }
+.found .art { position: absolute; left: 50%; bottom: 0; height: 122%; width: auto; max-width: none; translate: -50% 0; overflow: visible; }
+/* Its feet stay in the picture: whatever is behind a bait, it never covers the words. */
+.found-gta-6-fake-versions .art { height: 124%; bottom: 3%; }
+.found-free-robux-nitro .art { height: 146%; bottom: 1%; }
+.found-fake-mods-extensions .art { height: 128%; bottom: 3%; }
+.found-fake-ai-apps .art { height: 134%; }
+.found-paste-this-command .art { height: 118%; left: 60%; bottom: 3%; }
+
+/* The words that give it away light up one after another, like bulbs. */
+.card-text mark, .answers mark { background: none; color: inherit; }
+.card-text mark span { background: var(--lamp); color: var(--lamp-ink); padding-block: 0.06em 0.09em; }
+.card-text mark span:first-child { border-radius: 0.32em 0 0 0.32em; padding-left: 0.22em; } .card-text mark span:last-child { border-radius: 0 0.32em 0.32em 0; padding-right: 0.22em; } .card-text mark span:only-child { border-radius: 0.32em; }
+
+.stamp { position: absolute; z-index: 2; top: 1.1rem; padding: 0.18em 0.55em 0.26em; border-radius: 0.5em; font-size: 2.25rem; line-height: 1; font-weight: 880; font-stretch: 118%; letter-spacing: -0.04em; opacity: 0; pointer-events: none; }
+.stamp-bait { right: 1.1rem; rotate: 7deg; background: var(--lamp); color: var(--lamp-ink); opacity: var(--bait, 0); }
+.stamp-real { left: 1.1rem; rotate: -7deg; background: var(--ink); color: var(--deep); opacity: var(--real, 0); }
+.told .stamp { opacity: 0; }
+
+.tally { position: absolute; left: 58%; translate: -50% 0; bottom: 6px; display: flex; gap: 0.6rem; }
+.tally li { width: 15px; height: 15px; border-radius: 50%; background: #1B5A6B; transition: background-color 200ms ease, scale 520ms var(--float); }
+.tally .now { background: #8FD0DA; scale: 1.25; } .tally .got { background: var(--ink); } .tally .missed { background: var(--trap); }
+.big-score { position: absolute; inset: 0; display: grid; grid-auto-flow: column; place-content: center; align-items: baseline; font-size: 5rem; font-weight: 800; letter-spacing: -0.05em; color: var(--ink); max-width: none; }
+.big-score b { font-size: 13rem; line-height: 0.9; font-weight: 860; }
+
+/* The two answers. Yellow is always bait on this page, so this is the one button that may be yellow. */
+.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; max-width: 27rem; }
+.pick { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 68px; border: 0; border-radius: 999px; font-size: var(--s-lead); font-weight: 740; letter-spacing: -0.02em; transition: transform 420ms var(--float); }
+.pick-bait { background: var(--lamp); color: var(--lamp-ink); } .pick-real { background: var(--ink); color: var(--deep); }
+.pick:active { transform: scale(0.95); transition-duration: 90ms; }
+.arrow { width: 26px; height: 26px; flex: none; transition: transform 420ms var(--float); } .arrow path { fill: none; stroke: currentColor; stroke-width: 2.9; stroke-linecap: round; stroke-linejoin: round; } .arrow.left { rotate: 180deg; }
+.keys { margin-top: 1rem; }
+.as-text { border: 0; padding: 0.4rem 0; background: none; font-weight: 620; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 0.09em; }
+.turn h3 { font-size: var(--s-h3); }
+.turn .why, .turn.result p { margin-top: 0.8rem; font-size: clamp(1.125rem, 0.75rem + 0.9vw, 1.625rem); line-height: 1.34; letter-spacing: -0.008em; max-width: 30em; }
+.turn .btn { margin-top: 1.5rem; } .turn .actions { margin-top: 1.5rem; } .turn .actions .btn { margin-top: 0; }
+.result:focus { outline: none; }
+@media (hover: hover) and (pointer: fine) {
+  .pick:hover { transform: translateY(-3px); } .pick:hover .arrow { transform: translateX(4px); }
+}
+
+/* As a list: the same videos with their answers. */
+.game.as-list .game-say { grid-column: 1 / -1; }
+.answers { grid-column: 1 / -1; margin-top: 1.4rem; }
+.answers ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem clamp(1.5rem, 4vw, 4rem); margin-top: 2.5rem; }
+.answers li { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.answers .card-pic, .answers .found { border-radius: 18px; } .answers .card-pic > .thumb { border-radius: 18px; }
+.answers .card-text { padding: 0; } .answers .card-m { padding-top: 0.5rem; }
+.answers .why { margin-top: 0.7rem; }
+.answers .actions { margin-top: 2.5rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .card.top { animation: dealt 520ms var(--float) both; }
+  .card-text mark span { animation: lamp-on 260ms ease both; animation-delay: calc(var(--n, 0) * 75ms + 480ms); }
+  .answer-side .found .art { animation: burst 820ms var(--float) 260ms both; }
+  .leaving.sinks { animation: sinks 600ms cubic-bezier(0.5, 0, 0.9, 0.5) both; } .leaving.floats { animation: floats 600ms cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+  .turn > * { animation: surface-in 620ms var(--float) both; } .turn > :nth-child(2) { animation-delay: 80ms; } .turn > :nth-child(3) { animation-delay: 160ms; }
+  .big-score { animation: pop 720ms var(--float) both; }
+}
+@keyframes dealt { from { opacity: 0; translate: 0 14px; scale: 0.94 } to { opacity: 1; translate: none; scale: none } }
+@keyframes lamp-on { from { background-color: transparent; color: inherit } to { background-color: var(--lamp); color: var(--lamp-ink) } }
+@keyframes burst { from { transform: translateY(34%) scale(0.74) } to { transform: none } }
+@keyframes sinks { to { transform: translateY(118%) rotate(-9deg) scale(0.8); opacity: 0 } }
+@keyframes floats { to { transform: translateY(-112%) rotate(7deg) scale(0.8); opacity: 0 } }
+@keyframes surface-in { from { opacity: 0; transform: translateY(30px) } to { opacity: 1; transform: none } }
+
+@media (max-width: 899px) {
+  .card-t { font-size: 1.1875rem; } .card-d { font-size: 1.0625rem; line-height: 1.36; margin-top: 0.35rem; } .card-text { padding: 0.75rem 1.1rem 0.8rem; }
+  .answers ol { grid-template-columns: 1fr; gap: 2rem; }
+}
+@media (max-width: 699px) {
+  .game-grid { display: block; }
+  .game-table { --card: min(440px, 100%); --card-h: calc(159px + 0.5625 * min(440px, 100vw - 2 * var(--margin))); height: calc(var(--card-h) + 56px); margin-top: 1.1rem; }
+  .slot, .tally { left: 50%; } .slot { top: 0; translate: -50% 0; } .tally { bottom: 4px; }
+  /* The companion sits beside the rules; once there is an answer they step back, so whatever comes out has the stage. */
+  .perch-game { left: auto; right: 0; top: auto; bottom: calc(100% + 0.75rem); }
+  .game:not(.as-list) .game-say .lead { padding-right: 5.6rem; transition: opacity 240ms ease; } .answered .game-say .lead { opacity: 0; }
+  .game-turn { margin-top: 0.75rem; min-height: 0; } .picks { max-width: none; }
+  .turn .why, .turn.result p { font-size: 1.125rem; line-height: 1.42; margin-top: 0.5rem; } .turn .btn, .turn .actions { margin-top: 1rem; }
+  .answers li { grid-template-columns: 118px minmax(0, 1fr); gap: 1rem; }
+}
+/* Fingers have no arrow keys to be told about. */
+@media (hover: none) and (pointer: coarse) { .keys-too { display: none; } }

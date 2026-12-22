@@ -179,7 +179,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const port = Number(argv.find((a, i) => /^\d+$/.test(a) && argv[i - 1] !== '--dist') ?? 4332);
   const { url } = await startVideoPreview({ port, live, enabled: !argv.includes('--off'), dist });
   console.log(`web/dist with /api/video (${live ? 'LIVE: the YouTube Data API, 1 unit a check' : 'stand-in YouTube, no cost'}), /api/post (${live ? 'LIVE: X and Bluesky' : 'stand-in X and Bluesky'}) and /api/explain (stand-in model) on ${url}`);
-  console.log(`  ${url}/?lang=en#try  ·  ${url}/?lang=es#try  ·  made-up videos: ${[...Object.keys(VIDEOS), ...Object.values(FAILING)].join(', ')}`);
+  console.log(`  ${url}/?lang=en#check  ·  ${url}/?lang=es#check  ·  made-up videos: ${[...Object.keys(VIDEOS), ...Object.values(FAILING)].join(', ')}`);
   const { handle, did, ...posts } = POSTS.bluesky;
   console.log(`  made-up posts: ${[...Object.values(POSTS.x).map((p) => `x.com/i/status/${p.id}`), ...Object.values(posts).map((p) => `bsky.app/profile/${handle}/post/${p.rkey}`)].join('  ')}`);
 }

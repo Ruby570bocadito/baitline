@@ -1,45 +1,46 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { pickLang, rememberLang } from '../lang-pick.js';
 import { T } from './copy.js';
 
-const Ctx = createContext(null);
+export const LangCtx = createContext(null);
 
-/** English unless the address or an earlier visit says Spanish. */
-function firstLang() {
-  const asked = new URLSearchParams(location.search).get('lang');
-  if (asked === 'es' || asked === 'en') return asked;
-  try {
-    return localStorage.getItem('baitline-lang') === 'es' ? 'es' : 'en';
-  } catch {
-    return 'en';
-  }
+/** What useLang() gives in one language. Also used at build time, for the words of the first screen in the HTML. */
+export function langValue(lang, setLang) {
+  const locale = lang === 'es' ? 'es-ES' : 'en-US';
+  const days = lang === 'es' ? 'es-ES' : 'en-GB';
+  return {
+    lang,
+    setLang,
+    /** The text of this language, from { en, es }; anything else as it is. */
+    tr: (v) => (v == null ? '' : typeof v === 'object' && ('en' in v || 'es' in v) ? (v[lang] ?? v.en) : v),
+    num: (n, o) => new Intl.NumberFormat(locale, o).format(n),
+    day: (iso, o = { day: 'numeric', month: 'long', year: 'numeric' }) => new Date(iso).toLocaleDateString(days, { ...o, timeZone: 'UTC' }),
+  };
 }
 
+/** The language of every page of the site (../lang-pick.js): the address, the choice made before, or the browser's. */
 export function LangProvider({ children }) {
-  const [lang, set] = useState(firstLang);
+  const [lang, set] = useState(pickLang);
   const setLang = useCallback((l) => {
     set(l);
     try {
-      localStorage.setItem('baitline-lang', l);
+      const url = new URL(location.href);
+      url.searchParams.set('lang', l);
+      history.replaceState(history.state, '', url);
     } catch {
-      /* private window: the choice lasts for this visit */
+      /* a page opened from a file: the address stays */
     }
-    const url = new URL(location.href);
-    if (l === 'en') url.searchParams.delete('lang');
-    else url.searchParams.set('lang', l);
-    history.replaceState(null, '', url);
   }, []);
   useEffect(() => {
-    document.documentElement.lang = lang;
+    const html = document.documentElement;
+    html.lang = lang;
+    html.dataset.lang = lang;
     document.title = T.title[lang];
+    document.querySelector('meta[name="description"]')?.setAttribute('content', T.description[lang]);
+    rememberLang(lang);
   }, [lang]);
-  const value = useMemo(() => {
-    const tr = (v) => (v == null ? '' : typeof v === 'object' && ('en' in v || 'es' in v) ? (v[lang] ?? v.en) : v);
-    const locale = lang === 'es' ? 'es-ES' : 'en-US';
-    const num = (n, o) => new Intl.NumberFormat(locale, o).format(n);
-    const day = (iso, o = { day: 'numeric', month: 'long', year: 'numeric' }) => new Date(iso).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { ...o, timeZone: 'UTC' });
-    return { lang, setLang, tr, num, day };
-  }, [lang, setLang]);
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  const value = useMemo(() => langValue(lang, setLang), [lang, setLang]);
+  return <LangCtx.Provider value={value}>{children}</LangCtx.Provider>;
 }
 
-export const useLang = () => useContext(Ctx);
+export const useLang = () => useContext(LangCtx);

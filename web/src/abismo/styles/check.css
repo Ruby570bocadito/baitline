@@ -1,79 +1,102 @@
 /* Is it bait? The question on the dark side, the answer in the light. */
 .check { background: var(--ground); }
-.check-top { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: end; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+.check-top { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: end; margin-bottom: clamp(1.25rem, 2.4vw, 2.25rem); }
 .check-top h2 { grid-column: 1 / span 6; }
 .check-top .lead { grid-column: 7 / span 6; }
-.bench-check { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); border-radius: 44px; background: var(--surface); overflow: clip; min-height: 640px; }
-.bench-wait { min-height: 640px; border-radius: 44px; background: var(--surface); }
-.ask-side { padding: clamp(1.25rem, 2.6vw, 2.5rem); align-self: start; position: sticky; top: 0; min-width: 0; }
-.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: clamp(1.5rem, 2.4vw, 2.25rem); }
+.bench-check { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); border-radius: 44px; background: var(--surface); --under: var(--surface); overflow: hidden; overflow: clip; min-height: 520px; }
+.ask-side { padding: clamp(1.1rem, 2.1vw, 2rem); min-width: 0; display: flex; flex-direction: column; }
+.panel { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: clamp(1rem, 1.7vw, 1.6rem); }
 .tabs button { min-height: 48px; padding: 0.4em 1.15em; border: 0; border-radius: 999px; background: transparent; font-weight: 640; transition: background-color 180ms ease, transform 420ms var(--float); }
 .tabs button[aria-selected='true'] { background: var(--surface-2); }
 .tabs button:active { transform: scale(0.95); }
 .panel label:not(.ask), .panel legend { display: block; padding: 0; font-weight: 660; font-size: var(--s-lead); line-height: 1.25; letter-spacing: -0.012em; }
 .panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .hint { margin-top: 0.35rem; color: var(--ink); }
-.panel form .hint { margin: 0.7rem 0 1.5rem; }
-.field { margin-top: 0.9rem; width: 100%; min-height: 64px; border: 0; border-radius: 22px; padding: 0 1.25rem; background: var(--ground); font-size: var(--s-body); }
+.link-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
+.field { flex: 1 1 16rem; min-width: 0; min-height: 60px; border: 0; border-radius: 30px; padding: 0 1.4rem; background: var(--ground); font-size: var(--s-body); }
 .field::placeholder, .litbox textarea::placeholder { color: #8FB0BA; opacity: 1; }
+.panel form .hint { margin: 0.7rem 0 0.3rem; }
+.check-go { min-height: 60px; } .check-go[aria-disabled] { cursor: progress; }
+.sent > summary { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--s-small); font-weight: 620; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 0.09em; cursor: pointer; border-radius: 6px; list-style: none; }
+.sent > summary::-webkit-details-marker { display: none; }
+.sent:not([open]) > :not(summary) { display: none; }
+.sent p { font-size: var(--s-small); line-height: 1.5; } .sent a { font-weight: 620; }
 
-.litbox { position: relative; margin-top: 0.9rem; border-radius: 26px; background: var(--ground); overflow: clip; }
-.twin, .litbox textarea { font: 430 var(--s-body)/1.62 var(--font); letter-spacing: 0; padding: 1.15rem 1.35rem 4.4rem; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; tab-size: 4; }
-.twin { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.litbox { position: relative; flex: 1; display: grid; margin-top: 0.8rem; border-radius: 26px; background: var(--ground); overflow: hidden; overflow: clip; max-height: max(24rem, 60vh); }
+.twin, .litbox textarea { font: 430 var(--s-body)/1.62 var(--font); letter-spacing: 0; padding: 1.05rem 1.3rem 3.9rem; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; tab-size: 4; }
+/* The twin holds the box open, so it grows with what is written in it. */
+.twin { grid-area: 1 / 1; min-height: clamp(210px, 17vw, 290px); overflow: hidden; pointer-events: none; }
 .twin mark { background: var(--lamp); color: var(--deep); border-radius: 7px; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0.06em 0; }
-.litbox textarea { position: relative; display: block; width: 100%; min-height: clamp(250px, 25vw, 390px); border: 0; margin: 0; background: transparent; color: transparent; caret-color: var(--ink); resize: vertical; scrollbar-width: none; }
+.litbox textarea { grid-area: 1 / 1; display: block; width: 100%; height: 100%; border: 0; margin: 0; background: transparent; color: transparent; caret-color: var(--ink); resize: none; scrollbar-width: none; }
 .litbox textarea::-webkit-scrollbar { display: none; }
 .litbox textarea::selection { background: rgb(242 246 247 / 0.28); color: transparent; }
-.clear { position: absolute; right: 0.75rem; bottom: 0.75rem; min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--surface-2); font-size: var(--s-small); font-weight: 640; }
+.clear { position: absolute; right: 0.7rem; bottom: 0.7rem; min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--surface-2); font-size: var(--s-small); font-weight: 640; }
 .litbox:focus-within, .field:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .litbox textarea:focus-visible { outline: none; }
-.samples { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; margin-top: 0.8rem; max-width: none; }
+.samples { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.1rem; margin-top: 0.7rem; max-width: none; }
 
-.asks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 1.1rem; }
-.ask { display: flex; align-items: center; gap: 0.7rem; min-height: 60px; padding: 0.55rem 0.95rem; border-radius: 20px; background: var(--surface-2); font-size: var(--s-small); line-height: 1.25; font-weight: 560; cursor: pointer; transition: background-color 160ms ease, color 160ms ease, transform 420ms var(--float); }
-.ask input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.ask:has(input:checked) { background: var(--lamp); color: var(--deep); }
-.ask:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
-.ask:active { transform: scale(0.96); }
-.again { margin-top: 0.6rem; }
+.asks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-top: 0.8rem; }
+.ask { position: relative; display: flex; align-items: center; gap: 0.7rem; min-height: 56px; padding: 0.45rem 0.9rem; border-radius: 20px; background: var(--surface-2); font-size: var(--s-small); line-height: 1.22; font-weight: 560; cursor: pointer; transition: background-color 160ms ease, color 160ms ease, transform 420ms var(--float); }
+/* The real checkbox covers its tile, unseen: it takes the clicks and the keyboard, and the ring goes round the tile. */
+.ask input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ask.on { background: var(--lamp); color: var(--deep); }
+.ask:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ask:active { transform: scale(0.97); }
+.again { margin-top: 0.4rem; }
 .ask-i { flex: none; width: 26px; height: 26px; }
 .ask-i path { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.see { display: none; }
+.cannot { margin-top: 1rem; padding: 1.1rem 1.35rem 1.25rem; border-radius: 26px; background: var(--surface-2); }
+.cannot h3 { font-size: var(--s-lead); font-weight: 740; line-height: 1.15; } .cannot p { margin-top: 0.35rem; }
+.cannot + fieldset { margin-top: 1.25rem; }
 
-/* The light: a flat disc that opens when there is something to see in it (drawn by Light in Check.jsx). */
-.light-side { position: relative; isolation: isolate; overflow: clip; padding: clamp(6.5rem, 9.4vw, 8.5rem) clamp(2rem, 4.4vw, 4.6rem) clamp(2.75rem, 4.2vw, 4.25rem); display: flex; flex-direction: column; background: #081A23; }
+/* The light: a flat disc that opens when there is something to see in it (Light.jsx). */
+.light-side { position: relative; isolation: isolate; overflow: hidden; overflow: clip; padding: clamp(5.5rem, 6.9vw, 6.6rem) clamp(2rem, 3.8vw, 4rem) clamp(1.25rem, 1.9vw, 2rem); display: flex; flex-direction: column; background: #081A23; --under: #17505F; }
 .patch { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 .patch .half { fill: #0E3340; } .patch .lit { fill: #17505F; }
-.answer { margin-block: auto; }
-.perch-check { position: absolute; left: clamp(1rem, 2.2vw, 2.2rem); top: clamp(1rem, 1.8vw, 1.9rem); }
-.answer h3 { font-size: var(--s-h3); }
-.answer > p { margin-top: 0.8rem; }
-.answer h4 { font-size: var(--s-body); font-weight: 680; margin-top: 1.4rem; }
-.answer .example { margin: 0 0 1.1rem; font-size: var(--s-small); }
-.signs { margin-top: 1.1rem; display: grid; gap: 0.95rem; }
-.signs li { display: grid; gap: 0.25rem; }
-.signs q { justify-self: start; quotes: none; background: var(--lamp); color: var(--deep); font-weight: 660; border-radius: 9px; padding: 0.12em 0.5em 0.16em; overflow-wrap: anywhere; line-height: 1.3; }
-.whys { margin-top: 1rem; display: grid; gap: 0.7rem; }
-.whys li { display: grid; grid-template-columns: 38px 1fr; gap: 0.8rem; align-items: start; }
+.answer { margin-block: auto; } .answer:focus { outline: none; }
+.beside-asks .answer { margin-top: 0; } /* the list is long: its answer stays at the top of it */
+.perch-check { position: absolute; left: clamp(1rem, 2vw, 2rem); top: clamp(0.8rem, 1.3vw, 1.4rem); }
+.answer h3 { font-size: clamp(1.9rem, 1.2rem + 1.7vw, 2.9rem); }
+.says > p { margin-top: 0.4rem; }
+.answer h4 { font-size: var(--s-body); font-weight: 680; margin-top: 1rem; }
+.howto { list-style: decimal; padding-left: 1.25em; margin-top: 0.8rem; display: grid; gap: 0.45rem; }
+.about { overflow-wrap: anywhere; }
+.signs { margin-top: 0.7rem; display: grid; gap: 0.5rem; }
+.signs li { display: grid; gap: 0.15rem; line-height: 1.34; }
+.signs q { justify-self: start; quotes: none; background: var(--lamp); color: var(--deep); font-weight: 660; border-radius: 9px; padding: 0.1em 0.5em 0.14em; overflow-wrap: anywhere; line-height: 1.3; }
+.signs .steps { display: grid; gap: 0.5rem; } .signs .steps li { padding-left: 1.3rem; position: relative; } .signs .steps li::before { content: ''; position: absolute; left: 0.1rem; top: 0.42em; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--trap); }
+.way-out, .found-go { margin-top: 1.1rem; }
+.whys { margin-top: 0.8rem; display: grid; gap: 0.55rem; }
+.whys li { display: grid; grid-template-columns: 38px 1fr; gap: 0.8rem; align-items: start; line-height: 1.38; }
 .whys .ask-i { width: 38px; height: 38px; padding: 7px; border-radius: 13px; background: var(--trap); color: var(--deep); }
 .none .whys .ask-i { background: var(--ink); }
-.advice { margin-top: 0.45rem; display: grid; gap: 0.45rem; }
-.did { margin-top: 1.6rem; }
-.did-btn { min-height: 52px; padding: 0.35em 1.3em; border: 0; border-radius: 999px; background: var(--ink); color: var(--deep); font-weight: 660; transition: transform 420ms var(--float); }
+.advice { margin-top: 0.35rem; display: grid; gap: 0.4rem; }
+.did { margin-top: 1.2rem; }
+.did-btn { min-height: 48px; padding: 0.35em 1.3em; border: 0; border-radius: 999px; background: var(--ink); color: var(--deep); font-weight: 660; transition: transform 420ms var(--float); }
 .did-btn:active { transform: scale(0.95); }
-.did-what { margin-top: 1rem; padding: 1.25rem 1.4rem 1.4rem; border-radius: 28px; background: var(--ink); color: var(--deep); }
+.did-what { margin-top: 0.8rem; padding: 1.15rem 1.35rem 1.3rem; border-radius: 28px; background: var(--ink); color: var(--deep); }
 .did-what h4 { margin: 0; font-size: var(--s-lead); line-height: 1.15; letter-spacing: -0.02em; }
-.did-what ol { margin: 0.6rem 0 1.1rem; padding-left: 1.25rem; list-style: decimal; display: grid; gap: 0.4rem; }
+.did-what ol { margin: 0.5rem 0 1rem; padding-left: 1.25rem; list-style: decimal; display: grid; gap: 0.35rem; }
 .did-what .small { margin-top: 0.7rem; }
 .did-what :focus-visible { outline-color: var(--deep); }
+
+/* "Want it explained?": folded under the answer; the widget itself is ../../explain. */
+.explain-more { margin-top: 0.5rem; }
+.explain-more > summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 640; text-decoration: underline; text-underline-offset: 0.24em; text-decoration-thickness: 0.09em; cursor: pointer; border-radius: 6px; list-style: none; }
+.explain-more > summary::-webkit-details-marker { display: none; }
+.explain-more:not([open]) > :not(summary) { display: none; }
+.explain-more .explain { margin-top: 0.3rem; --surface-2: #0F3A47; --bg: #0B2A35; --muted: #C6DBE1; }
+
 @media (hover: hover) and (pointer: fine) {
   .tabs button:not([aria-selected='true']):hover { background: #14303D; }
-  .ask:not(:has(input:checked)):hover { background: #1D475C; }
+  .ask:not(.on):hover { background: #1D475C; }
   .did-btn:hover { background: #FFFFFF; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .answer > * { animation: surface-in 760ms var(--float) both; }
-  .answer > :nth-child(2) { animation-delay: 70ms; } .answer > :nth-child(3) { animation-delay: 140ms; } .answer > :nth-child(n + 4) { animation-delay: 210ms; }
-  @keyframes surface-in { from { opacity: 0; transform: translateY(30px) } to { opacity: 1; transform: none } }
+  .says > * { animation: surface-in 760ms var(--float) both; }
+  .says > :nth-child(2) { animation-delay: 70ms; } .says > :nth-child(3) { animation-delay: 140ms; } .says > :nth-child(n + 4) { animation-delay: 210ms; }
 }
 @media (forced-colors: active) {
   .twin { display: none; }
@@ -81,10 +104,25 @@
 }
 @media (max-width: 1099px) { .asks { grid-template-columns: 1fr; } }
 @media (max-width: 899px) {
-  .check-top { display: block; } .check-top .lead { margin-top: 1rem; }
-  .bench-check { grid-template-columns: 1fr; border-radius: 34px; }
-  .ask-side { position: static; }
-  .litbox textarea { min-height: 330px; }
-  .light-side { min-height: 340px; padding: 6.6rem 1.6rem 2.6rem; }
+  .bench-check { grid-template-columns: minmax(0, 1fr); border-radius: 34px; min-height: 0; margin-inline: calc(-0.5 * var(--margin)); }
+  .twin { min-height: 170px; }
+  .light-side { min-height: 330px; padding: 5.4rem 1.6rem 1.75rem; }
+  /* The list is longer than a phone: the answer stays at hand at the foot of the screen, and leads to the whole of it. */
+  .see { position: sticky; bottom: 12px; z-index: 13; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 60px; margin-top: 0.8rem; padding: 0.4rem 1.4rem; border: 0; border-radius: 999px; background: var(--ink); color: var(--deep); text-align: left; }
+  .see b { font-weight: 760; } .see span { flex: none; font-size: var(--s-small); font-weight: 640; text-decoration: underline; text-underline-offset: 0.2em; }
 }
 @media (min-width: 600px) and (max-width: 899px) { .asks { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 699px) {
+  .check-top { display: block; } .check-top .lead { margin-top: 0.7rem; }
+}
+@media (max-width: 599px) {
+  /* Three ways in one row, whatever the language. */
+  .tabs { flex-wrap: nowrap; gap: 0; justify-content: space-between; } .tabs button { padding-inline: 0.95em; white-space: nowrap; letter-spacing: -0.015em; }
+  .panel label:not(.ask), .panel legend { font-size: 1.125rem; }
+  .link-row { display: grid; } .field { flex: none; width: 100%; }
+  .samples span { width: 100%; font-size: var(--s-small); margin-bottom: -0.5rem; } .samples { justify-content: space-between; gap: 0 0.5rem; }
+}
+@media (max-width: 359px) {
+  .tabs button { padding-inline: 0.6em; font-size: 0.9375rem; }
+  .ask-side { padding-inline: 1rem; } .light-side { padding-inline: 1.25rem; }
+}

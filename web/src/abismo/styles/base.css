@@ -1,4 +1,5 @@
-/* Baitline · V1 Abismo
+/* Baitline · Abismo. The tokens, the type and the few parts every section uses. /check, /week and /demo take their tokens
+   from here, so names stay; only add.
    Three meanings, kept everywhere: yellow is bait (what shines), coral is the trap, white is Baitline (its light and its
    buttons). The water is one hue in flat steps, from the surface (--w1) to the floor (--ground). */
 @font-face { font-family: 'Google Sans Flex'; src: url('../fonts/google-sans-flex-text.woff2') format('woff2'); font-weight: 400 690; font-stretch: 100%; font-display: swap; }
@@ -33,15 +34,23 @@
   --margin: clamp(1.25rem, 2.3vw, 2rem);
   --gutter: clamp(1rem, 1.7vw, 1.5rem);
   --gap: clamp(6rem, 11vw, 10.5rem);
+  --pad: clamp(2.6rem, 5.6vw, 5.5rem); /* above and below each section of the home page */
+  --vh: 1vh; /* a hundredth of the screen with a phone's bars showing, where the browser knows it */
 
   /* A body that floats up, passes its place by a hair and settles: the page's one entrance curve. */
-  --float: linear(0, 0.018 2.4%, 0.072 5%, 0.17 8%, 0.52 17.5%, 0.71 23.6%, 0.84 29.4%, 0.93 35.6%, 0.985 42%, 1.015 49.6%, 1.022 57%, 1.013 71%, 1.002 86%, 1);
+  --float: cubic-bezier(0.22, 1.24, 0.36, 1);
   --out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@supports (height: 1svh) {
+  :root { --vh: 1svh; }
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --float: linear(0, 0.018 2.4%, 0.072 5%, 0.17 8%, 0.52 17.5%, 0.71 23.6%, 0.84 29.4%, 0.93 35.6%, 0.985 42%, 1.015 49.6%, 1.022 57%, 1.013 71%, 1.002 86%, 1); }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--ground); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; }
-body { margin: 0; background: var(--ground); color: var(--ink); font: 430 var(--s-body)/1.5 var(--font); font-kerning: normal; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+html { background: var(--ground); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-bottom: 6.5rem; } /* what the keyboard reaches is never at the very edge, nor under .see */
+body { margin: 0; background: var(--ground); color: var(--ink); font: 430 var(--s-body)/1.5 var(--font); font-kerning: normal; -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip; }
 h1, h2, h3, h4, p, ul, ol, figure, blockquote, dl, dd { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 h1, h2, h3 { font-weight: 780; font-stretch: 104%; line-height: 0.98; letter-spacing: -0.032em; text-wrap: balance; }
@@ -67,7 +76,7 @@ code, pre { font-family: var(--code); font-weight: 500; }
 
 .wrap { padding-inline: var(--margin); max-width: 1760px; margin-inline: auto; }
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); }
-.section { position: relative; padding-block: var(--gap); scroll-margin-top: calc(var(--gap) * -0.45); }
+.section { position: relative; padding-block: var(--pad); scroll-margin-top: calc(var(--pad) * -0.35); }
 
 /* Baitline's own buttons are white: on this page yellow is always the bait. */
 .btn {
@@ -80,7 +89,7 @@ code, pre { font-family: var(--code); font-weight: 500; }
 .btn.small-btn { min-height: 44px; padding-inline: 1.25em; font-size: var(--s-small); }
 .link {
   display: inline-flex; align-items: center; min-height: 44px; border-radius: 6px; background: none; border: 0; padding: 0; font-weight: 620;
-  text-decoration: underline; text-decoration-thickness: 0.11em; text-underline-offset: 0.26em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration: underline; text-decoration-thickness: 0.11em; text-underline-offset: 0.26em; text-decoration-color: rgb(127 160 170 / 0.8); text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   transition: text-decoration-color 180ms ease, text-underline-offset 320ms var(--out);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -89,14 +98,15 @@ code, pre { font-family: var(--code); font-weight: 500; }
   .btn:active { transform: scale(0.95); }
   .link:hover { text-decoration-color: currentColor; text-underline-offset: 0.36em; }
 }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.6rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem; }
+@media (max-width: 599px) { .actions { column-gap: 1.1rem; } .actions .btn { padding-inline: 1.3em; } }
 
 /* What a lure says. It always shouts: the widest, heaviest cut on yellow. */
 .shout { display: inline-block; background: var(--lamp); color: var(--lamp-ink); font-weight: 880; font-stretch: 122%; letter-spacing: -0.03em; line-height: 1; }
 
 /* Entrances: every part floats up once, a little after the one before it. Without motion, all of it is simply there. */
 @media (prefers-reduced-motion: no-preference) {
-  .js [data-rise][data-wait] { opacity: 0; transform: translateY(46px); }
+  .js [data-rise][data-wait]:not(:focus-within) { opacity: 0; transform: translateY(46px); } /* the keyboard is never on something unseen */
   .js [data-rise][data-in] { transition: transform 1150ms var(--float) calc(var(--i, 0) * 80ms), opacity 380ms ease calc(var(--i, 0) * 80ms); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -104,7 +114,47 @@ code, pre { font-family: var(--code); font-weight: 500; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* The page before its script, and without it. */
-.plain img { width: min(100%, 34rem); height: auto; }
-@media (min-width: 1000px) { .plain img { position: absolute; right: var(--margin); bottom: 6vh; width: 52vw; } }
-.plain { min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.5rem; padding: var(--margin); max-width: 46rem; }
+/* The first screen is written in the HTML in both languages; head.js marks <html> with the visitor's. */
+html[data-lang='es'] [data-l='en'], html:not([data-lang='es']) [data-l='es'] { display: none !important; }
+
+/* Something folded away: a line that opens it. */
+.fold > summary { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; border-radius: 8px; font-weight: 640; line-height: 1.25; list-style: none; cursor: pointer; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary span { text-decoration: underline; text-decoration-thickness: 0.09em; text-underline-offset: 0.24em; }
+.fold-i { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; background: currentColor; transition: rotate 520ms var(--float); }
+.fold-i path { fill: none; stroke: var(--under, var(--ground)); stroke-width: 2.4; stroke-linecap: round; }
+.fold[open] > summary .fold-i { rotate: 45deg; }
+.fold:not([open]) > :not(summary) { display: none; }
+.fold-in { padding: 0.5rem 0 0.75rem; display: grid; gap: 0.7rem; }
+.fold-in a { font-weight: 640; text-underline-offset: 0.2em; text-decoration-thickness: 0.09em; }
+@media (prefers-reduced-motion: no-preference) {
+  .fold[open] > .fold-in { animation: unfold 520ms var(--float) both; }
+  @keyframes unfold { from { opacity: 0; transform: translateY(-14px) } to { opacity: 1; transform: none } }
+}
+
+/* A part of the page that has not been drawn yet (parts.jsx) holds its place: about its height, at each width. */
+/* The place each part takes, measured (test: dev/video-check.mjs), so nothing moves when it is drawn. */
+.later { background: var(--ground); min-height: var(--h); }
+.later-game { --h: 780px } .later-hook { --h: 4170px } .later-check { --h: 1280px } .later-extension { --h: 1660px } .later-downloaded { --h: 1570px } .later-census { --h: 815px } .later-class { --h: 722px } .later-words { --h: 510px } .later-close { --h: 990px }
+@media (min-width: 600px) {
+  .later-game { --h: 827px } .later-hook { --h: 4630px } .later-check { --h: 1130px } .later-extension { --h: 1970px } .later-downloaded { --h: 1495px } .later-census { --h: 765px } .later-class { --h: 683px } .later-words { --h: 489px } .later-close { --h: 1036px }
+}
+@media (min-width: 700px) {
+  .later-game { --h: 620px } .later-hook { --h: 3870px } .later-check { --h: 1100px } .later-extension { --h: 1890px } .later-downloaded { --h: 1090px } .later-census { --h: 725px } .later-class { --h: 446px } .later-words { --h: 410px } .later-close { --h: 567px }
+}
+@media (min-width: 900px) {
+  .later-game { --h: 655px } .later-hook { --h: 3760px } .later-check { --h: 800px } .later-extension { --h: 1280px } .later-downloaded { --h: 1020px } .later-census { --h: 730px } .later-class { --h: 438px } .later-words { --h: 410px } .later-close { --h: 577px }
+}
+@media (min-width: 1200px) {
+  .later-game { --h: 740px } .later-hook { --h: calc(640px + 247vw) } .later-check { --h: 840px } .later-extension { --h: 1175px } .later-downloaded { --h: 1100px } .later-census { --h: min(230px + 43.5vw, 975px) } .later-class { --h: calc(280px + 15.6vw) } .later-words { --h: min(36vw, 640px) } .later-close { --h: calc(390px + 19vw) }
+}
+.later-hook, .later-class { background: #E6F7F9; } .later-extension { background: var(--w6); }
+/* Where an address of the page before this one still leads (#help, printed on the sheet for class). */
+.anchor { position: absolute; top: 0; }
+
+/* Without scripts: the first screen, and under it how to tell a fake download, in plain text. */
+.no-js .langs, .no-js .menu-btn, .no-js .top nav, .no-js .top .btn:not(.skip) { display: none; }
+.plain { max-width: 72ch; margin-inline: auto; padding: 3rem var(--margin); display: grid; gap: 1.1rem; }
+.plain h2 { margin-top: 2rem; font-size: var(--s-h3); } .plain h3 { font-size: var(--s-lead); line-height: 1.25; }
+.plain ol, .plain ul { display: grid; gap: 1.75rem; } .plain li { display: grid; gap: 0.5rem; }
+.plain mark { background: var(--lamp); color: var(--lamp-ink); padding: 0 0.15em; }
