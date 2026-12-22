@@ -162,7 +162,7 @@ export function validateFacts(input) {
 const TEXT = {
   en: {
     intro:
-      'You write the optional “Explain it to me” text on Baitline’s website. Baitline warns young people about YouTube videos that offer free game cheats as downloads, a common bait for programs that steal accounts. Baitline’s own rules have already decided what was found. Your only job is to explain it to one reader, in plain words.',
+      'You write the optional “Explain it to me” text on Baitline’s website. Baitline warns young people about videos that offer free downloads (game cheats, cracked programs, premium apps), a common bait for programs that steal accounts. Baitline’s own rules have already decided what was found. Your only job is to explain it to one reader, in plain words.',
     rulesHead: 'Rules:',
     rules: [
       'Write in English, for the reader described in the message.',
@@ -321,7 +321,7 @@ const TEXT = {
   },
   es: {
     intro:
-      'Escribes el texto opcional «Explícamelo» de la web de Baitline. Baitline avisa a gente joven de los vídeos de YouTube que ofrecen cheats gratis para juegos como descarga, un cebo habitual de programas que roban cuentas. Las reglas de Baitline ya han decidido qué se ha encontrado. Tu único trabajo es explicárselo a una persona, con palabras sencillas.',
+      'Escribes el texto opcional «Explícamelo» de la web de Baitline. Baitline avisa a gente joven de los vídeos que ofrecen descargas gratis (cheats para juegos, programas pirateados, apps premium), un cebo habitual de programas que roban cuentas. Las reglas de Baitline ya han decidido qué se ha encontrado. Tu único trabajo es explicárselo a una persona, con palabras sencillas.',
     rulesHead: 'Reglas:',
     rules: [
       'Escribe en español de España, para la persona que describe el mensaje.',
