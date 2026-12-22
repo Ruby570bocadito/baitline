@@ -46,7 +46,7 @@ import { findBareHosts } from '../census/lib.ts';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const OUT = outFolder('baitline-video');
-const DIST = flag('build') ? buildAside() : (option('dist') ?? join(ROOT, 'web', 'dist'));
+const DIST = flag('build') ? buildAside() : resolve(option('dist') ?? join(ROOT, 'web', 'dist'));
 if (!existsSync(join(DIST, 'index.html'))) {
   console.error(`No built site in ${DIST}: npm run web:build, or --build`);
   process.exit(1);

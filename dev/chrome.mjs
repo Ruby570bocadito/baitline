@@ -13,11 +13,11 @@ const CHROME =
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const args = process.argv.slice(2);
 export const flag = (name) => args.includes(`--${name}`);
-export const option = (name) => (flag(name) ? resolve(args[args.indexOf(`--${name}`) + 1]) : undefined);
+export const option = (name) => (flag(name) ? args[args.indexOf(`--${name}`) + 1] : undefined);
 
 /** Where the pictures go: --out, or a folder of its own in the temp folder. */
 export function outFolder(name) {
-  const out = option('out') ?? join(tmpdir(), name);
+  const out = resolve(option('out') ?? join(tmpdir(), name));
   mkdirSync(out, { recursive: true });
   return out;
 }

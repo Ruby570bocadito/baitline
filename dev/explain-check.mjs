@@ -26,7 +26,7 @@ import { buildAside, startExplainPreview } from './explain-preview.mjs';
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const LIVE = flag('live');
 const OUT = outFolder('baitline-explain');
-const DIST = flag('build') ? buildAside() : (option('dist') ?? join(ROOT, 'web', 'dist'));
+const DIST = flag('build') ? buildAside() : resolve(option('dist') ?? join(ROOT, 'web', 'dist'));
 if (!existsSync(join(DIST, 'index.html'))) {
   console.error(`No built site in ${DIST}: npm run web:build, or --build`);
   process.exit(1);
