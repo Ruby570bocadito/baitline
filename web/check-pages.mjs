@@ -399,6 +399,8 @@ async function checkWeek(cdp, origin, lang, homeCard) {
   const pages = (raw.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
   const box = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(raw);
   check(pages === 1, `/week (${lang}): prints on one page`, `${pages} page(s)`);
+  const ink = Math.min(...[...raw.matchAll(/\/ca\s+([\d.]+)/g)].map((m) => Number(m[1])));
+  check(ink === 1, `/week (${lang}): ...in full ink`, `opacity ${ink}`);
   check(box && Math.abs(Number(box[1]) - 595.3) < 2 && Math.abs(Number(box[2]) - 841.9) < 2, `/week (${lang}): the page is A4`, box ? `${box[1]} × ${box[2]} pt` : 'no MediaBox');
   // The switch shows the other language in place.
   const other = lang === 'en' ? 'es' : 'en';

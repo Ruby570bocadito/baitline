@@ -59,6 +59,8 @@ a.link { color: inherit; }
 
 @media print {
   :root { color-scheme: light; }
+  /* asked for in the middle of an entrance, the sheet would come out grey */
+  *, *::before, *::after { animation: none !important; transition: none !important; }
   html, body { background: #FFFFFF; color: #000000; }
   .top, .shell-foot, .mate { display: none !important; }
 }
