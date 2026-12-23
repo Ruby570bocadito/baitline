@@ -21,7 +21,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
-import { addGains } from '../census/lib.ts';
+import { addGains, unflaggedByRules } from '../census/lib.ts';
 import { RUNS_DIR, familyTracker, readCohort, readReportedKeys, readRun, readTracker, runNames, trackingSince, type TrackerFile } from '../census/runs.ts';
 import { buildRemovals, withEarlier } from './removals-lib.ts';
 import { kaplanMeier, type Subject } from './stats.ts';
@@ -41,6 +41,9 @@ interface TrackedLure {
   removedAt: string | null;
   /** The description stopped being a lure while the video stayed up: followed no further (censored), not removed. */
   cleanedAt?: string;
+  /** The signal set that closed it, and the one that flagged it: when they differ it is left out (unflaggedByRules). */
+  cleanedSet?: string;
+  signalSet?: string;
   published?: string;
   /** Views at lastAlive, and at the first flag (census/lib.ts Tracked). */
   views?: number;
@@ -108,16 +111,18 @@ export function buildSurvival(
   published: Map<string, string>,
   minAtRisk = MIN_AT_RISK,
 ) {
-  const { subjects, missing } = survivalSubjects(tracker.videos, published);
+  // Without the videos that a newer signal set no longer flags: they are counted (unflagged) and nothing else.
+  const videos = Object.fromEntries(Object.entries(tracker.videos).filter(([, t]) => !unflaggedByRules(t)));
+  const { subjects, missing } = survivalSubjects(videos, published);
   const km = kaplanMeier(subjects, { minAtRisk });
   // How long the census has been following lures: from the first sighting of any tracked lure to the last census.
-  const firstSeen = Object.values(tracker.videos).map((t) => t.firstSeen).sort()[0] ?? null;
+  const firstSeen = Object.values(videos).map((t) => t.firstSeen).sort()[0] ?? null;
   const to = tracker.updatedAt ?? null;
   const span = firstSeen && to ? Math.max(0, Date.parse(to) - Date.parse(firstSeen)) : 0;
   // The same lures on the scale of the census itself: days since each was first flagged.
-  const flagged = afterFlaggedSubjects(tracker.videos);
+  const flagged = afterFlaggedSubjects(videos);
   const kmFlagged = kaplanMeier(flagged, { minAtRisk });
-  const gained = viewsGained(tracker);
+  const gained = viewsGained({ ...tracker, videos });
   const gainReady = span / DAY >= MIN_GAIN_DAYS && gained.lures >= minAtRisk;
   return {
     generatedAt: tracker.updatedAt,
@@ -129,7 +134,8 @@ export function buildSurvival(
     missingPublishDate: missing,
     removed: km.events,
     stillUp: subjects.length - km.events,
-    cleaned: Object.values(tracker.videos).filter((t) => t.cleanedAt && !t.removedAt).length,
+    cleaned: Object.values(videos).filter((t) => t.cleanedAt && !t.removedAt).length,
+    unflagged: Object.keys(tracker.videos).length - Object.keys(videos).length,
     medianDaysUp: km.median === null ? null : Math.round(km.median * 10) / 10,
     steps: km.steps.map((s) => ({ day: Math.round(s.t * 10) / 10, survival: Math.round(s.survival * 1000) / 1000, atRisk: s.atRisk, removed: s.events })),
     // Days between the first sighting of a tracked lure and the last census, to one decimal: 0 means less than

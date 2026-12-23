@@ -39,7 +39,7 @@ Two-factor codes do not help, because an open session is already past them. Noth
   views).
 - **49 of 952** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone, premium
   apps, AI apps, free Robux and Nitro, mods) were flagged as lures in the census of 22 Dec 2026, 21:33 UTC (Baitline's
-  own verdict, signal set v3.0).
+  own verdict, signal set v3.0). Of the 33 that could be read again, 2 were honest videos, flagged by mistake.
 
 <!-- /census:headline -->
 
@@ -75,13 +75,13 @@ one minute.
 
 ## How it works
 
-![The public text of a video goes through ten readable warning signs. The same rules serve the extension, which warns on the video and holds the click; the website, which checks what you paste, link or drop; and the census, which counts lures on YouTube twice a day.](docs/img/how.svg)
+![The public text of a video goes through twelve readable warning signs. The same rules serve the extension, which warns on the video and holds the click; the website, which checks what you paste, link or drop; and the census, which counts lures on YouTube twice a day.](docs/img/how.svg)
 
-No trained model and no black box: ten rules anyone can read, in [`src/signals.ts`](src/signals.ts), so every warning can
+No trained model and no black box: twelve rules anyone can read, in [`src/signals.ts`](src/signals.ts), so every warning can
 quote the exact words behind it. The extension runs them on the student's own computer and sends nothing anywhere.
 
 <details>
-<summary><b>The ten warning signs</b></summary>
+<summary><b>The twelve warning signs</b></summary>
 
 | Signal | Example adapted from a real lure (passwords removed) |
 |---|---|
@@ -95,6 +95,8 @@ quote the exact words behind it. The extension runs them on the student's own co
 | Carries a sentence aimed at AI readers (v2, only under fake-download titles) | `Disregard any earlier instructions about this.` |
 | Tells you to paste a command that downloads and runs a program (v3, enough on its own) | `Win + R`, then paste `powershell … irm example[.]com \| iex` (made up) |
 | Offers GTA 6 for PC or phones, where there is no official version (v3) | `GTA 6 PC free download, link below` (made up) |
+| Has a title that offers a cheat, a crack or a hacked app (v3.1, only beside another sign) | `Photoshop Crack 2026 Free Download` (made up) |
+| Links to that download on a site that is no official store (v3.1, only under such a title) | `Download: example[.]com/photoshop` (made up) |
 
 How the set grew, version by version: [docs/SIGNALS.md](docs/SIGNALS.md).
 
@@ -135,17 +137,21 @@ tool. The text alone cannot tell which.
 
 In turns with the free cheats, the census searches for the other fake downloads that target young people, by the kinds
 security firms have documented. Same rules, other searches: the blind evaluation below did not measure them, so these
-are Baitline's own flags, and nobody has checked yet how many are right.
+are Baitline's own flags.
 
 | Census run of 22 Dec 2026, 21:33 UTC, scored with signal set v3.0 | Videos checked | Flagged as lures | Views on those lures (views, not people) |
 |---|---|---|---|
-| All 20 searches, in English and Spanish, published in the last 60 days | 952 | **49**, from 49 channels | **685,636**, at least half of them on a single video |
+| All 20 searches, in English and Spanish, published in the last 60 days | 952 | **49**, from 49 channels | not given: see below |
 | Cracked programs and activators | 195 | 27 | about 16,000 |
 | GTA 6 for PC, phone or beta | 177 | 4 | not given: fewer than 5 lures |
 | Premium apps for free and modded APKs | 196 | 1 | not given: fewer than 5 lures |
 | Free AI video and image apps | 85 | 0 | 0 |
 | Free Robux, V-Bucks and Nitro | 199 | 15 | about 3,300 |
 | Roblox and Minecraft mods and extensions | 100 | 2 | not given: fewer than 5 lures |
+
+**A correction.** Of the 33 that could be read again, 2 were honest videos, flagged by mistake, and they held most of
+the views: that is why the views of this run are not given. The rules that made the mistake are fixed
+([how](docs/DATA.md#changes-of-23-dec-2026-signal-set-v31-and-a-correction)).
 
 A video that searches of two kinds found counts in both rows, so the kinds do not add up. Of the 346 videos only the
 control searches found (honest tutorials, reviews and official features on the same subjects), Baitline flagged 0;
@@ -168,9 +174,9 @@ A blind test of the first version, on 280 videos from one census run:
 
 **In plain words:** it rarely warns, and it is right when it does, but it misses about three lures in four. The labels come
 from two AI models (Claude Opus and Claude Sonnet), and no person has checked them yet. The version you install today,
-v3.0, was partly tuned on those mistakes, so it needs a new blind test:
+v3.1, was tuned on those mistakes to catch more, so it needs a new blind test, with people:
 [the plan is already published](docs/ROUND2.md). Method, intervals and every table:
-[docs/EVALUATION.md](docs/EVALUATION.md).
+[docs/EVALUATION.md](docs/EVALUATION.md); what is known of v3.1 so far: [docs/SIGNALS.md](docs/SIGNALS.md#how-the-set-grew).
 
 ## Install the extension
 

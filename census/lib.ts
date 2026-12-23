@@ -411,6 +411,12 @@ export function buildRow(
 
 const isOpen = (t: Tracked) => !t.removedAt && !t.cleanedAt;
 
+/** A lure closed by another signal set than the one that flagged it: the rules changed, maybe not the video, and by the
+ *  newer ones it is no lure. No number about the lures the census follows counts it (analysis/survival.ts), nor the views it
+ *  gained: a false alarm on a much watched video would be most of them. */
+export const unflaggedByRules = (t: { cleanedAt?: string; cleanedSet?: string; signalSet?: string }): boolean =>
+  Boolean(t.cleanedAt) && t.cleanedSet !== t.signalSet;
+
 /** A tracker entry in its current, minimal form, fields in a fixed order. Entries from before 20 Dec 2026 lose their
  *  channelId and get signal set v1; unknown fields are dropped. */
 export function normalizeTracked(t: any): Tracked {
@@ -616,8 +622,9 @@ export function statusFromRefresh(answers: { ids: string[]; items: { id: string;
  *  are dropped; id, dates and signals stay (the survival analysis needs them). An entry whose firstSeen is more than
  *  `days` old loses firstViews, a snapshot nothing refreshes: its gain since the first flag (views − firstViews) moves
  *  into the `archived` of its family, which the caller adds to that family's gainArchive (withGains). So a lure's gain
- *  counts for about its first `days` days after it was flagged, and only as part of a sum. Also brings every entry to the
- *  minimal form. Returns how many entries lost their views. */
+ *  counts for about its first `days` days after it was flagged, and only as part of a sum; that of a video a newer signal
+ *  set no longer flags is not added. Also brings every entry to the minimal form. Returns how many entries lost their
+ *  views. */
 export function compactTracker(
   tracker: Tracker,
   now: number,
@@ -629,7 +636,7 @@ export function compactTracker(
   for (const [id, entry] of Object.entries(tracker)) {
     const t = normalizeTracked(entry);
     if (t.firstViews !== undefined && now - Date.parse(t.firstSeen) > days * DAY) {
-      if (t.views !== undefined) {
+      if (t.views !== undefined && !unflaggedByRules(t)) {
         archived[t.family].lures++;
         archived[t.family].views += t.views - t.firstViews;
       }

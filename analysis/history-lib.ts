@@ -21,6 +21,7 @@ import { FAMILIES, LATEST_FILE, familyOf, isFamily, type Family } from '../censu
 import { LEGACY_SIGNAL_SET, RETENTION_DAYS, channelOf, compactTracker, normalizeTracker, upgradeLatest, viewsTotal, withGains } from '../census/lib.ts';
 import { querySetOfRun } from '../census/query-set.ts';
 import { cohortPathIn, readCohort, readRun, runNames, trackerPathIn } from '../census/runs.ts';
+import { CORRECTIONS, type Correction } from './corrections.ts';
 
 export { RETENTION_DAYS };
 const DAY = 864e5;
@@ -72,6 +73,8 @@ export interface History {
   note: string;
   signalSetChanges: SignalSetChange[];
   querySetChanges: QuerySetChange[];
+  /** What was found wrong in a line after it was published (analysis/corrections.ts); absent while there is nothing. */
+  corrections?: Pick<Correction, 'run' | 'foundOn' | 'readAgain' | 'wrong' | 'text'>[];
   runs: RunAggregate[];
 }
 
@@ -205,6 +208,7 @@ export function formatHistory(h: History): string {
     note: h.note,
     signalSetChanges: h.signalSetChanges,
     querySetChanges: h.querySetChanges ?? [],
+    ...(h.corrections?.length ? { corrections: h.corrections } : {}),
   });
   const lines = h.runs.map((a) => JSON.stringify(a));
   return `${head.slice(0, -1)},"runs":[\n${lines.join(',\n')}\n]}\n`;
@@ -288,6 +292,7 @@ export function updateHistory(opts: { dir: string; runsDir: string; now?: number
   });
   const previous: Partial<RunAggregate>[] = existsSync(historyPath) ? JSON.parse(readFileSync(historyPath, 'utf8')).runs ?? [] : [];
   const runs = mergeHistory(previous, files.map((f) => f.aggregate));
+  const corrections = CORRECTIONS.filter((c) => runs.some((a) => a.run === c.run)).map(({ takesBack: _claims, ...c }) => c);
   const history: History = {
     updatedAt: runs.at(-1)?.date || new Date(now).toISOString(),
     retentionDays: days,
@@ -302,9 +307,11 @@ export function updateHistory(opts: { dir: string; runsDir: string; now?: number
       // Only once there is a run of the second family, so a history of cheats runs alone reads as it always did.
       (runs.some((a) => familyOf(a) !== 'cheats')
         ? ' Two families of searches take turns (census/families.ts): a line whose family is "downloads" is not comparable with the others, which are the cheats family (also those that name none); each list of changes follows one family at a time.'
-        : ''),
+        : '') +
+      (corrections.length ? ' corrections says what was found wrong in a line after it was published: the line keeps the counts that day\'s rules gave.' : ''),
     signalSetChanges: signalSetChanges(runs),
     querySetChanges: querySetChanges(runs),
+    ...(corrections.length ? { corrections } : {}),
     runs,
   };
   writeFileAtomic(historyPath, formatHistory(history));

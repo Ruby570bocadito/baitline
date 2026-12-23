@@ -52,7 +52,7 @@ what every field means, and what is never published. Everything here is produced
   unrelated videos. The honest alternative is to ship no list at all and rely on the extension's own on-device scoring
   of the page.
 - **Every number says which rules produced it.** Run files, tracker entries, history lines and `latest.json` record the
-  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`, `v2.3`, `v2.4`, `v2.5`, `v3.0`). Data from
+  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`, `v2.3`, `v2.4`, `v2.5`, `v3.0`, `v3.1`). Data from
   before 20 Dec 2026 (runs `2026-12-20T1135` and `2026-12-20T1147`, the tracker entries of that day, and `latest.json`
   of `2026-12-20T1147`) carried no set; all of it was scored with the six v1 signals, so the scripts record it as `v1`.
 - **Every number says which searches produced it.** Run files, history lines, `latest.json` and `claims.json` record
@@ -65,6 +65,10 @@ what every field means, and what is never published. Everything here is produced
   `family`; whatever records none is from before that day, and all of that is `cheats`. The two are never added up,
   compared as one trend or joined in one file's counts: they are what different searches return, and one video can be in
   both.
+- **What was wrong is said where it was published.** When some of a run's flags turn out to be mistakes that change what
+  its numbers say, `analysis/corrections.ts` records how many of how many read again. The run's line in `history.json`
+  keeps its counts, with the correction beside it for good; `claims.json` carries it while that run is the last of its
+  family, with the numbers it takes back at `null`; and the README and the website say it. It names no video.
 - **Fields are added, not renamed.** On 20 Dec 2026 some were removed or replaced for privacy; they are listed in
   "Changes of 20 Dec 2026" below. `web/sync-data.mjs` and `extension/build.mjs` read these files.
 - **Atomic writes**: each file is written to a temporary file and renamed into place, so nobody reads half a file.
@@ -475,8 +479,9 @@ lures are given only with 0 or at least 5 of them, so no small count points at a
 
 ### `history.json` — one line per census, kept for good
 
-`updatedAt` (date of the newest run in it), `retentionDays`, `note`, `signalSetChanges[]`, `querySetChanges[]`, and
-`runs[]`, one line per run, oldest first: `run`, `date`, `family` (absent on the lines of runs from before 22 Dec
+`updatedAt` (date of the newest run in it), `retentionDays`, `note`, `signalSetChanges[]`, `querySetChanges[]`,
+`corrections[]` (what was found wrong in a line after it was published: `run`, `foundOn`, `readAgain` flagged videos read
+again, `wrong` of them flagged by mistake, `text`; absent while there is none) and `runs[]`, one line per run, oldest first: `run`, `date`, `family` (absent on the lines of runs from before 22 Dec
 2026, which are `cheats`), `signalSet`, `querySet`, `region` (the country the searches were asked as; absent when the
 run named none), `queries`, `videosSeen`, `lures`, `suspicious`, `viewsOnLures`, `lureChannels`, `sharedDestinations`
 (links shared by 2 or more lure channels), `control` (`videos`, `flaggedAsLure`; `null` before the control group
@@ -585,7 +590,8 @@ less than 30 days old is kept as it is.
 - `survival.json`: Kaplan–Meier on the private tracker, in days since publication with delayed entry (`tracked`,
   `missingPublishDate`, `removed`, `stillUp`, `medianDaysUp`, `steps[]` of `day`, `survival`, `atRisk`, `removed`,
   `observedDays`), and `trackingSince`: when the tracker behind it began (a lost cache starts a new tracker, and the
-  curve starts again from that date). Aggregates only, no video id. Without any tracker the file is left as it was. The
+  curve starts again from that date). A video closed by another signal set than the one that flagged it is in none of these
+  numbers, only in `unflagged`: by the newer rules it is no lure. Aggregates only, no video id. Without any tracker the file is left as it was. The
   top level is the cheats family's lures; once the tracker follows lures the downloads family first flagged, `downloads`
   holds the same block for them (since that family's first run). Every census checks the lures of both.
   See the section below for its other later fields, and two that make the January sentence ("the census followed N
@@ -1011,6 +1017,79 @@ The first run of that family, `2026-12-22T2133`, flagged 49 of 952 videos, from 
 - **The quota was described as it was before June 2026** (100 units a search, of 10,000 a day). Searches have an allowance
   of their own, 100 a day: "Searches and quota" and its test follow it, and a census prints both.
 
+## Changes of 23 Dec 2026 (signal set v3.1, and a correction)
+
+### The correction: most views of the first downloads run were on two honest videos
+
+Run `2026-12-22T2133`, the first of the downloads family, was published with 49 lures and the sum of their views. The next
+day the flagged videos were read again: 33 of them could be (they were also in other runs of the same searches, kept in
+private for less than 30 days). **Two were honest videos flagged by mistake, and they held most of the views.** One was a
+setup guide that tells its readers to *avoid* links in comments, which `link_in_pinned_comment` took for a link there. The
+other linked to its sponsor through a shortener and to a Discord "to get help". The other 31 do hand out a download, with
+warning signs.
+
+- The views of that run must not be quoted. `analysis/corrections.ts` says so: `history.json` keeps the line and lists the
+  correction, `claims.json` has it in `downloads.correction` with `viewsOnLures`, `top7ShareOfViews`,
+  `luresHoldingHalfOfViews` and `mostViewedTemplateShareOfViews` at `null`, and the README and the home page give it in
+  place of the sum. `latest-downloads.json` keeps what that day's rules gave until the next run of the family.
+- The free-cheat numbers are not touched: none of the lures of the raw exports of that family stops being one with v3.1.
+- **Both mistakes are fixed in v3.1**, below, and videos made up in their shape are in the tests
+  (`test/helpers/honest-videos.ts`).
+- **A video that newer rules no longer flag leaves the numbers about the followed lures.** The census closes it as
+  `cleaned` under another signal set than the one that flagged it; `survival.json` now counts it only in `unflagged`, and
+  the views it gained enter no sum (`unflaggedByRules` in `census/lib.ts`).
+
+### Signal set `v3.1`
+
+- **Two new signals that count only beside another one**, never alone. Under a title that gives a crack or a cheat away, a
+  link to it on an unknown site is that other sign, so the two together make a warning:
+  - `bait_title`: the title offers a cheat, a crack or activator, a hacked app, a generator or a script. Not when it asks
+    ("is it safe?"), warns, teaches, tells a story or speaks of a game of its own; and a cheat that is only named, with no
+    word that gives it ("free", "download"), needs a sign that hands something over, because it may be a paid one.
+  - `download_link`: under such a title, a link to the download on a site that is no official store, maker's site or social
+    network; or the chat it sends to, when that is its only link. Not when another sign already speaks of the link.
+- **56 more link lockers and shorteners**, from the lists of public tools that skip them and from uBlock Origin's own, and
+  Discord invites written as `dsc.gg`.
+- **Fewer false alarms.** The title gate no longer opens on a cheat sheet, study hacks, an exam to crack, an ESP32 or a game
+  the author makes. Advice against such links ("avoid links in comments", "no abras enlaces en los comentarios") points to
+  none. A Discord "to get help" hands out nothing. A shortened link and a shared file count as one sign under an ordinary
+  title, and as none when they are the everyday ones (Google Drive, Dropbox, bit.ly, TinyURL). Several weak signs are
+  dropped, as one was, when the title asks or warns and the text warns too.
+- **What it changes against `v3.0`** on the distinct videos of the two raw exports (both searched only for free cheats):
+
+  | | Videos | Lures, v3.0 → v3.1 | suspicious → lure | clean → lure | suspicious → clean | clean → suspicious |
+  |---|---|---|---|---|---|---|
+  | Lure searches | 849 | 211 → 443 | 138 | 94 | 3 | 1 |
+  | Only control searches | 365 | 2 → 4 | 1 | 1 | 6 | 1 |
+
+  No lure stops being one. **So the census will flag about twice as many free-cheat videos from its first run with v3.1:
+  that is a change of rules, not of YouTube**, and `history.json` marks it (`signalSetChanges`). These are counts: of run
+  `2026-12-20T1529`, kept for round 2, no video, title or label was read for v3.1. `test/signals-v31.test.ts` checks the
+  numbers where the exports are.
+- **What was read, and what was blind.** The labels below are by the AI model that writes the rules (Claude), from the
+  title and the description, with the codebook. Nobody else has labelled these videos, so this is a check of the rules, not
+  a measurement of them:
+
+  | Videos | Read | v3.0 warns on | v3.1 warns on |
+  |---|---|---|---|
+  | 18 searches for honest videos, 896 videos | the 2 warnings | 1: an honest video about safety | 1: a cracked game on a file host |
+  | 10 searches for lures, 498 videos (first reading) | 119: 79 lures, 26 honest, 14 undecided | 12 lures, 0 honest | draft: 68 lures, **6 honest**, 5 undecided |
+  | 12 other searches, 600 videos (second reading, **rules fixed by hash before searching**) | 83: 38 lures, 30 honest, 15 undecided | 19 lures, 0 honest, 2 undecided | **32 lures, 0 honest, 6 undecided** |
+
+  The six honest videos of the first reading (four shops of paid cheats, two official trials behind an affiliate link) were
+  what the last changes fixed. Round 1's labels were used to write these rules too, so v3.1's results on them say nothing
+  and are not given. After the second reading the rules changed once more (more names of Roblox games beside
+  "script", "unlock all" tools, titles that ask), so the set that ships is slightly wider than the one it checked: on those 83
+  videos it warns on 35 lures, 0 honest and 6 undecided, but it had seen them by then.
+- **It still misses more lures than it catches.** 36 of the 319 videos that both sets let through in the second reading's
+  searches for lures were read too: 5 were lures and 9 undecided. From them, a rough estimate of the lures the checked rules
+  catch is 35 % (between 20 and 60 %), against 16 % for v3.0 (9 to 28 %). It misses generators of gift cards with no link in the text, pages given only by voice, "how to get X free" with nothing
+  but a Discord, and titles written with accents over each letter or digits for letters.
+- **No round has measured v3.1.** It is frozen in `analysis/frozen/v3.1`, and round 2 measures it in place of v3.0
+  (`docs/ROUND2.md` says when and why). The videos read on 22 and 23 Dec 2026 cannot measure the downloads family either: that
+  needs a later run without them.
+- **`claims.json`**: `ships.signalSet` is `v3.1`.
+
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 
 ### `claims.json`: the numbers Baitline may quote
@@ -1042,7 +1121,7 @@ that family's first run); census claims that need the run file are null once the
 | Section | Claims |
 |---|---|
 | `census` | `run`, `date`, `searches`, `windowDays`, `region`, `signalSet`, `querySet`, `rule`; `videosSeen`, `lures`, `viewsOnLures`, `medianViewsPerLure`, `top7ShareOfViews`, `luresHoldingHalfOfViews`, `topChannelShareOfViews` (a share to two decimals: no views and no video count of a single channel) and `top2ChannelsShareOfViews` (a share to two decimals, and the two channels' flagged lures together), both `null` in a run with as many lures as lure channels, `lureChannels`, `controlFlagged` (control videos Baitline flagged: unlabelled, so not a false-alarm rate), `sharedTemplates`, `coordination` and `largestSharedLink` (from `network.json` for the same run), `mostViewedTemplateShareOfViews` (exact share from the run file, no views; `channels`, `videos`, and `topTwoChannels`: `share` of the template's views held by its two channels with the most, to two decimals, and their `videos` together), `spanishSearches` (flagged lures found by at least one Spanish search, and only by Spanish searches; the language of the descriptions is not recorded) |
-| `downloads` | the last run of the downloads family (absent before its first): the claims of `census` with their own scopes (other searches; not evaluated; its controls not labelled), its median rounded to two significant figures and no `top7ShareOfViews` while fewer than 5 lures are left beside the top 7 (the exact total minus the top 7 would give theirs); `topics` (`counts[]`: `name` and the fields of `latest-downloads.json`'s `topics[]`; `scope`) and `survival` (the claims of `survival` for its lures, or `null`). A rule says never to add it to `census`, draw both as one trend, or quote the evaluation for it |
+| `downloads` | the last run of the downloads family (absent before its first): the claims of `census` with their own scopes (and, in either section, `correction` when the run has one, with the claims it takes back at `value: null`) (other searches; not evaluated; its controls not labelled), its median rounded to two significant figures and no `top7ShareOfViews` while fewer than 5 lures are left beside the top 7 (the exact total minus the top 7 would give theirs); `topics` (`counts[]`: `name` and the fields of `latest-downloads.json`'s `topics[]`; `scope`) and `survival` (the claims of `survival` for its lures, or `null`). A rule says never to add it to `census`, draw both as one trend, or quote the evaluation for it |
 | `evaluation` | `labels` (annotators, `sameModelFamily`, `humanLabelled`, `humanAdjudicated`, agreement and kappa on the sample, per stratum and `agreementCensusWeighted`/`kappaCensusWeighted`, `sameDecidedLabel`, disputes, undecided videos, `aiAddressedText`), `provenance` (what was measured, how the threshold was set, what was tuned on round 1, what ships), `precision` (exact Clopper–Pearson, with counts and `channelsAsUnit`), `baseline` (flag every video), `prevalence` (with `estimatedLures` and `leanToDecided`), `recall` (central, `ci95`, `bounds`, `leanToDecided`), `controlFalseAlarms` (exact, with `channelsAsUnit`), `exploratoryOneSignal`, `blocklists` (`allLures`, `luresWithLookedUpLink`, `luresWithoutLookedUpLink`, `hitsByGranularity`, `genericHostLinks`, `domains`, `lookups`, `differences`: paired, with `clear`), `sensitivity` (`leanToDecided`, `withoutPremise`), `missedLures` (by number of signals, by single signal, by how the download is handed out) |
 | `survival` | `tracked`, `withPublishDate`, `removed`, `followUp` (`from`, `to`, `days`, `hours`), `curve`, `medianDaysUp`, `status`; `afterFlagged` (`medianDays`, `stillUp[]`, `lures`: days since the first flag), `viewsGainedAfterFlagged` (`value`, `lures`; `null` value until 7 days of follow-up), and `sentence`: the January sentence built only from the numbers that are ready ("The census followed N lures for D days: half of them were removed within X days of being flagged, and they gained Y views after Baitline flagged them"; with fewer than half removed, the share still up at the longest day that is ready), `null` until one of them is |
 | `talksToAi` | `sentence`, `videos`, `channels`, `views`, `topChannelVideos`, `distinctWordings`, `games`, `flaggedByV1Signals`, `otherSignalsNow`, `anyInstructionToAi`, `labelled`, `reading` |

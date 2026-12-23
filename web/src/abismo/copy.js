@@ -297,6 +297,10 @@ export const T = {
       en: (half) => `views on those videos, not people${!half ? '' : half === 1 ? '; at least half on a single one' : `; half of them on just ${half}`}`,
       es: (half) => `visitas en esos vídeos, no personas${!half ? '' : half === 1 ? '; al menos la mitad en uno solo' : `; la mitad en solo ${half}`}`,
     },
+    wrong: {
+      en: (n, of) => `Of the ${of} that could be read again, ${n} were honest videos flagged by mistake, so the views of this census are left out.`,
+      es: (n, of) => `De los ${of} que se han podido releer, ${n} eran vídeos honrados marcados por error: por eso no damos las visitas de este censo.`,
+    },
     date: {
       en: (d, days) => `Census of ${d}: videos published in the ${days} days before.`,
       es: (d, days) => `Censo del ${d}: vídeos publicados en los ${days} días anteriores.`,

@@ -64,6 +64,9 @@ function para(text, width = 118) {
 /** How few videos hold the views, in words: the total alone would read as if every lure had many. */
 const concentrated = (half) => (half === 1 ? 'at least half of them on a single video' : `half of them on just ${n(half)} videos`);
 
+/** What a correction says of the flagged videos (analysis/corrections.ts), in the README's words. */
+const readAgain = (fix) => `Of the ${n(fix.readAgain)} that could be read again, ${n(fix.wrong)} were honest videos, flagged by mistake`;
+
 /** The template finding in words: "copied by 6 channels (2 of them hold 87% of its views)". */
 function copiedBy(t) {
   const two = t.topTwoChannels?.share;
@@ -83,14 +86,15 @@ function downloadsSection(d) {
   return [
     '### Other fake downloads',
     para(
-      `In turns with the free cheats, the census searches for the other fake downloads that target young people, by the kinds security firms have documented. Same rules, other searches: the blind evaluation below did not measure them, so these are Baitline's own flags, and nobody has checked yet how many are right.`,
+      `In turns with the free cheats, the census searches for the other fake downloads that target young people, by the kinds security firms have documented. Same rules, other searches: the blind evaluation below did not measure them, so these are Baitline's own flags${d.correction ? '' : ', and nobody has checked yet how many are right'}.`,
     ),
     [
       `| Census run of ${at}, scored with signal set ${d.signalSet} | Videos checked | Flagged as lures | Views on those lures (views, not people) |`,
       '|---|---|---|---|',
-      `| All ${d.searches} searches, in English and Spanish, published in the last ${d.windowDays} days | ${n(val(d.videosSeen))} | **${n(val(d.lures))}**, from ${n(val(d.lureChannels))} channels | **${n(val(d.viewsOnLures))}**${typeof val(d.luresHoldingHalfOfViews) === 'number' ? `, ${concentrated(val(d.luresHoldingHalfOfViews))}` : ''} |`,
+      `| All ${d.searches} searches, in English and Spanish, published in the last ${d.windowDays} days | ${n(val(d.videosSeen))} | **${n(val(d.lures))}**, from ${n(val(d.lureChannels))} channels | ${typeof val(d.viewsOnLures) === 'number' ? `**${n(val(d.viewsOnLures))}**${typeof val(d.luresHoldingHalfOfViews) === 'number' ? `, ${concentrated(val(d.luresHoldingHalfOfViews))}` : ''}` : 'not given: see below'} |`,
       ...counts.map(row),
     ].join('\n'),
+    ...(d.correction ? [para(`**A correction.** ${readAgain(d.correction)}, and they held most of the views: that is why the views of this run are not given. The rules that made the mistake are fixed ([how](docs/DATA.md#changes-of-23-dec-2026-signal-set-v31-and-a-correction)).`)] : []),
     para(
       `${counts.length ? 'A video that searches of two kinds found counts in both rows, so the kinds do not add up. ' : ''}${
         control && typeof control.of === 'number' ? `Of the ${n(control.of)} videos only the control searches found (honest tutorials, reviews and official features on the same subjects), Baitline flagged ${n(control.value)}; none was labelled.` : ''
@@ -115,12 +119,12 @@ export function censusText(claims) {
     item(
       `**${n(lures)} of ${n(val(c.videosSeen))}** free-cheat videos were flagged as lures in the census of ${at} (Baitline's own verdict, signal set ${c.signalSet}). The census runs twice a day${d ? ', for free cheats and for other fake downloads in turns,' : ''} and rewrites these lines.`,
     ),
-    item(`**${n(views)} views** on those ${n(lures)} lures: views, not people.`),
+    ...(typeof views === 'number' ? [item(`**${n(views)} views** on those ${n(lures)} lures: views, not people.`)] : []),
     ...(hasTemplate ? [item(`**${pct1(t.value)}** of those views are on videos that share one description, ${copiedBy(t)}.`)] : []),
     ...(d
       ? [
           item(
-            `**${n(val(d.lures))} of ${n(val(d.videosSeen))}** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone, premium apps, AI apps, free Robux and Nitro, mods) were flagged as lures in the census of ${when(d.date)} (Baitline's own verdict, signal set ${d.signalSet}).`,
+            `**${n(val(d.lures))} of ${n(val(d.videosSeen))}** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone, premium apps, AI apps, free Robux and Nitro, mods) were flagged as lures in the census of ${when(d.date)} (Baitline's own verdict, signal set ${d.signalSet}).${d.correction ? ` ${readAgain(d.correction)}.` : ''}`,
           ),
         ]
       : []),

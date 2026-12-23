@@ -123,9 +123,9 @@ function Family({ id, n, i }) {
       <dl className="wrap figures">
         <div data-rise><dt>{tr(C.seen)}</dt><dd>{num(n.seen)}</dd></div>
         <div className="lit" data-rise style={{ '--i': 1 }}><dt>{tr(C.lures)}</dt><dd>{num(n.lures)}</dd></div>
-        <div data-rise style={{ '--i': 2 }}><dt>{tr(C.views)(n.half)}</dt><dd>{num(n.views)}</dd></div>
+        {n.views !== null && <div data-rise style={{ '--i': 2 }}><dt>{tr(C.views)(n.half)}</dt><dd>{num(n.views)}</dd></div>}
       </dl>
-      <p className="wrap small when" data-rise>{tr(C.date)(day(n.date), n.days)}</p>
+      <p className="wrap small when" data-rise>{n.wrong && `${tr(C.wrong)(num(n.wrong.n), num(n.wrong.of))} `}{tr(C.date)(day(n.date), n.days)}</p>
     </div>
   );
 }

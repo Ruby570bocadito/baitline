@@ -24,6 +24,7 @@ import { FEW_VIDEOS, roundViews, viewsTotal } from '../census/lib.ts';
 import { TOPICS, querySetNamed, querySetOfRun } from '../census/query-set.ts';
 import { templateGroups } from '../census/templates.ts';
 import { SIGNAL_SET } from '../src/signals.ts';
+import { corrected } from './corrections.ts';
 
 /** File name of a run (as census/lib.ts names it): 2026-12-20T11:47:33.015Z → 2026-12-20T1147. */
 const runName = (stamp: string): string => stamp.replace(/[:]/g, '').slice(0, 15);
@@ -279,7 +280,7 @@ function censusClaims(latest: any, run: any, runId: string, network: any, family
  *  tracker follows its lures, how long they stay up. */
 function downloadsClaims(latest: any, run: any, runId: string, network: any, survival: any, old: any) {
   return {
-    ...keepRunLevel(censusClaims(latest, run, runId, network, 'downloads'), old),
+    ...corrected(keepRunLevel(censusClaims(latest, run, runId, network, 'downloads'), old)),
     topics: {
       counts: (latest.topics ?? []).map((t: any) => ({ name: TOPICS[t.topic] ?? null, ...t })),
       scope: `the same run by kind of fake download: ${latest.topicRule ?? 'videos found by at least one census search of the topic'}. Views rounded to two significant figures`,
@@ -645,7 +646,7 @@ export function buildClaims(pub = join('data', 'public')) {
   const removals = read('removals.json');
   const reports = read('reports.json');
   const old = read('claims.json');
-  const census = latest && runId ? keepRunLevel(censusClaims(latest, run, runId, network), old?.census) : null;
+  const census = latest && runId ? corrected(keepRunLevel(censusClaims(latest, run, runId, network), old?.census)) : null;
   // Where the numbers of a family's run come from. Without the run file, the run-level numbers of the same run are kept
   // (keepRunLevel), and so is this line.
   const source = (file: string, id: string, runFile: any, before: any, section: any): string =>

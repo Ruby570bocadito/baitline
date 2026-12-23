@@ -32,7 +32,7 @@ after(() => rmSync(made.root, { recursive: true, force: true }));
 test('the numbers are the published ones, each family of searches with its own', () => {
   const claims = json('data', 'public', 'claims.json');
   const now: any = repoFacts();
-  const same = (f: any, c: any) => assert.deepEqual(f, { date: c.date, days: c.windowDays, region: c.region, seen: c.videosSeen.value, lures: c.lures.value, views: c.viewsOnLures.value, half: c.luresHoldingHalfOfViews.value });
+  const same = (f: any, c: any) => assert.deepEqual(f, { date: c.date, days: c.windowDays, region: c.region, seen: c.videosSeen.value, lures: c.lures.value, views: c.viewsOnLures.value, half: c.luresHoldingHalfOfViews.value, wrong: c.correction ? { n: c.correction.wrong, of: c.correction.readAgain } : null });
   same(now.census, claims.census);
   if (claims.downloads) same(now.downloads, claims.downloads);
   else assert.equal(now.downloads, null, 'no block of the second family yet: the page says nothing of it');
