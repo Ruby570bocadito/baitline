@@ -1,10 +1,10 @@
 # Round 2: pre-registration
 
-**Status: prepared, not drawn.** Written on 20 Dec 2026, before any round-2 sample, seed or label exists; the shipped set
-it names and the sizes were changed on 22 and 23 Dec 2026, still before any of them (see "What is measured" and "Population
-and sample"). The order is fixed: (1) make the seed, (2) write its hash below, commit this file and publish the commit (a Devpost update or a
-public issue), (3) draw, (4) label, (5) freeze the labels, (6) evaluate. `node analysis/round2.ts draw` refuses to run
-unless the seed's hash is in this file as committed.
+**Status: prepared, not drawn.** Written on 20 Dec 2026, before any round-2 sample, seed or label exists; the shipped
+set it names and the sizes were changed on 22 and 23 Dec 2026, still before any of them (see "What is measured" and
+"Population and sample"). The order is fixed: (1) make the seed, (2) write its hash below, commit this file and
+publish the commit (a Devpost update or a public issue), (3) draw, (4) label, (5) freeze the labels, (6) evaluate.
+`node analysis/round2.ts draw` refuses to run unless the seed's hash is in this file as committed.
 
 Round 1 ([EVALUATION.md](EVALUATION.md)) measured signal set v1 with two AI annotators and no person. Its numbers
 stay as they are: round 2 is a new sample, new labels and a new section, never merged with round 1.
