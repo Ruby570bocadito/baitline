@@ -34,7 +34,7 @@ const args = process.argv.slice(2);
 const FRAMES = args.find((a) => a.startsWith('--frames='))?.slice(9);
 const ONLY = args.find((a) => a.startsWith('--only='))?.slice(7);
 const WIDTH = 800;
-const HEIGHT = 792;
+const HEIGHT = 826;
 const CHROME =
   process.env.CHROME ??
   [

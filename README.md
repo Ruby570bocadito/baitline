@@ -60,7 +60,7 @@ chooses.
 <table>
   <tr>
     <td width="33%" align="center" valign="top"><a href="https://baitline.vercel.app#game"><img src="docs/img/phone-game.png" alt="The game on a phone: a made-up video that offers GTA 6 for PC, its giveaway words lit in yellow, and the answer: Bait. You saw it."></a></td>
-    <td width="33%" align="center" valign="top"><a href="https://baitline.vercel.app#check"><img src="docs/img/phone-check.png" alt="The checker on a phone: Looks like bait, 4 warning signs, each one quoted from a made-up text with its reason."></a></td>
+    <td width="33%" align="center" valign="top"><a href="https://baitline.vercel.app#check"><img src="docs/img/phone-check.png" alt="The checker on a phone: Looks like bait, 5 warning signs, each one quoted from a made-up text with its reason."></a></td>
     <td width="33%" align="center" valign="top"><a href="https://baitline.vercel.app/check"><img src="docs/img/phone-file.png" alt="The file check on a phone: This is a Windows program inside a locked ZIP, with a drawing of a chest that holds Loader.exe."></a></td>
   </tr>
   <tr>
