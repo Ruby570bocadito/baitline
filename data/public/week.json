@@ -1,9 +1,9 @@
 {
- "generatedAt": "2026-12-22T06:50:34.706Z",
+ "generatedAt": "2026-12-23T11:37:35.154Z",
  "windowDays": 7,
  "recentDays": 14,
- "weekFrom": "2026-12-15T06:50:34.706Z",
- "weekTo": "2026-12-22T06:50:34.706Z",
+ "weekFrom": "2026-12-16T11:37:35.154Z",
+ "weekTo": "2026-12-23T11:37:35.154Z",
  "trackingSince": "2026-12-21T09:28:27.147Z",
  "firstWeek": true,
  "rule": "The census lure with the most views among those first seen by the census (in any run) in the 7 days before the last census and published in the 14 days before it. If there is none: the most viewed lure of the last census published in those 14 days; if there is none either: the most viewed lure of the last census. In the census's first week (firstWeek) every lure is first seen this week, so the first rule means \"published in the last 14 days\" (basis firstWeek).",
@@ -11,31 +11,33 @@
  "basis": "firstWeek",
  "fallback": false,
  "fallbackReason": null,
- "candidates": 81,
- "firstSeenThisWeek": 269,
+ "candidates": 159,
+ "firstSeenThisWeek": 503,
  "lure": {
-  "redactedTitle": "Roblox executor · free · 2026",
-  "viewsBand": "tens of thousands",
+  "redactedTitle": "Roblox script hub · free · 2026",
+  "viewsBand": null,
   "publishedIn": {
-   "unit": "month",
-   "from": "2026-12-01",
+   "unit": "year",
+   "from": "2026-01-01",
    "to": "2026-12-31"
   },
-  "firstSeen": "2026-12-21",
+  "firstSeen": "2026-12-23",
   "stillUp": true,
   "signals": [
-   "undetected_claim",
-   "link_in_pinned_comment"
+   "link_shortener",
+   "bait_title"
   ],
   "signalLabels": [
-   "Promises \"undetected\", \"no ban\" or \"virus free\"",
-   "Moves the download link to a comment or a post"
+   "Hides the download behind a link shortener",
+   "The title offers a cheat, a crack or a hacked app"
   ],
   "game": "Roblox",
-  "promise": "executor",
+  "promise": "script hub",
   "downloadLink": {
-   "present": false,
-   "hosts": [],
+   "present": true,
+   "hosts": [
+    "rkns[.]link"
+   ],
    "sharedWithOtherChannels": false,
    "otherChannels": 0
   }
@@ -43,7 +45,7 @@
  "traceability": {
   "rule": "at least 10 of the census videos on disk (the lure among them) share the card's head, \"free\", views band and publication period: the period is the week if they do, else the month, else the year, and then the views band is dropped. The census sees only the top search results, so this is a lower bound of what a search would have to sift through: hard to trace, not impossible",
   "minimum": 10,
-  "matchingCensusVideos": 11,
+  "matchingCensusVideos": 20,
   "met": true
  },
  "rounding": {
