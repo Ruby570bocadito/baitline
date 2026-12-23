@@ -104,8 +104,8 @@
   }
  ],
  "concurrentWindow": null,
- "checks": 1,
- "lastCheck": "2026-12-21",
+ "checks": 2,
+ "lastCheck": "2026-12-23",
  "status": "planned on 2026-12-20: batch A to be reported on 2026-12-23 and batch B on 2026-12-30; nothing reported yet",
  "scope": "counts only. With 15 and 15 channels the experiment is small: a difference between the batches is a signal, not proof that the reports caused the removals; a removal may be YouTube acting on anyone's report, on its own review, or the uploader deleting the video; and YouTube may act on a network of channels across the batches (withoutLinked)"
 }
