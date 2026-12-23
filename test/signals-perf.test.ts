@@ -189,7 +189,7 @@ test('the faster reading gives the same answers on the hostile texts', () => {
     assert.deepEqual(signalSpans(DESCRIPTIONS[name], ALL), [], name);
   }
   // The real wording on one long line still counts.
-  assert.deepEqual(scoreVideo(CHEAT, DESCRIPTIONS['"pass:x " 14,285 times on one line']).signals, ['archive_password']);
+  assert.deepEqual(scoreVideo(CHEAT, DESCRIPTIONS['"pass:x " 14,285 times on one line']).signals, ['archive_password', 'bait_title']);
   assert.equal(signalSpans(DESCRIPTIONS['"pass:x " 14,285 times on one line'], ['archive_password']).length, 14_285);
-  assert.deepEqual(scoreVideo(CHEAT, DESCRIPTIONS['6,250 file-host links']).signals, ['file_host']);
+  assert.deepEqual(scoreVideo(CHEAT, DESCRIPTIONS['6,250 file-host links']).signals, ['file_host', 'bait_title']);
 });

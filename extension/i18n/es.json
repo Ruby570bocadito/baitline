@@ -51,6 +51,8 @@
   "reason_link_in_pinned_comment": { "message": "esconder el enlace en un comentario o una publicación es un truco típico de estas estafas", "description": "Why quoted \"link in the pinned comment\" or a link to a post of the channel (youtube.com/post/...) is a warning sign." },
   "reason_chat_download": { "message": "lo que se reparte por chat no pasa ningún control", "description": "Why a quoted Discord or Telegram download is a warning sign." },
   "reason_talks_to_ai": { "message": "esta frase parece escrita para lectores de IA, como moderadores automáticos, no para ti", "description": "Why a quoted sentence addressed to an AI reader is a warning sign. Do not claim it fools anyone: it seems written for AI readers." },
+  "reason_bait_title": { "message": "este es el cebo de siempre en estas estafas", "description": "Why the quoted words of the title (\"Photoshop Crack\", \"Nitro Generator\") are a warning sign. Only shown next to another sign." },
+  "reason_download_link": { "message": "esto no es una tienda oficial: no puedes saber qué te estás bajando", "description": "Why a quoted download link to a site outside YouTube and the official stores is a warning sign. Only shown when the title offers a cheat, a crack or a hacked app. Do not say the site is bad: say what cannot be known." },
 
   "cautionTitle": { "message": "Una señal de alarma. Cuidado con las descargas de este vídeo.", "description": "Title of the smaller note shown on a video with exactly one warning sign." },
 
@@ -122,5 +124,7 @@
   "signal_undetected_claim": { "message": "Dice que es «indetectable» o «sin virus», y nadie puede prometer eso", "description": "Warning sign. Must not read as a selling point." },
   "signal_link_in_pinned_comment": { "message": "Esconde el enlace de descarga en un comentario o una publicación", "description": "Warning sign." },
   "signal_chat_download": { "message": "Reparte la descarga por un chat de Discord o Telegram, sin ningún control", "description": "Warning sign." },
-  "signal_talks_to_ai": { "message": "Tiene una frase que parece escrita para lectores de IA, no para ti", "description": "Warning sign." }
+  "signal_talks_to_ai": { "message": "Tiene una frase que parece escrita para lectores de IA, no para ti", "description": "Warning sign." },
+  "signal_bait_title": { "message": "Ofrece un truco, un crack o una app pirateada: el cebo de siempre", "description": "Warning sign. Never counts alone: it is always next to another one." },
+  "signal_download_link": { "message": "La descarga está en una web que no es una tienda oficial", "description": "Warning sign. Only when the title offers a cheat, a crack or a hacked app." }
 }

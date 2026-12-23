@@ -6,7 +6,7 @@
 import { quoteCommand, type Step } from '../../src/command.ts';
 import { hostOf } from '../../src/defang.ts';
 import {
-  SIGNALS, commandsIn, isChatHost, isFileHost, isShortener, linksIn, normalise, passwordsIn, scoreVideo, signalSpans, withoutPasswords, type SignalId,
+  SIGNALS, commandsIn, isChatHost, isFileHost, isShortener, linksIn, normalise, offerSpan, passwordsIn, scoreVideo, signalSpans, withoutPasswords, type SignalId,
 } from '../../src/signals.ts';
 import { displayHost, linkTarget, watchVideoId } from './youtube.ts';
 
@@ -104,10 +104,10 @@ export function tabState(href: string, video: Video | null, ctx: Context): TabSt
 }
 
 /** The signals that mean the video offers a download: a command that brings one, a game with no official version for that
- *  device, a locked archive, a file host, a shortened link, a chat download, a link in a comment or a post, or a request to
- *  turn off a protection. */
+ *  device, a locked archive, a file host, a shortened link, a chat download, a link in a comment or a post, a link to the
+ *  download on a site that is no store, or a request to turn off a protection. */
 const DOWNLOAD_SIGNALS: readonly SignalId[] = [
-  'run_command', 'fake_release', 'archive_password', 'file_host', 'link_shortener', 'chat_download', 'link_in_pinned_comment', 'disable_antivirus',
+  'run_command', 'fake_release', 'archive_password', 'file_host', 'link_shortener', 'chat_download', 'link_in_pinned_comment', 'disable_antivirus', 'download_link',
 ];
 
 /** Whether the evidence shows a download being offered. Without it (only "undetected" claims, a sentence for AI readers, or
@@ -263,6 +263,9 @@ export function evidence(video: Video | null, signals: readonly SignalId[]): Evi
       }
       for (const span of signalSpans(text, ordered)) keep(text, span.start, span.end, span.signal);
     }
+    // The words of the title that offer it: never shown for a title that carries no such sign.
+    const offer = ordered.includes('bait_title') ? offerSpan(video.title) : null;
+    if (offer) keep(video.title, offer.start, offer.end, 'bait_title');
   }
   const quoted = ordered.filter((id) => found.get(id)).slice(0, MAX_QUOTES);
   return [

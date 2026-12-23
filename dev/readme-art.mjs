@@ -111,7 +111,7 @@ function howSvg(fonts) {
   const c = { x: 588, y: 280, r: 150 };
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="t d">
 <title id="t">How Baitline works</title>
-<desc id="d">The public text of a video goes through ten readable rules, and the same rules serve the extension, the website and the census.</desc>
+<desc id="d">The public text of a video goes through twelve readable rules, and the same rules serve the extension, the website and the census.</desc>
 <style>
 ${fontFaces(fonts)}
 ${TYPE}
@@ -129,7 +129,7 @@ ${mark(68, 262, 'mediafire[.]com/…', 212)}${mark(68, 316, 'Password: 1234', 17
 <path class="wire" d="M394 280H426"/>
 <circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="#114050"/>
 <g transform="translate(${c.x - 74} ${c.y - 142}) scale(.6)">${pal('focus')}</g>
-<g text-anchor="middle"><text class="big" x="${c.x}" y="${c.y + 24}" font-size="36" letter-spacing="-1">10 readable</text><text class="big" x="${c.x}" y="${c.y + 62}" font-size="36" letter-spacing="-1">warning signs</text>
+<g text-anchor="middle"><text class="big" x="${c.x}" y="${c.y + 24}" font-size="36" letter-spacing="-1">12 readable</text><text class="big" x="${c.x}" y="${c.y + 62}" font-size="36" letter-spacing="-1">warning signs</text>
 <text class="body" x="${c.x}" y="${c.y + 98}" font-size="19">2 or more: it warns</text></g>
 ${outs.map(([, , y]) => `<path class="wire" d="M${c.x + c.r + 12} ${c.y + (y + 34 - c.y) * 0.18}C${c.x + c.r + 62} ${c.y + (y + 34 - c.y) * 0.18} ${c.x + c.r + 34} ${y + 34} ${c.x + c.r + 88} ${y + 34}"/>`).join('')}
 ${outs.map(([h, t, y]) => `<rect x="842" y="${y - 26}" width="394" height="120" rx="26" fill="#16384A"/><text class="big" x="870" y="${y + 24}" font-size="30" letter-spacing="-.7">${h}</text><text class="body" x="870" y="${y + 60}" font-size="19.500">${t}</text>`).join('\n')}

@@ -30,7 +30,7 @@ test('a lure that hides the link in the pinned comment and asks to remove the an
 
 test('a shortener counts', () => {
   const s = scoreVideo('GTA 5 Mod Menu free', 'Get Mod Menu: https://cutt.ly/xyz Archive passcode: 1234');
-  assert.deepEqual(s.signals.sort(), ['archive_password', 'link_shortener']);
+  assert.deepEqual(s.signals.sort(), ['archive_password', 'bait_title', 'link_shortener']);
 });
 
 test('an honest warning video is not a lure', () => {
@@ -129,8 +129,8 @@ test('signalSpans marks the words and links that set off each signal, defanged l
 
 // --- v2.3: links a lure writes another way (engineering review of 20 Dec 2026) -------------------------------------
 
-test('v3.0 is the current set (its own rules: test/signals-v3.test.ts)', () => {
-  assert.equal(SIGNAL_SET, 'v3.0');
+test('v3.1 is the current set (its own rules: test/signals-v31.test.ts)', () => {
+  assert.equal(SIGNAL_SET, 'v3.1');
 });
 
 test('v2.3: a file host still counts without "https://", on a subdomain, or with a final dot', () => {
@@ -142,7 +142,7 @@ test('v2.3: a file host still counts without "https://", on a subdomain, or with
     'https://store-eu-1.gofile.io/download/fixture-notreal',
   ]) {
     const s = scoreVideo('Free Roblox Executor 2026', `Loader: ${link}\nPassword: 1234`);
-    assert.deepEqual(s.signals, ['archive_password', 'file_host'], link);
+    assert.deepEqual(s.signals, ['archive_password', 'file_host', 'bait_title'], link);
     assert.equal(s.verdict, 'lure', link);
   }
   for (const link of ['cutt.ly/fixture-notreal', 'https://cutt.ly./fixture-notreal', 'https://www.tinyurl.com/fixture-notreal']) {

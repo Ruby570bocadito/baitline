@@ -45,7 +45,7 @@ const world = (): FakeWorld => ({
     },
     {
       id: 'fxSusp00001',
-      title: 'Valorant cheat free',
+      title: 'Valorant settings 2026',
       description: 'Undetected and safe, more soon',
       publishedAt: '2026-12-10T10:00:00Z',
       channelId: 'UCfxChannelB000000000000',

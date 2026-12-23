@@ -25,6 +25,6 @@ test('the specimens are paraphrases, not real paragraphs, and keep the signals t
   assert.doesNotMatch(by.minecraft.description, /fully compliant|better SEO|just another term/i, 'the Minecraft specimen copies a real paragraph');
   assert.doesNotMatch(by.roblox.description, /Get Real Executor|Runs quietly without getting flagged/i, 'the Roblox specimen copies real lines');
   // The sentence addressed to an AI reader is the finding, so it stays, and with the cheat title it is still a signal.
-  assert.deepEqual(scoreVideo(refang(by.minecraft.title), refang(by.minecraft.description)).signals, ['talks_to_ai']);
-  assert.deepEqual(scoreVideo(refang(by.roblox.title), refang(by.roblox.description)).signals, ['undetected_claim', 'link_in_pinned_comment']);
+  assert.deepEqual(scoreVideo(refang(by.minecraft.title), refang(by.minecraft.description)).signals, ['talks_to_ai', 'bait_title']);
+  assert.deepEqual(scoreVideo(refang(by.roblox.title), refang(by.roblox.description)).signals, ['undetected_claim', 'link_in_pinned_comment', 'bait_title']);
 });

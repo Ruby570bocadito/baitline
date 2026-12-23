@@ -56,12 +56,27 @@
 //         were. On the 1,214 distinct videos of the two raw exports (cheat searches, none with a command) 9 videos go
 //         from suspicious to lure and 3 from clean to suspicious, one of these a control video; none loses a signal
 //         (docs/DATA.md). No blind round has measured it yet.
+//   v3.1  what the title gives away, and fewer false alarms. "Photoshop crack", "aimbot free download", "Nitro generator":
+//         the title often says what is on offer, and v3.0 only read it to open the gate. Two new signals that count only
+//         beside another one, never alone: bait_title (the title offers a cheat, a crack, a hacked app, a generator or a
+//         script) and download_link (a link to it on a site that is no official store). Neither counts under a title that
+//         asks, warns, teaches or tells a story, for a maker's own trial, nor for a cheat only named beside a weak sign,
+//         which may be a paid one. 56 more link lockers and short links, and Discord invites on dsc.gg.
+//         And honest videos are left alone more often: the gate no longer opens on a cheat sheet, study hacks, an exam to
+//         crack or an ESP32; "avoid links in comments" points to none; a Discord "to get help" hands out nothing; the
+//         short links and shared files class notes come with say nothing under an ordinary title; and several weak signs
+//         are dropped, as one was, when both the title and the text ask or warn. It comes from reading, on 22 and 23 Dec
+//         2026, what v3.0 missed in the labels of round 1 and in searches made for this, and what it flagged wrongly: two
+//         of the 33 videos of the first downloads census that could be read again, which held most of its views. On the
+//         1,214 distinct videos of the two raw exports 232 more of the 849 from the lure searches are lures (211 to 443),
+//         and 2 more of the 365 control videos (2 to 4); none stops being one. docs/DATA.md gives what was read, blind
+//         and not, and what still gets through. No blind round has measured it yet.
 // SIGNAL_SET is written into every census run, so a change of rules never looks like a change in the world.
 
 import { findCommands, type Command } from './command.ts';
 import { findLinks, hostOf, trimDots, trimEnd } from './defang.ts';
 
-export const SIGNAL_SET = 'v3.0';
+export const SIGNAL_SET = 'v3.1';
 
 export type SignalId =
   | 'run_command'
@@ -73,7 +88,9 @@ export type SignalId =
   | 'undetected_claim'
   | 'link_in_pinned_comment'
   | 'chat_download'
-  | 'talks_to_ai';
+  | 'talks_to_ai'
+  | 'bait_title'
+  | 'download_link';
 
 export interface Signal {
   id: SignalId;
@@ -81,9 +98,11 @@ export interface Signal {
   label: string;
   /** The set that last changed this signal's rule (its words or hosts). How every signal reads the text (normalise())
    *  is not part of any rule. */
-  since: 'v1' | 'v2' | 'v2.1' | 'v2.2' | 'v2.3' | 'v3.0';
+  since: 'v1' | 'v2' | 'v2.1' | 'v2.2' | 'v2.3' | 'v3.0' | 'v3.1';
   /** Enough for the full warning on its own: it counts as two (v3.0; see scoreVideo). */
   strong?: true;
+  /** Counts only beside another sign, never alone (v3.1; see scoreVideo). */
+  beside?: true;
   test: (title: string, description: string) => boolean;
   /** Global patterns that find the words this signal reacts to, to show them to the reader. The signal runs them on two
    *  readings of the text (as written, and normalise()); signalSpans() maps what they find back to the text as written. */
@@ -396,9 +415,22 @@ const unicode = (source: string, flags = 'giu') => new RegExp(source, flags);
 
 // "ESP" is a wallhack, but "[ESP]" or "(ESP)" in a title means "in Spanish", and so does "| ESP" or "- ESP" at its end
 // (v2.2). v2.2 adds the Spanish words ("ejecutor", "inyector", "mod menú", "hackear") and the plurals that Spanish
-// titles borrow from English ("HACKS", "CHEATS", "executors").
+// titles borrow from English ("HACKS", "CHEATS", "executors"). v3.1 leaves out their everyday uses, which opened the gate on
+// honest videos, most of them for students: "Python cheat sheet", "GTA cheat codes", "10 study hacks", "hacks for exams",
+// "Minecraft building hacks", a Java executor, a fuel injector, an ESP-32 board.
+const AT_SCHOOL_OR_HOME =
+  '(?:study(?:ing)?|school|college|uni(?:versity)?|students?|exams?|revision|homework|maths?|science|note[- ]taking|reading|writing|essay|productivity|planner|life|everyday|daily|' +
+  'food|cooking|kitchen|baking|cleaning|laundry|home|house|room|diy|crafts?|travel|packing|camping|beauty|hair|makeup|nails?|skincare|fashion|clothing|parenting|mom|baby|budget|career|job|interview|' +
+  'health|fitness|gym|diet|sleep|brain|psychology|camera|photo(?:graphy)?|drawing|guitar|piano|garden(?:ing)?|ikea|lego|disney|excel|powerpoint|notion|canva|' +
+  'build(?:ing)?|redstone|decorat(?:ion|ing)|design|interior|furniture|storage)';
+const FOR_SCHOOL_OR_HOME =
+  '(?:for|to|de|para) (?:(?:your|the|la|el|los|las|tu) )?(?:school|study\\p{L}*|students?|exams?|class(?:es)?|college|homework|life|home|kitchen|cooking|travel\\p{L}*|' +
+  'estudi\\p{L}*|escuela|cole(?:gio)?|clase|ex[aá]men(?:es)?|vida|casa|cocina|viaj\\p{L}*|limpi\\p{L}*|organi[sz]\\p{L}*)';
 const CHEAT_TITLE = unicode(
-  `${W0}(?:cheats?|hacks?|executors?|injectors?|mod ?men[uú]|men[uú] mod|aimbot|(?<![[(/])esp(?![\\])/])|wallhack|hacked client|` +
+  `${W0}(?:(?<!${W0}sims(?: ?\\d)? )cheats?(?![- ](?:sheets?|codes?|days?|meals?)${W1})|(?<!${W0}${AT_SCHOOL_OR_HOME}[- ])hacks?(?! ${FOR_SCHOOL_OR_HOME}${W1})|` +
+    `(?<!${W0}(?:java|spring|spark|thread(?:[- ]?pool)?|airflow|jenkins)[- ])executors?(?! (?:framework|service|of)${W1})|` +
+    `(?<!${W0}(?:fuel|diesel|petrol|gas)[- ])injectors?(?! (?:pumps?|nozzles?|cleaner|seals?)${W1})|` +
+    `mod ?men[uú]|men[uú] mod|aimbot|(?<![[(/])esp(?![\\])/]|[- ](?:32|8266|now|home|idf)${W1})|wallhack|hacked client|` +
     `script hub|robux|ejecutor(?:es)?|inyector(?:es)?|hackear)${W1}`,
   'iu',
 );
@@ -412,18 +444,64 @@ const tagAt = (title: string) => LANGUAGE_TAG_AT_END.exec(title)?.index ?? title
 
 // v3.0: the other fake downloads, in both languages. Like the cheat words, they only open the gate of the signals that
 // need a title about such a download (baitTitle, below); none of them is a sign by itself. "Cracked at Fortnite" is a
-// good player, not a cracked program.
+// good player, not a cracked program. v3.1: nor is an exam to crack ("How to crack NEET in the first attempt"), a cracked
+// screen or "un crack del fútbol"; a pack of "Premiere Pro free transitions" is not the program; and scripts for a game
+// executor open the gate too ("Blox Fruits script no key").
 const GTA_6 = '(?:gta|grand theft auto)[ -]?(?:6|vi|six|seis)';
 const MONEY = '(?:nitro|robux|v-?bucks|pavos|minecoins|gift ?cards?|tarjetas? (?:de )?regalo)';
+/** What people crack that is no program. */
+const NO_PROGRAM =
+  `(?:(?:your|his|her|my|their|our|open|down|up|into|cocaine|epidemic|eggs?|jokes?|knuckles|passwords?|hash(?:es)?|wi-?fi|wpa\\d?|pins?|contrase[ñn]as?|encryption|codes?|ciphers?)${W1}|(?:the|an?|any|this|every) (?!app|software|game|program|photoshop|windows)|` +
+  `del? (?:f[uú]tbol|bal[oó]n|deporte|equipo|barrio|mundial|champions|liga|tenis|baloncesto)${W1}|(?:in|on) (?:the|a|my|your) (?:wall|wind|screen|ice|road|ceiling|phone|glass|tooth|concrete|floor|foundation))`;
+const CRACK = unicode(
+  `${W0}(?<!${W0}(?:un|unos|eres|qu[eé]) )(?:pre-?)?(?:crack(?:s|ead[oa]s?|ear)?(?! ${NO_PROGRAM})|` +
+    `cracked(?! (?:at|on|in|player|aim|my|the|his|her|open|up|screens?|phones?|iphones?|ipads?|glass|heels?|lips|walls?|ribs?|wind\\p{L}*|eggs?|concrete|skin|teeth|tooth)${W1}))${W1}`,
+);
+/** An exam, an interview or a job to crack. */
+const EXAM = unicode(
+  `${W0}(?:exams?|ex[aá]men(?:es)?|interviews?|entrevistas?|jobs?|jee|neet|upsc|ssc|cgl|ias|ips|cuet|nda|clat|rrb|ntpc|ibps|sbi|ctet|cbse|icse|ielts|toefl|gre|gmat|lsat|mcat|usmle|olympiads?|` +
+    `(?:first|1st|one|single) attempt|syllabus|aptitude|placements?|internships?|faang|leetcode|dsa|toppers?|oposici[oó]n(?:es)?|selectividad|ebau|pau)${W1}`,
+  'iu',
+);
+const KEYGEN = unicode(`${W0}(?:key ?gens?(?! music)|kms(?:pico|auto)?|pre-?activated|preactivad[oa]s?)${W1}`);
+const ACTIVATOR = unicode(`${W0}(?:activators?|activador(?:es)?)${W1}`);
+/** Things made with or for a paid program: presets, templates, a trial, a course. */
+const NOT_THE_PROGRAM =
+  '(?! (?:trials?|prueba|presets?|transitions?|transiciones|templates?|plantillas?|plug-?ins?|luts?|overlays?|packs?|sounds?|sonidos|effects?|efectos|titles?|t[ií]tulos|courses?|cursos?|tutorials?|tutorial(?:es)?|' +
+  'class(?:es)?|clases?|lessons?|resources?|recursos|assets?|projects?|proyectos?|alternatives?|alternativas?|icons?|iconos|fonts?|fuentes|samples?|loops?|beats?|drum kits?|tips|shortcuts?|atajos|vs)(?![\\p{L}\\p{N}_]))';
+/** Paid apps "free" or "unlocked". */
+const PREMIUM = [
+  unicode(`${W0}(?:premium|pro|plus|full version|versi[oó]n (?:completa|full|premium|pro)) (?:for )?(?:free|gratis|unlocked|desbloquead[oa]|crack(?:ed)?|mod|hack|lifetime|de por vida)${W1}${NOT_THE_PROGRAM}`),
+  unicode(`${W0}(?:free|gratis|unlocked|desbloquead[oa]) (?:\\p{L}+ ){0,2}(?:premium|pro|full version|versi[oó]n completa)${W1}${NOT_THE_PROGRAM}`),
+];
+/** Generators of Nitro, Robux, V-Bucks or gift cards. */
+const GENERATOR = unicode(`${W0}${MONEY} (?:\\p{L}+ ){0,2}(?:generators?|generador(?:es)?|hack)${W1}|${W0}(?:generador de|generator (?:for|of)) (?:\\p{L}+ )?${MONEY}${W1}`);
+/** Scripts for a game executor: "Blox Fruits script no key", "Meow Hub V1.2 keyless", "script auto steal". */
+const EXPLOIT = '(?:no key|key ?less|sin key|sin clave|auto[- ]?(?:farm|steal|raid|quest|fish|collect|parry|aim|shoot|win)|silent aim|aimbot|rapid fire|no recoil|kill aura|god mode|dupe)';
+/** Games inside Roblox that people look up scripts for: a script for one of them is always for an executor. */
+const ROBLOX_GAME =
+  '(?:blox ?fruits?|steal an? \\p{L}+|grow a garden|adopt me|pls donate|mm2|murder mystery(?: 2)?|brookhaven|da hood|arsenal|bedwars|99 nights(?: in the forest)?|fisch|king legacy|blade ball)';
+const SCRIPT = unicode(
+  `${W0}(?:scripts?|hub)${W1}[^\\n]{0,80}?${W0}${EXPLOIT}${W1}|${W0}${EXPLOIT}${W1}[^\\n]{0,80}?${W0}(?:scripts?|hub)${W1}|` +
+    `${W0}${ROBLOX_GAME}${W1}[^\\n]{0,30}?${W0}scripts?${W1}|${W0}scripts?${W1}[^\\n]{0,30}?${W0}${ROBLOX_GAME}${W1}`,
+);
+/** "Warzone Unlock All", "Unlocker", "Unlock tool": every paid skin of a shooter at once. Many are sold (offerOf). */
+const UNLOCKER = unicode(
+  `${W0}(?:warzone|cod|call of duty|black ops|bo ?[67]|mw ?[234]|modern warfare|valorant|fortnite|r6|rainbow six|apex|cs ?2|marvel rivals)${W1}[^\\n]{0,40}?${W0}(?:unlock(?:er)? (?:all|tools?)|(?:camo |skin |weapon )?unlocker)${W1}|` +
+    `${W0}(?:unlock (?:all|tools?)|unlocker)${W1}[^\\n]{0,40}?${W0}(?:warzone|cod|call of duty|black ops|bo ?[67]|mw ?[234]|modern warfare|valorant|fortnite|r6|rainbow six|apex|cs ?2|marvel rivals)${W1}`,
+);
+/** A game somebody makes: Roblox Studio, "how to make an auto farm script". */
+const MAKING_ONE = unicode(`${W0}(?:roblox studio|scripting|how to (?:make|script|code|create|program|build)|c[oó]mo (?:hacer|crear|programar))${W1}`, 'iu');
 const FAKE_DOWNLOAD_TITLE = [
-  // Cracks, keys and activators.
-  unicode(`${W0}(?:pre-?)?(?:crack(?:s|ead[oa]s?|ear)?|cracked(?! (?:at|on|in|player|aim)${W1})|key ?gens?|repacks?|activators?|activador(?:es)?|kms(?:pico|auto)?|pre-?activated|preactivad[oa]s?)${W1}`),
+  // Keys and activators (cracks and scripts are read apart, in baitTitle).
+  KEYGEN,
+  ACTIVATOR,
+  unicode(`${W0}repacks?${W1}`),
   unicode(`${W0}(?:serial|product|licen[sc]e|activation) (?:keys?|numbers?|codes?)${W1}|${W0}(?:claves?|licencias?) (?:de (?:producto|licencia|activaci[oó]n)|gratis)${W1}`),
   unicode(`${W0}(?:activate|activar?) (?:windows|office)${W1}`),
   // Premium or modded apps, and APKs: apps from outside the store.
   unicode(`${W0}(?:apks?|modded apps?|apps? (?:mod(?:ded)?|modificad[oa]s?|hack(?:ead[oa]s?)?|crackead[oa]s?))${W1}`),
-  unicode(`${W0}(?:premium|pro|plus|full version|versi[oó]n (?:completa|full|premium|pro)) (?:for )?(?:free|gratis|unlocked|desbloquead[oa]|crack(?:ed)?|mod|hack|lifetime|de por vida)${W1}`),
-  unicode(`${W0}(?:free|gratis|unlocked|desbloquead[oa]) (?:\\p{L}+ ){0,2}(?:premium|pro|full version|versi[oó]n completa)${W1}`),
+  ...PREMIUM,
   // Generators of Nitro, Robux, V-Bucks or gift cards.
   unicode(`${W0}${MONEY} (?:\\p{L}+ )?(?:generators?|generador(?:es)?|free|gratis|hack)${W1}|${W0}(?:free|gratis|generador de|generator (?:for|of)) (?:\\p{L}+ )?${MONEY}${W1}`),
   // Browser extensions for a game or a chat.
@@ -436,6 +514,14 @@ const SHORTENERS = new Set([
   'bit.ly', 'cutt.ly', 'tinyurl.com', 't.co', 'rb.gy', 'shorturl.at', 'is.gd', 'linkvertise.com', 'link-target.net',
   'lootlabs.gg', 'loot-link.com', 'lootdest.org', 'direct-link.net', 'work.ink', 'sub2unlock.com', 'social-unlock.com',
   'boost.ink', 'rekonise.com', 'adf.ly', 'ouo.io', 'shrinkme.io', 'exe.io', 'share.google', 'goo.gl',
+  // v3.1: more short links that only open after ads, a survey or a subscription, as the public projects that skip them list
+  // them (bypass.vip, FastForward, Evo-Bypass, BypassNET, URL-Bypasser, bypassurl and vortixworld-end on GitHub, and
+  // uBlock Origin's list of link shorteners; read on 23 Dec 2026).
+  'linkvertise.net', 'link-to.net', 'link-center.net', 'link-hub.net', 'loot-links.com', 'lootlinks.co', 'lootlink.org', 'links-loot.com', 'linksloot.net', 'lootdest.com', 'lootdest.info',
+  'workink.net', 'rekonise.org', 'rkns.link', 'sub2unlock.net', 'sub2unlock.io', 'sub2unlock.me', 'sub4unlock.com', 'sub4unlock.io', 'sub4unlock.me', 'sub2get.com', 'link4sub.com',
+  'socialwolvez.com', 'mboost.me', 'bst.gg', 'booo.st', 'bstlar.com', 'bstshrt.com', 'boostylink.com', 'letsboost.net', 'subfinal.com', 'unlocknow.net', 'ytsubme.com', 'complete2unlock.com',
+  'link-unlock.com', 'link-unlocker.com', 'linkunlocker.com', 'adfoc.us', 'ouo.press', 'exey.io', 'cuty.io', 'cety.io', 'shorte.st', 'gplinks.co', 'gplinks.in', 'shrinkearn.com', 'shrtfly.com',
+  'adshrink.it', 'bc.vc', 'clk.sh', 'fc.lc', 'v.gd', 'paster.so', 'paster.gg', 'shortconnect.com', 'sfl.gl',
 ]);
 
 const FILE_HOSTS = new Set([
@@ -446,7 +532,7 @@ const FILE_HOSTS = new Set([
 /** Discord and Telegram, where a lure sends people for the download. The one list of chat hosts: the extension's choice
  *  next to a held link (extension/src/logic.ts) should read it from here, and CHAT_LINK below covers every one of them
  *  (test/signals.test.ts checks it). */
-export const CHAT_HOSTS: ReadonlySet<string> = new Set(['discord.gg', 'discord.com', 'discordapp.com', 't.me', 'telegram.me', 'telegram.dog']);
+export const CHAT_HOSTS: ReadonlySet<string> = new Set(['discord.gg', 'discord.com', 'discordapp.com', 'dsc.gg', 't.me', 'telegram.me', 'telegram.dog']);
 
 /** The longest name on any of the lists: a longer domain is on none of them. */
 const LONGEST_LISTED = Math.max(...[...SHORTENERS, ...FILE_HOSTS, ...CHAT_HOSTS].map((h) => h.length));
@@ -466,7 +552,9 @@ function listed(list: ReadonlySet<string>, host: string): boolean {
 // "tinyurl. com/…", "mega (dot) nz". Only the file hosts and shorteners above are read this way, so prose stays prose; and
 // a dot that may only end a sentence ("Baixe pelo mediafire. Com o arquivo…") needs the rest of an address after it.
 const BROKEN_DOT = '(?: {0,3}(?:\\.|[([{] ?(?:\\.|dot|punto) ?[)\\]}]) {0,3}| {1,3}(?:dot|punto) {1,3})';
-const BREAKABLE = [...SHORTENERS, ...FILE_HOSTS].filter((h) => h !== 't.co').sort((a, b) => b.length - a.length);
+/** Names so short that prose holds them by accident ("we play in v. gd"): only read whole. */
+const TOO_SHORT = new Set(['t.co', 'v.gd', 'bc.vc', 'fc.lc']);
+const BREAKABLE = [...SHORTENERS, ...FILE_HOSTS].filter((h) => !TOO_SHORT.has(h)).sort((a, b) => b.length - a.length);
 const BROKEN_HOST = unicode(
   `(?<![\\p{L}\\p{N}_@-])([([]?h[)\\]]?(?:tt|xx)ps?:\\/\\/ ?)?((?:www|m|app|download\\d{0,5})${BROKEN_DOT})?` +
     `(${BREAKABLE.map((h) => h.split('.').join(BROKEN_DOT)).join('|')})(?![\\p{L}\\p{N}_-])( ?\\/[^\\s<>"')\\]]{1,300})?`,
@@ -498,8 +586,10 @@ const hosts = (description: string) => linksIn(description).map((l) => hostOf(l.
 
 // v2.1: "Battle Pass:", "Season Pass:", "Game Pass:" and "WiFi password:" are not archive passwords.
 const NOT_AN_ARCHIVE = 'battle|season|game|xbox|premium|vip|royal|party|wi-?fi';
+// v3.1: "Password: none" locks nothing.
+const NO_PASSWORD = '(?!(?:none|n/a|not? (?:needed|required|password|need)|ninguna|no (?:hay|tiene|lleva|necesita))\\b)';
 const PASSWORD = new RegExp(
-  `\\b(?<!(?:${NOT_AN_ARCHIVE}) )(pass(?:word|code)?|pwd|key for unzip|archive (?:key|pass(?:word|code)?))\\s*[:：=]\\s*\\S+`,
+  `\\b(?<!(?:${NOT_AN_ARCHIVE}) )(pass(?:word|code)?|pwd|key for unzip|archive (?:key|pass(?:word|code)?))\\s*[:：=]\\s*${NO_PASSWORD}\\S+`,
   'gi',
 );
 // v2.2, Spanish: "Contraseña: 1234", "CONTRASEÑA DEL ARCHIVO: x", "Clave del RAR: x", "pass para descomprimir: x", "La
@@ -510,7 +600,7 @@ const ARCHIVE_ES = '(?:del?|de la|para(?: el| la)?)\\s+(?:archivo|zip|rar|7z|win
 const NOT_AN_ARCHIVE_ES = `${NOT_AN_ARCHIVE}|tu|su|tus|sus`;
 const PASSWORD_ES = unicode(
   `${W0}(?<!(?:${NOT_AN_ARCHIVE_ES}) )` +
-    `(?:contrase[ñn]a(?:\\s+${ARCHIVE_ES})?(?:\\s+es)?|(?:clave|pass(?:word)?)\\s+${ARCHIVE_ES}(?:\\s+es)?)\\s*[:：=]\\s*\\S+`,
+    `(?:contrase[ñn]a(?:\\s+${ARCHIVE_ES})?(?:\\s+es)?|(?:clave|pass(?:word)?)\\s+${ARCHIVE_ES}(?:\\s+es)?)\\s*[:：=]\\s*${NO_PASSWORD}\\S+`,
 );
 // v3.0: on cracks and packed apps the password also comes after a dash, when its name says it opens an archive ("RAR
 // password - 1234", "Contraseña del zip - 1234"), after "is:" ("Password is: 1234") and as "PW:".
@@ -592,7 +682,7 @@ const UNDETECTED_MALWARE = unicode(`${W0}(?:malware[- ]free|no malware|sin malwa
 // v2.5: ":" then blanks, stars or underscores and blanks is written so that only one split of the blanks can match
 // (`\s*[*_]*\s*` read the same words, but tried every split of a run of line breaks, quadratic time).
 const PINNED = [
-  /\b(?:all )?(?:links?|downloads?)\b[^.\n]{0,20}\bin (?:the )?(?:pinned|first|top) comments?\b/gi,
+  /\b(?:all )?(?:links?|downloads?)\b[^.\n]{0,20}\b(?:in|from) (?:the )?(?:pinned|first|top) comments?\b/gi,
   /:\s*(?:[*_]+\s*)?in (?:the )?(?:pinned|first) comments?\b/gi,
   /\blink in (?:the )?(?:pinned comment|comments?)\b/gi,
   /\b(?:check|see|read) (?:the )?(?:pinned|first) comment\b/gi,
@@ -620,13 +710,13 @@ const PINNED = [
 const DOWNLOAD_WORD = 'd[o0](?:w|vv|v)n[li1|][o0][a4]d(?:s|ing)?';
 const PLACED = [
   unicode(
-    `${W0}(?:links?|${DOWNLOAD_WORD}|files?|cracks?|apks?|setup|installers?|activator|keygen|passwords?|mods?)(?: links?)?(?:\\s{0,2}[:–—-]\\s{0,2}|\\s)(?:(?:is|are|it'?s|will be|here|down|below|available|posted|both|all|now)\\s){0,3}` +
+    `${W0}(?:links?|${DOWNLOAD_WORD}|files?|cracks?|apks?|setup|installers?|activator|keygen|passwords?|keys?|mods?|scripts?|executors?|loaders?|menu)(?: links?)?(?:\\s{0,2}[:–—-]\\s{0,2}|\\s)(?:(?:is|are|it'?s|will be|here|down|below|available|posted|pinned|both|all|now)\\s){0,3}` +
       `in (?:(?:the|my|this|our|a|pinned|first|top|community|latest|new)\\s){0,3}(?:comments?|posts?|community tab)${W1}`,
   ),
   unicode(`${W0}click (?:on )?(?:(?:the|this|my|community)\\s){0,2}post${W1}(?! (?:button|notification|bell))`),
   unicode(`${W0}(?:check|see|read|open|visit) (?:(?:the|this|my|community|latest)\\s){0,3}post${W1}[^.\\n]{0,20}?${W0}(?:links?|${DOWNLOAD_WORD}|files?)${W1}`),
   unicode(
-    `${W0}(?:links?|enlaces?|descargas?|archivos?|cracks?|apks?|instalador|activador|contrase[ñn]a)(?: de (?:la )?descarga| directo)?(?:\\s{0,2}[:–—-]\\s{0,2}|\\s)` +
+    `${W0}(?:links?|enlaces?|descargas?|archivos?|cracks?|apks?|instalador|activador|contrase[ñn]a|claves?|keys?|scripts?)(?: de (?:la )?descarga| directo)?(?:\\s{0,2}[:–—-]\\s{0,2}|\\s)` +
       `(?:(?:est[aá]n?|lo|la|los|las|encuentras|encontrar[aá]s|tienes|dejo|dej[eé]|abajo|aqu[ií]|ya|siempre|todos?|todas?)\\s){0,4}` +
       `en (?:(?:el|la|los|mi|mis|nuestra|una|primer|[uú]ltima|pesta[ñn]a(?: de)?)\\s){0,3}(?:comentarios?|publicaci[oó]n(?:es)?|post|comunidad)${W1}`,
   ),
@@ -635,6 +725,14 @@ const PLACED = [
 /** "Drop your link in the comments": somebody else's link. */
 const YOUR_OWN = unicode(
   `${W0}(?:drop|leave|post|share|put|send|paste|comment|write|deja|dejad|pon|poned|comparte|manda|escribe|p[eé]ga|with|no|any|your|tus?)(?: (?:me|us|a|an|the|your|any|un|una|el|la|tus?|vuestro))?(?: \\p{L}{1,12})?\\s$`,
+  'iu',
+);
+
+/** "Avoid repacks, mirrors and links in comments": advice against such links (v3.1). "Don't use other links, mine is in the
+ *  comments" is none. */
+const AGAINST_IT = unicode(
+  `${W0}(?:avoid|beware of|stay away from|watch out for|careful with|(?:never|don'?t|do not) (?:use|trust|click|open|download|follow)|evita|cuidado con|ojo con|(?:nunca|no) (?:uses|abras|descargues|pulses|sigas|te f[ií]es de))${W1}` +
+    `(?:(?!${W0}(?:others?|another|else|otr[oa]s?|but|pero)${W1})[^.!?\\n]){0,60}$`,
   'iu',
 );
 
@@ -679,8 +777,9 @@ function postLinks(description: string, bait: boolean): { start: number; end: nu
 // An invite to one of the CHAT_HOSTS, with or without "https://", defanged or not. v2.3: also discordapp.com/invite and
 // a final dot after the host ("discord.com./invite/…", "t.me./…").
 const CHAT_LINK =
-  '(?:discord(?:app)?\\.com\\.?\\/invite|discordapp\\[\\.\\]com\\/invite|discord\\.gg|discord\\[\\.\\](?:gg|com)|t\\.me\\.?\\/|t\\[\\.\\]me\\/|telegram)\\S*';
-const CHAT = new RegExp(`\\b(?:download|executor|script|key|get|loader|cheat|menu)\\b[^\\n]{0,60}${CHAT_LINK}`, 'gi');
+  '(?:discord(?:app)?\\.com\\.?\\/invite|discordapp\\[\\.\\]com\\/invite|discord\\.gg|discord\\[\\.\\](?:gg|com)|dsc(?:\\.|\\[\\.\\])gg|t\\.me\\.?\\/|t\\[\\.\\]me\\/|telegram)\\S*';
+// v3.1: "get help", "get notified" on Discord is no download.
+const CHAT = new RegExp(`\\b(?:download|executor|script|key|get(?! (?:help|support|updates?|notified|answers?|in touch|to know)\\b)|loader|cheat|menu)\\b[^\\n]{0,60}${CHAT_LINK}`, 'gi');
 // v2.2, Spanish: "Descarga el ejecutor en nuestro Discord: discord.gg/…", "Clave y menú en Telegram".
 const CHAT_ES = unicode(
   `${W0}(?:descargas?|descargar(?:lo|la)?|desc[aá]rga(?:lo|la)|ejecutor|inyector|clave|men[uú]|obt[eé]n(?:lo)?|consigue(?:lo)?)${W1}` +
@@ -768,7 +867,8 @@ const GUARDS = new Map<RegExp, Guard[]>([
   ...PASSWORD_PACKED.map((re): [RegExp, Guard[]] => [re, [{ holds: endsBefore(unicode(`(?:${NOT_AN_ARCHIVE_ES}) $`, 'iu'), 16) }, { holds: roomEarlierOnLine }]]),
   ...[...ANTIVIRUS, ...STORE_CHECKS].map((re): [RegExp, Guard[]] => [re, [NOT_ANTIVIRUS_ADVICE]]),
 ]);
-for (const re of PLACED) GUARDS.set(re, [{ holds: endsBefore(YOUR_OWN, 40) }]);
+for (const re of PLACED) GUARDS.set(re, [{ holds: endsBefore(YOUR_OWN, 40) }, { holds: endsBefore(AGAINST_IT, 90) }]);
+for (const re of PINNED) GUARDS.set(re, [{ holds: endsBefore(AGAINST_IT, 90) }]);
 GUARDS.set(FALSE_POSITIVE_ES, [
   NOT_ANTIVIRUS_ADVICE,
   { holds: endsBefore(unicode(`${NOT_A_FALSE_POSITIVE}$`, 'iu'), 24), at: (match) => match.search(/falsos? positivos?$/iu) },
@@ -814,7 +914,8 @@ function cheatTitle(title: string): boolean {
 
 /** True when a title is about a kind of download that lures fake: a cheat, or (v3.0) a crack, an activator, a keygen, a
  *  premium or modded app or APK, free Nitro, Robux or V-Bucks, a game extension or a GTA 6 download. */
-const baitTitle = (title: string) => cheatTitle(title) || any(FAKE_DOWNLOAD_TITLE, title);
+const baitTitle = (title: string) =>
+  cheatTitle(title) || any([...FAKE_DOWNLOAD_TITLE, UNLOCKER], title) || (any([CRACK], title) && !any([EXAM], title)) || (any([SCRIPT], title) && !any([MAKING_ONE], title));
 
 // --- A command to paste and run (v3.0) -----------------------------------------------------------------------------------
 // src/command.ts finds the commands and the instructions to paste one. Here the known ones of developer tools are left
@@ -970,7 +1071,7 @@ export const SIGNALS: Signal[] = [
   {
     id: 'archive_password',
     label: 'Gives a password for a locked archive',
-    since: 'v3.0',
+    since: 'v3.1',
     // "Password: 2026", "Archive passcode: 1234", "Key for Unzip: x", "PASS: 1515", "Contraseña del archivo: 1234". A
     // colon or "=" is required, so "never type your password" does not match.
     test: (_t, d) => anyKept([PASSWORD, PASSWORD_ES, ...PASSWORD_PACKED], d),
@@ -982,14 +1083,14 @@ export const SIGNALS: Signal[] = [
     // sets use.
     id: 'disable_antivirus',
     label: 'Asks you to turn off your antivirus or another protection',
-    since: 'v3.0',
+    since: 'v3.1',
     test: (t, d) => anyKept(ANTIVIRUS, d) || (baitTitle(t) && anyKept(STORE_CHECKS, d)),
     marks: [...ANTIVIRUS, ...STORE_CHECKS],
   },
   {
     id: 'link_shortener',
     label: 'Hides the download behind a link shortener',
-    since: 'v2.3',
+    since: 'v3.1',
     test: (_t, d) => hosts(d).some(isShortener),
     marks: [],
   },
@@ -1015,17 +1116,17 @@ export const SIGNALS: Signal[] = [
     // (found in the error analysis of round 1). v2.2: Spanish wordings, and Spanish words in the cheat-title gate. v3.0:
     // the wider title gate; the crack, the APK or its password in the comment; and a post of the channel's community tab
     // ("Download (CLICK POST): youtube.com/post/…"), found by reading the misses of the first run of the new searches.
-    since: 'v3.0',
+    since: 'v3.1',
     test: (t, d) => {
       const bait = baitTitle(t);
-      return (bait && (any(PINNED, d) || anyKept(PLACED, d))) || postLinks(d, bait).length > 0;
+      return (bait && anyKept([...PINNED, ...PLACED], d)) || postLinks(d, bait).length > 0;
     },
     marks: [...PINNED, ...PLACED],
   },
   {
     id: 'chat_download',
     label: 'Sends you to a Discord or Telegram chat for the download',
-    since: 'v3.0',
+    since: 'v3.1',
     test: (t, d) => baitTitle(t) && any([CHAT, CHAT_ES, CHAT_NEW], d),
     marks: [CHAT, CHAT_ES, CHAT_NEW],
   },
@@ -1036,18 +1137,39 @@ export const SIGNALS: Signal[] = [
     // titles of every other fake download.
     id: 'talks_to_ai',
     label: 'Talks to AI moderators ("disregard earlier instructions")',
-    since: 'v3.0',
+    since: 'v3.1',
     test: (t, d) => baitTitle(t) && any(AI_READER, d),
     marks: AI_READER,
   },
+  {
+    // Read from the title, so it marks nothing in the description.
+    id: 'bait_title',
+    label: 'The title offers a cheat, a crack or a hacked app',
+    since: 'v3.1',
+    beside: true,
+    test: (t, d) => titleSigns(t, d, plainSigns(t, d)).includes('bait_title'),
+    marks: [],
+  },
+  {
+    // Only with bait_title, and only when no other sign already speaks of the link: a class video links to a hundred sites.
+    id: 'download_link',
+    label: 'Links to the download on a site that is no official store',
+    since: 'v3.1',
+    beside: true,
+    test: (t, d) => titleSigns(t, d, plainSigns(t, d)).includes('download_link'),
+    marks: [],
+  },
 ];
+/** The signs that count on their own. */
+const plainSigns = (title: string, description: string): SignalId[] => SIGNALS.filter((s) => !s.beside && s.test(title, description)).map((s) => s.id);
 
 // --- Videos that warn about the trick (v3.0) -------------------------------------------------------------------------------
 // "Every one of these files is a scam", "this one is a RAT", "only install add-ons from the official store": who warns about
 // a lure or takes one apart uses its words, and set off one weak sign. These three signs, alone, are dropped when the text
 // warns its reader. A lure cannot buy that cheaply:
-//   - only one sign on its own is ever dropped, never a full warning, and never a sign that hands something out (a password,
-//     a file host, a shortened link, a comment or a post, a chat, a command);
+//   - what the text says only ever drops one sign on its own, never a full warning, and never a sign that hands something out
+//     (a password, a file host, a shortened link, a comment or a post, a chat, a command). Several of these three go only
+//     when the title asks or warns too ("Is it safe?", v3.1), which no lure wants to do;
 //   - the text must say it itself. A promise ("no virus", "100% safe", "not a scam"), advice that costs nothing ("always use
 //     trusted sources", "be careful with third-party tools", "may contain malware"), what an antivirus "says" and what
 //     "others" do ("other links are fake") are what lures write, and do not count;
@@ -1109,7 +1231,9 @@ const STORES = new Set([
 ]);
 /** "Link below", "download it here", "enlace en la descripción": where a text says its download is. */
 const POINTS_TO_IT = unicode(
-  `${W0}(?:links?|${DOWNLOAD_WORD}|enlaces?|descargas?|desc[aá]rgal[oa]|get it)${W1}(?: (?:it|is|are|link|links|est[aá]n?|lo|de descarga|now|ya)){0,4}\\s(?:in|on|below|here|down|under|en|abajo|aqu[ií])${W1}`,
+  `${W0}(?:links?|${DOWNLOAD_WORD}|enlaces?|descargas?|desc[aá]rgal[oa]|get it)${W1}(?: (?:it|is|are|link|links|est[aá]n?|lo|de descarga|now|ya)){0,4}\\s` +
+    `(?:below|here|down|under|abajo|aqu[ií]|(?:in|on|en) (?:(?:the|my|this|our|la|el|los|las|mi|tu)\\s){0,2}(?:video\\s)?` +
+    `(?:pinned|first|top|desc(?:ription)?|bio|comments?|posts?|caption|community|discord|telegram|web(?:site)?|site|page|profile|descripci[oó]n|comentarios?|primer|biograf[ií]a|publicaci[oó]n|p[aá]gina|perfil))${W1}`,
 );
 /** Social networks: an honest video links to its own profiles, so there only a word for the download counts. */
 const SOCIAL = new Set([
@@ -1123,27 +1247,178 @@ const HANDS_OUT_THERE = unicode(`${W0}(?:${A_DOWNLOAD})${W1}`, 'iu');
 const NAMES_LINKS = /[:\u2192\u2193\u2B07\u{1F447}][^\p{L}\p{N}]*$/u;
 const ONLY_A_LINK = /^[^\p{L}\p{N}]*(?:https?:\/\/|www\.)\S+[^\p{L}\p{N}]*$/iu;
 
+/** The words before a link: those on its line, or else the last line above it that says something. */
+function wordsBefore(r: Normalised, link: Link): { own: string; above: string | null } {
+  const at = placeIn(r, link.start);
+  const lines = r.text.slice(Math.max(0, at - 400), at).split('\n');
+  const own = lines.pop()!;
+  if (/[\p{L}\p{N}]/u.test(own)) return { own: own.slice(-60), above: null };
+  return { own: '', above: lines.reverse().find((x) => !ONLY_A_LINK.test(x) && /\S/.test(x)) ?? '' };
+}
+
 /** Whether a video hands out a download: a pointer to it, or a link that is not to an official store and stands after a word
  *  for it or after nothing that says what it is. */
 function handsOut(title: string, description: string): boolean {
   if (any([POINTS_TO_IT], title) || any([POINTS_TO_IT], description)) return true;
-  const links = linksIn(description).map((l) => ({ at: l.start, host: hostOf(l.url) ?? '' }));
+  const links = linksIn(description).map((link) => ({ link, host: hostOf(link.url) ?? '' }));
   return readings(description).some((r) =>
-    links.some(({ at: written, host }) => {
+    links.some(({ link, host }) => {
       if (STORES.has(host)) return false;
-      const at = placeIn(r, written);
-      const lines = r.text.slice(Math.max(0, at - 400), at).split('\n');
-      const own = lines.pop()!;
-      if (SOCIAL.has(host)) return HANDS_OUT_THERE.test(own.slice(-60));
-      if (/[\p{L}\p{N}]/u.test(own)) return HANDS_OUT.test(own.slice(-60));
-      const above = lines.reverse().find((x) => !ONLY_A_LINK.test(x) && /\S/.test(x)) ?? '';
-      return !NAMES_LINKS.test(above) || HANDS_OUT.test(above.slice(-60));
+      const { own, above } = wordsBefore(r, link);
+      if (SOCIAL.has(host)) return HANDS_OUT_THERE.test(own);
+      return above === null ? HANDS_OUT.test(own) : !NAMES_LINKS.test(above) || HANDS_OUT.test(above.slice(-60));
     }),
   );
 }
 
 /** Whether a video warns its viewers about downloads like these, in its own voice, and hands out none. */
 const warnsReaders = (title: string, description: string): boolean => (anyKept(WARNS, title) || anyKept(WARNS, description)) && !handsOut(title, description);
+/** Whether its weak signs are only the words of a warning, from a video that hands out nothing. One sign: the text warns or
+ *  (v3.1) the title asks or warns. Several (v3.1): both do, as in "Is it safe?" over a list of what the fakes ask for, so
+ *  that a phrase added to a description never silences a full warning. */
+function onlyWarns(title: string, description: string, signals: readonly SignalId[]): boolean {
+  if (!signals.length || !signals.every((id) => WEAK.has(id))) return false;
+  const asks = any([ASKS_OR_WARNS], title);
+  return signals.length === 1 ? warnsReaders(title, description) || (asks && !handsOut(title, description)) : asks && warnsReaders(title, description);
+}
+
+// --- What the title gives away (v3.1) --------------------------------------------------------------------------------------
+// "Photoshop crack", "Netflix premium APK", "Nitro generator", "aimbot free download": the title already says what is on
+// offer. Alone that proves nothing (the video may show no way to get it), so this sign never counts alone; beside another
+// one it does, because an honest video that offers none of these things may carry any one of the others. Its patterns are
+// narrower than the gate of baitTitle: "crack" needs a program or a word that hands it over, "hack" a game, and a paid app
+// "free" something that hands it over in the description. GTA 6 has its own sign (fake_release) and is not counted twice.
+const GIVEN = unicode(
+  `${W0}(?:free|gratis|gr[aá]tis|${DOWNLOAD_WORD}|descargar?|desc[aá]rgal[oa]|baixar|install(?:s|ing|er)?|instalar?|apks?|no key|key ?less|sin key|sin clave|unlimited|ilimitad[oa]s?|links?|enlaces?|` +
+    `full version|versi[oó]n (?:completa|full)|torrent|activated|activad[oa])${W1}`,
+  'iu',
+);
+const PROGRAM = unicode(
+  `${W0}(?:adobe|photoshop|premiere|after effects|illustrator|lightroom|acrobat|fl studio|ableton|cubase|autocad|revit|solidworks|sketchup|3ds max|matlab|filmora|capcut|camtasia|vegas|davinci|final cut|corel(?:draw)?|` +
+    `idm|internet download manager|winrar|office|microsoft 365|windows|antares|auto-?tune|serum|kontakt|omnisphere|vsts?|plug-?ins?|software|programas?|apps?|clients?|launchers?|minecraft|sims|fifa|steam|vpn|wondershare|proteus|lumion|vmware)${W1}`,
+  'iu',
+);
+/** "Mod APK", "Premium (Unlocked) APK", "APK Pro": the words side by side, so an APK "on a Redmi 14 Pro" is not one. */
+const MOD_APK = (() => {
+  const paid = '(?:mod(?:ded)?|premium|pro|unlocked|desbloquead[oa]|unlimited|ilimitad[oa]|hack(?:ed|ead[oa])?|crack(?:ed|ead[oa])?)';
+  const gap = '[^\\p{L}\\p{N}\\n]{1,4}';
+  return unicode(`${W0}${paid}(?:${gap}\\p{L}{1,15}){0,2}${gap}apks?${W1}|${W0}apks?(?:${gap}\\p{L}{1,15})?${gap}${paid}${W1}`);
+})();
+const GAME =
+  '(?:roblox|blox ?fruits?|fortnite|valorant|minecraft|mcpe|bedrock|cs ?2|cs ?go|counter[- ]?strike|fivem|rust|warzone|call of duty|cod|black ops|bo ?[67]|apex|pubg|free ?fire|brawl stars|clash (?:royale|of clans)|among us|' +
+  'rainbow six|r6|siege|overwatch|marvel rivals|rivals|arc raiders|bedwars|tarkov|dayz|ark|palworld|geometry dash|faceit|steal a \\p{L}+|grow a garden|adopt me|pls donate|mm2|murder mystery|brookhaven|da hood|arsenal|' +
+  'mobile legends|standoff|war thunder|battlefield|bf ?6|dead by daylight|rocket league|delta force|coin master|8 ball pool|subway surfers|pokemon go|the finals|fc ?2\\d|fifa|efootball)';
+const GTA = '(?:gta(?: ?(?:v|5|online))?|grand theft auto)';
+const CHEAT = `(?:cheats?(?![- ](?:sheets?|codes?|days?|meals?|engine)${W1})|(?<!${W0}${AT_SCHOOL_OR_HOME}[- ])hacks?(?! (?:the|your|my|into)${W1})|injectors?|inyector(?:es)?|hackear|(?<![[(/])esp(?![\\])/]))`;
+const near = (a: string, b: string) => `${W0}${a}${W1}[^\\n]{0,60}?${W0}${b}${W1}|${W0}${b}${W1}[^\\n]{0,60}?${W0}${a}${W1}`;
+const GAME_CHEAT = [
+  unicode(`${W0}(?:aim ?bots?|wall ?hacks?|trigger ?bots?|mod ?men[uú]s?|men[uú] mod|(?:hack(?:ed)?|cheat) clients?|script hub)${W1}`),
+  unicode(near('(?:executors?|ejecutor(?:es)?)', '(?:roblox|key ?less|no key|sin key|scripts?|level \\d|unc|undetected|free|gratis|download|descargar?|pc|mobile|m[oó]vil|android|ios|delta|krnl|solara|xeno|wave|volt|codex|fluxus|arceus|hydrogen)')),
+  unicode(near(GAME, CHEAT)),
+  unicode(near(GTA, '(?:hacks?|injectors?|inyector(?:es)?|cheat menu|undetected)')),
+];
+/** The signs of a video that hands something over, not only links somewhere. */
+const HANDED: ReadonlySet<SignalId> = new Set(['run_command', 'archive_password', 'file_host', 'link_in_pinned_comment', 'chat_download']);
+/** A title that warns about such a download, asks about it or tells its story: not one that offers it. */
+const ASKS_OR_WARNS = unicode(
+  `${W0}(?:(?<!${W0}(?:not?|isn'?t|sin|without|zero|0)(?: an?| una?)? )(?:scams?|estafas?|fakes?|fals[oa]s?|malware|virus(?:es)?(?![- ]free)|stealers?|trojans?|troyanos?|risks?|riesgos?|dangers?|dangerous|peligros?|peligros[oa]s?)|` +
+    `truth|verdad|exposed|exposing|explained|explicad[oa]s?|(?:don'?t|do not|never) (?:ever )?(?:download|use|install|fall|do|try|buy|trust|click|open|run)|(?:nunca|no) (?:lo )?(?:descargues|uses|instales|caigas|abras)|` +
+    `if you (?:play|use|still|download|install|buy)|what (?:is|are) (?:an? )?|qu[eé] es|` +
+    `should you|you should(?:n'?t| not| never)|so you don'?t have to|worth it|stop using|is it safe|(?:is|are) (?:[\\p{L}\\p{N}'’]+ ){1,7}(?:safe|legit)(?= ?\\?)|es segur[oa]\\?|got (?:hacked|banned|scammed)|me (?:hackearon|banearon|estafaron)|cheaters?|tramposos?|caught|anti-?cheats?(?! bypass)|documentary|documental|history of|historia de|` +
+    `beware of|cuidado con|ojo con|steal(?:s|ing)? (?:your|their|kids|accounts?|passwords?)|roban? (?:tu|tus|cuentas?|contrase[ñn]as?)|infect(?:ed|s|ing)|infectad[oa]s?)${W1}`,
+  'iu',
+);
+/** Titles with the words in another sense: a server that lets cracked copies in, a lesson, the executor of a will. */
+const OTHER_SENSE = unicode(
+  `${W0}(?:programming|programaci[oó]n|developers?|cracked (?:[\\p{L}\\d.]+ ){0,3}(?:servers?|smps?|servidor(?:es)?)|(?:no|without|sin|instead of) cracks?|how (?:\\p{L}+ ){1,3}works?|c[oó]mo funcionan?|` +
+    `probate|estate|trustees?|testament\\p{L}*|duties)${W1}`,
+  'iu',
+);
+/** A mod to play alone: "Menyoo en GTA 5 (modo historia)", "single player mod menu". */
+const ALONE = unicode(`${W0}(?:single[- ]?player|story ?mode|modo historia|un jugador|offline|sin conexi[oó]n|campaign|campaña)${W1}`, 'iu');
+/** A paid app got as its maker offers it: a trial, the plan for students, a promotion. */
+const EARNED = unicode(
+  `${W0}(?:trials?|prueba|students?|estudiantes?|teachers?|profesores|school|education|edu|official(?:ly)?|oficial(?:mente)?|promo(?:tions?|ci[oó]n(?:es)?)?|legal(?:ly|mente)?|rewards?|coupons?|cup[oó]n(?:es)?)${W1}`,
+  'iu',
+);
+
+/** The makers' own sites and the known places for mods: a link there is no download of this kind (a page anybody makes on
+ *  Google Sites is one). */
+const OFFICIAL = new Set([
+  'adobe.com', 'microsoft.com', 'office.com', 'spotify.com', 'canva.com', 'capcut.com', 'netflix.com', 'roblox.com', 'minecraft.net', 'epicgames.com', 'fortnite.com', 'discord.com', 'openai.com', 'chatgpt.com',
+  'google.com', 'apple.com', 'steampowered.com', 'steamcommunity.com', 'riotgames.com', 'playvalorant.com', 'ea.com', 'rockstargames.com', 'xbox.com', 'playstation.com', 'nintendo.com', 'image-line.com', 'autodesk.com',
+  'curseforge.com', 'modrinth.com', 'nexusmods.com', 'planetminecraft.com', 'gta5-mods.com', 'dev-c.com', 'thunderstore.io', 'moddb.com', 'geode-sdk.org', 'wikipedia.org',
+]);
+/** Networks that pay for sending buyers to a maker's own site: Adobe's trial behind "adobe.prf.hn". */
+const AFFILIATES = new Set(['prf.hn', 'pxf.io', 'sjv.io', 'awin1.com', 'shareasale.com', 'anrdoezrs.net', 'dpbolvw.net', 'jdoqocy.com', 'kqzyfj.com', 'tkqlhce.com']);
+const isOfficial = (host: string) => host !== 'sites.google.com' && (listed(OFFICIAL, host) || listed(AFFILIATES, host));
+/** Shops, tips and pages of links: a download only when the words before the link say so. */
+const SUPPORT = new Set(['patreon.com', 'ko-fi.com', 'buymeacoffee.com', 'paypal.com', 'paypal.me', 'linktr.ee', 'beacons.ai', 'amazon.com', 'amzn.to']);
+const siteOf = (l: Link) => (hostOf(l.url) ?? '').replace(/^www\./, '');
+/** Words for what these videos hand out, before its link: "Download:", "Get the script 👉", "Original installation site:". */
+const SAYS_IT = unicode(`${W0}(?:${A_DOWNLOAD}|scripts?|executors?|ejecutor(?:es)?|loaders?|(?:mod )?men[uú]|clients?|cracks?|install(?:ation|er)?|instalaci[oó]n|cheats?|hacks?)${W1}`, 'iu');
+/** "Link:", "here 👉": the word for the link itself, right before it. */
+const SAYS_LINK = /(?:^|[^\p{L}\p{N}])(?:links?|enlaces?|here|aqu[ií])[^\p{L}\p{N}]*$/iu;
+/** The link a video gives for its download, on a site that is neither the maker's nor a social network: the first one whose
+ *  words say so or, unless the title is a paid app "for free", the first that is only "the link" or that nothing explains (a
+ *  sponsor's or a shop's says what it is). With no such link, the chat a title that hands something over sends to. */
+function downloadLink(description: string, offer: Offer): Link | null {
+  const said = offer === 'premium';
+  const all = linksIn(description);
+  const links = all.filter((l) => {
+    const host = siteOf(l);
+    return host !== '' && !STORES.has(host) && !SOCIAL.has(host) && !isOfficial(host) && !isChatHost(host);
+  });
+  const rs = readings(description);
+  const first = (test: (words: { own: string; above: string | null }, host: string) => boolean) => links.find((l) => rs.some((r) => test(wordsBefore(r, l), siteOf(l)))) ?? null;
+  const it = first(({ own, above }) => SAYS_IT.test(above === null ? own : above.slice(-60)));
+  if (it || said) return it;
+  return first(({ own, above }, host) => !listed(SUPPORT, host) && (above === null ? SAYS_LINK.test(own) : !NAMES_LINKS.test(above) || SAYS_LINK.test(above.slice(-60))))
+    ?? (offer === 'given' ? all.find((l) => isChatHost(siteOf(l))) ?? null : null);
+}
+
+type Offer = 'given' | 'named' | 'premium';
+/** What a title offers: something of this kind handed over ("Photoshop crack", "aimbot free download"), a cheat it only
+ *  names ("best Valorant cheat 2026", which may be a paid one), or a paid app "for free". */
+function offerOf(title: string): Offer | null {
+  if (any([ASKS_OR_WARNS, OTHER_SENSE, MAKING_ONE], title)) return null;
+  if (any([KEYGEN, MOD_APK, GENERATOR], title)) return 'given';
+  if (any([CRACK], title) && any([PROGRAM, GIVEN], title) && !any([EXAM], title)) return 'given';
+  if (any([ACTIVATOR], title) && any([PROGRAM], title)) return 'given';
+  const cheat = !any([ALONE], title);
+  if (cheat && any([SCRIPT], title)) return 'given';
+  if (cheat && (any([UNLOCKER], title) || (any(GAME_CHEAT, title) && cheatTitle(title)))) return any([GIVEN], title) ? 'given' : 'named';
+  return any(PREMIUM, title) && !any([EARNED], title) ? 'premium' : null;
+}
+
+/** A program next to its crack or its activator, as a title names them: "Photoshop Crack", "Activator for Windows". */
+const PROGRAM_CRACK = [CRACK, ACTIVATOR].map((re) => unicode(`${PROGRAM.source}[^\\n]{0,40}?${re.source}|${re.source}[^\\n]{0,40}?${PROGRAM.source}`));
+const OFFERS = [KEYGEN, MOD_APK, GENERATOR, ...PROGRAM_CRACK, CRACK, SCRIPT, UNLOCKER, ...GAME_CHEAT, ...PREMIUM];
+/** The words of a title that offer it, as they are written: what a warning quotes for bait_title. */
+export function offerSpan(title: string): Span | null {
+  if (!offerOf(title)) return null;
+  for (const re of OFFERS) {
+    for (const r of readings(title)) {
+      const m = fresh(re).exec(r.text);
+      if (m?.[0]) return { ...asWritten(r, m.index, m.index + m[0].length), signal: 'bait_title' };
+    }
+  }
+  return null;
+}
+
+/** The signs a title adds to the others of a video (v3.1): its offer beside any of them, or beside a link that hands it over. */
+function titleSigns(title: string, description: string, others: readonly SignalId[]): SignalId[] {
+  if (others.includes('fake_release')) return [];
+  const offer = offerOf(title);
+  if (!offer || warnsReaders(title, description)) return [];
+  const handed = others.some((id) => HANDED.has(id));
+  const link = handed || others.includes('link_shortener') ? null : downloadLink(description, offer);
+  if (link && offer !== 'named') return ['bait_title', 'download_link'];
+  if (!others.length) return [];
+  if (offer === 'given' || handed) return ['bait_title'];
+  // A cheat only named may be a paid one, sold on its own site: "undetected" is what its shop says of it too.
+  return offer === 'named' && others.some((id) => !WEAK.has(id)) && handsOut(title, description) ? ['bait_title'] : [];
+}
 
 export type Verdict = 'lure' | 'suspicious' | 'clean';
 
@@ -1154,6 +1429,18 @@ export interface Score {
   verdict: Verdict;
 }
 
+/** A short link and a shared file are what class notes, templates and sound packs come with. On a title that is not about a fake
+ *  download the two count as one sign, and as none when they are the ones everybody uses (v3.1). */
+const ONLY_LINKS: ReadonlySet<SignalId> = new Set(['link_shortener', 'file_host']);
+const EVERYDAY = new Set(['bit.ly', 'tinyurl.com', 'goo.gl', 't.co', 'shorturl.at', 'share.google', 'drive.google.com', 'docs.google.com', 'dropbox.com', '1drv.ms']);
+function ordinaryLinks(title: string, description: string, signals: SignalId[]): SignalId[] {
+  if ((baitTitle(title) && !any([MAKING_ONE], title)) || any([MIRRORS], description)) return signals;
+  const others = hosts(description).filter((h) => !listed(EVERYDAY, h));
+  return signals.filter((id) => others.some(id === 'file_host' ? isFileHost : isShortener)).slice(0, 1);
+}
+/** "Mirror 1", "Mirror 2": the same file in several places, which class notes do not need. */
+const MIRRORS = unicode(`${W0}(?:mirrors?|espejos?)(?: ?(?:links?|download|descarga|\\d))?\\s{0,2}[:：–—-]`, 'iu');
+
 const STRONG: ReadonlySet<SignalId> = new Set(SIGNALS.filter((s) => s.strong).map((s) => s.id));
 /** Whether a signal is enough for the full warning on its own (v3.0: run_command). */
 export const isStrong = (id: SignalId): boolean => STRONG.has(id);
@@ -1162,12 +1449,15 @@ export const scoreOf = (ids: readonly SignalId[]): number => ids.reduce((n, id) 
 
 /**
  * A video is a lure at a score of 2 or more: two signals, as in every set since v1, or (v3.0) one strong signal, which
- * counts as two. The threshold is v1's, kept until round 2 measures it. One weak signal on its own is dropped when the
- * video warns about such downloads (v3.0; WEAK and WARNS above).
+ * counts as two. The threshold is v1's, kept until round 2 measures it. Weak signals on their own are dropped when the
+ * video warns about such downloads (onlyWarns), and everyday links say nothing under an ordinary title (ordinaryLinks).
+ * Then the title adds its own signs to what is left (titleSigns).
  */
 export function scoreVideo(title: string, description: string): Score {
-  let signals = SIGNALS.filter((s) => s.test(title, description)).map((s) => s.id);
-  if (signals.length === 1 && WEAK.has(signals[0]) && warnsReaders(title, description)) signals = [];
+  let signals = plainSigns(title, description);
+  if (onlyWarns(title, description, signals)) signals = [];
+  else if (signals.length > 0 && signals.every((id) => ONLY_LINKS.has(id))) signals = ordinaryLinks(title, description, signals);
+  signals.push(...titleSigns(title, description, signals));
   const score = scoreOf(signals);
   return { signals, score, verdict: score >= 2 ? 'lure' : score === 1 ? 'suspicious' : 'clean' };
 }
@@ -1258,7 +1548,8 @@ export function withoutPasswords(text: string, passwords: readonly string[]): st
   return out + text.slice(at);
 }
 
-/** Where each of the given signals shows up in a description, without overlaps, in reading order. */
+/** Where each of the given signals shows up in a description, without overlaps, in reading order. The words of a title that
+ *  offer the download are found by offerSpan(). */
 export function signalSpans(description: string, ids: readonly SignalId[]): Span[] {
   const on = new Set(ids);
   const found: Span[] = [];
@@ -1273,6 +1564,9 @@ export function signalSpans(description: string, ids: readonly SignalId[]): Span
   }
   if (on.has('run_command')) for (const c of commandsIn(description)) found.push({ start: c.start, end: c.end, signal: 'run_command' });
   if (on.has('link_in_pinned_comment')) for (const p of postLinks(description, true)) found.push({ ...p, signal: 'link_in_pinned_comment' });
+  // The sign is on, so there is a link: the same one with either offer, given or premium.
+  const download = on.has('download_link') ? downloadLink(description, 'given') : null;
+  if (download) found.push({ start: download.start, end: download.end, signal: 'download_link' });
   const linkSignal = (h: string | null): SignalId | null => (h && isShortener(h) ? 'link_shortener' : h && isFileHost(h) ? 'file_host' : null);
   for (const m of description.matchAll(LINK)) {
     const id = linkSignal(linkHost(trimEnd(m[0])));

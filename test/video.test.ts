@@ -285,8 +285,8 @@ test('the answer is the extension’s own verdict and quotes, disarmed: the same
   const lure = analyse(LURE.title, LURE.description);
   assert.equal(lure.verdict, 'lure');
   // Quoted first (at most 3, in the census's order), then the others by name, as the extension's warning lists them.
-  assert.deepEqual(lure.signals.map((x) => x.id), ['archive_password', 'disable_antivirus', 'link_shortener', 'file_host', 'undetected_claim', 'chat_download']);
-  assert.deepEqual(lure.signals.map((x) => x.quote), ['Password: …', 'disable / remove antivirus', 'cutt[.]ly/…', null, null, null]);
+  assert.deepEqual(lure.signals.map((x) => x.id), ['archive_password', 'disable_antivirus', 'link_shortener', 'file_host', 'undetected_claim', 'chat_download', 'bait_title']);
+  assert.deepEqual(lure.signals.map((x) => x.quote), ['Password: …', 'disable / remove antivirus', 'cutt[.]ly/…', null, null, null, null]);
   assert.ok(!JSON.stringify(lure).includes('2026"') && !JSON.stringify(lure).includes(': 2026'), 'the archive password is never repeated');
   assert.equal(lure.title, LURE.title);
   const fair = analyse(FAIR.title, FAIR.description);
@@ -296,7 +296,7 @@ test('the answer is the extension’s own verdict and quotes, disarmed: the same
   assert.ok(tricks.signals.some((x) => x.id === 'archive_password' && x.quote === 'Pаssword: …'));
   // The bundle is the signal set the census and the extension run.
   assert.equal(BUNDLE.SIGNAL_SET, SIGNAL_SET);
-  assert.equal(SIGNAL_SET, 'v3.0');
+  assert.equal(SIGNAL_SET, 'v3.1');
 });
 
 test('a command to paste, and a GTA 6 download: in the answer, quoted and disarmed; the first is a lure on its own', () => {
@@ -346,10 +346,11 @@ test('no quoted line holds the archive\u2019s password, whichever signal it is f
   const a = analyse('Roblox Executor FREE', 'Get it, pass: zq1xk7, in our Discord: discord.gg/madeupcode');
   assert.deepEqual(a.signals, [
     { id: 'chat_download', quote: 'Get it, pass: \u2026, in our Discord: discord[.]gg/\u2026' },
+    { id: 'bait_title', quote: 'Roblox Executor' },
     { id: 'archive_password', quote: null }, // its words are inside that quote
   ]);
   const twice = analyse('Ejecutor gratis', 'Contrase\u00F1a: zq1xk7\nDescarga el ejecutor (zq1xk7) en Telegram: t.me/madeupchat');
-  assert.ok(twice.signals.length === 2 && !JSON.stringify(twice).includes('zq1xk7'), JSON.stringify(twice));
+  assert.ok(twice.signals.length === 3 && !JSON.stringify(twice).includes('zq1xk7'), JSON.stringify(twice));
 });
 
 test('a long or hostile title and description are cut, read in linear time, and come back short and disarmed', () => {
@@ -803,5 +804,5 @@ test('api/_signals.js is what dev/build-api-signals.mjs makes from the sources n
   assert.match(committed, /^\/\/ GENERATED FILE: do not edit\./);
   assert.doesNotMatch(committed, /\bfetch\(|XMLHttpRequest|\beval\(|new Function|import\(|require\(/, 'the bundle only computes');
   assert.deepEqual(Object.keys(BUNDLE).sort(), ['QUOTE_MAX', 'SIGNAL_SET', 'defang', 'evidence', 'findLinks', 'hostOf', 'scoreVideo']);
-  assert.equal(SIGNALS.length, 10);
+  assert.equal(SIGNALS.length, 12);
 });

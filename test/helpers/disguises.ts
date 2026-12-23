@@ -1,4 +1,4 @@
-// Ways to disguise the words of a lure, for test/signals-heldout.test.ts.
+// Ways to disguise the words of a lure, for test/signals-heldout.test.ts and test/signals-designed.test.ts.
 // DESIGNED are the tricks normalise() (src/signals.ts) was written to undo; HELD_OUT are disguises it was not designed
 // around, to measure honestly how far it goes. A trick changes every run of 4 or more letters outside links (a link is
 // left as it is, except by the trick that disguises links). Every character is written as an escape.
@@ -85,4 +85,18 @@ export const HELD_OUT: Record<string, Trick> = {
   'digits for letters (leetspeak)': words(mapLetters(LEET)),
   // A control: soft hyphens are invisible characters, which normalise() drops by design.
   'soft hyphens between the letters (designed for: a control)': words((w) => [...w].join('\u00AD')),
+};
+
+/** The trick that changes only the links, so the title stays as it is. */
+export const ON_LINKS = 'a look-alike letter in each link\u2019s host (words left alone)';
+type Video = { title: string; description: string };
+type Scorer = (title: string, description: string) => { score: number };
+const rewritten = (name: string, trick: Trick, v: Video, score: Scorer): number => score(name === ON_LINKS ? v.title : trick(v.title), trick(v.description)).score;
+/** How many of the videos are still lures (2 or more signals), rewritten with each trick. */
+export const stillLures = (tricks: Record<string, Trick>, videos: Video[], score: Scorer): Record<string, number> =>
+  Object.fromEntries(Object.entries(tricks).map(([name, trick]) => [name, videos.filter((v) => rewritten(name, trick, v, score) >= 2).length]));
+/** How many of the videos score more rewritten with a trick than as they are, for each trick that has any. */
+export const gainers = (tricks: Record<string, Trick>, videos: Video[], score: Scorer): Record<string, number> => {
+  const plain = videos.map((v) => score(v.title, v.description).score);
+  return Object.fromEntries(Object.entries(tricks).map(([name, trick]) => [name, videos.filter((v, i) => rewritten(name, trick, v, score) > plain[i]).length] as const).filter(([, n]) => n > 0));
 };

@@ -12,8 +12,8 @@ const has = (title: string, description: string, ...ids: SignalId[]) => {
   return s;
 };
 
-test('Spanish is read since v2.2, and by the current set, v3.0', () => {
-  assert.equal(SIGNAL_SET, 'v3.0');
+test('Spanish is read since v2.2, and by the current set, v3.1', () => {
+  assert.equal(SIGNAL_SET, 'v3.1');
 });
 
 // --- Spanish lures that must be caught ----------------------------------------------------------------------------------
@@ -151,8 +151,8 @@ test('GTA single-player mods from official sites, a heist that "disables" camera
   assert.equal(scoreVideo('Golpe al casino en GTA Online', 'Hay que desactivar los sistemas de vigilancia antes del golpe.').score, 0);
   assert.equal(scoreVideo('Guía de agentes de Valorant | ESP', 'Link en el comentario fijado').score, 0);
   assert.equal(scoreVideo('Guía de agentes de Valorant [ESP]', 'Link en el comentario fijado').score, 0);
-  // "ESP" as the wallhack still counts.
-  assert.equal(scoreVideo('Valorant ESP gratis', 'Link en el comentario fijado').score, 1);
+  // "ESP" as the wallhack still counts: free, and with its link in a comment, the full warning since v3.1.
+  assert.deepEqual(scoreVideo('Valorant ESP gratis', 'Link en el comentario fijado').signals, ['link_in_pinned_comment', 'bait_title']);
   // Comments that are not a download do not count.
   assert.equal(scoreVideo('Executor para Roblox', 'Déjalo en los comentarios y suscríbete').score, 0);
 });
@@ -164,7 +164,7 @@ test('signalSpans marks the Spanish words, skips the guarded ones, and the exten
     'Descarga: hxxps://www[.]mediafire[.]com/folder/fx0000003/Loader\nSala privada — contraseña: 7777\nContraseña del archivo: fn2026\n' +
     'No desactives tu antivirus.\nDesactiva el antivirus (es un falso positivo)\nEjecutor: en el comentario fijado\nIndetectable';
   const { signals } = scoreVideo('Ejecutor gratis para Roblox', d.replace(/hxxp/g, 'http').replace(/\[\.\]/g, '.'));
-  assert.deepEqual(signals.sort(), ['archive_password', 'disable_antivirus', 'file_host', 'link_in_pinned_comment', 'undetected_claim']);
+  assert.deepEqual(signals.sort(), ['archive_password', 'bait_title', 'disable_antivirus', 'file_host', 'link_in_pinned_comment', 'undetected_claim']);
   const spans = signalSpans(d, signals);
   const words = spans.map((s) => [s.signal, d.slice(s.start, s.end)]);
   assert.deepEqual(words, [

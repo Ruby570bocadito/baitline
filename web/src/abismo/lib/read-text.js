@@ -5,7 +5,7 @@
 import { offersDownload, orderSignals, reasonKey } from '../../../../extension/src/logic.ts';
 import { stepText } from '../../../../src/command-text.ts';
 import { findCommands, quoteCommand } from '../../../../src/command.ts';
-import { commandsIn, scoreVideo, signalSpans } from '../../../../src/signals.ts';
+import { commandsIn, offerSpan, scoreVideo, signalSpans } from '../../../../src/signals.ts';
 
 /** The longest text read: twice what a YouTube description holds. */
 export const MAX_TEXT = 10_000;
@@ -31,6 +31,14 @@ export function readText(raw) {
   const { signals, verdict } = scoreVideo(title, text);
   const ids = orderSignals(signals);
   const spans = signalSpans(text, signals);
+  // The words of the title that offer it, where nothing else is lit already.
+  const offer = ids.includes('bait_title') ? offerSpan(title) : null;
+  if (offer) {
+    const at = text.indexOf(title);
+    const own = { ...offer, start: at + offer.start, end: at + offer.end };
+    if (!spans.some((x) => x.start < own.end && x.end > own.start)) spans.push(own);
+    spans.sort((a, b) => a.start - b.start);
+  }
   // The commands that are a sign (the one the text shows before an instruction to paste one), or else a well-known one.
   const asked = ids.includes('run_command') ? commandsIn(text) : [];
   const c = asked.find((x) => x.kind === 'command') ?? asked[0] ?? findCommands(text).find((x) => x.known);

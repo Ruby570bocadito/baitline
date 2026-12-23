@@ -5,7 +5,7 @@
 ```
 GitHub Action, twice a day ──► YouTube Data API (public metadata only): free cheats, other fake downloads, in turns
                                    │
-census/run.ts ── src/signals.ts (10 signals) ── score ── private tracker (when each lure disappears)
+census/run.ts ── src/signals.ts (12 signals) ── score ── private tracker (when each lure disappears)
                                    │
 data/public/*.json  (aggregates, hashes, defanged hosts: never a description, a channel or a plain list of lure ids)
         │                                  │
@@ -49,13 +49,14 @@ and it cannot open any link. Anyone can run the same checks offline, on the test
 
 ## Design decisions
 
-- **Readable rules, not a trained model.** Ten signals anyone can read in `src/signals.ts`. The warning can quote the
+- **Readable rules, not a trained model.** Twelve signals anyone can read in `src/signals.ts`. The warning can quote the
   exact words that set it off, it runs offline in the browser, and every rule has tests. A classifier trained on a few
   hundred labels would hide its reasons and fit our sample instead of the problem.
 - **Two signals for a warning, one for a small note.** At 2 or more, v1 flagged no honest video in the evaluation,
   and missed three lures in four. A warning that is usually right is one students keep reading; one signal only gets a
   small note with a yellow edge, and no hold. The one exception, since v3.0, is a command to paste: no honest video
-  needs to tell a stranger to run code from a website, so it is enough on its own.
+  needs to tell a stranger to run code from a website, so it is enough on its own. The other way round, since v3.1 the
+  title's offer counts only beside another sign: a video about a cheat is not a trap by its subject.
 - **Metadata only, never a link.** Opening, resolving or downloading a lure link would fetch malware and count as a
   visit for the scammer. Blocklists are asked by lookup only.
 - **Complementary to blocklists, not a replacement.** They know old domains; Baitline reads the video. Together they

@@ -171,7 +171,7 @@ test('a row has the defanged title, scores, destinations and a channel key, and 
   );
   assert.equal(row.title, 'Roblox Executor FREE | krnl[.]gg');
   assert.equal(row.verdict, 'lure');
-  assert.deepEqual(row.signals, ['archive_password', 'disable_antivirus', 'file_host']);
+  assert.deepEqual(row.signals, ['archive_password', 'disable_antivirus', 'file_host', 'bait_title']);
   assert.equal(row.views, 1500);
   assert.equal(row.channelKey, 'k1');
   assert.equal(row.oldQuietChannel, true);

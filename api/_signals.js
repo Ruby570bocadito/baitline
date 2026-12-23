@@ -424,16 +424,16 @@ function scan(f, w, depth) {
     if (x.k !== "word") continue;
     const name = nameOf(x.t);
     const next = w[i + 1];
-    const near = next && next.k !== "line" && next.k !== "op" ? next : null;
+    const near2 = next && next.k !== "line" && next.k !== "op" ? next : null;
     if (POWERSHELL.has(name) && !piped(i)) {
       let y = w[past(i + 1)];
       if (y?.k === "op" && y.t === "&") y = w[past(past(i + 1) + 1)];
-      const busy = !!near && (near.k === "word" && isFlag(near.t) || !!y && y.k === "word" && (FETCH.has(nameOf(y.t)) || RUN_TEXT.has(nameOf(y.t))));
+      const busy = !!near2 && (near2.k === "word" && isFlag(near2.t) || !!y && y.k === "word" && (FETCH.has(nameOf(y.t)) || RUN_TEXT.has(nameOf(y.t))));
       if (busy) {
         powershell = i;
         add({ k: "shell" }, i, i);
       }
-    } else if ((name === "cmd" || x.t === "%comspec%") && near && /^\/[a-z]{1,2}$/.test(near.t) || name === "osascript" && near?.t === "-e") add({ k: "shell" }, i, i + 1);
+    } else if ((name === "cmd" || x.t === "%comspec%") && near2 && /^\/[a-z]{1,2}$/.test(near2.t) || name === "osascript" && near2?.t === "-e") add({ k: "shell" }, i, i + 1);
     if (isFlag(x.t)) {
       const colon = x.t.indexOf(":");
       const flag = (colon > 0 ? x.t.slice(1, colon) : x.t.slice(1)).replace(/^-/, "");
@@ -466,17 +466,17 @@ function scan(f, w, depth) {
         i = Math.max(i, got.last);
       }
     } else if (RUN_TEXT.has(name)) {
-      const after = near && (near.k === "mark" || near.k === "word" && near.t[0] === "$");
+      const after = near2 && (near2.k === "mark" || near2.k === "word" && near2.t[0] === "$");
       if (piped(i) || startsCommand(i) || after) add({ k: "run" }, i, i);
     } else if (/scriptblock\]::create$|reflection\.assembly\]::load|\.invokescript$/.test(x.t)) add({ k: "run" }, i, i);
-    else if ((name === "exec" || name === "eval") && near?.t === "(" && near.a === x.b) add({ k: "run" }, i, i);
-    else if (/^(?:gcm|get-command|gal|get-alias)$/.test(name) && near?.k === "word" && /[*?]/.test(near.t)) {
+    else if ((name === "exec" || name === "eval") && near2?.t === "(" && near2.a === x.b) add({ k: "run" }, i, i);
+    else if (/^(?:gcm|get-command|gal|get-alias)$/.test(name) && near2?.k === "word" && /[*?]/.test(near2.t)) {
       add({ k: "run" }, i, i + 1);
       add({ k: "flag", step: "disguised" }, i, i + 1);
     } else if ((SHELLS.has(name) || INTERPRETERS.has(name)) && piped(i)) {
-      const end = !near || near.k === "mark" || near.k === "word" && isFlag(near.t) || near.t === "-";
+      const end = !near2 || near2.k === "mark" || near2.k === "word" && isFlag(near2.t) || near2.t === "-";
       if (SHELLS.has(name) || end) add({ k: "run" }, i, i);
-    } else if (name === "do" && near && (near.t[0] === "%" || near.t === "call" || near.t === "cmd")) add({ k: "run" }, i, i + 1);
+    } else if (name === "do" && near2 && (near2.t[0] === "%" || near2.t === "call" || near2.t === "cmd")) add({ k: "run" }, i, i + 1);
     else if (name === "mshta" || name === "wscript" || name === "cscript") {
       const g = given(i);
       if (g.address || g.code) add({ k: "tool", step: g.address ? name === "mshta" ? "run_page" : "run_remote" : "run_code", address: g.address }, i, g.last);
@@ -494,7 +494,7 @@ function scan(f, w, depth) {
       const asked = name === "bitsadmin" || g.flags.some((t) => /^[-/](?:urlcache|verifyctl|url)$/.test(t));
       if (g.address && asked) add({ k: "tool", step: "tool_download", address: g.address }, i, g.last);
     } else if (REMOTE_FILE.test(x.t) && PROGRAM_FILE.test(x.t)) add({ k: "tool", step: "run_remote", address: REMOTE_FILE.exec(x.t)[1] }, i, i);
-    else if (name === "base64" && near && /^(?:-d|-di|-id|--decode)$/.test(near.t)) {
+    else if (name === "base64" && near2 && /^(?:-d|-di|-id|--decode)$/.test(near2.t)) {
       const code = base64Near(i, 10);
       let from = code >= 0 ? code : i;
       while (mark(from - 1, `"'`)) from--;
@@ -507,14 +507,14 @@ function scan(f, w, depth) {
       add({ k: "code", inside: code >= 0 ? inside(code) : [] }, i, code >= 0 ? code : i);
     } else if (name === "set-executionpolicy") {
       for (let j = i + 1; j < i + 8 && w[j]?.k === "word"; j++) if (w[j].t === "bypass" || w[j].t === "unrestricted") add({ k: "flag", step: "skip_checks" }, i, j);
-    } else if (/^(?:set|add)-mppreference$/.test(name) && near?.k === "word" && /^-(?:disable|exclusion)/.test(near.t)) add({ k: "flag", step: "antivirus_off" }, i, i + 1);
-    else if (name === "git" && near?.t === "clone") {
+    } else if (/^(?:set|add)-mppreference$/.test(name) && near2?.k === "word" && /^-(?:disable|exclusion)/.test(near2.t)) add({ k: "flag", step: "antivirus_off" }, i, i + 1);
+    else if (name === "git" && near2?.t === "clone") {
       const g = w.slice(i + 2, i + 8).find((y) => y.k === "url" || y.k === "word" && BARE_ADDRESS.test(y.t));
       const host = g ? shown(f.s.slice(g.a, g.b)) : null;
       if (g && host) known.push(command([{ id: "known_clone", args: [host] }], f, x.a, g.b, true));
-    } else if (PACKAGES.has(name) && near?.k === "word") {
+    } else if (PACKAGES.has(name) && near2?.k === "word") {
       const [tool, verbs] = PACKAGES.get(name);
-      if (!verbs.length || verbs.includes(near.t)) {
+      if (!verbs.length || verbs.includes(near2.t)) {
         let last = verbs.length ? i + 1 : i;
         for (let j = last + 1; j < last + 6 && (w[j]?.k === "word" || w[j]?.k === "url"); j++) {
           last = j;
@@ -523,7 +523,7 @@ function scan(f, w, depth) {
         const own = w.slice(i + 1, last + 1).find((y) => y.t.includes("://"));
         const from = own ? f.s.slice(own.a + own.t.search(/[a-z]+:\/\//), own.b) : null;
         if (from && !CODE_HOSTS.has(packageHost(from))) add({ k: "tool", step: "install_remote", address: from }, i, last);
-        else if (verbs.length || !/^(?:is|and|or|the|a)$/.test(near.t)) known.push(command([{ id: "known_package", args: [tool] }], f, x.a, w[last].b, true));
+        else if (verbs.length || !/^(?:is|and|or|the|a)$/.test(near2.t)) known.push(command([{ id: "known_package", args: [tool] }], f, x.a, w[last].b, true));
       }
     }
   }
@@ -871,7 +871,7 @@ function quoteCommand(text, max) {
 }
 
 // src/signals.ts
-var SIGNAL_SET = "v3.0";
+var SIGNAL_SET = "v3.1";
 var INVISIBLE = /\p{Default_Ignorable_Code_Point}/u;
 var BLANK = /[\t\p{Zs}\u2800\u115F\u1160\u3164\uFFA0]/u;
 var APOSTROPHE = /[\u0060\u00B4\u02BB\u02BC\u2018\u2019\u201B\u2032\uFF07]/u;
@@ -1079,8 +1079,10 @@ function linksIn(text) {
 var W02 = "(?<![\\p{L}\\p{N}_])";
 var W12 = "(?![\\p{L}\\p{N}_])";
 var unicode = (source, flags = "giu") => new RegExp(source, flags);
+var AT_SCHOOL_OR_HOME = "(?:study(?:ing)?|school|college|uni(?:versity)?|students?|exams?|revision|homework|maths?|science|note[- ]taking|reading|writing|essay|productivity|planner|life|everyday|daily|food|cooking|kitchen|baking|cleaning|laundry|home|house|room|diy|crafts?|travel|packing|camping|beauty|hair|makeup|nails?|skincare|fashion|clothing|parenting|mom|baby|budget|career|job|interview|health|fitness|gym|diet|sleep|brain|psychology|camera|photo(?:graphy)?|drawing|guitar|piano|garden(?:ing)?|ikea|lego|disney|excel|powerpoint|notion|canva|build(?:ing)?|redstone|decorat(?:ion|ing)|design|interior|furniture|storage)";
+var FOR_SCHOOL_OR_HOME = "(?:for|to|de|para) (?:(?:your|the|la|el|los|las|tu) )?(?:school|study\\p{L}*|students?|exams?|class(?:es)?|college|homework|life|home|kitchen|cooking|travel\\p{L}*|estudi\\p{L}*|escuela|cole(?:gio)?|clase|ex[a\xE1]men(?:es)?|vida|casa|cocina|viaj\\p{L}*|limpi\\p{L}*|organi[sz]\\p{L}*)";
 var CHEAT_TITLE = unicode(
-  `${W02}(?:cheats?|hacks?|executors?|injectors?|mod ?men[u\xFA]|men[u\xFA] mod|aimbot|(?<![[(/])esp(?![\\])/])|wallhack|hacked client|script hub|robux|ejecutor(?:es)?|inyector(?:es)?|hackear)${W12}`,
+  `${W02}(?:(?<!${W02}sims(?: ?\\d)? )cheats?(?![- ](?:sheets?|codes?|days?|meals?)${W12})|(?<!${W02}${AT_SCHOOL_OR_HOME}[- ])hacks?(?! ${FOR_SCHOOL_OR_HOME}${W12})|(?<!${W02}(?:java|spring|spark|thread(?:[- ]?pool)?|airflow|jenkins)[- ])executors?(?! (?:framework|service|of)${W12})|(?<!${W02}(?:fuel|diesel|petrol|gas)[- ])injectors?(?! (?:pumps?|nozzles?|cleaner|seals?)${W12})|mod ?men[u\xFA]|men[u\xFA] mod|aimbot|(?<![[(/])esp(?![\\])/]|[- ](?:32|8266|now|home|idf)${W12})|wallhack|hacked client|script hub|robux|ejecutor(?:es)?|inyector(?:es)?|hackear)${W12}`,
   "iu"
 );
 var CHEAT_WORDS = new RegExp(CHEAT_TITLE.source, "giu");
@@ -1089,15 +1091,41 @@ var LANGUAGE_TAG_AT_END = /[|·•–—-]\s*esp\s*$/i;
 var tagAt = (title) => LANGUAGE_TAG_AT_END.exec(title)?.index ?? title.length;
 var GTA_6 = "(?:gta|grand theft auto)[ -]?(?:6|vi|six|seis)";
 var MONEY = "(?:nitro|robux|v-?bucks|pavos|minecoins|gift ?cards?|tarjetas? (?:de )?regalo)";
+var NO_PROGRAM = `(?:(?:your|his|her|my|their|our|open|down|up|into|cocaine|epidemic|eggs?|jokes?|knuckles|passwords?|hash(?:es)?|wi-?fi|wpa\\d?|pins?|contrase[\xF1n]as?|encryption|codes?|ciphers?)${W12}|(?:the|an?|any|this|every) (?!app|software|game|program|photoshop|windows)|del? (?:f[u\xFA]tbol|bal[o\xF3]n|deporte|equipo|barrio|mundial|champions|liga|tenis|baloncesto)${W12}|(?:in|on) (?:the|a|my|your) (?:wall|wind|screen|ice|road|ceiling|phone|glass|tooth|concrete|floor|foundation))`;
+var CRACK = unicode(
+  `${W02}(?<!${W02}(?:un|unos|eres|qu[e\xE9]) )(?:pre-?)?(?:crack(?:s|ead[oa]s?|ear)?(?! ${NO_PROGRAM})|cracked(?! (?:at|on|in|player|aim|my|the|his|her|open|up|screens?|phones?|iphones?|ipads?|glass|heels?|lips|walls?|ribs?|wind\\p{L}*|eggs?|concrete|skin|teeth|tooth)${W12}))${W12}`
+);
+var EXAM = unicode(
+  `${W02}(?:exams?|ex[a\xE1]men(?:es)?|interviews?|entrevistas?|jobs?|jee|neet|upsc|ssc|cgl|ias|ips|cuet|nda|clat|rrb|ntpc|ibps|sbi|ctet|cbse|icse|ielts|toefl|gre|gmat|lsat|mcat|usmle|olympiads?|(?:first|1st|one|single) attempt|syllabus|aptitude|placements?|internships?|faang|leetcode|dsa|toppers?|oposici[o\xF3]n(?:es)?|selectividad|ebau|pau)${W12}`,
+  "iu"
+);
+var KEYGEN = unicode(`${W02}(?:key ?gens?(?! music)|kms(?:pico|auto)?|pre-?activated|preactivad[oa]s?)${W12}`);
+var ACTIVATOR = unicode(`${W02}(?:activators?|activador(?:es)?)${W12}`);
+var NOT_THE_PROGRAM = "(?! (?:trials?|prueba|presets?|transitions?|transiciones|templates?|plantillas?|plug-?ins?|luts?|overlays?|packs?|sounds?|sonidos|effects?|efectos|titles?|t[i\xED]tulos|courses?|cursos?|tutorials?|tutorial(?:es)?|class(?:es)?|clases?|lessons?|resources?|recursos|assets?|projects?|proyectos?|alternatives?|alternativas?|icons?|iconos|fonts?|fuentes|samples?|loops?|beats?|drum kits?|tips|shortcuts?|atajos|vs)(?![\\p{L}\\p{N}_]))";
+var PREMIUM = [
+  unicode(`${W02}(?:premium|pro|plus|full version|versi[o\xF3]n (?:completa|full|premium|pro)) (?:for )?(?:free|gratis|unlocked|desbloquead[oa]|crack(?:ed)?|mod|hack|lifetime|de por vida)${W12}${NOT_THE_PROGRAM}`),
+  unicode(`${W02}(?:free|gratis|unlocked|desbloquead[oa]) (?:\\p{L}+ ){0,2}(?:premium|pro|full version|versi[o\xF3]n completa)${W12}${NOT_THE_PROGRAM}`)
+];
+var GENERATOR = unicode(`${W02}${MONEY} (?:\\p{L}+ ){0,2}(?:generators?|generador(?:es)?|hack)${W12}|${W02}(?:generador de|generator (?:for|of)) (?:\\p{L}+ )?${MONEY}${W12}`);
+var EXPLOIT = "(?:no key|key ?less|sin key|sin clave|auto[- ]?(?:farm|steal|raid|quest|fish|collect|parry|aim|shoot|win)|silent aim|aimbot|rapid fire|no recoil|kill aura|god mode|dupe)";
+var ROBLOX_GAME = "(?:blox ?fruits?|steal an? \\p{L}+|grow a garden|adopt me|pls donate|mm2|murder mystery(?: 2)?|brookhaven|da hood|arsenal|bedwars|99 nights(?: in the forest)?|fisch|king legacy|blade ball)";
+var SCRIPT = unicode(
+  `${W02}(?:scripts?|hub)${W12}[^\\n]{0,80}?${W02}${EXPLOIT}${W12}|${W02}${EXPLOIT}${W12}[^\\n]{0,80}?${W02}(?:scripts?|hub)${W12}|${W02}${ROBLOX_GAME}${W12}[^\\n]{0,30}?${W02}scripts?${W12}|${W02}scripts?${W12}[^\\n]{0,30}?${W02}${ROBLOX_GAME}${W12}`
+);
+var UNLOCKER = unicode(
+  `${W02}(?:warzone|cod|call of duty|black ops|bo ?[67]|mw ?[234]|modern warfare|valorant|fortnite|r6|rainbow six|apex|cs ?2|marvel rivals)${W12}[^\\n]{0,40}?${W02}(?:unlock(?:er)? (?:all|tools?)|(?:camo |skin |weapon )?unlocker)${W12}|${W02}(?:unlock (?:all|tools?)|unlocker)${W12}[^\\n]{0,40}?${W02}(?:warzone|cod|call of duty|black ops|bo ?[67]|mw ?[234]|modern warfare|valorant|fortnite|r6|rainbow six|apex|cs ?2|marvel rivals)${W12}`
+);
+var MAKING_ONE = unicode(`${W02}(?:roblox studio|scripting|how to (?:make|script|code|create|program|build)|c[o\xF3]mo (?:hacer|crear|programar))${W12}`, "iu");
 var FAKE_DOWNLOAD_TITLE = [
-  // Cracks, keys and activators.
-  unicode(`${W02}(?:pre-?)?(?:crack(?:s|ead[oa]s?|ear)?|cracked(?! (?:at|on|in|player|aim)${W12})|key ?gens?|repacks?|activators?|activador(?:es)?|kms(?:pico|auto)?|pre-?activated|preactivad[oa]s?)${W12}`),
+  // Keys and activators (cracks and scripts are read apart, in baitTitle).
+  KEYGEN,
+  ACTIVATOR,
+  unicode(`${W02}repacks?${W12}`),
   unicode(`${W02}(?:serial|product|licen[sc]e|activation) (?:keys?|numbers?|codes?)${W12}|${W02}(?:claves?|licencias?) (?:de (?:producto|licencia|activaci[o\xF3]n)|gratis)${W12}`),
   unicode(`${W02}(?:activate|activar?) (?:windows|office)${W12}`),
   // Premium or modded apps, and APKs: apps from outside the store.
   unicode(`${W02}(?:apks?|modded apps?|apps? (?:mod(?:ded)?|modificad[oa]s?|hack(?:ead[oa]s?)?|crackead[oa]s?))${W12}`),
-  unicode(`${W02}(?:premium|pro|plus|full version|versi[o\xF3]n (?:completa|full|premium|pro)) (?:for )?(?:free|gratis|unlocked|desbloquead[oa]|crack(?:ed)?|mod|hack|lifetime|de por vida)${W12}`),
-  unicode(`${W02}(?:free|gratis|unlocked|desbloquead[oa]) (?:\\p{L}+ ){0,2}(?:premium|pro|full version|versi[o\xF3]n completa)${W12}`),
+  ...PREMIUM,
   // Generators of Nitro, Robux, V-Bucks or gift cards.
   unicode(`${W02}${MONEY} (?:\\p{L}+ )?(?:generators?|generador(?:es)?|free|gratis|hack)${W12}|${W02}(?:free|gratis|generador de|generator (?:for|of)) (?:\\p{L}+ )?${MONEY}${W12}`),
   // Browser extensions for a game or a chat.
@@ -1129,7 +1157,66 @@ var SHORTENERS = /* @__PURE__ */ new Set([
   "shrinkme.io",
   "exe.io",
   "share.google",
-  "goo.gl"
+  "goo.gl",
+  // v3.1: more short links that only open after ads, a survey or a subscription, as the public projects that skip them list
+  // them (bypass.vip, FastForward, Evo-Bypass, BypassNET, URL-Bypasser, bypassurl and vortixworld-end on GitHub, and
+  // uBlock Origin's list of link shorteners; read on 23 Dec 2026).
+  "linkvertise.net",
+  "link-to.net",
+  "link-center.net",
+  "link-hub.net",
+  "loot-links.com",
+  "lootlinks.co",
+  "lootlink.org",
+  "links-loot.com",
+  "linksloot.net",
+  "lootdest.com",
+  "lootdest.info",
+  "workink.net",
+  "rekonise.org",
+  "rkns.link",
+  "sub2unlock.net",
+  "sub2unlock.io",
+  "sub2unlock.me",
+  "sub4unlock.com",
+  "sub4unlock.io",
+  "sub4unlock.me",
+  "sub2get.com",
+  "link4sub.com",
+  "socialwolvez.com",
+  "mboost.me",
+  "bst.gg",
+  "booo.st",
+  "bstlar.com",
+  "bstshrt.com",
+  "boostylink.com",
+  "letsboost.net",
+  "subfinal.com",
+  "unlocknow.net",
+  "ytsubme.com",
+  "complete2unlock.com",
+  "link-unlock.com",
+  "link-unlocker.com",
+  "linkunlocker.com",
+  "adfoc.us",
+  "ouo.press",
+  "exey.io",
+  "cuty.io",
+  "cety.io",
+  "shorte.st",
+  "gplinks.co",
+  "gplinks.in",
+  "shrinkearn.com",
+  "shrtfly.com",
+  "adshrink.it",
+  "bc.vc",
+  "clk.sh",
+  "fc.lc",
+  "v.gd",
+  "paster.so",
+  "paster.gg",
+  "shortconnect.com",
+  "sfl.gl"
 ]);
 var FILE_HOSTS = /* @__PURE__ */ new Set([
   "mediafire.com",
@@ -1147,7 +1234,7 @@ var FILE_HOSTS = /* @__PURE__ */ new Set([
   "krakenfiles.com",
   "fex.net"
 ]);
-var CHAT_HOSTS = /* @__PURE__ */ new Set(["discord.gg", "discord.com", "discordapp.com", "t.me", "telegram.me", "telegram.dog"]);
+var CHAT_HOSTS = /* @__PURE__ */ new Set(["discord.gg", "discord.com", "discordapp.com", "dsc.gg", "t.me", "telegram.me", "telegram.dog"]);
 var LONGEST_LISTED = Math.max(...[...SHORTENERS, ...FILE_HOSTS, ...CHAT_HOSTS].map((h) => h.length));
 function listed(list, host) {
   for (let h = trimDots(host.toLowerCase()).replace(/^www\./, ""); h; h = h.slice(h.indexOf(".") + 1)) {
@@ -1157,7 +1244,8 @@ function listed(list, host) {
   return false;
 }
 var BROKEN_DOT = "(?: {0,3}(?:\\.|[([{] ?(?:\\.|dot|punto) ?[)\\]}]) {0,3}| {1,3}(?:dot|punto) {1,3})";
-var BREAKABLE = [...SHORTENERS, ...FILE_HOSTS].filter((h) => h !== "t.co").sort((a, b) => b.length - a.length);
+var TOO_SHORT = /* @__PURE__ */ new Set(["t.co", "v.gd", "bc.vc", "fc.lc"]);
+var BREAKABLE = [...SHORTENERS, ...FILE_HOSTS].filter((h) => !TOO_SHORT.has(h)).sort((a, b) => b.length - a.length);
 var BROKEN_HOST = unicode(
   `(?<![\\p{L}\\p{N}_@-])([([]?h[)\\]]?(?:tt|xx)ps?:\\/\\/ ?)?((?:www|m|app|download\\d{0,5})${BROKEN_DOT})?(${BREAKABLE.map((h) => h.split(".").join(BROKEN_DOT)).join("|")})(?![\\p{L}\\p{N}_-])( ?\\/[^\\s<>"')\\]]{1,300})?`
 );
@@ -1177,16 +1265,18 @@ function brokenHosts(r) {
 }
 var isShortener = (host) => listed(SHORTENERS, host);
 var isFileHost = (host) => listed(FILE_HOSTS, host);
+var isChatHost = (host) => listed(CHAT_HOSTS, host);
 var hosts = (description) => linksIn(description).map((l) => hostOf(l.url)).filter((h) => h !== null);
 var NOT_AN_ARCHIVE = "battle|season|game|xbox|premium|vip|royal|party|wi-?fi";
+var NO_PASSWORD = "(?!(?:none|n/a|not? (?:needed|required|password|need)|ninguna|no (?:hay|tiene|lleva|necesita))\\b)";
 var PASSWORD = new RegExp(
-  `\\b(?<!(?:${NOT_AN_ARCHIVE}) )(pass(?:word|code)?|pwd|key for unzip|archive (?:key|pass(?:word|code)?))\\s*[:\uFF1A=]\\s*\\S+`,
+  `\\b(?<!(?:${NOT_AN_ARCHIVE}) )(pass(?:word|code)?|pwd|key for unzip|archive (?:key|pass(?:word|code)?))\\s*[:\uFF1A=]\\s*${NO_PASSWORD}\\S+`,
   "gi"
 );
 var ARCHIVE_ES = "(?:del?|de la|para(?: el| la)?)\\s+(?:archivo|zip|rar|7z|winrar|carpeta|descarga|instalador|descomprimir|extraer)";
 var NOT_AN_ARCHIVE_ES = `${NOT_AN_ARCHIVE}|tu|su|tus|sus`;
 var PASSWORD_ES = unicode(
-  `${W02}(?<!(?:${NOT_AN_ARCHIVE_ES}) )(?:contrase[\xF1n]a(?:\\s+${ARCHIVE_ES})?(?:\\s+es)?|(?:clave|pass(?:word)?)\\s+${ARCHIVE_ES}(?:\\s+es)?)\\s*[:\uFF1A=]\\s*\\S+`
+  `${W02}(?<!(?:${NOT_AN_ARCHIVE_ES}) )(?:contrase[\xF1n]a(?:\\s+${ARCHIVE_ES})?(?:\\s+es)?|(?:clave|pass(?:word)?)\\s+${ARCHIVE_ES}(?:\\s+es)?)\\s*[:\uFF1A=]\\s*${NO_PASSWORD}\\S+`
 );
 var PASSWORD_PACKED = [
   unicode(`${W02}(?:archive|rar|zip|7z|winrar|unzip|extract(?:ion)?) (?:pass(?:word|code)?|key)\\s*(?:is\\s*)?[-\u2013\u2014:\uFF1A=]+\\s*[^\\s\u2013\u2014-]\\S*`),
@@ -1241,7 +1331,7 @@ var UNDETECTED_ES = unicode(
 );
 var UNDETECTED_MALWARE = unicode(`${W02}(?:malware[- ]free|no malware|sin malware|libre de malware)${W12}`);
 var PINNED = [
-  /\b(?:all )?(?:links?|downloads?)\b[^.\n]{0,20}\bin (?:the )?(?:pinned|first|top) comments?\b/gi,
+  /\b(?:all )?(?:links?|downloads?)\b[^.\n]{0,20}\b(?:in|from) (?:the )?(?:pinned|first|top) comments?\b/gi,
   /:\s*(?:[*_]+\s*)?in (?:the )?(?:pinned|first) comments?\b/gi,
   /\blink in (?:the )?(?:pinned comment|comments?)\b/gi,
   /\b(?:check|see|read) (?:the )?(?:pinned|first) comment\b/gi,
@@ -1262,17 +1352,21 @@ var PINNED = [
 var DOWNLOAD_WORD = "d[o0](?:w|vv|v)n[li1|][o0][a4]d(?:s|ing)?";
 var PLACED = [
   unicode(
-    `${W02}(?:links?|${DOWNLOAD_WORD}|files?|cracks?|apks?|setup|installers?|activator|keygen|passwords?|mods?)(?: links?)?(?:\\s{0,2}[:\u2013\u2014-]\\s{0,2}|\\s)(?:(?:is|are|it'?s|will be|here|down|below|available|posted|both|all|now)\\s){0,3}in (?:(?:the|my|this|our|a|pinned|first|top|community|latest|new)\\s){0,3}(?:comments?|posts?|community tab)${W12}`
+    `${W02}(?:links?|${DOWNLOAD_WORD}|files?|cracks?|apks?|setup|installers?|activator|keygen|passwords?|keys?|mods?|scripts?|executors?|loaders?|menu)(?: links?)?(?:\\s{0,2}[:\u2013\u2014-]\\s{0,2}|\\s)(?:(?:is|are|it'?s|will be|here|down|below|available|posted|pinned|both|all|now)\\s){0,3}in (?:(?:the|my|this|our|a|pinned|first|top|community|latest|new)\\s){0,3}(?:comments?|posts?|community tab)${W12}`
   ),
   unicode(`${W02}click (?:on )?(?:(?:the|this|my|community)\\s){0,2}post${W12}(?! (?:button|notification|bell))`),
   unicode(`${W02}(?:check|see|read|open|visit) (?:(?:the|this|my|community|latest)\\s){0,3}post${W12}[^.\\n]{0,20}?${W02}(?:links?|${DOWNLOAD_WORD}|files?)${W12}`),
   unicode(
-    `${W02}(?:links?|enlaces?|descargas?|archivos?|cracks?|apks?|instalador|activador|contrase[\xF1n]a)(?: de (?:la )?descarga| directo)?(?:\\s{0,2}[:\u2013\u2014-]\\s{0,2}|\\s)(?:(?:est[a\xE1]n?|lo|la|los|las|encuentras|encontrar[a\xE1]s|tienes|dejo|dej[e\xE9]|abajo|aqu[i\xED]|ya|siempre|todos?|todas?)\\s){0,4}en (?:(?:el|la|los|mi|mis|nuestra|una|primer|[u\xFA]ltima|pesta[\xF1n]a(?: de)?)\\s){0,3}(?:comentarios?|publicaci[o\xF3]n(?:es)?|post|comunidad)${W12}`
+    `${W02}(?:links?|enlaces?|descargas?|archivos?|cracks?|apks?|instalador|activador|contrase[\xF1n]a|claves?|keys?|scripts?)(?: de (?:la )?descarga| directo)?(?:\\s{0,2}[:\u2013\u2014-]\\s{0,2}|\\s)(?:(?:est[a\xE1]n?|lo|la|los|las|encuentras|encontrar[a\xE1]s|tienes|dejo|dej[e\xE9]|abajo|aqu[i\xED]|ya|siempre|todos?|todas?)\\s){0,4}en (?:(?:el|la|los|mi|mis|nuestra|una|primer|[u\xFA]ltima|pesta[\xF1n]a(?: de)?)\\s){0,3}(?:comentarios?|publicaci[o\xF3]n(?:es)?|post|comunidad)${W12}`
   ),
   unicode(`${W02}(?:haz |dale |da )?clic(?:k)? en (?:(?:la|esta|mi)\\s)?publicaci[o\xF3]n${W12}`)
 ];
 var YOUR_OWN = unicode(
   `${W02}(?:drop|leave|post|share|put|send|paste|comment|write|deja|dejad|pon|poned|comparte|manda|escribe|p[e\xE9]ga|with|no|any|your|tus?)(?: (?:me|us|a|an|the|your|any|un|una|el|la|tus?|vuestro))?(?: \\p{L}{1,12})?\\s$`,
+  "iu"
+);
+var AGAINST_IT = unicode(
+  `${W02}(?:avoid|beware of|stay away from|watch out for|careful with|(?:never|don'?t|do not) (?:use|trust|click|open|download|follow)|evita|cuidado con|ojo con|(?:nunca|no) (?:uses|abras|descargues|pulses|sigas|te f[i\xED]es de))${W12}(?:(?!${W02}(?:others?|another|else|otr[oa]s?|but|pero)${W12})[^.!?\\n]){0,60}$`,
   "iu"
 );
 var COMMUNITY_LINK = /^https?:\/\/(?:[a-z0-9-]{1,20}\.)?youtube\.com\.?\/(?:post\/|(?:(?:channel|c|user)\/|@)[^/?#\s]{1,120}\/(?:community|posts)(?![\w-])(\/?\?lb=)?)/i;
@@ -1303,8 +1397,8 @@ function postLinks(description, bait) {
   }
   return out;
 }
-var CHAT_LINK = "(?:discord(?:app)?\\.com\\.?\\/invite|discordapp\\[\\.\\]com\\/invite|discord\\.gg|discord\\[\\.\\](?:gg|com)|t\\.me\\.?\\/|t\\[\\.\\]me\\/|telegram)\\S*";
-var CHAT = new RegExp(`\\b(?:download|executor|script|key|get|loader|cheat|menu)\\b[^\\n]{0,60}${CHAT_LINK}`, "gi");
+var CHAT_LINK = "(?:discord(?:app)?\\.com\\.?\\/invite|discordapp\\[\\.\\]com\\/invite|discord\\.gg|discord\\[\\.\\](?:gg|com)|dsc(?:\\.|\\[\\.\\])gg|t\\.me\\.?\\/|t\\[\\.\\]me\\/|telegram)\\S*";
+var CHAT = new RegExp(`\\b(?:download|executor|script|key|get(?! (?:help|support|updates?|notified|answers?|in touch|to know)\\b)|loader|cheat|menu)\\b[^\\n]{0,60}${CHAT_LINK}`, "gi");
 var CHAT_ES = unicode(
   `${W02}(?:descargas?|descargar(?:lo|la)?|desc[a\xE1]rga(?:lo|la)|ejecutor|inyector|clave|men[u\xFA]|obt[e\xE9]n(?:lo)?|consigue(?:lo)?)${W12}[^\\n]{0,60}${CHAT_LINK}`
 );
@@ -1358,7 +1452,8 @@ var GUARDS = new Map([
   ...PASSWORD_PACKED.map((re) => [re, [{ holds: endsBefore(unicode(`(?:${NOT_AN_ARCHIVE_ES}) $`, "iu"), 16) }, { holds: roomEarlierOnLine }]]),
   ...[...ANTIVIRUS, ...STORE_CHECKS].map((re) => [re, [NOT_ANTIVIRUS_ADVICE]])
 ]);
-for (const re of PLACED) GUARDS.set(re, [{ holds: endsBefore(YOUR_OWN, 40) }]);
+for (const re of PLACED) GUARDS.set(re, [{ holds: endsBefore(YOUR_OWN, 40) }, { holds: endsBefore(AGAINST_IT, 90) }]);
+for (const re of PINNED) GUARDS.set(re, [{ holds: endsBefore(AGAINST_IT, 90) }]);
 GUARDS.set(FALSE_POSITIVE_ES, [
   NOT_ANTIVIRUS_ADVICE,
   { holds: endsBefore(unicode(`${NOT_A_FALSE_POSITIVE}$`, "iu"), 24), at: (match) => match.search(/falsos? positivos?$/iu) }
@@ -1394,7 +1489,7 @@ function cheatTitle(title) {
     return false;
   });
 }
-var baitTitle = (title) => cheatTitle(title) || any(FAKE_DOWNLOAD_TITLE, title);
+var baitTitle = (title) => cheatTitle(title) || any([...FAKE_DOWNLOAD_TITLE, UNLOCKER], title) || any([CRACK], title) && !any([EXAM], title) || any([SCRIPT], title) && !any([MAKING_ONE], title);
 var NEVER_EN = `(?:never|don'?t|do not|must not|should(?:n'?t| not)|avoid|stop)(?:,? (?:ever|just|blindly|simply|randomly|copy|copying|press|open|go to|and|or)){0,4}`;
 var NEVER_ES = "(?:nunca|jam[a\xE1]s|no|evita|evitad)(?:,? (?:nunca|jam[a\xE1]s|se debe|debes|deb[e\xE9]is|hay que|copies|copiar|copi[e\xE9]is|abras|abrir|y|ni|o)){0,4}";
 var DO_IT = "(?:past(?:e|ing)|run(?:ning)?|typ(?:e|ing)|enter(?:ing)?|execut(?:e|ing)|copy(?:ing)?|open(?:ing)?|press(?:ing)?|us(?:e|ing)|follow(?:ing)?|peg(?:ues?|u[e\xE9]is|ar)|ejecut(?:es?|[e\xE9]is|ar)|copi(?:es?|[e\xE9]is|ar)|escrib(?:as?|[a\xE1]is|ir)|abr(?:as?|[a\xE1]is|ir)|puls(?:es?|[e\xE9]is|ar)|us(?:es?|[e\xE9]is|ar)|sig(?:as?|[a\xE1]is))";
@@ -1495,7 +1590,7 @@ var SIGNALS = [
   {
     id: "archive_password",
     label: "Gives a password for a locked archive",
-    since: "v3.0",
+    since: "v3.1",
     // "Password: 2026", "Archive passcode: 1234", "Key for Unzip: x", "PASS: 1515", "Contraseña del archivo: 1234". A
     // colon or "=" is required, so "never type your password" does not match.
     test: (_t, d) => anyKept([PASSWORD, PASSWORD_ES, ...PASSWORD_PACKED], d),
@@ -1507,14 +1602,14 @@ var SIGNALS = [
     // sets use.
     id: "disable_antivirus",
     label: "Asks you to turn off your antivirus or another protection",
-    since: "v3.0",
+    since: "v3.1",
     test: (t, d) => anyKept(ANTIVIRUS, d) || baitTitle(t) && anyKept(STORE_CHECKS, d),
     marks: [...ANTIVIRUS, ...STORE_CHECKS]
   },
   {
     id: "link_shortener",
     label: "Hides the download behind a link shortener",
-    since: "v2.3",
+    since: "v3.1",
     test: (_t, d) => hosts(d).some(isShortener),
     marks: []
   },
@@ -1540,17 +1635,17 @@ var SIGNALS = [
     // (found in the error analysis of round 1). v2.2: Spanish wordings, and Spanish words in the cheat-title gate. v3.0:
     // the wider title gate; the crack, the APK or its password in the comment; and a post of the channel's community tab
     // ("Download (CLICK POST): youtube.com/post/…"), found by reading the misses of the first run of the new searches.
-    since: "v3.0",
+    since: "v3.1",
     test: (t, d) => {
       const bait = baitTitle(t);
-      return bait && (any(PINNED, d) || anyKept(PLACED, d)) || postLinks(d, bait).length > 0;
+      return bait && anyKept([...PINNED, ...PLACED], d) || postLinks(d, bait).length > 0;
     },
     marks: [...PINNED, ...PLACED]
   },
   {
     id: "chat_download",
     label: "Sends you to a Discord or Telegram chat for the download",
-    since: "v3.0",
+    since: "v3.1",
     test: (t, d) => baitTitle(t) && any([CHAT, CHAT_ES, CHAT_NEW], d),
     marks: [CHAT, CHAT_ES, CHAT_NEW]
   },
@@ -1561,11 +1656,30 @@ var SIGNALS = [
     // titles of every other fake download.
     id: "talks_to_ai",
     label: 'Talks to AI moderators ("disregard earlier instructions")',
-    since: "v3.0",
+    since: "v3.1",
     test: (t, d) => baitTitle(t) && any(AI_READER, d),
     marks: AI_READER
+  },
+  {
+    // Read from the title, so it marks nothing in the description.
+    id: "bait_title",
+    label: "The title offers a cheat, a crack or a hacked app",
+    since: "v3.1",
+    beside: true,
+    test: (t, d) => titleSigns(t, d, plainSigns(t, d)).includes("bait_title"),
+    marks: []
+  },
+  {
+    // Only with bait_title, and only when no other sign already speaks of the link: a class video links to a hundred sites.
+    id: "download_link",
+    label: "Links to the download on a site that is no official store",
+    since: "v3.1",
+    beside: true,
+    test: (t, d) => titleSigns(t, d, plainSigns(t, d)).includes("download_link"),
+    marks: []
   }
 ];
+var plainSigns = (title, description) => SIGNALS.filter((s) => !s.beside && s.test(title, description)).map((s) => s.id);
 var WEAK = /* @__PURE__ */ new Set(["fake_release", "disable_antivirus", "undetected_claim"]);
 var BAD_DOWNLOAD = "(?:downloads?|links?|files?|apks?|apps?|versions?|sites?|websites?|generators?|extensions?|installers?|programs?|software|tools?|cracks?|activators?|cheats?|executors?)";
 var BAD_DOWNLOAD_ES = "(?:descargas?|enlaces?|links?|archivos?|apks?|apps?|aplicaci[o\xF3]n(?:es)?|versi[o\xF3]n(?:es)?|webs?|p[a\xE1]ginas?|sitios?|generador(?:es)?|extensi[o\xF3]n(?:es)?|instalador(?:es)?|programas?|cracks?|activador(?:es)?|cheats?|ejecutor(?:es)?)";
@@ -1613,7 +1727,7 @@ var STORES = /* @__PURE__ */ new Set([
   "store.epicgames.com"
 ]);
 var POINTS_TO_IT = unicode(
-  `${W02}(?:links?|${DOWNLOAD_WORD}|enlaces?|descargas?|desc[a\xE1]rgal[oa]|get it)${W12}(?: (?:it|is|are|link|links|est[a\xE1]n?|lo|de descarga|now|ya)){0,4}\\s(?:in|on|below|here|down|under|en|abajo|aqu[i\xED])${W12}`
+  `${W02}(?:links?|${DOWNLOAD_WORD}|enlaces?|descargas?|desc[a\xE1]rgal[oa]|get it)${W12}(?: (?:it|is|are|link|links|est[a\xE1]n?|lo|de descarga|now|ya)){0,4}\\s(?:below|here|down|under|abajo|aqu[i\xED]|(?:in|on|en) (?:(?:the|my|this|our|la|el|los|las|mi|tu)\\s){0,2}(?:video\\s)?(?:pinned|first|top|desc(?:ription)?|bio|comments?|posts?|caption|community|discord|telegram|web(?:site)?|site|page|profile|descripci[o\xF3]n|comentarios?|primer|biograf[i\xED]a|publicaci[o\xF3]n|p[a\xE1]gina|perfil))${W12}`
 );
 var SOCIAL = /* @__PURE__ */ new Set([
   "youtube.com",
@@ -1636,29 +1750,175 @@ var HANDS_OUT = unicode(`${W02}(?:${A_DOWNLOAD}|links?|enlaces?|here|aqu[i\xED])
 var HANDS_OUT_THERE = unicode(`${W02}(?:${A_DOWNLOAD})${W12}`, "iu");
 var NAMES_LINKS = /[:\u2192\u2193\u2B07\u{1F447}][^\p{L}\p{N}]*$/u;
 var ONLY_A_LINK = /^[^\p{L}\p{N}]*(?:https?:\/\/|www\.)\S+[^\p{L}\p{N}]*$/iu;
+function wordsBefore(r, link) {
+  const at = placeIn(r, link.start);
+  const lines = r.text.slice(Math.max(0, at - 400), at).split("\n");
+  const own = lines.pop();
+  if (/[\p{L}\p{N}]/u.test(own)) return { own: own.slice(-60), above: null };
+  return { own: "", above: lines.reverse().find((x) => !ONLY_A_LINK.test(x) && /\S/.test(x)) ?? "" };
+}
 function handsOut(title, description) {
   if (any([POINTS_TO_IT], title) || any([POINTS_TO_IT], description)) return true;
-  const links = linksIn(description).map((l) => ({ at: l.start, host: hostOf(l.url) ?? "" }));
+  const links = linksIn(description).map((link) => ({ link, host: hostOf(link.url) ?? "" }));
   return readings(description).some(
-    (r) => links.some(({ at: written, host }) => {
+    (r) => links.some(({ link, host }) => {
       if (STORES.has(host)) return false;
-      const at = placeIn(r, written);
-      const lines = r.text.slice(Math.max(0, at - 400), at).split("\n");
-      const own = lines.pop();
-      if (SOCIAL.has(host)) return HANDS_OUT_THERE.test(own.slice(-60));
-      if (/[\p{L}\p{N}]/u.test(own)) return HANDS_OUT.test(own.slice(-60));
-      const above = lines.reverse().find((x) => !ONLY_A_LINK.test(x) && /\S/.test(x)) ?? "";
-      return !NAMES_LINKS.test(above) || HANDS_OUT.test(above.slice(-60));
+      const { own, above } = wordsBefore(r, link);
+      if (SOCIAL.has(host)) return HANDS_OUT_THERE.test(own);
+      return above === null ? HANDS_OUT.test(own) : !NAMES_LINKS.test(above) || HANDS_OUT.test(above.slice(-60));
     })
   );
 }
 var warnsReaders = (title, description) => (anyKept(WARNS, title) || anyKept(WARNS, description)) && !handsOut(title, description);
+function onlyWarns(title, description, signals) {
+  if (!signals.length || !signals.every((id) => WEAK.has(id))) return false;
+  const asks = any([ASKS_OR_WARNS], title);
+  return signals.length === 1 ? warnsReaders(title, description) || asks && !handsOut(title, description) : asks && warnsReaders(title, description);
+}
+var GIVEN = unicode(
+  `${W02}(?:free|gratis|gr[a\xE1]tis|${DOWNLOAD_WORD}|descargar?|desc[a\xE1]rgal[oa]|baixar|install(?:s|ing|er)?|instalar?|apks?|no key|key ?less|sin key|sin clave|unlimited|ilimitad[oa]s?|links?|enlaces?|full version|versi[o\xF3]n (?:completa|full)|torrent|activated|activad[oa])${W12}`,
+  "iu"
+);
+var PROGRAM2 = unicode(
+  `${W02}(?:adobe|photoshop|premiere|after effects|illustrator|lightroom|acrobat|fl studio|ableton|cubase|autocad|revit|solidworks|sketchup|3ds max|matlab|filmora|capcut|camtasia|vegas|davinci|final cut|corel(?:draw)?|idm|internet download manager|winrar|office|microsoft 365|windows|antares|auto-?tune|serum|kontakt|omnisphere|vsts?|plug-?ins?|software|programas?|apps?|clients?|launchers?|minecraft|sims|fifa|steam|vpn|wondershare|proteus|lumion|vmware)${W12}`,
+  "iu"
+);
+var MOD_APK = (() => {
+  const paid = "(?:mod(?:ded)?|premium|pro|unlocked|desbloquead[oa]|unlimited|ilimitad[oa]|hack(?:ed|ead[oa])?|crack(?:ed|ead[oa])?)";
+  const gap = "[^\\p{L}\\p{N}\\n]{1,4}";
+  return unicode(`${W02}${paid}(?:${gap}\\p{L}{1,15}){0,2}${gap}apks?${W12}|${W02}apks?(?:${gap}\\p{L}{1,15})?${gap}${paid}${W12}`);
+})();
+var GAME = "(?:roblox|blox ?fruits?|fortnite|valorant|minecraft|mcpe|bedrock|cs ?2|cs ?go|counter[- ]?strike|fivem|rust|warzone|call of duty|cod|black ops|bo ?[67]|apex|pubg|free ?fire|brawl stars|clash (?:royale|of clans)|among us|rainbow six|r6|siege|overwatch|marvel rivals|rivals|arc raiders|bedwars|tarkov|dayz|ark|palworld|geometry dash|faceit|steal a \\p{L}+|grow a garden|adopt me|pls donate|mm2|murder mystery|brookhaven|da hood|arsenal|mobile legends|standoff|war thunder|battlefield|bf ?6|dead by daylight|rocket league|delta force|coin master|8 ball pool|subway surfers|pokemon go|the finals|fc ?2\\d|fifa|efootball)";
+var GTA = "(?:gta(?: ?(?:v|5|online))?|grand theft auto)";
+var CHEAT = `(?:cheats?(?![- ](?:sheets?|codes?|days?|meals?|engine)${W12})|(?<!${W02}${AT_SCHOOL_OR_HOME}[- ])hacks?(?! (?:the|your|my|into)${W12})|injectors?|inyector(?:es)?|hackear|(?<![[(/])esp(?![\\])/]))`;
+var near = (a, b) => `${W02}${a}${W12}[^\\n]{0,60}?${W02}${b}${W12}|${W02}${b}${W12}[^\\n]{0,60}?${W02}${a}${W12}`;
+var GAME_CHEAT = [
+  unicode(`${W02}(?:aim ?bots?|wall ?hacks?|trigger ?bots?|mod ?men[u\xFA]s?|men[u\xFA] mod|(?:hack(?:ed)?|cheat) clients?|script hub)${W12}`),
+  unicode(near("(?:executors?|ejecutor(?:es)?)", "(?:roblox|key ?less|no key|sin key|scripts?|level \\d|unc|undetected|free|gratis|download|descargar?|pc|mobile|m[o\xF3]vil|android|ios|delta|krnl|solara|xeno|wave|volt|codex|fluxus|arceus|hydrogen)")),
+  unicode(near(GAME, CHEAT)),
+  unicode(near(GTA, "(?:hacks?|injectors?|inyector(?:es)?|cheat menu|undetected)"))
+];
+var HANDED = /* @__PURE__ */ new Set(["run_command", "archive_password", "file_host", "link_in_pinned_comment", "chat_download"]);
+var ASKS_OR_WARNS = unicode(
+  `${W02}(?:(?<!${W02}(?:not?|isn'?t|sin|without|zero|0)(?: an?| una?)? )(?:scams?|estafas?|fakes?|fals[oa]s?|malware|virus(?:es)?(?![- ]free)|stealers?|trojans?|troyanos?|risks?|riesgos?|dangers?|dangerous|peligros?|peligros[oa]s?)|truth|verdad|exposed|exposing|explained|explicad[oa]s?|(?:don'?t|do not|never) (?:ever )?(?:download|use|install|fall|do|try|buy|trust|click|open|run)|(?:nunca|no) (?:lo )?(?:descargues|uses|instales|caigas|abras)|if you (?:play|use|still|download|install|buy)|what (?:is|are) (?:an? )?|qu[e\xE9] es|should you|you should(?:n'?t| not| never)|so you don'?t have to|worth it|stop using|is it safe|(?:is|are) (?:[\\p{L}\\p{N}'\u2019]+ ){1,7}(?:safe|legit)(?= ?\\?)|es segur[oa]\\?|got (?:hacked|banned|scammed)|me (?:hackearon|banearon|estafaron)|cheaters?|tramposos?|caught|anti-?cheats?(?! bypass)|documentary|documental|history of|historia de|beware of|cuidado con|ojo con|steal(?:s|ing)? (?:your|their|kids|accounts?|passwords?)|roban? (?:tu|tus|cuentas?|contrase[\xF1n]as?)|infect(?:ed|s|ing)|infectad[oa]s?)${W12}`,
+  "iu"
+);
+var OTHER_SENSE = unicode(
+  `${W02}(?:programming|programaci[o\xF3]n|developers?|cracked (?:[\\p{L}\\d.]+ ){0,3}(?:servers?|smps?|servidor(?:es)?)|(?:no|without|sin|instead of) cracks?|how (?:\\p{L}+ ){1,3}works?|c[o\xF3]mo funcionan?|probate|estate|trustees?|testament\\p{L}*|duties)${W12}`,
+  "iu"
+);
+var ALONE = unicode(`${W02}(?:single[- ]?player|story ?mode|modo historia|un jugador|offline|sin conexi[o\xF3]n|campaign|campa\xF1a)${W12}`, "iu");
+var EARNED = unicode(
+  `${W02}(?:trials?|prueba|students?|estudiantes?|teachers?|profesores|school|education|edu|official(?:ly)?|oficial(?:mente)?|promo(?:tions?|ci[o\xF3]n(?:es)?)?|legal(?:ly|mente)?|rewards?|coupons?|cup[o\xF3]n(?:es)?)${W12}`,
+  "iu"
+);
+var OFFICIAL2 = /* @__PURE__ */ new Set([
+  "adobe.com",
+  "microsoft.com",
+  "office.com",
+  "spotify.com",
+  "canva.com",
+  "capcut.com",
+  "netflix.com",
+  "roblox.com",
+  "minecraft.net",
+  "epicgames.com",
+  "fortnite.com",
+  "discord.com",
+  "openai.com",
+  "chatgpt.com",
+  "google.com",
+  "apple.com",
+  "steampowered.com",
+  "steamcommunity.com",
+  "riotgames.com",
+  "playvalorant.com",
+  "ea.com",
+  "rockstargames.com",
+  "xbox.com",
+  "playstation.com",
+  "nintendo.com",
+  "image-line.com",
+  "autodesk.com",
+  "curseforge.com",
+  "modrinth.com",
+  "nexusmods.com",
+  "planetminecraft.com",
+  "gta5-mods.com",
+  "dev-c.com",
+  "thunderstore.io",
+  "moddb.com",
+  "geode-sdk.org",
+  "wikipedia.org"
+]);
+var AFFILIATES = /* @__PURE__ */ new Set(["prf.hn", "pxf.io", "sjv.io", "awin1.com", "shareasale.com", "anrdoezrs.net", "dpbolvw.net", "jdoqocy.com", "kqzyfj.com", "tkqlhce.com"]);
+var isOfficial = (host) => host !== "sites.google.com" && (listed(OFFICIAL2, host) || listed(AFFILIATES, host));
+var SUPPORT = /* @__PURE__ */ new Set(["patreon.com", "ko-fi.com", "buymeacoffee.com", "paypal.com", "paypal.me", "linktr.ee", "beacons.ai", "amazon.com", "amzn.to"]);
+var siteOf = (l) => (hostOf(l.url) ?? "").replace(/^www\./, "");
+var SAYS_IT = unicode(`${W02}(?:${A_DOWNLOAD}|scripts?|executors?|ejecutor(?:es)?|loaders?|(?:mod )?men[u\xFA]|clients?|cracks?|install(?:ation|er)?|instalaci[o\xF3]n|cheats?|hacks?)${W12}`, "iu");
+var SAYS_LINK = /(?:^|[^\p{L}\p{N}])(?:links?|enlaces?|here|aqu[ií])[^\p{L}\p{N}]*$/iu;
+function downloadLink(description, offer) {
+  const said = offer === "premium";
+  const all = linksIn(description);
+  const links = all.filter((l) => {
+    const host = siteOf(l);
+    return host !== "" && !STORES.has(host) && !SOCIAL.has(host) && !isOfficial(host) && !isChatHost(host);
+  });
+  const rs = readings(description);
+  const first = (test) => links.find((l) => rs.some((r) => test(wordsBefore(r, l), siteOf(l)))) ?? null;
+  const it = first(({ own, above }) => SAYS_IT.test(above === null ? own : above.slice(-60)));
+  if (it || said) return it;
+  return first(({ own, above }, host) => !listed(SUPPORT, host) && (above === null ? SAYS_LINK.test(own) : !NAMES_LINKS.test(above) || SAYS_LINK.test(above.slice(-60)))) ?? (offer === "given" ? all.find((l) => isChatHost(siteOf(l))) ?? null : null);
+}
+function offerOf(title) {
+  if (any([ASKS_OR_WARNS, OTHER_SENSE, MAKING_ONE], title)) return null;
+  if (any([KEYGEN, MOD_APK, GENERATOR], title)) return "given";
+  if (any([CRACK], title) && any([PROGRAM2, GIVEN], title) && !any([EXAM], title)) return "given";
+  if (any([ACTIVATOR], title) && any([PROGRAM2], title)) return "given";
+  const cheat = !any([ALONE], title);
+  if (cheat && any([SCRIPT], title)) return "given";
+  if (cheat && (any([UNLOCKER], title) || any(GAME_CHEAT, title) && cheatTitle(title))) return any([GIVEN], title) ? "given" : "named";
+  return any(PREMIUM, title) && !any([EARNED], title) ? "premium" : null;
+}
+var PROGRAM_CRACK = [CRACK, ACTIVATOR].map((re) => unicode(`${PROGRAM2.source}[^\\n]{0,40}?${re.source}|${re.source}[^\\n]{0,40}?${PROGRAM2.source}`));
+var OFFERS = [KEYGEN, MOD_APK, GENERATOR, ...PROGRAM_CRACK, CRACK, SCRIPT, UNLOCKER, ...GAME_CHEAT, ...PREMIUM];
+function offerSpan(title) {
+  if (!offerOf(title)) return null;
+  for (const re of OFFERS) {
+    for (const r of readings(title)) {
+      const m = fresh(re).exec(r.text);
+      if (m?.[0]) return { ...asWritten(r, m.index, m.index + m[0].length), signal: "bait_title" };
+    }
+  }
+  return null;
+}
+function titleSigns(title, description, others) {
+  if (others.includes("fake_release")) return [];
+  const offer = offerOf(title);
+  if (!offer || warnsReaders(title, description)) return [];
+  const handed = others.some((id) => HANDED.has(id));
+  const link = handed || others.includes("link_shortener") ? null : downloadLink(description, offer);
+  if (link && offer !== "named") return ["bait_title", "download_link"];
+  if (!others.length) return [];
+  if (offer === "given" || handed) return ["bait_title"];
+  return offer === "named" && others.some((id) => !WEAK.has(id)) && handsOut(title, description) ? ["bait_title"] : [];
+}
+var ONLY_LINKS = /* @__PURE__ */ new Set(["link_shortener", "file_host"]);
+var EVERYDAY = /* @__PURE__ */ new Set(["bit.ly", "tinyurl.com", "goo.gl", "t.co", "shorturl.at", "share.google", "drive.google.com", "docs.google.com", "dropbox.com", "1drv.ms"]);
+function ordinaryLinks(title, description, signals) {
+  if (baitTitle(title) && !any([MAKING_ONE], title) || any([MIRRORS], description)) return signals;
+  const others = hosts(description).filter((h) => !listed(EVERYDAY, h));
+  return signals.filter((id) => others.some(id === "file_host" ? isFileHost : isShortener)).slice(0, 1);
+}
+var MIRRORS = unicode(`${W02}(?:mirrors?|espejos?)(?: ?(?:links?|download|descarga|\\d))?\\s{0,2}[:\uFF1A\u2013\u2014-]`, "iu");
 var STRONG = new Set(SIGNALS.filter((s) => s.strong).map((s) => s.id));
 var isStrong = (id) => STRONG.has(id);
 var scoreOf = (ids) => ids.reduce((n, id) => n + (isStrong(id) ? 2 : 1), 0);
 function scoreVideo(title, description) {
-  let signals = SIGNALS.filter((s) => s.test(title, description)).map((s) => s.id);
-  if (signals.length === 1 && WEAK.has(signals[0]) && warnsReaders(title, description)) signals = [];
+  let signals = plainSigns(title, description);
+  if (onlyWarns(title, description, signals)) signals = [];
+  else if (signals.length > 0 && signals.every((id) => ONLY_LINKS.has(id))) signals = ordinaryLinks(title, description, signals);
+  signals.push(...titleSigns(title, description, signals));
   const score = scoreOf(signals);
   return { signals, score, verdict: score >= 2 ? "lure" : score === 1 ? "suspicious" : "clean" };
 }
@@ -1726,6 +1986,8 @@ function signalSpans(description, ids) {
   }
   if (on.has("run_command")) for (const c of commandsIn(description)) found.push({ start: c.start, end: c.end, signal: "run_command" });
   if (on.has("link_in_pinned_comment")) for (const p of postLinks(description, true)) found.push({ ...p, signal: "link_in_pinned_comment" });
+  const download = on.has("download_link") ? downloadLink(description, "given") : null;
+  if (download) found.push({ start: download.start, end: download.end, signal: "download_link" });
   const linkSignal = (h) => h && isShortener(h) ? "link_shortener" : h && isFileHost(h) ? "file_host" : null;
   for (const m of description.matchAll(LINK)) {
     const id = linkSignal(linkHost(trimEnd(m[0])));
@@ -1817,6 +2079,8 @@ function evidence(video, signals) {
       }
       for (const span of signalSpans(text, ordered)) keep(text, span.start, span.end, span.signal);
     }
+    const offer = ordered.includes("bait_title") ? offerSpan(video.title) : null;
+    if (offer) keep(video.title, offer.start, offer.end, "bait_title");
   }
   const quoted = ordered.filter((id) => found.get(id)).slice(0, MAX_QUOTES);
   return [

@@ -128,9 +128,9 @@ function handlerWith(o: any = {}) {
 
 // --- the lists ---------------------------------------------------------------------------------------------------------
 
-test('the signal ids are exactly the 10 signals of src/signals.ts', () => {
+test('the signal ids are exactly the 12 signals of src/signals.ts', () => {
   assert.deepEqual([...LISTS.signals], SIGNALS.map((s) => s.id));
-  assert.equal(LISTS.signals.length, 10);
+  assert.equal(LISTS.signals.length, 12);
 });
 
 test('the file indicators are exactly what /check can show: its signs and its indicator words', () => {
@@ -204,7 +204,7 @@ test('a command found in a video never reaches the model: only that there is one
   const facts = cleanFacts({
     lang: 'en', ageBand: '13to17', ...videoFacts({ signals: s.signals, offersDownload: true }), quote: command, step: { id: 'download_run', args: ['example[.]invalid'] },
   });
-  assert.deepEqual(facts, { lang: 'en', context: 'video', ageBand: '13to17', signals: ['run_command'], offersDownload: true });
+  assert.deepEqual(facts, { lang: 'en', context: 'video', ageBand: '13to17', signals: ['run_command', 'bait_title'], offersDownload: true });
   const p = buildPrompt(facts);
   assert.doesNotMatch(p.developer + p.user, /iex|irm|example\[|invalid|PowerShell/);
   assert.equal(validateFacts({ ...VIDEO, signals: ['run_command', command] }).ok, false);

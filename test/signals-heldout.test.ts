@@ -7,20 +7,13 @@
 // comment. The tricks change the title and the description; the one on links changes only the description.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { scoreVideo } from '../src/signals.ts';
 import { FROZEN } from '../analysis/frozen/index.ts';
-import { refang } from '../analysis/round2-lib.ts';
-import { DESIGNED, HELD_OUT, type Trick } from './helpers/disguises.ts';
+import { DESIGNED, HELD_OUT, ON_LINKS, gainers, stillLures } from './helpers/disguises.ts';
+import { NO_RAW, rawExports } from './helpers/raw-exports.ts';
 
 type Video = { title: string; description: string };
 type Scorer = (title: string, description: string) => { score: number };
-const ON_LINKS = 'a look-alike letter in each link\u2019s host (words left alone)';
-const rewrite = (name: string, trick: Trick, v: Video): Video => ({ title: name === ON_LINKS ? v.title : trick(v.title), description: trick(v.description) });
-/** How many of the videos are still lures, for each trick. */
-const stillLures = (tricks: Record<string, Trick>, videos: Video[], score: Scorer) =>
-  Object.fromEntries(Object.entries(tricks).map(([name, trick]) => [name, videos.filter((v) => { const r = rewrite(name, trick, v); return score(r.title, r.description).score >= 2; }).length]));
 
 // --- public and reproducible: ten made-up lures in the shapes of real ones -------------------------------------------
 const LURES: Video[] = [
@@ -48,13 +41,14 @@ test('made-up lures: the tricks normalise() was written to undo are undone (v2.3
 });
 
 test('made-up lures: disguises normalise() was not designed around get through, except where links still count', () => {
+  // v3.0: 1, 1, 1, 6, 1, 1 and 10. In v3.1 a link under a title it cannot read says less, and the title beside a sign says more.
   assert.deepEqual(stillLures(HELD_OUT, LURES, scoreVideo), {
-    'a combining acute accent on every letter': 1,
-    'a combining acute accent on the vowels': 1,
-    'look-alike letters outside the fold table': 1,
-    [ON_LINKS]: 6,
-    'an emoji in the middle of each word': 1,
-    'digits for letters (leetspeak)': 1,
+    'a combining acute accent on every letter': 0,
+    'a combining acute accent on the vowels': 0,
+    'look-alike letters outside the fold table': 0,
+    [ON_LINKS]: 9,
+    'an emoji in the middle of each word': 0,
+    'digits for letters (leetspeak)': 0,
     'soft hyphens between the letters (designed for: a control)': 10,
   });
 });
@@ -72,49 +66,29 @@ test('the held-out letters are outside the fold table: normalise() leaves every 
 // The two runs share 785 videos, so the rows count those lures twice: "357 lures" (the v2.4 claim) is 204 distinct
 // ones.
 // One copy per video id is kept, the later run's; descriptions are re-fanged as the census scored them.
-const RAW = ['2026-12-20T1147', '2026-12-20T1529'].map((run) => join(import.meta.dirname, '..', 'data', 'raw', `${run}.jsonl`));
-test('on the distinct videos of the two raw exports: what is still flagged, with each trick (counts only)', { skip: !RAW.every(existsSync) && 'raw exports are git-ignored' }, () => {
-  const byId = new Map<string, Video & { group: string }>();
-  let rows = 0;
-  let rowLures = 0;
-  for (const file of RAW) {
-    for (const line of readFileSync(file, 'utf8').split('\n')) {
-      if (!line.trim()) continue;
-      const x = JSON.parse(line);
-      const v = { title: x.title as string, description: refang(x.description), group: x.group as string };
-      rows++;
-      if (FROZEN['v2.3'].scoreVideo(v.title, v.description).score >= 2) rowLures++;
-      byId.set(x.id, v);
-    }
-  }
-  const videos = [...byId.values()];
+test('on the distinct videos of the two raw exports: what is still flagged, with each trick (counts only)', { skip: NO_RAW }, () => {
+  const { rows, videos } = rawExports();
   const lure = (score: Scorer) => (v: Video) => score(v.title, v.description).score >= 2;
   const lures = videos.filter(lure(FROZEN['v2.3'].scoreVideo));
-  assert.deepEqual([rows, videos.length, rowLures, lures.length], [1999, 1214, 357, 204], 'rows, distinct videos, lures on rows, distinct lures');
+  assert.deepEqual([rows.length, videos.length, rows.filter(lure(FROZEN['v2.3'].scoreVideo)).length, lures.length], [1999, 1214, 357, 204], 'rows, distinct videos, lures on rows, distinct lures');
   assert.equal(videos.filter(lure(FROZEN['v2.4'].scoreVideo)).length, 204);
   assert.equal(videos.filter(lure(FROZEN['v2.5'].scoreVideo)).length, 204);
-  assert.equal(videos.filter(lure(scoreVideo)).length, 213, 'v3.0 finds 9 more (docs/DATA.md)');
+  assert.equal(videos.filter(lure(FROZEN['v3.0'].scoreVideo)).length, 213, 'v3.0 finds 9 more (docs/DATA.md)');
+  assert.equal(lures.filter(lure(scoreVideo)).length, 204, 'v3.1 keeps them all (what it adds: test/signals-v31.test.ts)');
 
-  const designed = Object.fromEntries(Object.keys(DESIGNED).map((name) => [name, 204]));
-  assert.deepEqual(stillLures(DESIGNED, lures, scoreVideo), designed);
-  assert.deepEqual(Object.values(stillLures(DESIGNED, lures, FROZEN['v2.3'].scoreVideo)), [12, 12, 12, 12, 28, 1, 12, 12]);
+  // The tricks normalise() was written to undo: test/signals-designed.test.ts.
   assert.deepEqual(stillLures(HELD_OUT, lures, scoreVideo), {
-    'a combining acute accent on every letter': 13,
-    'a combining acute accent on the vowels': 13,
-    'look-alike letters outside the fold table': 13,
-    [ON_LINKS]: 179,
-    'an emoji in the middle of each word': 14,
-    'digits for letters (leetspeak)': 14,
+    'a combining acute accent on every letter': 17,
+    'a combining acute accent on the vowels': 17,
+    'look-alike letters outside the fold table': 17,
+    [ON_LINKS]: 203,
+    'an emoji in the middle of each word': 18,
+    'digits for letters (leetspeak)': 19,
     'soft hyphens between the letters (designed for: a control)': 204,
   });
+  // v3.0's were 13, 13, 13, 179, 14, 14 and 204 (docs/DATA.md): it is frozen, so they are not counted again here.
   // No trick gives a control video (found by the control searches, not a lure) a signal it did not have.
   const controls = videos.filter((v) => v.group === 'control' && !lure(FROZEN['v2.3'].scoreVideo)(v));
   assert.equal(controls.length, 363);
-  for (const [name, trick] of Object.entries({ ...DESIGNED, ...HELD_OUT })) {
-    const gained = controls.filter((v) => {
-      const r = rewrite(name, trick, v);
-      return scoreVideo(r.title, r.description).score > scoreVideo(v.title, v.description).score;
-    }).length;
-    assert.equal(gained, 0, `${name}: ${gained} control videos gain a signal`);
-  }
+  assert.deepEqual(gainers(HELD_OUT, controls, scoreVideo), {});
 });

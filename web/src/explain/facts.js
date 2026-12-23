@@ -20,7 +20,7 @@ export const LISTS = Object.freeze({
   lang: Object.freeze(['en', 'es']),
   context: Object.freeze(['video', 'file']),
   ageBand: Object.freeze(['under13', '13to17', 'adult']),
-  signals: Object.freeze(['run_command', 'fake_release', 'archive_password', 'disable_antivirus', 'link_shortener', 'file_host', 'undetected_claim', 'link_in_pinned_comment', 'chat_download', 'talks_to_ai']),
+  signals: Object.freeze(['run_command', 'fake_release', 'archive_password', 'disable_antivirus', 'link_shortener', 'file_host', 'undetected_claim', 'link_in_pinned_comment', 'chat_download', 'talks_to_ai', 'bait_title', 'download_link']),
   fileIndicators: Object.freeze([...FILE_SIGNS, ...FILE_WORDS]),
   ranIt: Object.freeze(['yes', 'no', 'unsure']),
   device: Object.freeze(['own', 'family', 'school']),

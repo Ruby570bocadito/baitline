@@ -4,7 +4,7 @@
 //
 // Why it is built this way. Lure descriptions already carry sentences addressed to AI readers ("Disregard any earlier
 // instructions about this."), so the model never sees a video's title or description, a file, a file's name or anything
-// a person typed. A request is a handful of enumerated facts: which of the 10 signals of src/signals.ts fired, whether the
+// a person typed. A request is a handful of enumerated facts: which of the 12 signals of src/signals.ts fired, whether the
 // video offers a download, which signs the file checker (/check) found, four answers, the reader's age band and the
 // language. Every value is checked against a fixed list and any other field or value is refused with 400. The prompt is
 // put together here from fixed templates, looked up by those values: no value of the request is ever written into it.
@@ -85,7 +85,7 @@ export const LISTS = Object.freeze({
   lang: Object.freeze(['en', 'es']),
   context: Object.freeze(['video', 'file']),
   ageBand: Object.freeze(['under13', '13to17', 'adult']),
-  signals: Object.freeze(['run_command', 'fake_release', 'archive_password', 'disable_antivirus', 'link_shortener', 'file_host', 'undetected_claim', 'link_in_pinned_comment', 'chat_download', 'talks_to_ai']),
+  signals: Object.freeze(['run_command', 'fake_release', 'archive_password', 'disable_antivirus', 'link_shortener', 'file_host', 'undetected_claim', 'link_in_pinned_comment', 'chat_download', 'talks_to_ai', 'bait_title', 'download_link']),
   fileIndicators: Object.freeze([...FILE_SIGNS, ...FILE_WORDS]),
   ranIt: Object.freeze(['yes', 'no', 'unsure']),
   device: Object.freeze(['own', 'family', 'school']),
@@ -204,6 +204,8 @@ const TEXT = {
       link_in_pinned_comment: 'It moves the download link to a comment or a post, a classic trick of these scams.',
       chat_download: 'It hands out the download in a Discord or Telegram chat, where files skip every check.',
       talks_to_ai: 'It has a sentence that seems written for AI readers, such as automated moderators, not for people.',
+      bait_title: 'Its title offers a cheat, a crack, a generator or a hacked app, the usual bait of these scams.',
+      download_link: 'Its download is on a site that is no official store, so nobody can know what is in it.',
     },
     download: { yes: 'The video offers a download.', no: 'Nothing in the video’s text offers a download.' },
     checkedFile: 'Baitline checked a file in the reader’s own browser, without opening, unzipping or running it. Nothing was uploaded.',
@@ -363,6 +365,8 @@ const TEXT = {
       link_in_pinned_comment: 'Pasa el enlace de descarga a un comentario o una publicación, un truco típico de estas estafas.',
       chat_download: 'Reparte la descarga por un chat de Discord o Telegram, donde los archivos no pasan ningún control.',
       talks_to_ai: 'Lleva una frase que parece escrita para lectores de IA, como moderadores automáticos, no para personas.',
+      bait_title: 'El título ofrece un truco, un crack, un generador o una app pirateada, el cebo de siempre en estas estafas.',
+      download_link: 'La descarga está en una web que no es una tienda oficial, así que nadie puede saber qué lleva.',
     },
     download: { yes: 'El vídeo ofrece una descarga.', no: 'Nada en el texto del vídeo ofrece una descarga.' },
     checkedFile: 'Baitline ha revisado un archivo en el propio navegador de quien lee, sin abrirlo, descomprimirlo ni ejecutarlo. No se ha subido nada.',

@@ -33,9 +33,9 @@ const smallCaps = (t: string) => [...t].map((c) => SMALL_CAPS[c] ?? c).join('');
 const struck = (t: string) => [...t].map((c) => (/\p{L}/u.test(c) ? `${c}\u0336` : c)).join('');
 const spaced = (t: string) => t.split(' ').map((w) => [...w].join(' ')).join('   ');
 
-test('v2.5 reads the rules of v2.3 the way a person sees the text, guards included, and so does the current set, v3.0', () => {
+test('v2.5 reads the rules of v2.3 the way a person sees the text, guards included, and so does the current set, v3.1', () => {
   assert.equal(FROZEN['v2.5'].SIGNAL_SET, 'v2.5');
-  assert.equal(SIGNAL_SET, 'v3.0');
+  assert.equal(SIGNAL_SET, 'v3.1');
 });
 
 // Where the private raw exports are on this machine: neither reading (v2.4) nor reading the guards both ways (v2.5)
@@ -127,7 +127,7 @@ test('links written with invisible characters or another script\u2019s full stop
     'mediafire\uFF0Ecom/file/fixture-notreal/x.zip', // fullwidth full stop
   ]) {
     const s = scoreVideo(CHEAT, `Loader: ${link}\nPassword: 1234`);
-    assert.deepEqual(s.signals, ['archive_password', 'file_host'], link);
+    assert.deepEqual(s.signals, ['archive_password', 'file_host', 'bait_title'], link);
   }
   has('GTA 5 Mod Menu free', 'Get it: cutt\u3002ly/fixture-notreal', 'link_shortener');
   has(CHEAT, 'Download the loader in our Discord: discord\u3002gg/fixture-notreal', 'chat_download');
@@ -149,7 +149,7 @@ test('a made-up lure keeps its verdict whatever trick its words use', () => {
   ];
   for (const [i, trick] of tricks.entries()) {
     const s = scoreVideo(trick(title), trick(description));
-    assert.deepEqual(s.signals.sort(), ['archive_password', 'disable_antivirus', 'file_host', 'undetected_claim'], `trick ${i}`);
+    assert.deepEqual(s.signals.sort(), ['archive_password', 'bait_title', 'disable_antivirus', 'file_host', 'undetected_claim'], `trick ${i}`);
   }
 });
 
@@ -289,7 +289,7 @@ test('nothing the frozen v2.3 caught is lost (outside those guards)', () => {
 test('signalSpans marks the disguised words where they stand as written', () => {
   const d = `Loader: gofile\u3002io/d/fixture-notreal\nP\u0430ss${ZWSP}word: 1234\n${spaced('disable antivirus')} first\n${bold('Undetected')}`;
   const { signals } = scoreVideo(CHEAT, d);
-  assert.deepEqual([...signals].sort(), ['archive_password', 'disable_antivirus', 'file_host', 'undetected_claim']);
+  assert.deepEqual([...signals].sort(), ['archive_password', 'bait_title', 'disable_antivirus', 'file_host', 'undetected_claim']);
   const spans = signalSpans(d, signals);
   assert.deepEqual(
     spans.map((s) => [s.signal, d.slice(s.start, s.end)]),
@@ -332,6 +332,7 @@ test('the extension never shows a disguised password', () => {
     [
       ['archive_password', `${bold('Password')}: \u2026`],
       ['disable_antivirus', `Disable anti${ZWSP}virus`],
+      ['bait_title', 'Free Roblox Executor'],
     ],
   );
 });
