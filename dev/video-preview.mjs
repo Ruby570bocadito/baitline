@@ -44,8 +44,8 @@ export const VIDEOS = {
     description: 'All the code from this lesson: https://github.com/example-teacher/python-course\nThe official tutorial: https://docs.python.org/3/tutorial/\nThanks for watching, and see you in the next lesson!',
   },
   bltOneSign1: {
-    title: 'Minecraft hacked client review: is it worth it?',
-    description: 'I tried this client for a week on my own test server.\nIt claims to be undetected, but I only tested offline.\nDo not use it on servers you do not own.',
+    title: 'My Minecraft texture pack, free download',
+    description: 'I drew every block myself, it took me all summer.\nDownload: https://www.mediafire.com/file/madeupfolder123/textures.zip/file\nThanks for watching!',
   },
   bltShortVd1: {
     title: 'Roblox executor FREE #shorts',

@@ -26,7 +26,8 @@ read), it:
 
 On a video with **exactly one warning sign** it shows a smaller note with a yellow edge instead ("One warning sign. Be
 careful with downloads here.", with the line that set it off) and holds nothing. The popup tells the state of the current tab, and
-never calls a video safe: with no sign it says "No typical warning signs. That doesn’t make it safe."
+never calls a video safe: with no sign it says "No typical warning signs. That doesn’t make it safe." On a lure it lists
+three lines at most and says how many signs there are, so nothing in it needs scrolling; the warning on the page has them all.
 
 ### Tags on the lists, before a video is opened
 

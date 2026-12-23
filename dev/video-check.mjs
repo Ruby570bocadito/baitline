@@ -3,10 +3,11 @@
 // vercel.json, the CSP included; YouTube, X and Bluesky are the preview's stand-ins, so nothing leaves this machine and no
 // quota is spent).
 //
-//   node dev/video-check.mjs [--build | --dist <folder>] [--out <folder>] [--headed]
+//   node dev/video-check.mjs [--lang en|es] [--build | --dist <folder>] [--out <folder>] [--headed]
 //
-// --build builds the site aside first (dev/explain-preview.mjs buildAside: web/dist is not touched); --dist serves an
-// existing build; with neither it serves web/dist (npm run web:build).
+// --lang checks one language only: the two can run at the same time and take half as long. --build builds the site aside
+// first (dev/explain-preview.mjs buildAside: web/dist is not touched); --dist serves an existing build; with neither it
+// serves web/dist (npm run web:build).
 //
 // The text, for English and Spanish: it is the first way, with a made-up lure already read; a pasted text lights up its
 // words and is never sent; a command is said in words; an honest text never comes out as safe; a link pasted there is
@@ -51,6 +52,12 @@ const OUT = outFolder('baitline-video');
 const DIST = flag('build') ? buildAside() : resolve(option('dist') ?? join(ROOT, 'web', 'dist'));
 if (!existsSync(join(DIST, 'index.html'))) {
   console.error(`No built site in ${DIST}: npm run web:build, or --build`);
+  process.exit(1);
+}
+
+const LANGS = ['en', 'es'].filter((l) => !option('lang') || option('lang') === l);
+if (!LANGS.length) {
+  console.error(`--lang takes en or es, not ${option('lang')}`);
   process.exit(1);
 }
 
@@ -152,7 +159,7 @@ async function desktop(cdp, url, lang) {
   check(/application\/json/.test(req?.headers['Content-Type'] ?? req?.headers['content-type'] ?? ''), `${lang}: as JSON`, J(req?.headers));
   const lure = await card(tab);
   check(lure.about.includes(VIDEOS.bltLureVid1.title), `${lang}: the answer names the video by its title`);
-  check(lure.signals.length === 5 && lure.count === TRYIT.found[lang](5, 'lure'), `${lang}: its five signs`, lure.signals.join(', '));
+  check(lure.signals.length === 6 && lure.count === TRYIT.found[lang](6, 'lure'), `${lang}: its six signs`, lure.signals.join(', '));
   check(lure.quotes.length === 3 && lure.quotes.every((x) => x.q && x.why), `${lang}: three quoted lines, each with why`, lure.quotes.map((x) => x.q).join(' | '));
   check(lure.quotes.some((x) => x.q.includes('mediafire[.]com/…')), `${lang}: the download link quoted as its disarmed site`);
   check(liveLinks(lure.all).length === 0, `${lang}: no live link anywhere in the answer`, liveLinks(lure.all).join(', '));
@@ -262,7 +269,7 @@ async function posts(cdp, url, lang) {
   check(post.length === 1 && post[0].method === 'POST' && post[0].body === `{"platform":"x","id":"${POSTS.x.lure.id}"}`, `${lang}: only the post's number is sent (no name, no sharing code)`, post[0]?.body);
   const lure = await card(tab);
   check(lure.about.startsWith(tr(P.label)) && lure.about.includes('FREE Fortnite aimbot 2026'), `${lang}: the answer shows the start of the post`, lure.about);
-  check(lure.signals.length === 3 && lure.quotes.length === 3, `${lang}: its warning signs, each quoted from the post`, lure.signals.join(', '));
+  check(lure.signals.length === 4 && lure.quotes.length === 3, `${lang}: its four warning signs, three of them quoted from the post`, lure.signals.join(', '));
   check(liveLinks(lure.all).length === 0 && !/2026\n|Password: 2026|@[a-z]/i.test(lure.all) && !lure.all.includes('madeup'), `${lang}: no live link, no password and no name in the answer`, liveLinks(lure.all).join(', '));
   check(!lure.explain && !(await tab.evaluate(`!!document.querySelector('#check .asks')`)), `${lang}: no AI explanation for a post (it only knows videos)`);
   await tab.shot('#check .bench-check', `post-${lang}-desktop-x-lure.png`);
@@ -488,7 +495,7 @@ const preview = await startVideoPreview({ port: 0, dist: DIST });
 const off = await startVideoPreview({ port: 0, dist: DIST, enabled: false });
 try {
   console.log(`site with /api/video, /api/post (stand-in YouTube, X and Bluesky) and /api/explain on ${preview.url}; pictures in ${OUT}`);
-  for (const lang of ['en', 'es']) {
+  for (const lang of LANGS) {
     const cdp = await launch(lang);
     try {
       await texts(cdp, preview.url, lang);
