@@ -8,6 +8,11 @@ const cloud = (x, y, s) => `<path class="k4" d="M${x} ${y}h${70 * s}a${14 * s} $
 /** A person seen from far away: a head and a coat, standing at x on the line y. */
 const person = (x, y, s = 1) => `${disc('k1', x, y - 74 * s, 17 * s)}<path class="k1" d="M${x - 15 * s} ${y - 53 * s}h${30 * s}l${8 * s} ${53 * s}h${-46 * s}Z"/>`;
 
+// One block of a texture pack: a square, a band of another tone on top and a few loose pixels.
+const tile = (x, y, base, dots) =>
+  `${rects(base, [[x, y, 48, 50]], 6)}${rects(dots, [[x, y, 48, 13]], 6)}${rects(dots, [[x + 8, y + 22, 8, 8], [x + 28, y + 18, 8, 8], [x + 20, y + 34, 8, 8], [x + 36, y + 34, 6, 6]], 1)}`;
+const TILES = [['k3', 'k5'], ['k4', 'k6'], ['k5', 'k3'], ['k2', 'k4'], ['k6', 'k4'], ['k3', 'k6'], ['k4', 'k2'], ['k5', 'k6'], ['k4', 'k5'], ['k2', 'k5'], ['k6', 'k3'], ['k3', 'k4']];
+
 export const PICS = {
   // The aim that never misses: the sight sits on the head of someone who has just built a wall.
   bltDemoLure: `<rect class="k3" width="640" height="320"/>${disc('k4', 524, 150, 132)}
@@ -21,11 +26,10 @@ ${ring('white', 452, 108, 40, 33)}${rects('white', [[448.5, 54, 7, 26], [448.5, 
 <g transform="rotate(-4 40 100)"><text class="lamp t-word" x="28" y="98" font-size="77">AIMBOT</text></g>
 <g transform="rotate(-4 40 140)"><rect class="lamp" x="32" y="116" width="104" height="42" rx="10"/><text class="black t-word" x="42" y="148" font-size="34">2026</text></g>`,
 
-  // A window full of code and the blocky character it promises to control.
+  // A window with the blocks of a texture pack, and the blocky character who wears them.
   bltDemoSign: `<rect class="k3" width="640" height="320"/>${cloud(368, 88, 1.1)}<path class="k2" d="M0 246H640V320H0Z"/>
 <rect class="k1" x="30" y="34" width="250" height="246" rx="20"/><path class="k4" d="M50 34H260a20 20 0 0 1 20 20V70H30V54a20 20 0 0 1 20 -20Z"/>${[52, 74, 96].map((x) => disc('k6', x, 52, 7)).join('')}
-${rects('k6', [[52, 92, 64, 12], [74, 140, 50, 12], [52, 188, 40, 12]], 6)}${rects('k5', [[126, 92, 92, 12], [74, 116, 112, 12], [134, 140, 28, 12], [74, 164, 88, 12]], 6)}${rects('k3', [[196, 116, 48, 12], [172, 164, 60, 12], [102, 188, 74, 12]], 6)}
-<rect class="k5" x="52" y="222" width="94" height="38" rx="19"/><path class="k1" d="M91 231V251L109 241Z"/><rect class="k3" x="156" y="222" width="46" height="38" rx="19"/><rect class="k3" x="212" y="222" width="46" height="38" rx="19"/>
+${TILES.map(([base, dots], i) => tile(48 + (i % 4) * 55, 88 + Math.floor(i / 4) * 60, base, dots)).join('')}
 <g transform="translate(-26 -14) scale(1.06)"><path class="k4" d="M432 176h40v84h-40ZM560 176h40v84h-40Z"/><rect class="k6" x="476" y="172" width="80" height="84" rx="8"/><path class="k4" d="M476 256h38v64h-38ZM518 256h38v64h-38Z"/>
 <rect class="k5" x="470" y="86" width="92" height="82" rx="16"/><rect class="k1" x="493" y="112" width="11" height="20" rx="5"/><rect class="k1" x="528" y="112" width="11" height="20" rx="5"/><rect class="k1" x="500" y="144" width="32" height="7" rx="3"/></g>`,
 

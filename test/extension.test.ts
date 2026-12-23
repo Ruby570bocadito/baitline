@@ -18,6 +18,7 @@ import {
   offersDownload,
   keepReading,
   MAX_QUOTES,
+  POPUP_LINES,
   orderSignals,
   parseVideo,
   popupModel,
@@ -500,8 +501,15 @@ test('popupModel: one clear message per state, never false reassurance', () => {
   const lure = popupModel(tabState(watch(LURE.id), LURE, ctx([LURE.id])));
   assert.equal(lure.tone, 'lure');
   assert.equal(lure.title.key, 'popupLure');
-  assert.equal(lure.body?.key, 'popupLureBody');
-  assert.deepEqual(lure.items, ['signal_archive_password', 'signal_file_host', 'signal_undetected_claim', 'signal_bait_title', 'trackedItem']);
+  // Never more than three lines: the total goes in the line above them, and "on the census list" always has its place.
+  assert.deepEqual([lure.body?.key, lure.body?.subs], ['popupLureMore', ['4']]);
+  assert.deepEqual(lure.items, ['signal_archive_password', 'signal_file_host', 'trackedItem']);
+  const unlisted = popupModel(tabState(watch(LURE.id), LURE, ctx()));
+  assert.deepEqual([unlisted.body?.key, unlisted.items], ['popupLureMore', ['signal_archive_password', 'signal_file_host', 'signal_undetected_claim']]);
+  const lured = (signals: SignalId[], tracked = false) => popupModel({ kind: 'lure', videoId: 'x', signals, tracked, dismissed: false });
+  assert.deepEqual([lured(['file_host', 'bait_title']).body?.key, lured(['file_host', 'bait_title']).items.length], ['popupLureBody', 2]);
+  assert.deepEqual([lured(['file_host', 'bait_title'], true).body?.key, lured(['file_host', 'bait_title'], true).items.length], ['popupLureBody', 3]);
+  assert.ok(lured(SIGNALS.map((x) => x.id), true).items.length === POPUP_LINES);
   assert.equal(lure.showAgain, false);
   assert.equal(popupModel(tabState(watch(LURE.id), LURE, ctx([], [LURE.id]))).showAgain, true);
   const listed = popupModel(tabState(watch(CLEAN.id), null, ctx([CLEAN.id])));

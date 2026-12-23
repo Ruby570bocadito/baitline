@@ -52,7 +52,7 @@ export const VIDEOS = [
     id: 'bltDemoSign',
     kind: 'one',
     en: {
-      title: 'Roblox Executor 2026',
+      title: 'My Minecraft texture pack, free download',
       channel: 'Another Test Channel',
       subscribers: '3.1K subscribers',
       likes: '87',
@@ -64,7 +64,7 @@ export const VIDEOS = [
       ],
     },
     es: {
-      title: 'Ejecutor de Roblox 2026',
+      title: 'Mi pack de texturas para Minecraft, descarga gratis',
       channel: 'Otro canal de prueba',
       subscribers: '3,1 mil suscriptores',
       likes: '87',

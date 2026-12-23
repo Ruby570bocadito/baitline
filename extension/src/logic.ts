@@ -281,6 +281,10 @@ export function evidence(video: Video | null, signals: readonly SignalId[]): Evi
 
 export type Tone = 'lure' | 'caution' | 'clean' | 'idle';
 
+/** How many lines the popup lists on a lure. Chrome caps a popup at 600 px: with more, "Show the warning again" would be out of
+ *  sight. The warning on the page has them all. */
+export const POPUP_LINES = 3;
+
 export interface PopupModel {
   tone: Tone;
   title: Line;
@@ -301,8 +305,11 @@ export function popupModel(state: TabState | null): PopupModel {
     case 'checking':
       return { ...quiet, tone: 'idle', title: line('popupChecking') };
     case 'lure': {
-      const body = line(state.signals.length > 0 ? 'popupLureBody' : 'bannerTrackedOnly');
-      const items = state.signals.length > 0 ? [...labels(state.signals), ...(state.tracked ? ['trackedItem'] : [])] : [];
+      const all = labels(state.signals);
+      const listed = state.tracked ? ['trackedItem'] : [];
+      const main = all.slice(0, POPUP_LINES - listed.length);
+      const body = all.length === 0 ? line('bannerTrackedOnly') : all.length > main.length ? line('popupLureMore', String(all.length)) : line('popupLureBody');
+      const items = all.length > 0 ? [...main, ...listed] : [];
       return { tone: 'lure', title: line(lureTitleKey(state.signals, 'popup')), body, items, showAgain: state.dismissed };
     }
     case 'caution':

@@ -92,6 +92,11 @@
   "popupLureVideo": { "message": "Careful: videos like this are a common way to steal accounts", "description": "Popup title on a video with the full warning but no download offered." },
   "popupLureCommand": { "message": "Careful: this command can steal your accounts", "description": "Popup title on a video that asks you to paste or run a command." },
   "popupLureBody": { "message": "Warning signs in this video:", "description": "Popup line above the warning signs found." },
+  "popupLureMore": {
+    "message": "$COUNT$ warning signs. The main ones:",
+    "description": "The same popup line when the video has more warning signs than the popup lists (it shows 3 lines, so that nothing needs scrolling). One line: keep it short.",
+    "placeholders": { "count": { "content": "$1", "example": "5" } }
+  },
   "popupShowAgain": { "message": "Show the warning again", "description": "Popup button when the student hid the warning on the page." },
   "popupCaution": { "message": "One warning sign. Be careful with downloads here.", "description": "Popup title when the video has a single warning sign." },
   "popupClean": { "message": "No typical warning signs. That doesn’t make it safe.", "description": "Popup title when the video has no warning sign. Must not reassure." },

@@ -92,6 +92,11 @@
   "popupLureVideo": { "message": "¡Ojo! Los vídeos como este son una forma habitual de robar cuentas", "description": "Popup title on a video with the full warning but no download offered." },
   "popupLureCommand": { "message": "¡Ojo! Este comando puede robarte las cuentas", "description": "Popup title on a video that asks you to paste or run a command." },
   "popupLureBody": { "message": "Señales de alarma en este vídeo:", "description": "Popup line above the warning signs found." },
+  "popupLureMore": {
+    "message": "$COUNT$ señales de alarma. Las principales:",
+    "description": "The same popup line when the video has more warning signs than the popup lists (it shows 3 lines, so that nothing needs scrolling). One line: keep it short.",
+    "placeholders": { "count": { "content": "$1", "example": "5" } }
+  },
   "popupShowAgain": { "message": "Volver a mostrar el aviso", "description": "Popup button when the student hid the warning on the page." },
   "popupCaution": { "message": "Una señal de alarma. Cuidado con las descargas de este vídeo.", "description": "Popup title when the video has a single warning sign." },
   "popupClean": { "message": "No hay señales de alarma típicas. Eso no quiere decir que sea seguro.", "description": "Popup title when the video has no warning sign. Must not reassure." },

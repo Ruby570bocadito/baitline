@@ -481,8 +481,9 @@ async function run(lang, { compare = false } = {}) {
       { quote: msg('quote', 'Password: …'), text: msg('reason_archive_password') },
       { quote: msg('quote', 'mediafire.com/…'), text: msg('reason_file_host') },
       { quote: msg('quote', 'Undetected'), text: msg('reason_undetected_claim') },
+      { quote: null, text: msg('signal_bait_title') },
     ];
-    check(banner.head === msg('bannerEvidence') && JSON.stringify(banner.rows) === JSON.stringify(quotes), 'it quotes 3 lines of this video, each with a reason', JSON.stringify(banner.rows));
+    check(banner.head === msg('bannerEvidence') && JSON.stringify(banner.rows) === JSON.stringify(quotes), 'it quotes 3 lines of this video, each with a reason, and names the fourth sign', JSON.stringify(banner.rows));
     check(!/\b\d+ (?:of|de) \d+\b/.test(banner.text) && !banner.text.includes('fixture'), 'no "3 of 8" score; the password and the full link are not repeated', banner.text);
     check(banner.lang === lang, 'lang attribute matches the language', banner.lang);
     check(banner.nextId === 'bottom-row' && banner.width === banner.descWidth, 'sits above the description row, same width', JSON.stringify(banner));
@@ -586,12 +587,12 @@ async function run(lang, { compare = false } = {}) {
     // 8. The popup on the lure.
     let pop = await popup('lure');
     const labels = ['signal_archive_password', 'signal_file_host', 'signal_undetected_claim'].map((k) => msg(k));
-    check(pop.info.title === msg('popupLure') && pop.info.body === msg('popupLureBody') && pop.info.again === msg('popupShowAgain'), 'popup shows the lure and "show again"', JSON.stringify(pop.info));
-    check(JSON.stringify(pop.info.items) === JSON.stringify(labels), 'popup lists the signs, worded as warnings', JSON.stringify(pop.info.items));
+    check(pop.info.title === msg('popupLure') && pop.info.body === msg('popupLureMore', '4') && pop.info.again === msg('popupShowAgain'), 'popup shows the lure and "show again"', JSON.stringify(pop.info));
+    check(JSON.stringify(pop.info.items) === JSON.stringify(labels), 'popup lists the three main signs of four, worded as warnings', JSON.stringify(pop.info.items));
     check(pop.info.privacy === msg('popupPrivacy') && pop.info.link === REPO && pop.info.source === msg('popupSource') && pop.info.lang === lang, 'popup: privacy line (only youtube.com, sends nothing), source link and language', JSON.stringify(pop.info));
     check(choiceOk(pop.info.choice, lang), `popup: "English / Español", each in its own language (lang attributes), ${lang} pressed, the group named "${msg('popupLanguage')}" and outside the part read out on changes`, JSON.stringify(pop.info.choice));
     check(censusOk(pop.info.census), 'popup: date of the census list', pop.info.census);
-    check(pop.info.font && pop.info.picture === 'lure' && pop.info.wide === 340 && pop.info.high <= 600, `popup: its typeface loads from the extension, its picture shows the lure, and with 3 signs it fits without scrolling (${pop.info.high} px of 600)`, JSON.stringify(pop.info));
+    check(pop.info.font && pop.info.picture === 'lure' && pop.info.wide === 340 && pop.info.high <= 600, `popup: its typeface loads from the extension, its picture shows the lure, and with 4 signs it fits without scrolling (${pop.info.high} px of 600)`, JSON.stringify(pop.info));
     await click(pop.p, '.button');
     await sleep(300);
     check(await page.evaluate(`!document.getElementById('baitline-banner').classList.contains('baitline-collapsed')`), '"Show the warning again" unfolds the warning on the page');
@@ -663,14 +664,14 @@ async function run(lang, { compare = false } = {}) {
     await page.evaluate(`document.getElementById('fx-spoof').click()`);
     await sleep(600);
     let spoofed = await page.evaluate(BANNER);
-    check(spoofed?.rows.length === 3 && !spoofed.caution && (await log()).includes('fake clean payload'), 'a fake clean payload after the real one changes nothing', JSON.stringify(spoofed));
+    check(spoofed?.rows.length === quotes.length && !spoofed.caution && (await log()).includes('fake clean payload'), 'a fake clean payload after the real one changes nothing', JSON.stringify(spoofed));
     await page.evaluate(`document.getElementById('fx-spoof-first').click()`);
     await go('');
     await go('fixture-lure');
     await waitFor(page, `document.querySelectorAll('#baitline-banner .baitline-quote').length === 3`, 'the warning with fake payloads first');
     spoofed = await page.evaluate(BANNER);
     const fakes = (await log()).split('\n').filter((l) => l.includes('fake clean payload') && l.includes('before the bridge')).length;
-    check(spoofed.rows.length === 3 && fakes >= 1, 'a fake clean payload sent before the real one changes nothing either', JSON.stringify({ fakes, rows: spoofed.rows.length }));
+    check(spoofed.rows.length === quotes.length && fakes >= 1, 'a fake clean payload sent before the real one changes nothing either', JSON.stringify({ fakes, rows: spoofed.rows.length }));
     await page.evaluate(`document.getElementById('fx-spoof-first').click()`);
 
     // 13. Home, back, and comment rows that YouTube re-uses.
@@ -853,6 +854,7 @@ async function run(lang, { compare = false } = {}) {
         { quote: T('quote', 'Password: …'), text: T('reason_archive_password') },
         { quote: T('quote', 'mediafire.com/…'), text: T('reason_file_host') },
         { quote: T('quote', 'Undetected'), text: T('reason_undetected_claim') },
+        { quote: null, text: T('signal_bait_title') },
       ];
       check(took !== null && took < 1000 && before.banner?.lang === 'en' && before.choice?.lang === 'en' && now.sameDocument && JSON.stringify(now.counts) === '[1,1,1]', `"Español" clicked in the popup: the page is redrawn in Spanish ${took} ms after the popup, with no reload, still one warning, one note and one open box`, JSON.stringify({ before: before.counts, now: now.counts, same: now.sameDocument, took }));
       const b = now.banner;
