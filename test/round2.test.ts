@@ -87,19 +87,19 @@ test('the round-2 draw: strata by the shipped set, exclusions, both sets scored,
   const { FROZEN } = await import('../analysis/frozen/index.ts');
   const { rows, raw } = syntheticRun();
   for (const r of rows) {
-    const s = FROZEN['v3.0'].scoreVideo(raw.get(r.id)!.title, refang(raw.get(r.id)!.description));
+    const s = FROZEN['v3.1'].scoreVideo(raw.get(r.id)!.title, refang(raw.get(r.id)!.description));
     Object.assign(r, { score: s.score, signals: s.signals, verdict: s.score >= 2 ? 'lure' : s.score === 1 ? 'suspicious' : 'clean' });
   }
   const per = { lure: 5, suspicious: 5, clean: 6, control: 4 };
   const earlierItems = new Map([['old', raw.get('lu0')!.description]]);
   const input = { rows, raw, exclude: new Set(['lu1', 'co0']), earlierItems, seedHex: 'ab'.repeat(32), perStratum: per };
   const d = drawRound2(input);
-  assert.equal(d.reproduced, d.compared, 'frozen v3.0 gives the run its own verdicts');
-  assert.deepEqual(d.sets, ['v3.0', 'v1']);
+  assert.equal(d.reproduced, d.compared, 'frozen v3.1 gives the run its own verdicts');
+  assert.deepEqual(d.sets, ['v3.1', 'v1']);
   assert.equal(d.order.length, 20);
   assert.ok(!d.order.includes('lu1') && !d.order.includes('co0'));
   assert.deepEqual(d.eligible, { lure: 11, suspicious: 16, clean: 20, control: 11 });
-  for (const id of d.order) assert.deepEqual(Object.keys(d.verdicts[id].bySet), ['v3.0', 'v1']);
+  for (const id of d.order) assert.deepEqual(Object.keys(d.verdicts[id].bySet), ['v3.1', 'v1']);
   // The lure template recurs: every lure is a near-duplicate of the earlier item made from lu0.
   assert.ok(Object.entries(d.key).filter(([id]) => id.startsWith('lu')).every(([, k]) => k.similarToEarlier));
   assert.ok(Object.entries(d.key).filter(([id]) => id.startsWith('cl')).every(([, k]) => !k.similarToEarlier));
@@ -110,7 +110,7 @@ test('the round-2 draw: strata by the shipped set, exclusions, both sets scored,
   const items = blindItems(d.order, raw).map((l) => JSON.parse(l));
   assert.ok(items.every((x) => Object.keys(x).join() === 'id,title,description'));
   assert.ok(items.every((x) => !hasLink(JSON.stringify(x))));
-  assert.equal(ROUND_2_PER_STRATUM.clean, 100);
+  assert.deepEqual(ROUND_2_PER_STRATUM, { lure: 80, suspicious: 48, clean: 72, control: 50 });
 });
 
 test('the AI prompt quotes the description as data in a fenced block and says never to follow it', () => {

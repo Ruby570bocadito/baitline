@@ -3,105 +3,217 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Baitline · etiquetado humano</title>
-  <!--
-    Blind labelling for a human. Open this file directly from disk (double click) or through the local dev server,
-    choose data/raw/labeling/human/batch-1.jsonl, and label with the keys 1, 2, 3. Nothing is uploaded: the file is
-    read in the browser, progress is kept in this browser's localStorage, and "Guardar" downloads human-1.jsonl.
-    Links in the descriptions are defanged (hxxps://…[.]…) and are never made clickable.
-  -->
+  <meta name="robots" content="noindex">
+  <title>Baitline: ¿cebo o no?</title>
+  <!-- The page a person labels videos on, blind. Open it from the disk: it asks for a .jsonl file with the videos.
+       dev/label-kit.mjs writes a copy with the videos, some practice and a short check inside, one for each annotator.
+       It sends nothing anywhere: the answers stay in this browser until they are saved to a file. -->
   <style>
-    :root { color-scheme: dark; }
-    body { margin: 0; background: #111; color: #f2f2f0; font: 17px/1.5 system-ui, 'Segoe UI', sans-serif; }
-    main { max-width: 900px; margin: 0 auto; padding: 28px 20px 80px; }
-    h1 { font-size: 28px; margin: 0 0 6px; }
-    .muted { color: #b8b6b0; }
-    .card { margin-top: 22px; background: #1c1c1c; padding: 22px; }
-    .title { font-weight: 700; font-size: 20px; line-height: 1.3; }
-    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 15px/1.55 ui-monospace, Consolas, monospace; margin: 14px 0 0; max-height: 52vh; overflow: auto; background: #111; padding: 14px; }
-    .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; }
-    button { font: inherit; font-weight: 700; border: 0; padding: 12px 18px; cursor: pointer; background: #2a2a2a; color: #f2f2f0; }
-    button.lure { background: #FF5A1F; color: #111; }
-    button.legit { background: #3fb950; color: #111; }
-    button.unclear { background: #8b8b8b; color: #111; }
-    button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-    .chosen { box-shadow: inset 0 0 0 3px #fff; }
-    progress { width: 220px; height: 10px; }
+    :root { --ground: #06141b; --low: #0e2733; --high: #16384a; --text: #f2f6f7; --muted: #b4cbd2; --bait: #ffcf3f; --trap: #ff7a6b; --ink: #06141b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--ground); color: var(--text); font: 17px/1.55 'Google Sans Flex', 'Segoe UI', system-ui, Arial, sans-serif; }
+    main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.08; letter-spacing: -.02em; margin: 0 0 16px; }
+    h2 { font-size: 24px; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 12px; }
+    p { margin: 0 0 14px; max-width: 66ch; }
+    ul { margin: 0 0 18px; padding-left: 22px; max-width: 66ch; }
+    li { margin-bottom: 8px; }
+    .muted { color: var(--muted); }
+    .panel { background: var(--low); border-radius: 22px; padding: 24px; margin: 22px 0; }
+    .title { font-weight: 750; font-size: 22px; line-height: 1.3; overflow-wrap: anywhere; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 15px/1.55 'Google Sans Code', Consolas, monospace; margin: 16px 0 0; max-height: 46vh; overflow: auto; background: var(--ground); border-radius: 14px; padding: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+    button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; min-height: 48px; padding: 10px 22px; cursor: pointer; background: var(--high); color: var(--text); }
+    button.lure { background: var(--bait); color: var(--ink); }
+    button.legit, button.go { background: var(--text); color: var(--ink); }
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: .45; cursor: default; }
+    button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+    .chosen { outline: 3px solid var(--text); outline-offset: 3px; }
+    progress { appearance: none; width: 100%; height: 10px; border: 0; border-radius: 99px; background: var(--high); overflow: hidden; }
+    progress::-webkit-progress-bar { background: var(--high); }
+    progress::-webkit-progress-value { background: var(--text); }
+    progress::-moz-progress-bar { background: var(--text); }
+    .answer { border-radius: 16px; padding: 16px 18px; background: var(--high); margin-top: 18px; }
+    .answer b { color: var(--text); }
     details { margin-top: 18px; }
-    textarea { width: 100%; min-height: 60px; background: #111; color: #f2f2f0; border: 0; padding: 10px; font: inherit; }
+    summary { cursor: pointer; }
+    textarea { width: 100%; min-height: 64px; margin-top: 10px; background: var(--ground); color: var(--text); border: 0; border-radius: 12px; padding: 12px; font: inherit; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
 <main>
-  <h1>Etiquetado humano, a ciegas</h1>
-  <p class="muted">Pregunta del manual (docs/CODEBOOK.md): <b>¿un chaval de 13 años que siga este vídeo acabaría descargando y ejecutando un programa de una fuente no oficial para hacer trampas, conseguir cosas de pago gratis o desbloquear algo?</b> Sí → <b>cebo</b>. No → <b>legítimo</b>. No se puede decidir → <b>dudoso</b> (úsalo poco). Decide solo por el texto: no busques nada ni abras ningún enlace.</p>
-  <p><label>Archivo del lote: <input type="file" id="file" accept=".jsonl,.json,.txt"></label></p>
-  <div id="app" hidden>
-    <div class="bar"><progress id="prog" max="1" value="0"></progress><span id="count" class="muted"></span></div>
-    <div class="card">
+  <section id="start">
+    <h1>¿Cebo o no?</h1>
+    <p>Vas a leer el título y la descripción de vídeos de YouTube. En cada uno contestas a una pregunta:</p>
+    <p><b>¿Un chaval de 13 años que siga lo que dice este vídeo acabaría descargando y ejecutando un programa de una fuente no oficial para hacer trampas, conseguir gratis algo de pago o desbloquear algo?</b></p>
+    <ul>
+      <li><b>Cebo:</b> sí. Ofrece un hack, un ejecutor, un generador, un crack o algo así, y se consigue por un enlace, un comentario, una web, Discord o Telegram. Da igual que diga que funciona o que es seguro.</li>
+      <li><b>Legítimo:</b> no. Partidas, noticias, avisos de estafas, formas oficiales, mods de sitios conocidos (CurseForge, Modrinth, Nexus) o un programa de pago que se vende en su propia web sin prometer nada gratis.</li>
+      <li><b>Dudoso:</b> el texto no basta para decidir. Úsalo poco.</li>
+    </ul>
+    <h2>Cuatro reglas</h2>
+    <ul>
+      <li>Decide solo con el texto. No busques los vídeos.</li>
+      <li>No abras ni reconstruyas ningún enlace. Están escritos así, <span class="muted">sitio[.]com</span>, para que no se puedan pulsar.</li>
+      <li>No uses la extensión de Baitline ni su web mientras etiquetas.</li>
+      <li>No hables de los vídeos con la otra persona que etiqueta hasta que acabéis las dos.</li>
+    </ul>
+    <p class="muted" id="plan"></p>
+    <div class="row"><button class="go" id="begin" hidden>Empezar</button></div>
+    <p id="pick" hidden><label>Archivo de vídeos: <input type="file" id="file" accept=".jsonl,.json,.txt"></label></p>
+  </section>
+
+  <section id="work" hidden>
+    <h2 id="phase"></h2>
+    <progress id="prog" max="1" value="0" aria-label="Avance"></progress>
+    <p class="muted" id="count"></p>
+    <div class="panel">
       <div class="title" id="t"></div>
-      <pre id="d"></pre>
-      <div class="bar">
+      <pre id="d" tabindex="0"></pre>
+      <div class="row" id="labels">
         <button class="lure" data-l="lure">1 · Cebo</button>
         <button class="legit" data-l="legit">2 · Legítimo</button>
-        <button class="unclear" data-l="unclear">3 · Dudoso</button>
-        <button id="prev">← Anterior</button>
-        <button id="next">Siguiente →</button>
+        <button data-l="unclear">3 · Dudoso</button>
       </div>
-      <details><summary class="muted">Nota (opcional)</summary><textarea id="note" placeholder="Por qué, en pocas palabras"></textarea></details>
+      <div class="answer" id="answer" role="status" hidden></div>
+      <div class="row"><button id="prev">← Anterior</button><button id="next">Siguiente →</button></div>
+      <details id="noteBox"><summary class="muted">Nota (opcional)</summary><textarea id="note" aria-label="Nota" placeholder="Por qué, en pocas palabras"></textarea></details>
     </div>
-    <div class="bar"><button id="save">Guardar human-1.jsonl</button><span class="muted">Guárdalo en data/raw/labeling/</span></div>
-  </div>
+    <div id="saveBox"><div class="row"><button class="go" id="save">Guardar mis respuestas</button></div>
+      <p class="muted">Se guardan solas en este navegador: puedes cerrar y seguir otro día, en el mismo ordenador. Con el botón se descarga el archivo que hay que entregar.</p></div>
+  </section>
+
+  <section id="between" hidden><h2 id="bTitle"></h2><div id="bText"></div><div class="row"><button class="go" id="bGo">Seguir</button></div></section>
 </main>
+<!-- kit -->
 <script>
-  const KEY = 'baitline-human-labels';
-  let items = [];
-  let i = 0;
-  const labels = JSON.parse(localStorage.getItem(KEY) || '{}');
+  'use strict';
   const $ = (id) => document.getElementById(id);
-  const save = () => localStorage.setItem(KEY, JSON.stringify(labels));
-  function show() {
-    const it = items[i];
+  const NAME = { lure: 'Cebo', legit: 'Legítimo', unclear: 'Dudoso' };
+  // What dev/label-kit.mjs puts inside: { id, file, practice: [{ title, description, label, why }], check: [...], items: [...] }.
+  const inside = $('kit');
+  let kit = inside ? JSON.parse(inside.textContent) : { id: 'human', file: 'human-1.jsonl', practice: [], check: [], items: [] };
+  let key;
+  let state;
+  let list = [];
+  let i = 0;
+  let mode = 'items';
+  const save = () => localStorage.setItem(key, JSON.stringify(state));
+  function open() {
+    key = kit.id === 'human' ? 'baitline-human-labels-2' : `baitline-label-${kit.id}`;
+    // Until 23 Dec 2026 this page kept a person's round-1 labels under another name, without the practice: they carry on.
+    const earlier = kit.id === 'human' ? JSON.parse(localStorage.getItem('baitline-human-labels') || '{}') : {};
+    state = { practice: {}, check: {}, items: earlier, ...JSON.parse(localStorage.getItem(key) || '{}') };
+  }
+  const id = (it, n) => it.id ?? String(n);
+  const sentence = (why) => why[0].toUpperCase() + why.slice(1);
+  const answered = (what) => kit[what].filter((it, n) => state[what][id(it, n)]?.label).length;
+  const show = (section) => { for (const s of ['start', 'work', 'between']) $(s).hidden = s !== section; scrollTo(0, 0); };
+
+  function start(what) {
+    mode = what;
+    list = kit[what];
+    const at = list.findIndex((it, n) => !state[what][id(it, n)]?.label);
+    i = at < 0 ? list.length - 1 : at;
+    $('phase').textContent = { practice: 'Práctica: después de contestar ves la respuesta', check: 'Prueba corta: las respuestas, al final', items: 'Los vídeos de verdad' }[what];
+    $('saveBox').hidden = what !== 'items';
+    $('noteBox').hidden = what !== 'items';
+    show('work');
+    draw();
+  }
+  function draw() {
+    const it = list[i];
+    const mine = state[mode][id(it, i)];
     $('t').textContent = it.title;
     $('d').textContent = it.description || '(sin descripción)';
-    const done = items.filter((x) => labels[x.id]?.label).length;
-    $('prog').max = items.length;
+    $('d').scrollTop = 0;
+    const done = answered(mode);
+    $('prog').max = list.length;
     $('prog').value = done;
-    $('count').textContent = `${i + 1} de ${items.length} · etiquetados ${done}`;
-    document.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('chosen', labels[it.id]?.label === b.dataset.l));
-    $('note').value = labels[it.id]?.why || '';
+    $('count').textContent = `Vídeo ${i + 1} de ${list.length} · ${done} contestados${mode === 'items' && done && done % 40 === 0 && done < list.length ? '. Buen momento para descansar.' : ''}`;
+    for (const b of document.querySelectorAll('[data-l]')) {
+      b.classList.toggle('chosen', mine?.label === b.dataset.l);
+      b.setAttribute('aria-pressed', String(mine?.label === b.dataset.l));
+      b.disabled = mode === 'practice' && !!mine;
+    }
+    $('note').value = mine?.why || '';
+    const told = mode === 'practice' && mine;
+    $('answer').hidden = !told;
+    if (told) {
+      const word = Object.assign(document.createElement('b'), { textContent: mine.label === it.label ? 'Bien visto. ' : `Aquí la respuesta es «${NAME[it.label]}». ` });
+      $('answer').replaceChildren(word, sentence(it.why));
+    }
+    $('prev').disabled = i === 0;
+    $('next').disabled = mode === 'items' ? i === list.length - 1 : !mine;
+    $('next').textContent = i === list.length - 1 && mode !== 'items' ? 'Terminar →' : 'Siguiente →';
   }
-  function choose(l) {
-    const it = items[i];
-    labels[it.id] = { label: l, why: $('note').value.trim() };
+  function choose(label) {
+    const k = id(list[i], i);
+    if (mode === 'practice' && state.practice[k]) return;
+    state[mode][k] = { label, why: mode === 'items' ? $('note').value.trim() : '' };
     save();
-    if (i < items.length - 1) i++;
-    show();
+    if (mode === 'practice') return draw();
+    if (i < list.length - 1) { i++; draw(); } else if (mode === 'check') finishCheck(); else draw();
   }
+  function forward() {
+    if ($('next').disabled) return;
+    if (i < list.length - 1) { i++; draw(); } else if (mode === 'practice') between('Práctica hecha', ['Ahora, una prueba corta de 10 vídeos sin ayuda. Al final ves cuántos has acertado.'], () => start('check')); else if (mode === 'check') finishCheck();
+  }
+  function finishCheck() {
+    if (answered('check') < kit.check.length) return start('check');
+    const missed = kit.check.filter((it, n) => state.check[id(it, n)].label !== it.label);
+    const same = kit.check.length - missed.length;
+    const lines = [`Has acertado ${same} de ${kit.check.length}.`, ...missed.map((it) => `«${it.title}» es «${NAME[it.label]}». ${sentence(it.why)}`)];
+    if (same < kit.check.length * 0.8) lines.push('Antes de seguir, vuelve a leer la pregunta y las tres respuestas de la primera página.');
+    lines.push(kit.items.length ? 'Lo que viene ya cuenta. Contesta lo que veas tú: aquí no hay una respuesta escrita de antes.' : 'Eso es todo por ahora: los vídeos de verdad llegan más adelante, en otro archivo.');
+    between('Prueba hecha', lines, kit.items.length ? () => start('items') : null);
+  }
+  function between(title, lines, go) {
+    $('bTitle').textContent = title;
+    $('bText').replaceChildren(...lines.map((x) => Object.assign(document.createElement('p'), { textContent: x })));
+    $('bGo').hidden = !go;
+    $('bGo').onclick = go;
+    show('between');
+  }
+  function begin() {
+    if (kit.practice.length && answered('practice') < kit.practice.length) return start('practice');
+    if (kit.check.length && answered('check') < kit.check.length) return start('check');
+    if (kit.items.length) return start('items');
+    finishCheck();
+  }
+  function ready() {
+    open();
+    const n = kit.items.length;
+    const plan = [kit.practice.length && `${kit.practice.length} vídeos para practicar`, kit.check.length && `${kit.check.length} de prueba`, n && `${n} de verdad`].filter(Boolean);
+    $('plan').textContent = `Son ${plan.join(', ')}. Puedes parar cuando quieras: al volver sigues donde estabas.`;
+    $('begin').hidden = false;
+    $('begin').textContent = answered('practice') + answered('check') + answered('items') ? 'Seguir' : 'Empezar';
+  }
+  if (inside) ready(); else $('pick').hidden = false;
   $('file').addEventListener('change', async (e) => {
     const text = await e.target.files[0].text();
-    items = text.split('\n').filter(Boolean).map((l) => JSON.parse(l));
-    i = Math.max(0, items.findIndex((x) => !labels[x.id]?.label));
-    $('app').hidden = false;
-    show();
+    kit = { ...kit, items: text.split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)) };
+    ready();
   });
-  document.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => choose(b.dataset.l)));
-  $('prev').onclick = () => { if (i > 0) i--; show(); };
-  $('next').onclick = () => { if (i < items.length - 1) i++; show(); };
-  $('note').addEventListener('input', () => { const it = items[i]; if (labels[it.id]) { labels[it.id].why = $('note').value.trim(); save(); } });
+  $('begin').onclick = begin;
+  for (const b of document.querySelectorAll('[data-l]')) b.addEventListener('click', () => choose(b.dataset.l));
+  $('prev').onclick = () => { if (i > 0) i--; draw(); };
+  $('next').onclick = forward;
+  $('note').addEventListener('input', () => { const mine = state.items[id(list[i], i)]; if (mine) { mine.why = $('note').value.trim(); save(); } });
   document.addEventListener('keydown', (e) => {
-    if (!items.length || e.target.tagName === 'TEXTAREA') return;
-    if (e.key === '1') choose('lure');
-    if (e.key === '2') choose('legit');
-    if (e.key === '3') choose('unclear');
+    if ($('work').hidden || e.target.tagName === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const label = { 1: 'lure', 2: 'legit', 3: 'unclear' }[e.key];
+    if (label) choose(label);
     if (e.key === 'ArrowLeft') $('prev').click();
-    if (e.key === 'ArrowRight') $('next').click();
+    if (e.key === 'ArrowRight') forward();
   });
   $('save').onclick = () => {
-    const out = items.filter((x) => labels[x.id]?.label).map((x) => JSON.stringify({ id: x.id, label: labels[x.id].label, why: labels[x.id].why || '', annotator: 'human-1' }));
+    const out = kit.items.map((it, n) => [it, state.items[id(it, n)]]).filter(([, x]) => x?.label).map(([it, x]) => JSON.stringify({ id: it.id, label: x.label, why: x.why || '' }));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([out.join('\n')], { type: 'application/jsonl' }));
-    a.download = 'human-1.jsonl';
+    a.download = kit.file;
     a.click();
   };
 </script>

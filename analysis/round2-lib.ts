@@ -10,11 +10,11 @@ import { defangText } from './frozen/v2.2/defang.ts';
 import { FROZEN, isFrozen, type FrozenSet } from './frozen/index.ts';
 import { PER_STRATUM, STRATA, drawSample, type Stratum } from './sample-lib.ts';
 
-/** Strata sizes of round 2 (docs/ROUND2.md): the clean stratum is larger because it holds most missed lures and most
- *  undecided videos of round 1. */
-export const ROUND_2_PER_STRATUM: Record<Stratum, number> = { lure: 80, suspicious: 80, clean: 100, control: 60 };
+/** Strata sizes of round 2 (docs/ROUND2.md): every suspicious video the run has left, and 250 in all, what two volunteers can
+ *  finish. */
+export const ROUND_2_PER_STRATUM: Record<Stratum, number> = { lure: 80, suspicious: 48, clean: 72, control: 50 };
 /** The shipped set first, then the set round 1 measured. */
-export const ROUND_2_SETS: FrozenSet[] = ['v3.0', 'v1'];
+export const ROUND_2_SETS: FrozenSet[] = ['v3.1', 'v1'];
 export const ROUND_2_THRESHOLDS = [2, 1];
 /** Near-duplicate of an earlier round's item: Jaccard of word 5-shingles at or above this. */
 export const TEMPLATE_JACCARD = 0.5;
