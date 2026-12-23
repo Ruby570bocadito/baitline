@@ -1031,7 +1031,10 @@ warning signs.
 - The views of that run must not be quoted. `analysis/corrections.ts` says so: `history.json` keeps the line and lists the
   correction, `claims.json` has it in `downloads.correction` with `viewsOnLures`, `top7ShareOfViews`,
   `luresHoldingHalfOfViews` and `mostViewedTemplateShareOfViews` at `null`, and the README and the home page give it in
-  place of the sum. `latest-downloads.json` keeps what that day's rules gave until the next run of the family.
+  place of the sum. `latest-downloads.json` keeps the counts that day's rules gave until the next run of the family.
+- **The two are out of the list the extension ships with.** A listed video gets the full warning whatever its text says, so
+  their hashes were taken out of `liveLureHashes` in `latest-downloads.json` by hand (48 to 46). No released extension had
+  them: 0.5.0 came out before that run.
 - The free-cheat numbers are not touched: none of the lures of the raw exports of that family stops being one with v3.1.
 - **Both mistakes are fixed in v3.1**, below, and videos made up in their shape are in the tests
   (`test/helpers/honest-videos.ts`).

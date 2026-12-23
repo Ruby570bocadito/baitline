@@ -13,7 +13,7 @@ export const SIGNAL_LABELS = {
   chat_download: { en: 'Sends you to a Discord or Telegram chat for the download', es: 'Te manda a un chat de Discord o Telegram para descargar' },
   talks_to_ai: { en: 'Carries a sentence that seems written for AI readers', es: 'Lleva una frase que parece escrita para lectores de IA' },
   bait_title: { en: 'Title offers a cheat, a crack or a hacked app', es: 'El título ofrece un truco, un crack o una app pirateada' },
-  download_link: { en: 'Download is on a site that is no official store', es: 'La descarga está en una web que no es tienda oficial' },
+  download_link: { en: 'Download link doesn’t go to an official store', es: 'El enlace de la descarga no lleva a una tienda oficial' },
 };
 
 // The checker (web/src/abismo/sections/Check.jsx): the answers about a link, about a post, and the words around "What does
@@ -259,7 +259,7 @@ export const C = {
       chat_download: { en: 'is handed out on Discord or Telegram', es: 'se reparte por Discord o Telegram' },
       talks_to_ai: { en: 'carries a sentence that seems written for AI readers', es: 'lleva una frase que parece escrita para lectores de IA' },
       // bait_title has no words here: the sentence already starts with what the title offers.
-      download_link: { en: 'is on a site that is no official store', es: 'está en una web que no es una tienda oficial' },
+      download_link: { en: 'is handed out away from any official store', es: 'se reparte fuera de cualquier tienda oficial' },
     },
     sayFor: {
       en: (promise, tells) => `If a free ${promise} ${tells}, it is not a ${promise}: it is a hook. Nobody gives away one that works.`,

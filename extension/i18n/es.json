@@ -126,5 +126,5 @@
   "signal_chat_download": { "message": "Reparte la descarga por un chat de Discord o Telegram, sin ningún control", "description": "Warning sign." },
   "signal_talks_to_ai": { "message": "Tiene una frase que parece escrita para lectores de IA, no para ti", "description": "Warning sign." },
   "signal_bait_title": { "message": "Ofrece un truco, un crack o una app pirateada: el cebo de siempre", "description": "Warning sign. Never counts alone: it is always next to another one." },
-  "signal_download_link": { "message": "La descarga está en una web que no es una tienda oficial", "description": "Warning sign. Only when the title offers a cheat, a crack or a hacked app." }
+  "signal_download_link": { "message": "El enlace de la descarga no lleva a una tienda oficial", "description": "Warning sign. Only when the title offers a cheat, a crack or a hacked app." }
 }

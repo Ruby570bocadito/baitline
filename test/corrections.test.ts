@@ -47,6 +47,14 @@ test('claims.json: the numbers a correction takes back are null, with why, and t
   if (now && correctionOf(now.run)) assert.deepEqual([now.viewsOnLures.value, now.correction.wrong], [null, FIX.wrong]);
 });
 
+test('the videos flagged by mistake are out of the list the extension warns from', () => {
+  for (const file of ['latest.json', 'latest-downloads.json']) {
+    const latest = json(ROOT, 'data', 'public', file);
+    const fix = correctionOf(latest.run);
+    if (fix) assert.ok(latest.liveLureHashes.length <= latest.tracked - latest.trackedRemoved - latest.trackedCleaned - fix.wrong, `${file}: ${latest.liveLureHashes.length} listed`);
+  }
+});
+
 test('the README and the home page give the correction in place of the views', async () => {
   const fixed = { ...claims, downloads: corrected({ ...claims.downloads, run: FIX.run }) };
   const { headline, section } = readme.censusText(fixed);

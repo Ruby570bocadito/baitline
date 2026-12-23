@@ -126,5 +126,5 @@
   "signal_chat_download": { "message": "Hands out the download in a Discord or Telegram chat, with no checks", "description": "Warning sign." },
   "signal_talks_to_ai": { "message": "Has a line that seems written for AI readers, not for you", "description": "Warning sign." },
   "signal_bait_title": { "message": "Offers a cheat, a crack or a hacked app: the usual bait", "description": "Warning sign. Never counts alone: it is always next to another one." },
-  "signal_download_link": { "message": "The download is on a site that is no official store", "description": "Warning sign. Only when the title offers a cheat, a crack or a hacked app." }
+  "signal_download_link": { "message": "The download link doesn’t go to an official store", "description": "Warning sign. Only when the title offers a cheat, a crack or a hacked app." }
 }
