@@ -20,28 +20,29 @@ round 1 measured?
 
 - **Signal sets.** Two frozen copies in `analysis/frozen/`, checked by SHA-256 (`analysis/frozen/README.md`,
   `test/frozen.test.ts`):
-  - **v3.2**, commit `1d8b1e0`, `signals.ts` SHA-256
-    `b7e495cb52471951d44ce603e607e537c1ec9b39f3611de599f8d6669789aedf`, `command.ts` SHA-256
-    `ff83435cd348d6cf15c73eb09fc41be015cd9954ae5688c288bd9d5193ca37d6`: the set the extension ships. It is v3.1
-    (also frozen) with fewer false alarms, and on every one of the 1,101 videos of the census run below it gives the
-    same verdict and the same signals. v3.1 is v3.0 (also frozen) with two signals that count only beside another one
+  - **v3.3**, commit `f1083e0`, `signals.ts` SHA-256
+    `16a55796492d10ee44f24206e6c09fb703e5555369d85b9d59a88a5d8ee9b25c`, `command.ts` SHA-256
+    `ff83435cd348d6cf15c73eb09fc41be015cd9954ae5688c288bd9d5193ca37d6`: the set the extension ships. It is v3.2
+    (also frozen) with two small notes fewer: of the 1,101 videos of the census run below, one control video goes from
+    suspicious to clean and no other verdict or signal changes. v3.2 is v3.1 (also frozen) with fewer false alarms, and gives
+    all of them the same verdict and signals as v3.1. v3.1 is v3.0 (also frozen) with two signals that count only beside another one
     (the title offers a cheat, a crack or a hacked app; a link to that download on a site that is no official store),
     56 more link lockers and shorteners, and fewer false alarms. The run was scored with v2.2 (also frozen). Against
-    v3.0, v3.1 and v3.2 give the same verdict on 891 of its videos: 118 go from suspicious to lure, 82 from clean to
-    lure, 9 from suspicious to clean and 1 from clean to suspicious (in the control group, 1 to lure and 6 to clean).
+    v3.0, v3.3 gives the same verdict on 890 of its videos: 118 go from suspicious to lure, 82 from clean to
+    lure, 10 from suspicious to clean and 1 from clean to suspicious (in the control group, 1 to lure and 7 to clean).
   - **v1**, commit `edc53ff`, `signals.ts` SHA-256 `e29d801afef40705fc883b49d4fa5a598e440b8163b71d7cafb05117e2a45289`:
     the set round 1 measured.
 
   The set measured is the one frozen and named here when this file is committed with the seed hash. If a later set
-  ships before that commit, freeze it (steps in `analysis/frozen/README.md`), name it here in place of v3.2, set it in
+  ships before that commit, freeze it (steps in `analysis/frozen/README.md`), name it here in place of v3.3, set it in
   `ROUND_2_SETS` (`analysis/round2-lib.ts`) and rerun `node analysis/round2.ts check`. After the commit, no change to
   any signal counts for round 2.
-- **Why v3.2.** This file named v2.5 until 22 Dec 2026, v3.0 until the next day and v3.1 until 24 Dec 2026. Each became the
+- **Why v3.3.** This file named v2.5 until 22 Dec 2026, v3.0 until the next day, and v3.1 and v3.2 until 24 Dec 2026. Each became the
   set that ships, and the rule above asks for that one. The numbers on this page that depend on the set (the strata, the
-  near-duplicates) are the same with v3.1 and v3.2.
-- **What had been seen of this run.** No label of it has ever existed. For v3.1 and v3.2 only counts were seen: how many
-  of its videos change verdict, above, and the strata, below. No title, text or video of it was read for either. For v3.0,
-  whose rules both keep, the lines behind each verdict it changed were read, and so were the words that lead to a post. And 785
+  near-duplicates) are the same with v3.1, v3.2 and v3.3.
+- **What had been seen of this run.** No label of it has ever existed. For v3.1, v3.2 and v3.3 only counts were seen: how many
+  of its videos change verdict, above, and the strata, below. No title, text or video of it was read for any of them. For v3.0,
+  whose rules they keep, the lines behind each verdict it changed were read, and so were the words that lead to a post. And 785
   of its videos were also in run `2026-12-20T1147`, round 1's, whose labels both sets were written from: those that round 1
   used are excluded, and the rest can carry the same descriptions (see "near-duplicates"). The estimates for the shipped
   set can still be somewhat optimistic for all that: the results must say so.
@@ -67,13 +68,13 @@ round 1 measured?
 
 - **Census run `2026-12-20T1529`** (query set q2: 15 English and 5 Spanish searches; 766 census videos and 335 control
   videos), from the private run file and raw export. Frozen v2.2 reproduces all 1,101 of its verdicts.
-  Strata come from the measured set, v3.2.
+  Strata come from the measured set, v3.3.
 - **Eligible:** the videos of that run not used before (see Exclusions): **lure 236, suspicious 48, clean 253,
   control 281** (818). The estimates describe these videos, weighted by stratum.
 - **Strata by the shipped set's verdict, sizes fixed here: lure 80, suspicious 48 (all there are), clean 72, control 50**
   (250).
 - **Why these sizes.** Until 23 Dec 2026 they were 80, 80, 100 and 60 (320). v3.1 left 48 suspicious videos, and v3.2
-  leaves the same, so they are all taken; and the total goes down to what two volunteers can finish in about two hours
+  and v3.3 leave the same, so they are all taken; and the total goes down to what two volunteers can finish in about two hours
   each, because a smaller round that is done is worth more than a larger one that is not.
 - **Expected precision of the estimates.** If all 80 warnings are lures, the exact 95 % interval for precision is
   95.5–100 %; the recall interval should be about ±5 points, where the larger sample gave ±4 (simulated with one lure in four

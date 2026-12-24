@@ -176,9 +176,9 @@ A blind test of the first version, on 280 videos from one census run:
 
 **In plain words:** it rarely warns, and it is right when it does, but it misses about three lures in four. The labels come
 from two AI models (Claude Opus and Claude Sonnet), and no person has checked them yet. The version you install today,
-v3.2, was tuned on those mistakes to catch more, so it needs a new blind test, with people:
+v3.3, was tuned on those mistakes to catch more, so it needs a new blind test, with people:
 [the plan is already published](docs/ROUND2.md). Method, intervals and every table:
-[docs/EVALUATION.md](docs/EVALUATION.md); what is known of v3.2 so far: [docs/SIGNALS.md](docs/SIGNALS.md#how-the-set-grew).
+[docs/EVALUATION.md](docs/EVALUATION.md); what is known of v3.3 so far: [docs/SIGNALS.md](docs/SIGNALS.md#how-the-set-grew).
 
 ## Install the extension
 

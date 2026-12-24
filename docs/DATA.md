@@ -52,7 +52,7 @@ what every field means, and what is never published. Everything here is produced
   unrelated videos. The honest alternative is to ship no list at all and rely on the extension's own on-device scoring
   of the page.
 - **Every number says which rules produced it.** Run files, tracker entries, history lines and `latest.json` record the
-  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`, `v2.3`, `v2.4`, `v2.5`, `v3.0`, `v3.1`, `v3.2`). Data
+  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`, `v2.3`, `v2.4`, `v2.5`, `v3.0`, `v3.1`, `v3.2`, `v3.3`). Data
   from before 20 Dec 2026 (runs `2026-12-20T1135` and `2026-12-20T1147`, the tracker entries of that day, and `latest.json`
   of `2026-12-20T1147`) carried no set; all of it was scored with the six v1 signals, so the scripts record it as `v1`.
 - **Every number says which searches produced it.** Run files, history lines, `latest.json` and `claims.json` record
@@ -1125,6 +1125,22 @@ warning signs.
   had it. From its first run with v3.2 the census itself closes the videos v3.2 no longer flags (`unflagged` in
   `survival.json`).
 - **`claims.json`**: `ships.signalSet` is `v3.2`.
+
+## Second change of 24 Dec 2026 (signal set v3.3)
+
+- **Two small notes with nothing behind them.** The census run of 17:20 UTC warned on one of its 330 control videos. To see
+  whether a warning like that is a false alarm, its control searches were made again, in private, and what Baitline said of the
+  videos was read. No rule changes for the warnings. Two small notes, the kind that does not stop a click, were for nothing:
+  - **Minecraft's Marketplace Pass** ("Marketplace Pass: minecraft.net/…") read as the password of an archive.
+  - **"No ban"** ("sin baneo") among the tags of an XP map for Fortnite. Alone, it says nothing now when the title offers no
+    fake download and gives nothing away, and the video hands out none. "Undetected" and "no virus" count as before, and so
+    does "no ban" beside any other sign.
+- **What it changes against `v3.2`.** On the distinct videos of the two raw exports, 849 of the lure searches and 365 only of
+  the control ones, one control video loses the small note of the password. No warning changes (`test/signals-v33.test.ts`,
+  by counts only, where the exports are).
+- **This is a repair, not a measurement**, by the AI model that writes the rules (Claude), as v3.2 was. No round has measured
+  v3.3. It is frozen in `analysis/frozen/v3.3`, and round 2 measures it in place of v3.2.
+- **`claims.json`**: `ships.signalSet` is `v3.3`.
 
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 

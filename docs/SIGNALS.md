@@ -47,14 +47,17 @@ more. The census numbers above (in the [README](../README.md)) use the set named
   quiet where v3.0 was wrong: advice to *avoid* links in comments, a Discord for help, class notes behind a short link,
   study hacks and cheat sheets. On the same two cheat runs it warns on 443 of 849 videos, and on 4 of the 365 control
   videos.
-- **v3.2**, the current set (24 Dec 2026), warns on fewer honest videos and adds no signal. A lesson on removing a crack
+- **v3.2** (24 Dec 2026) warns on fewer honest videos and adds no signal. A lesson on removing a crack
   from a photo is not about a cracked Photoshop; a free program that does what a paid one does ("a free Pro Tools clone",
   "free vs Pro") is not the paid one for free; and "100% safe" in the text of an ordinary video, alone or beside a bit.ly,
   is advertising. On the same two cheat runs every verdict stays as it was.
+- **v3.3**, the current set (24 Dec 2026), gives two small notes fewer and adds no signal. Minecraft's "Marketplace Pass:" is
+  no password, and "no ban" alone says nothing in a video that offers and hands out no download, such as an XP map with it
+  among its tags. On the same two cheat runs one control video loses its small note, and every warning stays as it was.
 
-These counts are Baitline's own flags, not labels: none of v2.2 to v3.2 has been measured by people yet (round 2 measures
+These counts are Baitline's own flags, not labels: none of v2.2 to v3.3 has been measured by people yet (round 2 measures
 the set that ships). For v3.1 there is one check, done by the AI model that writes the rules: with the rules fixed first, it
 read 83 videos of new searches without seeing Baitline's verdicts. v3.1 warned on 38 of them: 32 lures, no honest video, and
 6 that the text alone does not settle; v3.0 warned on 21, 19 of them lures. Both let many lures through: by a rough
-estimate from a small sample, v3.1 catches about one in three (20–60 %) and v3.0 one in six (9–28 %). v3.2 gives those 83
-the same verdicts as v3.1. How they were read, and what changed after, is in [DATA.md](DATA.md#changes-of-23-dec-2026-signal-set-v31-and-a-correction).
+estimate from a small sample, v3.1 catches about one in three (20–60 %) and v3.0 one in six (9–28 %). v3.2 and v3.3
+give those 83 the same verdicts as v3.1. How they were read, and what changed after, is in [DATA.md](DATA.md#changes-of-23-dec-2026-signal-set-v31-and-a-correction).
