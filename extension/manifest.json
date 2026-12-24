@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "short_name": "Baitline",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "homepage_url": "https://github.com/Ruby570bocadito/baitline",
