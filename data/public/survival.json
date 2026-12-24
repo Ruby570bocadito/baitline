@@ -1,56 +1,116 @@
 {
- "generatedAt": "2026-12-23T11:37:35.154Z",
+ "generatedAt": "2026-12-24T00:29:03.547Z",
  "scale": "days since publication",
  "trackingSince": "2026-12-21T09:28:27.147Z",
  "tracked": 503,
  "missingPublishDate": 0,
- "removed": 18,
- "stillUp": 485,
+ "removed": 21,
+ "stillUp": 482,
  "cleaned": 0,
  "unflagged": 0,
- "medianDaysUp": null,
+ "medianDaysUp": 7.3,
  "steps": [
   {
+   "day": 0.5,
+   "survival": 0.962,
+   "atRisk": 26,
+   "removed": 1
+  },
+  {
    "day": 1.2,
-   "survival": 0.96,
-   "atRisk": 25,
+   "survival": 0.935,
+   "atRisk": 36,
    "removed": 1
   },
   {
    "day": 1.3,
-   "survival": 0.92,
-   "atRisk": 24,
+   "survival": 0.907,
+   "atRisk": 33,
    "removed": 1
   },
   {
    "day": 1.3,
-   "survival": 0.88,
-   "atRisk": 23,
+   "survival": 0.878,
+   "atRisk": 32,
    "removed": 1
   },
   {
    "day": 1.3,
-   "survival": 0.831,
+   "survival": 0.849,
+   "atRisk": 30,
+   "removed": 1
+  },
+  {
+   "day": 3.4,
+   "survival": 0.764,
+   "atRisk": 10,
+   "removed": 1
+  },
+  {
+   "day": 4.7,
+   "survival": 0.722,
    "atRisk": 18,
+   "removed": 1
+  },
+  {
+   "day": 5.2,
+   "survival": 0.689,
+   "atRisk": 22,
+   "removed": 1
+  },
+  {
+   "day": 5.2,
+   "survival": 0.656,
+   "atRisk": 21,
+   "removed": 1
+  },
+  {
+   "day": 5.3,
+   "survival": 0.623,
+   "atRisk": 20,
+   "removed": 1
+  },
+  {
+   "day": 5.4,
+   "survival": 0.59,
+   "atRisk": 19,
+   "removed": 1
+  },
+  {
+   "day": 5.4,
+   "survival": 0.559,
+   "atRisk": 19,
+   "removed": 1
+  },
+  {
+   "day": 5.7,
+   "survival": 0.528,
+   "atRisk": 18,
+   "removed": 1
+  },
+  {
+   "day": 7.3,
+   "survival": 0.488,
+   "atRisk": 13,
    "removed": 1
   }
  ],
- "observedDays": 2.1,
- "observedHours": 50.2,
+ "observedDays": 2.6,
+ "observedHours": 63,
  "followUp": {
   "from": "2026-12-21T09:28:27.147Z",
-  "to": "2026-12-23T11:37:35.154Z"
+  "to": "2026-12-24T00:29:03.547Z"
  },
  "minAtRisk": 10,
- "removedOffCurve": 14,
- "curveFrom": 1.2,
- "longestObservedDays": 2.1,
+ "removedOffCurve": 7,
+ "curveFrom": 0.5,
+ "longestObservedDays": 2.6,
  "afterFlagged": {
   "scale": "days since the census first flagged the lure",
   "lures": 503,
   "medianDays": null,
   "stillUp": [],
-  "longestDays": 2.1
+  "longestDays": 2.6
  },
  "viewsGainedAfterFlagged": {
   "value": null,
@@ -60,37 +120,37 @@
   "rule": "views at each lure's last sighting minus its views when the census first flagged it, summed over the tracked lures that have both (for at most about 30 days after its flag: then its own numbers are dropped and its gain is kept in a sum); null until the census has followed lures for 7 days and 10 lures count"
  },
  "downloads": {
-  "generatedAt": "2026-12-23T11:37:35.154Z",
+  "generatedAt": "2026-12-24T00:29:03.547Z",
   "scale": "days since publication",
   "trackingSince": "2026-12-22T21:33:02.702Z",
-  "tracked": 46,
+  "tracked": 88,
   "missingPublishDate": 0,
   "removed": 0,
-  "stillUp": 46,
+  "stillUp": 88,
   "cleaned": 0,
   "unflagged": 2,
   "medianDaysUp": null,
   "steps": [],
-  "observedDays": 0.6,
-  "observedHours": 14.1,
+  "observedDays": 1.1,
+  "observedHours": 26.9,
   "followUp": {
    "from": "2026-12-22T21:33:02.702Z",
-   "to": "2026-12-23T11:37:35.154Z"
+   "to": "2026-12-24T00:29:03.547Z"
   },
   "minAtRisk": 10,
   "removedOffCurve": 0,
   "curveFrom": null,
-  "longestObservedDays": 0.6,
+  "longestObservedDays": 1.1,
   "afterFlagged": {
    "scale": "days since the census first flagged the lure",
-   "lures": 46,
+   "lures": 88,
    "medianDays": null,
    "stillUp": [],
-   "longestDays": 0.6
+   "longestDays": 1.1
   },
   "viewsGainedAfterFlagged": {
    "value": null,
-   "lures": 46,
+   "lures": 88,
    "archived": 0,
    "minFollowUpDays": 7,
    "rule": "views at each lure's last sighting minus its views when the census first flagged it, summed over the tracked lures that have both (for at most about 30 days after its flag: then its own numbers are dropped and its gain is kept in a sum); null until the census has followed lures for 7 days and 10 lures count"
