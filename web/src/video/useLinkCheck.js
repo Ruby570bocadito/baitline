@@ -6,21 +6,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { offersDownload, orderSignals } from '../../../extension/src/logic.ts';
 import { readTarget } from './link.js';
-import { MESSAGE, POST_MESSAGE, checkPost, checkVideo } from './client.js';
+import { SITE, whyNot } from './check-state.js';
+import { checkPost, checkVideo } from './client.js';
 
-/** The names of the sites whose posts Baitline reads. */
-export const SITE = { x: 'X', bluesky: 'Bluesky' };
-/** The errors of a video after which its text is the way forward: the link check cannot help right now. */
-const TRY_TEXT = new Set(['notLink', 'daily', 'disabled', 'offline', 'generic']);
-/** The errors after which the person can still say what it asks: every one but "that is not a post" and "wait a moment". */
-const TRY_ASKS = new Set(['closed', 'chat', 'unknownLink', 'notFound', 'noText', 'daily', 'disabled', 'offline', 'generic']);
-
-/** What a target that cannot be checked says: a video's messages, or a post's (with the site's name). */
-const whyNot = (/** @type {import('./link.js').Target} */ t) => {
-  if (t.kind === 'closed') return { of: 'post', error: t.chat ? 'chat' : 'closed', site: t.name };
-  if (t.kind === 'not-post') return { of: 'post', error: 'not-post', site: t.name };
-  return { of: t.kind === 'unknown-link' ? 'post' : 'video', error: t.kind };
-};
+export { SITE, messageKey, needsAsks, wayOut } from './check-state.js';
 
 /**
  * A link check: { status: 'idle' } | { status: 'checking', of, site } | { status: 'done', of, site, answer } | { status:
@@ -57,17 +46,6 @@ export function useLinkCheck({ video = checkVideo, post = checkPost } = {}) {
   );
   return { state, run };
 }
-
-/** The key of an error's message, in C.tryit.link.errors or C.tryit.post.errors. */
-export const messageKey = (state) => (state.of === 'post' ? POST_MESSAGE : MESSAGE)[state.error] ?? 'generic';
-/** Whether the way forward is to say what it asks: the choices open under the message. */
-export const needsAsks = (state) => state.status === 'error' && state.of === 'post' && TRY_ASKS.has(messageKey(state));
-/** What else a video's error offers: its text to paste, or the same choices. */
-export const wayOut = (state) => {
-  if (state.status !== 'error' || state.of !== 'video') return null;
-  const key = messageKey(state);
-  return TRY_TEXT.has(key) ? 'text' : key === 'notFound' ? 'asks' : null;
-};
 
 /** The signal ids of an answer in census order, and the facts the optional explanation may send (never the text). Only
  *  for a video: the explanation speaks of "the video" (api/explain.js knows no posts yet). */
