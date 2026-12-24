@@ -100,6 +100,10 @@ section:focus-visible, footer:focus-visible, .kind:focus-visible { outline: none
   .btn:active { transform: scale(0.95); }
   .link:hover { text-decoration-color: currentColor; text-underline-offset: 0.36em; }
 }
+/* What only a phone, or only a computer, can use. */
+@media (hover: none) and (pointer: coarse) { .for-computer { display: none; } }
+@media (hover: hover), (pointer: fine), (pointer: none) { .for-phone { display: none; } }
+
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem; }
 @media (max-width: 599px) { .actions { column-gap: 1.1rem; } .actions .btn { padding-inline: 1.3em; } }
 

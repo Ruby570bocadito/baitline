@@ -1,4 +1,6 @@
 import { Fragment, useMemo } from 'react';
+import { T } from './copy.js';
+import { useLang } from './i18n.jsx';
 
 /** A drawing from art/ as inline SVG. The markup carries classes only (no style attributes), so the site's policy holds. */
 export function Art({ box, svg, tone = 'lit', className = '', label, ...rest }) {
@@ -36,6 +38,13 @@ export function Fold({ label, className = '', children }) {
       <div className="fold-in">{children}</div>
     </details>
   );
+}
+
+/** The way to have Baitline at hand: the extension or, on a phone, where there is none, the page to share videos with. The
+ *  stylesheet shows the one this device can use. */
+export function GetIt() {
+  const { tr } = useLang();
+  return <><a className="link for-computer" href="#extension">{tr(T.hero.get)}</a><a className="link for-phone" href="/app">{tr(T.hero.phone)}</a></>;
 }
 
 /** A link to a source or to the code, in a new tab and without saying where the reader comes from. */

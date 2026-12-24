@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ASKS, LEVELS, combine, toggle, type Answer, type AskId, type Text } from '../src/asks.ts';
+import { ICONS } from '../web/src/ask-icons.js';
 import { C } from '../web/src/content.js';
 import { T as CHECK } from '../web/src/check/text.js';
 
@@ -209,9 +210,7 @@ test('choosing and dropping: "none of these" and the others exclude each other',
 });
 
 test('the page has a picture for every ask, and its own words in both languages', () => {
-  const icons = readFileSync(join(ROOT, 'web', 'src', 'abismo', 'sections', 'AskIcon.jsx'), 'utf8');
-  const drawings = icons.slice(icons.indexOf('const P = {'), icons.indexOf('};'));
-  for (const a of ASKS) assert.match(drawings, new RegExp(`^  '?${a.icon}'?: 'M`, 'm'), `${a.id}: a picture named ${a.icon}`);
+  for (const a of ASKS) assert.match((ICONS as Record<string, string>)[a.icon] ?? '', /^M/, `${a.id}: a picture named ${a.icon}`);
   // The checker says how bad it is with its light and the companion's face, one for each level.
   const checker = readFileSync(join(ROOT, 'web', 'src', 'abismo', 'sections', 'Check.jsx'), 'utf8');
   const faces = checker.match(/const mood = \{([^}]+)\}/)?.[1] ?? '';

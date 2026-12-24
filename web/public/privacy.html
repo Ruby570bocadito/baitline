@@ -34,7 +34,7 @@
       <div class="head">
         <div>
           <p class="claim">The extension collects nothing and sends nothing.</p>
-          <p class="meta">Last updated 22 December 2026. It covers the Baitline browser extension, the census behind it and this website.</p>
+          <p class="meta">Last updated 24 December 2026. It covers the Baitline browser extension, the census behind it and this website.</p>
         </div>
         <nav class="contents" aria-labelledby="en-contents">
           <h2 id="en-contents">On this page</h2>
@@ -45,6 +45,7 @@
             <li><a href="#en-explain-h">The optional AI explanation</a></li>
             <li><a href="#en-video-h">Checking a YouTube link</a></li>
             <li><a href="#en-post-h">Checking a link from X or Bluesky</a></li>
+            <li><a href="#en-app-h">Baitline on your phone</a></li>
             <li><a href="#en-contact">Changes and contact</a></li>
           </ol>
         </nav>
@@ -59,6 +60,7 @@
           <li>Its optional “Explain it to me” button is switched off at the moment: no page shows it, and nothing is sent to Meta. When it is on, it sends only the signs Baitline found (never your text, a video’s title or a file) to Meta’s Model API, and only when you press it.</li>
           <li>Checking a YouTube link sends only the video’s id, through Baitline’s server, to YouTube’s API, and only when you check a link. A pasted description is never sent.</li>
           <li>Checking a link from X or Bluesky sends only what names the post, through Baitline’s server, to that platform’s public service. A link from any other site, and what you choose in “What does it ask you to do?”, are never sent.</li>
+          <li>On your phone, what you share with Baitline is read in the phone. Only the id of a video or a post is sent, as above.</li>
         </ul>
         <div class="mate left bob" aria-hidden="true"><svg class="fish" viewBox="0 0 240 190" data-mood="curious" aria-hidden="true" focusable="false"><g class="p-tail"><path class="p-fin" d="M54 100C42 74 26 54 10 49C1 47 1 58 5 68C9 82 15 90 15 100C15 110 7 121 4 133C1 145 4 153 13 150C30 144 44 126 54 106Z"/><path class="p-fin-l" d="M44 98C36 82 26 70 15 63C19 78 25 90 29 100C25 112 19 123 15 138C28 129 38 116 44 104Z"/></g><g class="p-bag"><path class="p-bag-d" d="M64 22C67 9 92 4 100 14L106 27L97 30L91 20C86 16 78 18 76 25L72 36Z"/><path class="p-bag-b" d="M42 62C39 40 51 27 70 24L98 21C112 20 120 29 120 42L118 92L48 98Z"/><path class="p-bag-p" d="M50 68C49 59 55 54 63 53L84 50C92 49 97 54 97 62L98 80L54 86Z"/><path class="p-bag-d" d="M61 62L86 59L86 65L62 68Z"/></g><path class="p-body" d="M212 104C212 64 178 36 129 36C84 36 53 62 40 102C50 140 84 166 131 166C180 166 212 143 212 104Z"/><path class="p-shade" d="M43 111C56 145 89 166 131 166C178 166 210 144 212 109C200 134 168 147 131 147C93 147 62 135 43 111Z"/><path class="p-band" d="M107 38C92 64 90 126 104 163C112 165 122 166 131 166C113 128 114 66 130 36C122 36 113 37 107 38ZM74 52C63 74 62 124 72 146L86 156C75 126 76 78 90 43Z"/><path class="p-bag-b" d="M97 41C104 38 110 37 115 37C109 62 109 92 115 118L101 120C95 92 93 62 97 41Z"/><g class="p-side"><path class="p-fin" d="M112 120C92 112 73 116 60 129C68 132 72 135 73 142C80 143 83 147 84 154C101 154 115 144 121 129Z"/><path class="p-fin-l" d="M109 124C96 121 86 123 77 129C84 131 88 136 90 142C100 141 107 136 111 129Z"/></g><path class="p-bag-d" d="M112 37C160 32 204 60 212 100C196 68 160 47 111 47Z"/><circle class="p-ring" cx="191" cy="93" r="24"/><circle class="p-white" cx="191" cy="93" r="19"/><g class="p-look"><circle class="p-black" cx="194.5" cy="93" r="11.5"/><circle class="p-white" cx="190.59" cy="88.86" r="3.7"/></g><circle class="p-ring" cx="152" cy="98" r="31"/><circle class="p-white" cx="152" cy="98" r="26"/><g class="p-look"><circle class="p-black" cx="157" cy="98" r="16"/><circle class="p-white" cx="151.56" cy="92.24" r="5.3"/></g><path class="p-line-s" d="M174 134Q181 141 190 135"/><g class="p-head"><path class="p-bag-b" d="M147 24L177 19C184 18 188 22 190 28L193 44C194 51 190 55 184 56L158 60C151 61 147 58 146 51L143 34C142 28 143 25 147 24Z"/><path class="p-lamp" d="M179 18C188 17 196 26 198 37C199 48 194 56 186 57C179 56 174 48 173 38C172 28 174 20 179 18Z"/><path class="p-shade" d="M179 18C174 20 172 28 173 38C174 48 179 56 186 57C189 56 191 55 193 52C186 50 182 44 181 36C180 29 182 23 186 20C184 18 181 18 179 18Z"/></g></svg></div>
       </section>
@@ -161,8 +163,23 @@
         </div>
       </section>
 
+      <section id="en-app" aria-labelledby="en-app-h">
+        <h2 id="en-app-h"><span class="num">7.</span> Baitline on your phone</h2>
+        <div>
+          <p>The page <a href="/app">baitline.vercel.app/app</a> can be put on a phone like an app. On Android it is then in the Share menu, and it gets what you choose to share with it: a title, a text or a link.</p>
+          <h3>What it sends</h3>
+          <p>What you share is read in the phone. If there is the link of a video or a post in it, only its id is sent, as in sections 5 and 6. The rest of the link, the words around it and any other message are checked by the page and never sent. The clipboard is read only when you press “Paste”.</p>
+          <h3>How that works</h3>
+          <p>Android opens Baitline with what you share in the page’s own address. A small part of Baitline that stays in the phone (a service worker) asks our server for the plain page, without that address, and the page takes it out of the address bar at once. If you had just cleared the browser’s data, that part might not be there yet: that one time, the address would reach Vercel, which hosts the site, like the address of any page you open.</p>
+          <p>Your browser does the installing. On Android, Chrome asks Google to make the app from this page’s public description; Baitline is not told who installs it.</p>
+          <h3>What it keeps</h3>
+          <p>A copy of its own page (the design, the scripts and the letters), so that it opens without a connection. Nothing you share, no answer and no list of what you checked. Uninstalling it, or clearing the browser’s data for the site, deletes the copy.</p>
+          <p>“Warn your group” opens your phone’s own Share menu with a short text: the title of the video, how many warning signs it has and the address of Baitline, never the link of the video. You choose who gets it, and Baitline does not know.</p>
+        </div>
+      </section>
+
       <section aria-labelledby="en-contact">
-        <h2 id="en-contact"><span class="num">7.</span> Changes and contact</h2>
+        <h2 id="en-contact"><span class="num">8.</span> Changes and contact</h2>
         <div>
           <p>If this policy changes, the date at the top changes too, and every change is in the repository’s history.</p>
           <p>Questions: open an issue in the <a href="https://github.com/Ruby570bocadito/baitline/issues">GitHub repository</a>. For something that should not be public (a security problem, or a live malicious link you found in Baitline), use “Report a vulnerability” in the repository’s Security tab.</p>
@@ -175,7 +192,7 @@
       <div class="head">
         <div>
           <p class="claim">La extensión no recoge nada y no envía nada.</p>
-          <p class="meta">Última actualización: 22 de diciembre de 2026. Cubre la extensión de Baitline para el navegador, el censo que hay detrás y esta web.</p>
+          <p class="meta">Última actualización: 24 de diciembre de 2026. Cubre la extensión de Baitline para el navegador, el censo que hay detrás y esta web.</p>
         </div>
         <nav class="contents" aria-labelledby="es-contents">
           <h2 id="es-contents">En esta página</h2>
@@ -186,6 +203,7 @@
             <li><a href="#es-explain-h">La explicación opcional con IA</a></li>
             <li><a href="#es-video-h">Comprobar un enlace de YouTube</a></li>
             <li><a href="#es-post-h">Comprobar un enlace de X o de Bluesky</a></li>
+            <li><a href="#es-app-h">Baitline en tu móvil</a></li>
             <li><a href="#es-contact">Cambios y contacto</a></li>
           </ol>
         </nav>
@@ -200,6 +218,7 @@
           <li>Su botón opcional «Explícamelo» está apagado en este momento: ninguna página lo enseña y no se envía nada a Meta. Cuando está encendido, solo envía a la API de modelos de Meta las señales que encontró Baitline (nunca tu texto, el título de un vídeo ni un archivo), y solo cuando lo pulsas.</li>
           <li>Comprobar un enlace de YouTube solo envía el identificador del vídeo, a través del servidor de Baitline, a la API de YouTube, y solo cuando compruebas un enlace. Una descripción pegada no se envía nunca.</li>
           <li>Comprobar un enlace de X o de Bluesky solo envía lo que nombra la publicación, a través del servidor de Baitline, al servicio público de esa plataforma. Un enlace de cualquier otro sitio y lo que elijas en «¿Qué te pide hacer?» no se envían nunca.</li>
+          <li>En el móvil, lo que compartes con Baitline se lee en el propio móvil. Solo se envía el identificador de un vídeo o de una publicación, como arriba.</li>
         </ul>
         <div class="mate left bob" aria-hidden="true"><svg class="fish" viewBox="0 0 240 190" data-mood="curious" aria-hidden="true" focusable="false"><g class="p-tail"><path class="p-fin" d="M54 100C42 74 26 54 10 49C1 47 1 58 5 68C9 82 15 90 15 100C15 110 7 121 4 133C1 145 4 153 13 150C30 144 44 126 54 106Z"/><path class="p-fin-l" d="M44 98C36 82 26 70 15 63C19 78 25 90 29 100C25 112 19 123 15 138C28 129 38 116 44 104Z"/></g><g class="p-bag"><path class="p-bag-d" d="M64 22C67 9 92 4 100 14L106 27L97 30L91 20C86 16 78 18 76 25L72 36Z"/><path class="p-bag-b" d="M42 62C39 40 51 27 70 24L98 21C112 20 120 29 120 42L118 92L48 98Z"/><path class="p-bag-p" d="M50 68C49 59 55 54 63 53L84 50C92 49 97 54 97 62L98 80L54 86Z"/><path class="p-bag-d" d="M61 62L86 59L86 65L62 68Z"/></g><path class="p-body" d="M212 104C212 64 178 36 129 36C84 36 53 62 40 102C50 140 84 166 131 166C180 166 212 143 212 104Z"/><path class="p-shade" d="M43 111C56 145 89 166 131 166C178 166 210 144 212 109C200 134 168 147 131 147C93 147 62 135 43 111Z"/><path class="p-band" d="M107 38C92 64 90 126 104 163C112 165 122 166 131 166C113 128 114 66 130 36C122 36 113 37 107 38ZM74 52C63 74 62 124 72 146L86 156C75 126 76 78 90 43Z"/><path class="p-bag-b" d="M97 41C104 38 110 37 115 37C109 62 109 92 115 118L101 120C95 92 93 62 97 41Z"/><g class="p-side"><path class="p-fin" d="M112 120C92 112 73 116 60 129C68 132 72 135 73 142C80 143 83 147 84 154C101 154 115 144 121 129Z"/><path class="p-fin-l" d="M109 124C96 121 86 123 77 129C84 131 88 136 90 142C100 141 107 136 111 129Z"/></g><path class="p-bag-d" d="M112 37C160 32 204 60 212 100C196 68 160 47 111 47Z"/><circle class="p-ring" cx="191" cy="93" r="24"/><circle class="p-white" cx="191" cy="93" r="19"/><g class="p-look"><circle class="p-black" cx="194.5" cy="93" r="11.5"/><circle class="p-white" cx="190.59" cy="88.86" r="3.7"/></g><circle class="p-ring" cx="152" cy="98" r="31"/><circle class="p-white" cx="152" cy="98" r="26"/><g class="p-look"><circle class="p-black" cx="157" cy="98" r="16"/><circle class="p-white" cx="151.56" cy="92.24" r="5.3"/></g><path class="p-line-s" d="M174 134Q181 141 190 135"/><g class="p-head"><path class="p-bag-b" d="M147 24L177 19C184 18 188 22 190 28L193 44C194 51 190 55 184 56L158 60C151 61 147 58 146 51L143 34C142 28 143 25 147 24Z"/><path class="p-lamp" d="M179 18C188 17 196 26 198 37C199 48 194 56 186 57C179 56 174 48 173 38C172 28 174 20 179 18Z"/><path class="p-shade" d="M179 18C174 20 172 28 173 38C174 48 179 56 186 57C189 56 191 55 193 52C186 50 182 44 181 36C180 29 182 23 186 20C184 18 181 18 179 18Z"/></g></svg></div>
       </section>
@@ -302,8 +321,23 @@
         </div>
       </section>
 
+      <section id="es-app" aria-labelledby="es-app-h">
+        <h2 id="es-app-h"><span class="num">7.</span> Baitline en tu móvil</h2>
+        <div>
+          <p>La página <a href="/app">baitline.vercel.app/app</a> se puede poner en el móvil como una app. En Android está entonces en el menú Compartir, y recibe lo que tú decides compartir con ella: un título, un texto o un enlace.</p>
+          <h3>Qué envía</h3>
+          <p>Lo que compartes se lee en el móvil. Si dentro hay el enlace de un vídeo o de una publicación, solo se envía su identificador, como en los apartados 5 y 6. El resto del enlace, las palabras de alrededor y cualquier otro mensaje los comprueba la página y no se envían nunca. El portapapeles solo se lee cuando pulsas «Pegar».</p>
+          <h3>Cómo funciona eso</h3>
+          <p>Android abre Baitline con lo que compartes en la propia dirección de la página. Una parte pequeña de Baitline que se queda en el móvil (un «service worker») pide a nuestro servidor la página sola, sin esa dirección, y la página la quita de la barra al momento. Si acabaras de borrar los datos del navegador, esa parte podría no estar todavía: esa única vez, la dirección llegaría a Vercel, que aloja la web, como la de cualquier página que abres.</p>
+          <p>De instalarla se encarga tu navegador. En Android, Chrome pide a Google que haga la app a partir de la descripción pública de esta página; Baitline no sabe quién la instala.</p>
+          <h3>Qué guarda</h3>
+          <p>Una copia de su propia página (el diseño, los scripts y las letras), para abrirse sin conexión. Nada de lo que compartes, ninguna respuesta y ninguna lista de lo que has mirado. Al desinstalarla, o al borrar los datos de la web en el navegador, la copia se borra.</p>
+          <p>«Avisa a tu grupo» abre el menú Compartir de tu móvil con un texto corto: el título del vídeo, cuántas señales de alarma tiene y la dirección de Baitline, nunca el enlace del vídeo. Tú eliges a quién va, y Baitline no lo sabe.</p>
+        </div>
+      </section>
+
       <section aria-labelledby="es-contact">
-        <h2 id="es-contact"><span class="num">7.</span> Cambios y contacto</h2>
+        <h2 id="es-contact"><span class="num">8.</span> Cambios y contacto</h2>
         <div>
           <p>Si esta política cambia, también cambia la fecha de arriba, y todos los cambios quedan en el historial del repositorio.</p>
           <p>Dudas: abre una incidencia (issue) en el <a href="https://github.com/Ruby570bocadito/baitline/issues">repositorio de GitHub</a>. Para algo que no deba ser público (un fallo de seguridad, o un enlace malicioso activo que hayas encontrado en Baitline), usa «Report a vulnerability» en la pestaña Security del repositorio.</p>

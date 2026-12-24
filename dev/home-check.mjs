@@ -1,7 +1,7 @@
 // Checks the home page itself in headless Chrome, on the built site served as Vercel serves it (web/preview.mjs: every
 // header of vercel.json, the CSP included). Its checker has its own two: dev/video-check.mjs and dev/explain-check.mjs.
 //
-//   npm run web:build && node dev/home-check.mjs [--axe <axe.min.js>] [--only game,keyboard] [--out <folder>] [--headed]
+//   npm run web:build && node dev/home-check.mjs [--lang en|es] [--axe <axe.min.js>] [--only game,keyboard] [--out <folder>] [--headed]
 //
 // For English and Spanish: the page is in the visitor's language from the first paint (the browser's, the address's, the
 // one chosen before) and its first words do not change when the script takes over; "Bait or real?" is played with the
@@ -15,7 +15,8 @@
 //
 // With --axe (axe-core's file: npm i axe-core anywhere outside this repo) the whole page is audited too, on a computer and
 // on a phone. It takes some five minutes; --only runs the parts named, of language, game, anchors, keyboard, pieces,
-// widths, calm, plain, lost and audit. Pictures go to --out. Exit code 1 if a check fails.
+// widths, calm, plain, lost and audit, and --lang one language, so several can run at the same time. Pictures go to --out.
+// Exit code 1 if a check fails.
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +36,7 @@ const KINDS = JSON.parse(readFileSync(join(ROOT, 'web', 'src', 'kinds.json'), 'u
 const MSG = { en: ['_locales', 'en', 'messages.json'], es: ['i18n', 'es.json'] };
 const AXE = option('axe') ? readFileSync(option('axe'), 'utf8') : null;
 const ONLY = option('only')?.split(',');
+const LANGS = option('lang')?.split(',') ?? ['en', 'es'];
 const J = JSON.stringify;
 const G = T.game;
 const PHONE = { width: 390, height: 844, mobile: true };
@@ -193,7 +195,14 @@ async function anchors(cdp, url, lang) {
   await sleep(1800);
   const at = await tab.evaluate(`({ hash: location.hash, top: Math.round(document.querySelector('#check').getBoundingClientRect().top) })`);
   check(at.hash === '#check' && Math.abs(at.top) < 140, `${lang}: "${T.hero.check[lang]}" goes to the checker`, `at ${at.top}px`);
+  // The second link of the first screen: the extension on a computer; on a phone, which cannot have it, the page for phones.
+  const second = `[...document.querySelectorAll('.hero-copy .actions .link')].filter((a) => a.offsetParent).map((a) => a.getAttribute('href')).join(' ')`;
+  check((await tab.evaluate(second)) === '#extension', `${lang}: a computer is offered the extension`, await tab.evaluate(second));
   await finish(tab, `${lang} links`);
+  const phone = await open(cdp, url, PHONE);
+  await phone.go(`${url}/?lang=${lang}`);
+  check((await phone.evaluate(second)) === '/app', `${lang}: a phone is offered Baitline for phones`, await phone.evaluate(second));
+  await finish(phone, `${lang} links on a phone`);
 }
 
 /** Tab, from the top of the page to its end. */
@@ -357,7 +366,7 @@ async function audit(cdp, url, lang) {
 const preview = await startPreview(0);
 try {
   console.log(`site on ${preview.url}; pictures in ${OUT}`);
-  for (const lang of ['en', 'es']) {
+  for (const lang of LANGS) {
     const cdp = await launch(lang);
     try {
       const part = (f, ...rest) => (!ONLY || ONLY.includes(f.name)) && f(cdp, preview.url, lang, ...rest);

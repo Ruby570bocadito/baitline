@@ -70,6 +70,9 @@ chooses.
   </tr>
 </table>
 
+**On an Android phone, it goes in the Share menu.** [Put it there](https://baitline.vercel.app/app), share a video from the
+YouTube app, and it says whether it looks like bait. On an iPhone, the same page takes a pasted link.
+
 Teachers get a [one-page sheet](https://baitline.vercel.app/week) with the lure of the week and what to tell a class in
 one minute.
 

@@ -359,8 +359,9 @@ async function checkDemo(cdp, origin, lang) {
   const phone = await openTab(cdp, origin, { width: 390, height: 844, mobile: true });
   await phone.go(`${origin}/demo?lang=${lang}`);
   await waitFor(phone, `!!document.querySelector('.baitline-banner')`, `/demo on a phone (${lang}): the warning`);
-  const note = await phone.evaluate(`(() => { const p = document.querySelector('.intro .phone'); return getComputedStyle(p).display !== 'none' ? p.innerText : ''; })()`);
+  const note = await phone.evaluate(`(() => { const p = document.querySelector('.intro .phone'); return getComputedStyle(p).display !== 'none' ? p.querySelector('.phone-says').innerText : ''; })()`);
   check(note === L(DEMO.phone), `/demo on a phone (${lang}): says the extension is for Chrome on a computer`, note);
+  check((await phone.evaluate(`document.querySelector('.intro .phone a')?.getAttribute('href')`)) === '/app', `/demo on a phone (${lang}): and leads to Baitline for phones`);
   check((await phone.evaluate('document.scrollingElement.scrollWidth')) <= 390, `/demo on a phone (${lang}): nothing wider than the screen`);
   await phone.shot(`demo-${lang}-phone-top.png`);
   await click(phone, DESC_LINK, { touch: true });

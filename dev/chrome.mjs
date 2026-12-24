@@ -96,7 +96,8 @@ export const text = (selector) => `(document.querySelector(${J(selector)})?.inne
  *   quiet     what may be an error in the log without being one of the page (a refused check answers 404 or 503 on purpose)
  */
 export async function openTab(cdp, origin, { width = 1440, height = 900, mobile = false, calm = false, scripts = true, broken = null, quiet = /favicon/, out = '.' } = {}) {
-  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+  // In a window of its own: Chrome slows the clock of a tab that has another one in front, and checks run several at once.
+  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', newWindow: true });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
   const s = (method, params) => cdp.send(method, params, sessionId);
   const log = { csp: [], errors: [], blocked: [], api: { video: [], post: [], explain: [] } };

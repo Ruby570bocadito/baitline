@@ -41,6 +41,8 @@ export const T = {
     },
     check: { en: 'Check something', es: 'Comprueba algo' },
     get: { en: 'Get the extension', es: 'Instala la extensión' },
+    // On a phone, where there is no extension to install: the page /app.
+    phone: { en: 'Get it on your phone', es: 'Llévalo en tu móvil' },
     lure: { en: 'Free download', es: 'Descarga gratis' },
     lureHelp: { en: 'This is the bait on the anglerfish’s rod. Press it and see what happens: nothing is downloaded.', es: 'Es el cebo en la caña del pez. Púlsalo y mira qué pasa: no se descarga nada.' },
     torch: { en: 'Move the light', es: 'Mueve la luz' },
@@ -232,6 +234,7 @@ export const T = {
       es: ['Todavía no está en la Chrome Web Store, así que se instala a mano, con el modo desarrollador, y ', { store: 'las extensiones falsas se reparten igual' }, '. Instálala solo si tú, o alguien de confianza, puede ', { code: 'leer su código' }, '. El ', { check: 'comprobador' }, ' es para todos.'],
     },
     demo: { en: 'Try it without installing', es: 'Pruébala sin instalar' },
+    phone: { en: 'On a phone? Share the video', es: '¿En el móvil? Comparte el vídeo' },
     install: { en: 'Install it by hand, in three steps', es: 'Instalarla a mano, en tres pasos' },
     steps: [
       { en: ['On a computer with Chrome, download the zip of the ', { zip: 'latest release' }, ' and unzip it into a folder.'], es: ['En un ordenador con Chrome, descarga el zip de la ', { zip: 'última versión' }, ' y descomprímelo en una carpeta.'] },

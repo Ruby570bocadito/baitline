@@ -229,7 +229,9 @@ test('the HTML has the first screen in both languages and all of it for a visito
     const part = [...body.matchAll(new RegExp(`data-l="${l}"`, 'g'))];
     assert.ok(part.length >= 2, `${l}: the header and the words of the first screen`);
     for (const line of T.hero.h[l]) assert.ok(body.includes(escaped(line)), `${l}: ${line}`);
-    for (const t of [T.hero.sub, T.hero.check, T.hero.get, T.nav.check]) assert.ok(body.includes(escaped(t[l])), `${l}: ${t[l]}`);
+    for (const t of [T.hero.sub, T.hero.check, T.hero.get, T.hero.phone, T.nav.check]) assert.ok(body.includes(escaped(t[l])), `${l}: ${t[l]}`);
+    // Both ways to have Baitline at hand are written; the stylesheet shows the one this device can use.
+    assert.ok(body.includes(`<a class="link for-computer" href="#extension">${escaped(T.hero.get[l])}</a><a class="link for-phone" href="/app">${escaped(T.hero.phone[l])}</a>`), l);
     // Without scripts: the answers of the game and the eight kinds.
     for (const c of CARDS as any[]) assert.ok(plain.includes(escaped(c.kind ? T.game.bait[l] : T.game.real[l])), c.id);
     for (const k of json('web', 'src', 'kinds.json').types) assert.ok(plain.includes(escaped(k.tell[l])), `${l}: ${k.id}`);

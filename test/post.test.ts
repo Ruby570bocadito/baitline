@@ -817,7 +817,7 @@ test('the privacy page says what is sent for X and Bluesky and what is never kep
   assert.equal(html.split('https://x.com/en/privacy').length - 1, 2);
   assert.equal(html.split('https://bsky.social/about/support/privacy-policy').length - 1, 2);
   // The sections stay numbered in order, in both languages, and the text points at the right ones by their number.
-  assert.deepEqual([...html.matchAll(/<span class="num">(\d)\.<\/span>/g)].map((m) => m[1]), [1, 2].flatMap(() => ['1', '2', '3', '4', '5', '6', '7']));
+  assert.deepEqual([...html.matchAll(/<span class="num">(\d)\.<\/span>/g)].map((m) => m[1]), [1, 2].flatMap(() => ['1', '2', '3', '4', '5', '6', '7', '8']));
   for (const [l, explain, links] of [['en', 'section 4', 'sections 5 and 6'], ['es', 'apartado 4', 'apartados 5 y 6']]) {
     const article = html.slice(html.indexOf(`<article id="${l}"`), html.indexOf('</article>', html.indexOf(`<article id="${l}"`)));
     const number = (id: string) => new RegExp(`<h2 id="${l}-${id}-h"><span class="num">(\\d)\\.`).exec(article)?.[1];

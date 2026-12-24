@@ -8,7 +8,9 @@
     { "source": "/week", "destination": "/week/index.html" },
     { "source": "/week/", "destination": "/week/index.html" },
     { "source": "/check", "destination": "/check/index.html" },
-    { "source": "/check/", "destination": "/check/index.html" }
+    { "source": "/check/", "destination": "/check/index.html" },
+    { "source": "/app", "destination": "/app/index.html" },
+    { "source": "/app/", "destination": "/app/index.html" }
   ],
   "headers": [
     {

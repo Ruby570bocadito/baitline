@@ -1,4 +1,5 @@
-// The two pages beside the site, written into web/dist by web/vite.site.config.mjs once the site is built:
+// The pages beside the site, written into web/dist by web/vite.site.config.mjs once the site is built (/app has a file of its
+// own, web/app-page.mjs):
 //
 //   /demo  A test page that imitates a YouTube video and runs the extension's real scripts on it: extension/src/content.ts
 //          and extension/src/bridge.ts, bundled unchanged with esbuild for a normal web page. The content script gets a
@@ -15,6 +16,7 @@ import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildApp } from './app-page.mjs';
 import { CHEST, CHEST_BOX } from './src/abismo/art/chest.js';
 import { JELLY, JELLY_BOX } from './src/abismo/art/jelly.js';
 import { nest } from './src/abismo/art/util.js';
@@ -87,7 +89,7 @@ ${head({ path: '/demo', title: DEMO.docTitle, description: DEMO.description, she
         </div>
         <div class="intro-side">
           <p class="lead">${both(DEMO.lead)}</p>
-          <p class="phone">${both(DEMO.phone)}</p>
+          <p class="phone"><span class="phone-says">${both(DEMO.phone)}</span> <a href="/app">${both(DEMO.phoneLink)}</a></p>
           <noscript><p class="phone">${both(DEMO.noscript)}</p></noscript>
         </div>
       </section>
@@ -280,9 +282,10 @@ async function buildWeek(out, shell) {
   writeFileSync(join(dir, 'index.html'), weekPage({ shell, data, example }));
 }
 
-/** Writes /demo and /week into the built site, and the frame they share with /check (web/src/shell). */
+/** Writes /demo, /week and /app (app-page.mjs) into the built site, and the frame they share with /check (web/src/shell). */
 export async function buildPages(out) {
   const shell = writeShell(out);
   await buildDemo(out, shell);
   await buildWeek(out, shell);
+  await buildApp(out, shell);
 }

@@ -78,7 +78,7 @@ export type Risk = 'device' | 'account' | 'money';
 
 export interface Ask {
   readonly id: AskId;
-  /** The name of its picture; the page draws it (web/src/abismo/sections/AskIcon.jsx). */
+  /** The name of its picture; the pages draw it (web/src/ask-icons.js). */
   readonly icon: string;
   readonly level: Level;
   /** What it asks, as an answer to "What does it ask you to do?". */
