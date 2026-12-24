@@ -43,8 +43,8 @@ public file is described in [DATA.md](DATA.md).
 
 ## Checked on the real YouTube
 
-On 24 Dec 2026, version 0.6.1 passed a read-only check on youtube.com, [`dev/e2e-youtube.mjs`](../dev/e2e-youtube.mjs): 47
-checks in English (in a Spanish Chrome) and 41 with Español chosen, among them a census search where exactly the 7 listed
+On 24 Dec 2026, version 0.6.2 passed a read-only check on youtube.com, [`dev/e2e-youtube.mjs`](../dev/e2e-youtube.mjs): 47
+checks in English (in a Spanish Chrome) and 41 with Español chosen, among them a census search where exactly the 8 listed
 results of 20 carried the tag. That check needs the private census data, so it runs on the author's machine, never in CI,
 and it cannot open any link. Anyone can run the same checks offline, on the test page: `node dev/e2e-extension.mjs`.
 
