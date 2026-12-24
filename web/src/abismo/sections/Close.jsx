@@ -11,7 +11,7 @@ import { useCalm } from '../lib/motion.js';
 import mp4 from '../pics/curious-fish.mp4';
 import poster from '../pics/curious-fish.webp';
 import webm from '../pics/curious-fish.webm';
-import { Fold, Out } from '../ui.jsx';
+import { Fold, GetIt, Out } from '../ui.jsx';
 import { Langs } from './Header.jsx';
 import { Perch } from './Swimmer.jsx';
 
@@ -73,7 +73,7 @@ export function Close() {
             <h2 className="last" data-rise>{tr(T.hero.h)[0]} <br />{tr(T.hero.h)[1]}</h2>
             <div className="actions" data-rise style={{ '--i': 1 }}>
               <a className="btn" href="#check">{tr(T.hero.check)}</a>
-              <a className="link" href="#extension">{tr(T.hero.get)}</a>
+              <GetIt />
             </div>
             <p className="curious" data-rise style={{ '--i': 2 }}>{line[0]} <br />{line[1]}</p>
           </div>

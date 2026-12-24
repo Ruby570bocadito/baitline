@@ -9,8 +9,8 @@ census/run.ts ── src/signals.ts (12 signals) ── score ── private tra
                                    │
 data/public/*.json  (aggregates, hashes, defanged hosts: never a description, a channel or a plain list of lure ids)
         │                                  │
-web/ (game, checker, census, /check)   extension/ (Chrome MV3): reads the video page, scores it with the same
-                                        signals on the device, quotes what gives the lure away, and holds every
+web/ (game, checker, census, /check,   extension/ (Chrome MV3): reads the video page, scores it with the same
+      /app in a phone's Share menu)     signals on the device, quotes what gives the lure away, and holds every
                                         click on its links until the student chooses
 ```
 
@@ -31,6 +31,7 @@ node dev/readme-gif.mjs        # the README's GIF (from the test page) and templ
 npm run web:build              # the website, into web/dist
 node dev/readme-art.mjs        # the README's cover, diagram and phone screens (from web/dist)
 node dev/home-check.mjs        # the home page in Chrome: game, keyboard, phone sizes, less motion, no scripts (5 minutes)
+node dev/app-check.mjs         # /app, Baitline on a phone: sharing, answers, no connection, installing, phone sizes
 node web/check-pages.mjs       # /demo, /week, the privacy policy and the 404 in Chrome; web/verify-check.mjs does /check
 ```
 

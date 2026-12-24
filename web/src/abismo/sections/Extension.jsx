@@ -125,7 +125,7 @@ export function Extension() {
         <Move m={E.moves[1]} className="m1"><Watch /></Move>
         <div className="install" data-rise>
           <p>{<Linked parts={tr(E.honest)} to={TO} />}</p>
-          <div className="actions"><a className="btn" href="/demo">{tr(E.demo)}</a></div>
+          <div className="actions"><a className="btn" href="/demo">{tr(E.demo)}</a><a className="link" href="/app">{tr(E.phone)}</a></div>
           <Fold label={tr(E.install)}><ol>{E.steps.map((s) => <li key={s.en[0]}><Linked parts={tr(s)} to={TO} /></li>)}</ol></Fold>
           <Fold label={tr(E.why)}><p>{tr(a.fact)} <Out href={a.source.url}>{a.source.publisher}</Out></p><p>{tr(a.scope)}</p></Fold>
         </div>

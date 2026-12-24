@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The site's pages. Each one is in English and Spanish at the same address (the language is chosen in the page), so
-     no Spanish address is listed. /demo is the extension's test page; /week the lure of the week as an A4 sheet. -->
+     no Spanish address is listed. /demo is the extension's test page; /week the lure of the week as an A4 sheet; /app is Baitline
+     on a phone. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://baitline.vercel.app/</loc>
@@ -14,5 +15,10 @@
   <url>
     <loc>https://baitline.vercel.app/privacy.html</loc>
   </url>
-  <url><loc>https://baitline.vercel.app/check</loc></url>
+  <url>
+    <loc>https://baitline.vercel.app/check</loc>
+  </url>
+  <url>
+    <loc>https://baitline.vercel.app/app</loc>
+  </url>
 </urlset>

@@ -328,6 +328,8 @@ export const DEMO = {
     en: 'On a phone? The real extension is for Chrome on a computer. This page works here too, so you can see what it does.',
     es: '¿Estás en el móvil? La extensión de verdad es para Chrome en el ordenador. Esta página funciona también aquí, así que puedes ver lo que hace.',
   },
+  // The way to have Baitline on that phone: /app.
+  phoneLink: { en: 'Get Baitline on your phone', es: 'Lleva Baitline en tu móvil' },
   stage: { en: 'Imitation of a YouTube video page, with a made-up video', es: 'Imitación de una página de vídeo de YouTube, con un vídeo inventado' },
   stepsTitle: { en: 'Try it in a minute', es: 'Pruébalo en un minuto' },
   steps: [

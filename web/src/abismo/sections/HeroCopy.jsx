@@ -2,6 +2,7 @@
 // painted before the script arrives and stay where they are when it does.
 import { T } from '../copy.js';
 import { useLang } from '../i18n.jsx';
+import { GetIt } from '../ui.jsx';
 
 const H = T.hero;
 
@@ -15,7 +16,7 @@ export function HeroCopy(props) {
         <p className="hero-sub">{tr(H.sub)}</p>
         <div className="actions">
           <a className="btn" href="#check">{tr(H.check)}</a>
-          <a className="link" href="#extension">{tr(H.get)}</a>
+          <GetIt />
         </div>
       </div>
     </div>
