@@ -11,7 +11,7 @@ import vm from 'node:vm';
 import { ANGLER_BOX, EYES, ROD_ROOT } from '../web/src/abismo/art/angler.js';
 import { PAL_BOX, PAL_LAMP } from '../web/src/abismo/art/pal.js';
 import { readText } from '../web/src/abismo/lib/read-text.js';
-import { sharedIn } from '../web/src/app/address.js';
+import { MANIFEST, sharedIn } from '../web/src/app/address.js';
 import { QR } from '../web/src/app/qr.js';
 import { RIG } from '../web/src/app/rig.js';
 import { readShared, short, wordsSayMore } from '../web/src/app/shared.js';
@@ -39,7 +39,7 @@ const built = hasEsbuild
       try {
         const dir = await mod.buildApp(out);
         const files = Object.fromEntries(['index.html', 'app.css', 'lang.js', 'page.js'].map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
-        return { ...files, manifest: JSON.parse(readFileSync(join(out, 'app.webmanifest'), 'utf8')), worker: readFileSync(join(out, 'app-sw.js'), 'utf8') } as any;
+        return { ...files, manifests: LANGS.map((l) => JSON.parse(readFileSync(join(out, MANIFEST[l]), 'utf8'))), worker: readFileSync(join(out, 'app-sw.js'), 'utf8') } as any;
       } finally {
         rmSync(out, { recursive: true, force: true });
       }
@@ -158,7 +158,7 @@ test('the page keeps the site’s policy and is in both languages', { skip }, ()
   assert.deepEqual([...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]), ['/app/lang.js', '/app/page.js']);
   assert.deepEqual([...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]), ['/shell/shell.css', '/app/app.css']);
   assert.match(html, /<link rel="canonical" href="https:\/\/baitline\.vercel\.app\/app">/);
-  assert.match(html, /<link rel="manifest" href="\/app\.webmanifest">/);
+  assert.doesNotMatch(html, /rel="manifest"/, 'its first script names the manifest, in the page’s language');
   assert.equal((html.match(/data-l="en"/g) ?? []).length, (html.match(/data-l="es"/g) ?? []).length);
   assert.doesNotMatch(html, /undefined|\[object|NaN/);
   assert.doesNotMatch(built['app.css'], /url\(|@import/, 'its stylesheet loads nothing');
@@ -205,33 +205,45 @@ const sizeOf = (file: string) => {
   return [png.readUInt32BE(16), png.readUInt32BE(20)];
 };
 
-test('the manifest has what Android needs to install Baitline and put it in the Share menu', { skip }, () => {
-  const m = built.manifest;
-  assert.deepEqual(m, mod.manifest());
-  assert.deepEqual([m.id, m.start_url, m.scope, m.display], ['/app', '/app', '/', 'standalone']);
-  assert.deepEqual(m.share_target, { action: '/app', method: 'GET', enctype: 'application/x-www-form-urlencoded', params: { title: 'title', text: 'text', url: 'url' } });
-  const inScope = (u: string) => u.startsWith(m.scope);
-  for (const u of [m.start_url, m.share_target.action, ...m.shortcuts.map((s: any) => s.url)]) assert.ok(inScope(u), u);
-  assert.ok(m.short_name.length <= 12, 'the name under the icon is not cut');
-  // The colours are the page's own ground.
-  const ground = /--ground: (#\w+)/.exec(read('web', 'src', 'abismo', 'styles', 'base.css'))?.[1];
-  assert.deepEqual([m.background_color.toLowerCase(), m.theme_color.toLowerCase()], [ground!.toLowerCase(), ground!.toLowerCase()]);
+test('the two manifests are one app, each in its language', { skip }, () => {
+  const [en, es] = built.manifests;
+  const words = new Set(['lang', 'description', 'screenshots', 'shortcuts']);
+  for (const key of Object.keys(en)) if (!words.has(key)) assert.deepEqual(es[key], en[key], key);
+  assert.deepEqual([en.lang, es.lang], ['en', 'es']);
+  assert.deepEqual([en.description, es.description], [APP.description.en, APP.description.es]);
+  assert.ok(es.screenshots.every((s: any) => s.src.endsWith('-es.png')) && en.screenshots.every((s: any) => !s.src.endsWith('-es.png')));
+  for (const l of LANGS) assert.ok(built['lang.js'].includes(MANIFEST[l]), l);
+});
 
-  // Every picture exists in web/public at the size it says. Chrome wants an icon of 192 and one of 512 for any use.
-  for (const i of [...m.icons, ...m.screenshots, ...m.shortcuts.flatMap((s: any) => s.icons)]) {
-    const file = join(ROOT, 'web', 'public', ...i.src.slice(1).split('/'));
-    assert.ok(existsSync(file), i.src);
-    assert.deepEqual(sizeOf(file).join('x'), i.sizes, i.src);
-    assert.ok(statSync(file).size < 130_000, `${i.src}: ${statSync(file).size} bytes`);
-  }
-  const any = m.icons.filter((i: any) => i.purpose === 'any').map((i: any) => i.sizes);
-  assert.deepEqual(any, ['192x192', '512x512']);
-  assert.deepEqual(m.icons.map((i: any) => i.purpose).sort(), ['any', 'any', 'maskable', 'monochrome']);
-  // Chrome’s rules for the pictures: 320 to 3840 pixels, one shape for all, no side longer than 2.3 times the other.
-  assert.ok(m.screenshots.length >= 2 && new Set(m.screenshots.map((s: any) => s.sizes)).size === 1);
-  for (const s of m.screenshots) {
-    const [w, h] = s.sizes.split('x').map(Number);
-    assert.ok(w >= 320 && h <= 3840 && h / w <= 2.3 && s.form_factor === 'narrow' && s.label, s.src);
+test('each manifest has what Android needs to install Baitline and put it in the Share menu', { skip }, () => {
+  for (const [i, l] of LANGS.entries()) {
+    const m = built.manifests[i];
+    assert.deepEqual(m, mod.manifest(l));
+    assert.deepEqual([m.id, m.start_url, m.scope, m.display], ['/app', '/app', '/', 'standalone']);
+    assert.deepEqual(m.share_target, { action: '/app', method: 'GET', enctype: 'application/x-www-form-urlencoded', params: { title: 'title', text: 'text', url: 'url' } });
+    const inScope = (u: string) => u.startsWith(m.scope);
+    for (const u of [m.start_url, m.share_target.action, ...m.shortcuts.map((s: any) => s.url)]) assert.ok(inScope(u), u);
+    assert.ok(m.short_name.length <= 12, 'the name under the icon is not cut');
+    // The colours are the page's own ground.
+    const ground = /--ground: (#\w+)/.exec(read('web', 'src', 'abismo', 'styles', 'base.css'))?.[1];
+    assert.deepEqual([m.background_color.toLowerCase(), m.theme_color.toLowerCase()], [ground!.toLowerCase(), ground!.toLowerCase()]);
+
+    // Every picture exists in web/public at the size it says. Chrome wants an icon of 192 and one of 512 for any use.
+    for (const i of [...m.icons, ...m.screenshots, ...m.shortcuts.flatMap((s: any) => s.icons)]) {
+      const file = join(ROOT, 'web', 'public', ...i.src.slice(1).split('/'));
+      assert.ok(existsSync(file), i.src);
+      assert.deepEqual(sizeOf(file).join('x'), i.sizes, i.src);
+      assert.ok(statSync(file).size < 130_000, `${i.src}: ${statSync(file).size} bytes`);
+    }
+    const any = m.icons.filter((i: any) => i.purpose === 'any').map((i: any) => i.sizes);
+    assert.deepEqual(any, ['192x192', '512x512']);
+    assert.deepEqual(m.icons.map((i: any) => i.purpose).sort(), ['any', 'any', 'maskable', 'monochrome']);
+    // Chrome’s rules for the pictures: 320 to 3840 pixels, one shape for all, no side longer than 2.3 times the other.
+    assert.ok(m.screenshots.length >= 2 && new Set(m.screenshots.map((s: any) => s.sizes)).size === 1);
+    for (const s of m.screenshots) {
+      const [w, h] = s.sizes.split('x').map(Number);
+      assert.ok(w >= 320 && h <= 3840 && h / w <= 2.3 && s.form_factor === 'narrow' && s.label, s.src);
+    }
   }
 });
 

@@ -17,7 +17,7 @@ import { rememberLang } from '../lang-pick.js';
 import { calm } from '../shell/motion.js';
 import { SITE, messageKey, needsAsks, whyNot } from '../video/check-state.js';
 import { checkPost, checkVideo } from '../video/client.js';
-import { sharedIn } from './address.js';
+import { MANIFEST, sharedIn } from './address.js';
 import { makeScene } from './scene.js';
 import { readShared, short, wordsSayMore } from './shared.js';
 import { ADDRESS, APP } from './text.js';
@@ -73,6 +73,8 @@ function showLang(/** @type {'en' | 'es'} */ l) {
   html.dataset.lang = l;
   document.title = html.dataset[l === 'es' ? 'titleEs' : 'titleEn'] ?? document.title;
   for (const b of document.querySelectorAll('[data-set-lang]')) b.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (b).dataset.setLang === l));
+  const link = document.querySelector('link[rel="manifest"]');
+  if (link && link.getAttribute('href') !== MANIFEST[l]) link.setAttribute('href', MANIFEST[l]);
 }
 for (const b of document.querySelectorAll('[data-set-lang]')) {
   b.addEventListener('click', () => {

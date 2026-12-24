@@ -20,6 +20,7 @@
 // Pictures go to --out. Exit code 1 if a check fails.
 import { readFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
+import { MANIFEST } from '../web/src/app/address.js';
 import { APP } from '../web/src/app/text.js';
 import { TRYIT } from '../web/src/content.js';
 import { T } from '../web/src/abismo/copy.js';
@@ -264,7 +265,7 @@ async function installing(cdp, tab, door, lang) {
   await s('Page.addScriptToEvaluateOnNewDocument', { source: OFFER });
   await go(`${door.url}/app`);
   const { url, errors } = await s('Page.getAppManifest');
-  check(url.endsWith('/app.webmanifest') && errors.length === 0, `${lang}: Chrome reads the manifest without a complaint`, J(errors));
+  check(url.endsWith(MANIFEST[lang]) && errors.length === 0, `${lang}: Chrome reads the manifest of its language without a complaint`, `${url} ${J(errors)}`);
   const { installabilityErrors } = await s('Page.getInstallabilityErrors');
   // A headless window is a private one: that is the only thing Chrome may say.
   const missing = installabilityErrors.filter((e) => e.errorId !== 'in-incognito');

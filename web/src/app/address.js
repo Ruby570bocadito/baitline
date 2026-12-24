@@ -8,3 +8,6 @@ export function sharedIn(/** @type {string} */ search) {
   const parts = Object.fromEntries(NAMES.map((n) => [n, (q.get(n) ?? '').trim()]));
   return NAMES.some((n) => parts[n]) ? parts : null;
 }
+
+/** What the phone reads to install Baitline, in each language: its window to install shows these words and pictures. */
+export const MANIFEST = { en: '/app.webmanifest', es: '/app.es.webmanifest' };

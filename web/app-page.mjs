@@ -2,7 +2,8 @@
 // any app; on Android it then sits in the Share menu, so checking a video takes two taps from YouTube itself.
 //
 //   /app              the page (web/src/app/page.js), with the picture of web/src/app/scene.js
-//   /app.webmanifest  what the phone needs to install it: name, icons, pictures and `share_target`, the Share menu
+//   /app.webmanifest  what the phone needs to install it: name, icons, pictures and `share_target`, the Share menu; and
+//                     /app.es.webmanifest, the same in Spanish
 //   /app-sw.js        its service worker (web/src/app/worker.js): what is shared never reaches the server, and the page opens
 //                     without a connection
 //   /app/*.png        icons and pictures, drawn beforehand by web/og/make.mjs and dev/app-shots.mjs into web/public/app
@@ -19,6 +20,7 @@ import { FLOOR, SNOW } from './src/abismo/art/water.js';
 import { T } from './src/abismo/copy.js';
 import { repoFacts } from './src/abismo/facts.mjs';
 import { beam } from './src/abismo/lib/light.js';
+import { MANIFEST } from './src/app/address.js';
 import { QR } from './src/app/qr.js';
 import { ADDRESS, APP } from './src/app/text.js';
 import { TRYIT } from './src/content.js';
@@ -29,19 +31,20 @@ const common = { bundle: true, format: 'iife', target: ['es2020'], legalComments
 
 // --- the manifest ----------------------------------------------------------------------------------------------------
 
-/** The pictures the phone shows before it installs Baitline (dev/app-shots.mjs), and their size. */
+/** The pictures the phone shows before it installs Baitline (dev/app-shots.mjs), one set per language, and their size. */
 export const SHOTS = ['shot-lure', 'shot-start', 'shot-asks'];
+export const shotFile = (name, lang) => (lang === 'en' ? name : `${name}-${lang}`);
 export const SHOT_SIZE = [780, 1560];
 
-/** One address, one language: the manifest is in English, like the extension, and the page inside is in the visitor's. */
-export const manifest = () => {
+/** One per language, both the same app (its `id`): the page points the phone at the one in its own language. */
+export const manifest = (lang = 'en') => {
   const icon = (name, size, purpose) => ({ src: `/app/${name}.png`, sizes: `${size}x${size}`, type: 'image/png', purpose });
   return {
     id: '/app',
     name: 'Baitline',
     short_name: 'Baitline',
-    description: APP.description.en,
-    lang: 'en',
+    description: APP.description[lang],
+    lang,
     dir: 'ltr',
     start_url: '/app',
     scope: '/',
@@ -50,10 +53,10 @@ export const manifest = () => {
     theme_color: '#06141B',
     categories: ['education', 'security', 'utilities'],
     icons: [icon('icon-192', 192, 'any'), icon('icon-512', 512, 'any'), icon('icon-mask-512', 512, 'maskable'), icon('icon-mono-512', 512, 'monochrome')],
-    screenshots: SHOTS.map((name, i) => ({ src: `/app/${name}.png`, sizes: SHOT_SIZE.join('x'), type: 'image/png', form_factor: 'narrow', label: APP.shots[i].en })),
+    screenshots: SHOTS.map((name, i) => ({ src: `/app/${shotFile(name, lang)}.png`, sizes: SHOT_SIZE.join('x'), type: 'image/png', form_factor: 'narrow', label: APP.shots[i][lang] })),
     shortcuts: [
-      { name: APP.shortcuts.asks.en, url: '/app#asks', icons: [icon('icon-192', 192, 'any')] },
-      { name: APP.shortcuts.file.en, url: '/check', icons: [icon('icon-192', 192, 'any')] },
+      { name: APP.shortcuts.asks[lang], url: '/app#asks', icons: [icon('icon-192', 192, 'any')] },
+      { name: APP.shortcuts.file[lang], url: '/check', icons: [icon('icon-192', 192, 'any')] },
     ],
     // GET, so there is no form for the server to receive: the worker takes the address apart before anything is asked for.
     share_target: { action: '/app', method: 'GET', enctype: 'application/x-www-form-urlencoded', params: { title: 'title', text: 'text', url: 'url' } },
@@ -135,7 +138,7 @@ function page({ shell }) {
 <html lang="en" data-title-en="${esc(D.docTitle.en)}" data-title-es="${esc(D.docTitle.es)}">
 ${head({
   path: '/app', title: D.docTitle, description: D.description, shell, css: ['/app/app.css'], script: '/app/lang.js',
-  more: ['<link rel="manifest" href="/app.webmanifest">', '<link rel="apple-touch-icon" href="/apple-touch-icon.png">', '<meta name="apple-mobile-web-app-title" content="Baitline">'],
+  more: ['<link rel="apple-touch-icon" href="/apple-touch-icon.png">', '<meta name="apple-mobile-web-app-title" content="Baitline">'],
 })}
 <body>
   ${header({ here: '/app' })}
@@ -211,7 +214,7 @@ export async function buildApp(out, shell = writeShell(out)) {
   const html = page({ shell });
   assertCspSafe(html);
   writeFileSync(join(dir, 'index.html'), html);
-  writeFileSync(join(out, 'app.webmanifest'), `${JSON.stringify(manifest(), null, 2)}\n`);
+  for (const l of LANGS) writeFileSync(join(out, MANIFEST[l]), `${JSON.stringify(manifest(l), null, 2)}\n`);
 
   // The worker keeps exactly these, and its name for the copy changes when any of them does.
   const files = { '/app': 'app/index.html', '/app/app.css': 'app/app.css', '/app/lang.js': 'app/lang.js', '/app/page.js': 'app/page.js' };
