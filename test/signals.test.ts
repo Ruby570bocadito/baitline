@@ -129,8 +129,8 @@ test('signalSpans marks the words and links that set off each signal, defanged l
 
 // --- v2.3: links a lure writes another way (engineering review of 20 Dec 2026) -------------------------------------
 
-test('v3.1 is the current set (its own rules: test/signals-v31.test.ts)', () => {
-  assert.equal(SIGNAL_SET, 'v3.1');
+test('v3.2 is the current set (its own rules: test/signals-v32.test.ts)', () => {
+  assert.equal(SIGNAL_SET, 'v3.2');
 });
 
 test('v2.3: a file host still counts without "https://", on a subdomain, or with a final dot', () => {

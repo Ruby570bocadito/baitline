@@ -71,12 +71,22 @@
 //         1,214 distinct videos of the two raw exports 232 more of the 849 from the lure searches are lures (211 to 443),
 //         and 2 more of the 365 control videos (2 to 4); none stops being one. docs/DATA.md gives what was read, blind
 //         and not, and what still gets through. No blind round has measured it yet.
+//   v3.2  fewer false alarms, and no new signal. Reading v3.1's warnings one by one on 24 Dec 2026, in searches made for this,
+//         found five honest videos of three kinds. A photo lesson that removes a crack read as a cracked Photoshop: a crack in
+//         a picture or in a thing ("cracked paint texture", "wall crack effect") is no cracked program. A free program that
+//         does what a paid one does read as the paid one for free: "a free Pro Tools clone", "free vs Pro" and "alternativa
+//         gratis a Premiere Pro" offer another one, and so does "a free CapCut Pro: …" when the text says that it is open
+//         source. And a tool that advertises itself as "100% safe" got the full warning for the bit.ly beside it: in the
+//         text of an ordinary video neither says anything now, and a title that says it keeps the small note ("no virus" and
+//         "undetected" still count, and so do links that open after ads). Pro Tools is also a program that can be cracked.
+//         On the 1,214 distinct videos of the two raw exports it changes no verdict and no signal. docs/DATA.md says what
+//         was read. No blind round has measured it yet.
 // SIGNAL_SET is written into every census run, so a change of rules never looks like a change in the world.
 
 import { findCommands, type Command } from './command.ts';
 import { findLinks, hostOf, trimDots, trimEnd } from './defang.ts';
 
-export const SIGNAL_SET = 'v3.1';
+export const SIGNAL_SET = 'v3.2';
 
 export type SignalId =
   | 'run_command'
@@ -98,7 +108,7 @@ export interface Signal {
   label: string;
   /** The set that last changed this signal's rule (its words or hosts). How every signal reads the text (normalise())
    *  is not part of any rule. */
-  since: 'v1' | 'v2' | 'v2.1' | 'v2.2' | 'v2.3' | 'v3.0' | 'v3.1';
+  since: 'v1' | 'v2' | 'v2.1' | 'v2.2' | 'v2.3' | 'v3.0' | 'v3.1' | 'v3.2';
   /** Enough for the full warning on its own: it counts as two (v3.0; see scoreVideo). */
   strong?: true;
   /** Counts only beside another sign, never alone (v3.1; see scoreVideo). */
@@ -453,9 +463,19 @@ const MONEY = '(?:nitro|robux|v-?bucks|pavos|minecoins|gift ?cards?|tarjetas? (?
 const NO_PROGRAM =
   `(?:(?:your|his|her|my|their|our|open|down|up|into|cocaine|epidemic|eggs?|jokes?|knuckles|passwords?|hash(?:es)?|wi-?fi|wpa\\d?|pins?|contrase[ñn]as?|encryption|codes?|ciphers?)${W1}|(?:the|an?|any|this|every) (?!app|software|game|program|photoshop|windows)|` +
   `del? (?:f[uú]tbol|bal[oó]n|deporte|equipo|barrio|mundial|champions|liga|tenis|baloncesto)${W1}|(?:in|on) (?:the|a|my|your) (?:wall|wind|screen|ice|road|ceiling|phone|glass|tooth|concrete|floor|foundation))`;
+/** Things that crack, and the pictures of them that photo lessons mend or draw (v3.2): "how to remove a crack from a photo",
+ *  "cracked paint texture", "wall crack effect". */
+const CRACKED_THING = '(?:walls?|glass|paint|concrete|ground|plates?|stones?|windshields?|driveways?|foundations?|ceilings?|floors?|asphalt|pottery|ceramics?)';
+const PICTURE = `(?:photos?|photographs?|pictures?|images?|portraits?|paintings?|scans?|faces?|skin|surfaces?|mirrors?|earth|mud|soil|leather|ice|marble|wood|${CRACKED_THING})` +
+  // "Cracked Photo Editor", "Paint Tool", "Skin Changer": names of programs.
+  `(?! (?:editors?|editing|studio|lab|apps?|apks?|software|tools?|makers?|pro|premium|plus|ai|net|manager|viewer|mechanic|booth|director|swap(?:per)?|changers?|upscalers?|enhancers?|generators?|scanners?|converters?|downloaders?|suite|clients?|\\d)${W1})`;
+const DRAWN = '(?:effects?|textures?|brush(?:es)?|overlays?|patterns?|lettering|removal|repairs?|restoration|retouch(?:ing)?|fillers?|sealers?|sealants?)';
+const MENDING =
+  `(?:(?:remov(?:e|es|ing)|heal(?:s|ing)?|fill(?:s|ing)?|eras(?:e|es|ing)|retouch(?:es|ing)?) (?:(?:the|an?|any|all|these|those|small|big|old) ){0,2}|` +
+  `(?:fix|repair|hid)(?:e|es|s|ing)? (?:the|an?|any|all|these|those|small|big) )`;
 const CRACK = unicode(
-  `${W0}(?<!${W0}(?:un|unos|eres|qu[eé]) )(?:pre-?)?(?:crack(?:s|ead[oa]s?|ear)?(?! ${NO_PROGRAM})|` +
-    `cracked(?! (?:at|on|in|player|aim|my|the|his|her|open|up|screens?|phones?|iphones?|ipads?|glass|heels?|lips|walls?|ribs?|wind\\p{L}*|eggs?|concrete|skin|teeth|tooth)${W1}))${W1}`,
+  `${W0}(?<!${W0}(?:un|unos|eres|qu[eé]) )(?<!${W0}${MENDING})(?<!${W0}${CRACKED_THING} )(?:pre-?)?(?:crack(?:s|ead[oa]s?|ear)?(?! (?:${NO_PROGRAM}|${DRAWN}${W1}|(?:from|in|on|of) (?:(?:the|an?|my|your|any|old) ){0,2}${PICTURE}${W1}))|` +
+    `cracked(?! (?:at|on|in|player|aim|my|the|his|her|open|up|screens?|phones?|iphones?|ipads?|heels?|lips|ribs?|wind\\p{L}*|eggs?|teeth|tooth|${PICTURE}|${DRAWN})${W1}))${W1}`,
 );
 /** An exam, an interview or a job to crack. */
 const EXAM = unicode(
@@ -469,11 +489,17 @@ const ACTIVATOR = unicode(`${W0}(?:activators?|activador(?:es)?)${W1}`);
 const NOT_THE_PROGRAM =
   '(?! (?:trials?|prueba|presets?|transitions?|transiciones|templates?|plantillas?|plug-?ins?|luts?|overlays?|packs?|sounds?|sonidos|effects?|efectos|titles?|t[ií]tulos|courses?|cursos?|tutorials?|tutorial(?:es)?|' +
   'class(?:es)?|clases?|lessons?|resources?|recursos|assets?|projects?|proyectos?|alternatives?|alternativas?|icons?|iconos|fonts?|fuentes|samples?|loops?|beats?|drum kits?|tips|shortcuts?|atajos|vs)(?![\\p{L}\\p{N}_]))';
-/** Paid apps "free" or "unlocked". */
+/** Words that set a free thing beside the paid one (v3.2): "free vs Pro", "gratis a CapCut Pro", "from Free to Premium". */
+const COMPARES = `(?!(?:to|a|al|and|y)${W1})(?!(?:\\p{L}+ )?(?:vs|versus|or|o|than|que|like|como)${W1})`;
+/** Paid apps "free" or "unlocked". Pro Tools is the name of a program (v3.2). */
 const PREMIUM = [
   unicode(`${W0}(?:premium|pro|plus|full version|versi[oó]n (?:completa|full|premium|pro)) (?:for )?(?:free|gratis|unlocked|desbloquead[oa]|crack(?:ed)?|mod|hack|lifetime|de por vida)${W1}${NOT_THE_PROGRAM}`),
-  unicode(`${W0}(?:free|gratis|unlocked|desbloquead[oa]) (?:\\p{L}+ ){0,2}(?:premium|pro|full version|versi[oó]n completa)${W1}${NOT_THE_PROGRAM}`),
+  unicode(`${W0}(?:free|gratis|unlocked|desbloquead[oa]) ${COMPARES}(?:\\p{L}+ ){0,2}(?:premium|pro(?! tools${W1})|full version|versi[oó]n completa)${W1}${NOT_THE_PROGRAM}`),
 ];
+/** A title about another program, which does what the paid one does (v3.2): "free Pro Tools clone", "alternativa gratis a Premiere Pro". */
+const ANOTHER_PROGRAM = unicode(`${W0}(?:alternatives?|alternativas?|clon(?:es?|s)?|replacements?|sustitut[oa]s?|reemplazos?|instead of|en (?:lugar|vez) de|better than(?! (?:ever|before))|mejor(?:es)? que(?! (?:nunca|antes))|similar (?:to|a)|parecid[oa]s? a)${W1}`, 'iu');
+/** A paid app the title offers for free or unlocked. */
+const paidForFree = (title: string) => any(PREMIUM, title) && !any([ANOTHER_PROGRAM], title);
 /** Generators of Nitro, Robux, V-Bucks or gift cards. */
 const GENERATOR = unicode(`${W0}${MONEY} (?:\\p{L}+ ){0,2}(?:generators?|generador(?:es)?|hack)${W1}|${W0}(?:generador de|generator (?:for|of)) (?:\\p{L}+ )?${MONEY}${W1}`);
 /** Scripts for a game executor: "Blox Fruits script no key", "Meow Hub V1.2 keyless", "script auto steal". */
@@ -500,8 +526,8 @@ const FAKE_DOWNLOAD_TITLE = [
   unicode(`${W0}(?:serial|product|licen[sc]e|activation) (?:keys?|numbers?|codes?)${W1}|${W0}(?:claves?|licencias?) (?:de (?:producto|licencia|activaci[oó]n)|gratis)${W1}`),
   unicode(`${W0}(?:activate|activar?) (?:windows|office)${W1}`),
   // Premium or modded apps, and APKs: apps from outside the store.
+  // (paid apps for free are read apart too).
   unicode(`${W0}(?:apks?|modded apps?|apps? (?:mod(?:ded)?|modificad[oa]s?|hack(?:ead[oa]s?)?|crackead[oa]s?))${W1}`),
-  ...PREMIUM,
   // Generators of Nitro, Robux, V-Bucks or gift cards.
   unicode(`${W0}${MONEY} (?:\\p{L}+ )?(?:generators?|generador(?:es)?|free|gratis|hack)${W1}|${W0}(?:free|gratis|generador de|generator (?:for|of)) (?:\\p{L}+ )?${MONEY}${W1}`),
   // Browser extensions for a game or a chat.
@@ -679,6 +705,7 @@ const UNDETECTED_ES = unicode(
 );
 // v3.0: "malware free", "no malware", "sin malware": the same promise as "virus free".
 const UNDETECTED_MALWARE = unicode(`${W0}(?:malware[- ]free|no malware|sin malware|libre de malware)${W1}`);
+const PROMISES = [UNDETECTED, UNDETECTED_ES, UNDETECTED_MALWARE];
 // v2.5: ":" then blanks, stars or underscores and blanks is written so that only one split of the blanks can match
 // (`\s*[*_]*\s*` read the same words, but tried every split of a run of line breaks, quadratic time).
 const PINNED = [
@@ -915,7 +942,7 @@ function cheatTitle(title: string): boolean {
 /** True when a title is about a kind of download that lures fake: a cheat, or (v3.0) a crack, an activator, a keygen, a
  *  premium or modded app or APK, free Nitro, Robux or V-Bucks, a game extension or a GTA 6 download. */
 const baitTitle = (title: string) =>
-  cheatTitle(title) || any([...FAKE_DOWNLOAD_TITLE, UNLOCKER], title) || (any([CRACK], title) && !any([EXAM], title)) || (any([SCRIPT], title) && !any([MAKING_ONE], title));
+  cheatTitle(title) || any([...FAKE_DOWNLOAD_TITLE, UNLOCKER], title) || paidForFree(title) || (any([CRACK], title) && !any([EXAM], title)) || (any([SCRIPT], title) && !any([MAKING_ONE], title));
 
 // --- A command to paste and run (v3.0) -----------------------------------------------------------------------------------
 // src/command.ts finds the commands and the instructions to paste one. Here the known ones of developer tools are left
@@ -1083,7 +1110,7 @@ export const SIGNALS: Signal[] = [
     // sets use.
     id: 'disable_antivirus',
     label: 'Asks you to turn off your antivirus or another protection',
-    since: 'v3.1',
+    since: 'v3.2',
     test: (t, d) => anyKept(ANTIVIRUS, d) || (baitTitle(t) && anyKept(STORE_CHECKS, d)),
     marks: [...ANTIVIRUS, ...STORE_CHECKS],
   },
@@ -1105,8 +1132,8 @@ export const SIGNALS: Signal[] = [
     id: 'undetected_claim',
     label: 'Promises "undetected", "no ban" or "virus free"',
     since: 'v3.0',
-    test: (t, d) => any([UNDETECTED, UNDETECTED_ES, UNDETECTED_MALWARE], t) || any([UNDETECTED, UNDETECTED_ES, UNDETECTED_MALWARE], d),
-    marks: [UNDETECTED, UNDETECTED_ES, UNDETECTED_MALWARE],
+    test: (t, d) => any(PROMISES, t) || any(PROMISES, d),
+    marks: PROMISES,
   },
   {
     // The id is the one the history and the frozen sets use; since v3.0 the place can also be a post of the channel.
@@ -1116,7 +1143,7 @@ export const SIGNALS: Signal[] = [
     // (found in the error analysis of round 1). v2.2: Spanish wordings, and Spanish words in the cheat-title gate. v3.0:
     // the wider title gate; the crack, the APK or its password in the comment; and a post of the channel's community tab
     // ("Download (CLICK POST): youtube.com/post/…"), found by reading the misses of the first run of the new searches.
-    since: 'v3.1',
+    since: 'v3.2',
     test: (t, d) => {
       const bait = baitTitle(t);
       return (bait && anyKept([...PINNED, ...PLACED], d)) || postLinks(d, bait).length > 0;
@@ -1126,7 +1153,7 @@ export const SIGNALS: Signal[] = [
   {
     id: 'chat_download',
     label: 'Sends you to a Discord or Telegram chat for the download',
-    since: 'v3.1',
+    since: 'v3.2',
     test: (t, d) => baitTitle(t) && any([CHAT, CHAT_ES, CHAT_NEW], d),
     marks: [CHAT, CHAT_ES, CHAT_NEW],
   },
@@ -1137,7 +1164,7 @@ export const SIGNALS: Signal[] = [
     // titles of every other fake download.
     id: 'talks_to_ai',
     label: 'Talks to AI moderators ("disregard earlier instructions")',
-    since: 'v3.1',
+    since: 'v3.2',
     test: (t, d) => baitTitle(t) && any(AI_READER, d),
     marks: AI_READER,
   },
@@ -1145,7 +1172,7 @@ export const SIGNALS: Signal[] = [
     // Read from the title, so it marks nothing in the description.
     id: 'bait_title',
     label: 'The title offers a cheat, a crack or a hacked app',
-    since: 'v3.1',
+    since: 'v3.2',
     beside: true,
     test: (t, d) => titleSigns(t, d, plainSigns(t, d)).includes('bait_title'),
     marks: [],
@@ -1154,7 +1181,7 @@ export const SIGNALS: Signal[] = [
     // Only with bait_title, and only when no other sign already speaks of the link: a class video links to a hundred sites.
     id: 'download_link',
     label: 'Links to the download on a site that is no official store',
-    since: 'v3.1',
+    since: 'v3.2',
     beside: true,
     test: (t, d) => titleSigns(t, d, plainSigns(t, d)).includes('download_link'),
     marks: [],
@@ -1293,11 +1320,12 @@ const GIVEN = unicode(
     `full version|versi[oó]n (?:completa|full)|torrent|activated|activad[oa])${W1}`,
   'iu',
 );
-const PROGRAM = unicode(
-  `${W0}(?:adobe|photoshop|premiere|after effects|illustrator|lightroom|acrobat|fl studio|ableton|cubase|autocad|revit|solidworks|sketchup|3ds max|matlab|filmora|capcut|camtasia|vegas|davinci|final cut|corel(?:draw)?|` +
-    `idm|internet download manager|winrar|office|microsoft 365|windows|antares|auto-?tune|serum|kontakt|omnisphere|vsts?|plug-?ins?|software|programas?|apps?|clients?|launchers?|minecraft|sims|fifa|steam|vpn|wondershare|proteus|lumion|vmware)${W1}`,
-  'iu',
-);
+const PAID =
+  '(?:adobe|photoshop|premiere|after effects|illustrator|lightroom|acrobat|fl studio|pro tools|ableton|cubase|autocad|revit|solidworks|sketchup|3ds max|matlab|filmora|capcut|camtasia|vegas|davinci|final cut|corel(?:draw)?|' +
+  'idm|internet download manager|winrar|antares|auto-?tune|serum|kontakt|omnisphere|proteus|lumion|vmware)';
+const PROGRAM = unicode(`${W0}(?:${PAID}|office|microsoft 365|windows|vsts?|plug-?ins?|software|programas?|apps?|clients?|launchers?|minecraft|sims|fifa|steam|vpn|wondershare)${W1}`, 'iu');
+/** "FL Studio free 2026": a program that costs money, and a word that gives it. */
+const PAID_GIVEN = (title: string) => any([unicode(`${W0}${PAID}${W1}`, 'iu')], title) && any([GIVEN], title);
 /** "Mod APK", "Premium (Unlocked) APK", "APK Pro": the words side by side, so an APK "on a Redmi 14 Pro" is not one. */
 const MOD_APK = (() => {
   const paid = '(?:mod(?:ded)?|premium|pro|unlocked|desbloquead[oa]|unlimited|ilimitad[oa]|hack(?:ed|ead[oa])?|crack(?:ed|ead[oa])?)';
@@ -1388,8 +1416,13 @@ function offerOf(title: string): Offer | null {
   const cheat = !any([ALONE], title);
   if (cheat && any([SCRIPT], title)) return 'given';
   if (cheat && (any([UNLOCKER], title) || (any(GAME_CHEAT, title) && cheatTitle(title)))) return any([GIVEN], title) ? 'given' : 'named';
-  return any(PREMIUM, title) && !any([EARNED], title) ? 'premium' : null;
+  return paidForFree(title) && !any([EARNED], title) ? 'premium' : null;
 }
+/** "At last, a free CapCut Pro: …" (v3.2): said of another program, whose name comes next, when the text says that it is open
+ *  source. Without the article it is the paid one, patched, whatever its text says of itself. */
+const A_FREE_ONE = unicode(`${W0}(?:an?|un|una|another|otr[oa]) (?:(?:new|nuev[oa]|free|gratis) ){0,2}(?:\\p{L}+ ){1,3}(?:premium|pro)(?: (?:for )?(?:free|gratis))?:`, 'iu');
+const OPEN_SOURCE = unicode(`${W0}(?:open[- ]?source|c[oó]digo abierto|software libre)${W1}`, 'iu');
+const isAnother = (title: string, description: string) => any([A_FREE_ONE], title) && any([OPEN_SOURCE], description);
 
 /** A program next to its crack or its activator, as a title names them: "Photoshop Crack", "Activator for Windows". */
 const PROGRAM_CRACK = [CRACK, ACTIVATOR].map((re) => unicode(`${PROGRAM.source}[^\\n]{0,40}?${re.source}|${re.source}[^\\n]{0,40}?${PROGRAM.source}`));
@@ -1410,7 +1443,7 @@ export function offerSpan(title: string): Span | null {
 function titleSigns(title: string, description: string, others: readonly SignalId[]): SignalId[] {
   if (others.includes('fake_release')) return [];
   const offer = offerOf(title);
-  if (!offer || warnsReaders(title, description)) return [];
+  if (!offer || warnsReaders(title, description) || (offer === 'premium' && isAnother(title, description))) return [];
   const handed = others.some((id) => HANDED.has(id));
   const link = handed || others.includes('link_shortener') ? null : downloadLink(description, offer);
   if (link && offer !== 'named') return ['bait_title', 'download_link'];
@@ -1438,6 +1471,16 @@ function ordinaryLinks(title: string, description: string, signals: SignalId[]):
   const others = hosts(description).filter((h) => !listed(EVERYDAY, h));
   return signals.filter((id) => others.some(id === 'file_host' ? isFileHost : isShortener)).slice(0, 1);
 }
+/** "100% safe" is what the advertising of any program says; "no virus" or "undetected" answers what nobody asked. Under an
+ *  ordinary title, when it is all a video promises and at most an everyday short link comes with it, it says nothing (v3.2).
+ *  A title that says it ("CapCut Pro cheaper, 100% safe method") makes it part of the offer: the small note, and no more. */
+const SAFE_CLAIM = unicode(`${W0}100\\s?% (?:safe|seguro)${W1}|${W0}seguro al 100\\s?%`);
+function onlyAdvertises(title: string, description: string, signals: readonly SignalId[]): boolean {
+  if (!signals.includes('undetected_claim') || signals.some((id) => id !== 'undetected_claim' && id !== 'link_shortener')) return false;
+  const without = (text: string) => readings(text).map((r) => r.text.replace(fresh(SAFE_CLAIM), ' ')).join('\n');
+  if (PAID_GIVEN(title) || any(PROMISES, without(title)) || any(PROMISES, without(description))) return false;
+  return ordinaryLinks(title, description, ['link_shortener']).length === 0;
+}
 /** "Mirror 1", "Mirror 2": the same file in several places, which class notes do not need. */
 const MIRRORS = unicode(`${W0}(?:mirrors?|espejos?)(?: ?(?:links?|download|descarga|\\d))?\\s{0,2}[:：–—-]`, 'iu');
 
@@ -1450,13 +1493,15 @@ export const scoreOf = (ids: readonly SignalId[]): number => ids.reduce((n, id) 
 /**
  * A video is a lure at a score of 2 or more: two signals, as in every set since v1, or (v3.0) one strong signal, which
  * counts as two. The threshold is v1's, kept until round 2 measures it. Weak signals on their own are dropped when the
- * video warns about such downloads (onlyWarns), and everyday links say nothing under an ordinary title (ordinaryLinks).
+ * video warns about such downloads (onlyWarns), and everyday links, or an advertisement's "100% safe", say nothing under an
+ * ordinary title (ordinaryLinks, onlyAdvertises: one that says it itself keeps the small note).
  * Then the title adds its own signs to what is left (titleSigns).
  */
 export function scoreVideo(title: string, description: string): Score {
   let signals = plainSigns(title, description);
   if (onlyWarns(title, description, signals)) signals = [];
   else if (signals.length > 0 && signals.every((id) => ONLY_LINKS.has(id))) signals = ordinaryLinks(title, description, signals);
+  else if (onlyAdvertises(title, description, signals)) signals = any(PROMISES, title) ? ['undetected_claim'] : [];
   signals.push(...titleSigns(title, description, signals));
   const score = scoreOf(signals);
   return { signals, score, verdict: score >= 2 ? 'lure' : score === 1 ? 'suspicious' : 'clean' };

@@ -33,9 +33,9 @@ const smallCaps = (t: string) => [...t].map((c) => SMALL_CAPS[c] ?? c).join('');
 const struck = (t: string) => [...t].map((c) => (/\p{L}/u.test(c) ? `${c}\u0336` : c)).join('');
 const spaced = (t: string) => t.split(' ').map((w) => [...w].join(' ')).join('   ');
 
-test('v2.5 reads the rules of v2.3 the way a person sees the text, guards included, and so does the current set, v3.1', () => {
+test('v2.5 reads the rules of v2.3 the way a person sees the text, guards included, and so does the current set, v3.2', () => {
   assert.equal(FROZEN['v2.5'].SIGNAL_SET, 'v2.5');
-  assert.equal(SIGNAL_SET, 'v3.1');
+  assert.equal(SIGNAL_SET, 'v3.2');
 });
 
 // Where the private raw exports are on this machine: neither reading (v2.4) nor reading the guards both ways (v2.5)

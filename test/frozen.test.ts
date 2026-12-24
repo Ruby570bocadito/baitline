@@ -46,7 +46,7 @@ test('the frozen signal sets are the exact files measured (analysis/frozen/READM
 });
 
 test('while the live set is called v3.1 it is the frozen one: a change of rules needs a new name', () => {
-  if (SIGNAL_SET !== 'v3.1') return;
+  if ((SIGNAL_SET as string) !== 'v3.1') return;
   // Comments may change; the code may not. (Type stripping leaves comments, so they are dropped by hand.)
   const code = (f: string) => readFileSync(join(ROOT, f), 'utf8').split('\n').filter((l) => !/^\s*(?:\/\/|\/?\*)/.test(l)).join('\n');
   for (const f of ['signals.ts', 'command.ts', 'defang.ts']) assert.equal(code(`src/${f}`), code(`analysis/frozen/v3.1/${f}`), `src/${f} changed: name the set anew and freeze it`);

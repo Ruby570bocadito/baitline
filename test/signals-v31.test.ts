@@ -1,9 +1,10 @@
-// Signal set v3.1 (23 Dec 2026): what the title gives away. Two signs that count only beside another one (bait_title and
+// The rules set v3.1 brought (23 Dec 2026), as the current set keeps them (v3.2 only takes false alarms away:
+// test/signals-v32.test.ts): what the title gives away. Two signs that count only beside another one (bait_title and
 // download_link), a gate without the everyday uses of its words, more link lockers, and one count for the pair of links that
 // class notes come with. Every lure is made up; the honest videos are in test/helpers/honest-videos.ts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SIGNALS, SIGNAL_SET, isChatHost, isShortener, offerSpan, scoreVideo, signalSpans, type SignalId } from '../src/signals.ts';
+import { SIGNALS, isChatHost, isShortener, offerSpan, scoreVideo, signalSpans, type SignalId } from '../src/signals.ts';
 import { FROZEN } from '../analysis/frozen/index.ts';
 import { HONEST } from './helpers/honest-videos.ts';
 import { NO_RAW, rawExports } from './helpers/raw-exports.ts';
@@ -16,11 +17,12 @@ const words = (title: string) => {
 const SITE = 'https://example.invalid/fixture';
 const PLACE = 'Link in the pinned comment';
 
-test('v3.1 is the current set: the ten signals of v3.0 and two that count only beside another', () => {
-  assert.equal(SIGNAL_SET, 'v3.1');
-  assert.deepEqual(SIGNALS.map((s) => s.id), [...FROZEN['v3.0'].SIGNALS.map((s) => s.id), 'bait_title', 'download_link']);
+test('v3.1 has the ten signals of v3.0 and two that count only beside another, and the current set keeps them all', () => {
+  assert.equal(FROZEN['v3.1'].SIGNAL_SET, 'v3.1');
+  assert.deepEqual(FROZEN['v3.1'].SIGNALS.map((s) => s.id), [...FROZEN['v3.0'].SIGNALS.map((s) => s.id), 'bait_title', 'download_link']);
+  assert.deepEqual(SIGNALS.slice(0, 12).map((s) => s.id), FROZEN['v3.1'].SIGNALS.map((s) => s.id));
   assert.deepEqual(SIGNALS.filter((s) => s.beside).map((s) => s.id), ['bait_title', 'download_link']);
-  assert.ok(SIGNALS.filter((s) => s.beside).every((s) => !s.strong && s.since === 'v3.1'));
+  assert.ok(FROZEN['v3.1'].SIGNALS.filter((s) => s.beside).every((s) => !s.strong && s.since === 'v3.1'));
 });
 
 /** Titles that hand something over: a crack, a key generator, a hacked app, a generator, a script, a cheat for a game. */
@@ -184,7 +186,7 @@ test('honest videos that share words with the lures: none gets the full warning'
   assert.ok(HONEST.length >= 80);
   const warned = (score: (t: string, d: string) => { verdict: string }) => HONEST.filter(([t, d]) => score(t, d).verdict === 'lure').map(([t]) => t);
   assert.deepEqual(warned(scoreVideo), []);
-  assert.equal(warned(FROZEN['v3.0'].scoreVideo).length, 21, 'v3.0 warned on these');
+  assert.equal(warned(FROZEN['v3.0'].scoreVideo).length, 23, 'v3.0 warned on these');
 });
 
 test('what the title offers is found through the disguises a person reads, and quoted as written', () => {
@@ -196,12 +198,12 @@ test('what the title offers is found through the disguises a person reads, and q
 
 // The private raw exports, where they are on this machine: counts only. No video, title or label of run 2026-12-20T1529, kept
 // for the blind round, was read for v3.1; these two sums over both runs are all that was seen of it (docs/ROUND2.md).
-test('on the distinct videos of the two raw exports: what v3.1 changes against frozen v3.0 (counts only, docs/DATA.md)', { skip: NO_RAW }, () => {
+test('on the distinct videos of the two raw exports: what frozen v3.1 changes against frozen v3.0 (counts only, docs/DATA.md)', { skip: NO_RAW }, () => {
   const count = { lures: { videos: 0, before: 0, after: 0, dropped: 0 }, control: { videos: 0, before: 0, after: 0, dropped: 0 } };
   for (const v of rawExports().videos) {
     const c = count[v.group === 'control' ? 'control' : 'lures'];
     const before = FROZEN['v3.0'].scoreVideo(v.title, v.description).verdict === 'lure';
-    const after = scoreVideo(v.title, v.description).verdict === 'lure';
+    const after = FROZEN['v3.1'].scoreVideo(v.title, v.description).verdict === 'lure';
     c.videos++;
     if (before) c.before++;
     if (after) c.after++;

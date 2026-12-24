@@ -296,7 +296,7 @@ test('the answer is the extension’s own verdict and quotes, disarmed: the same
   assert.ok(tricks.signals.some((x) => x.id === 'archive_password' && x.quote === 'Pаssword: …'));
   // The bundle is the signal set the census and the extension run.
   assert.equal(BUNDLE.SIGNAL_SET, SIGNAL_SET);
-  assert.equal(SIGNAL_SET, 'v3.1');
+  assert.equal(SIGNAL_SET, 'v3.2');
 });
 
 test('a command to paste, and a GTA 6 download: in the answer, quoted and disarmed; the first is a lure on its own', () => {

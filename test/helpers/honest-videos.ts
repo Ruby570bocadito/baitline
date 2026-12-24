@@ -1,7 +1,7 @@
 // Honest videos, all made up, that share words with the lures: class notes, templates, cheat sheets, modpacks, study hacks,
 // exams to crack, security lessons, free plug-ins, official offers, videos that explain a scam. Most carry a short link, a file
-// on Google Drive or "link in the comments", as real ones do. Set v3.0 gave the full warning to some of them; v3.1 gives it to
-// none (test/signals-v31.test.ts). Their links lead nowhere.
+// on Google Drive or "link in the comments", as real ones do. Set v3.0 gave the full warning to some of them, and v3.1 to a few
+// of those added after it; the current set gives it to none (test/signals-v32.test.ts). Their links lead nowhere.
 export const HONEST: [title: string, description: string][] = [
   ['Free Python Cheat Sheet (PDF Download) | Learn Python Fast', 'Download the cheat sheet here: https://drive.google.com/fixture\nMy course: https://bit.ly/fixture'],
   ['Excel Cheat Sheet FREE Download - 50 Shortcuts', 'Get it: https://bit.ly/fixture'],
@@ -85,4 +85,16 @@ export const HONEST: [title: string, description: string][] = [
   ["If you play cracked Minecraft, you're missing out", 'A look at the new launchers\nhttps://example.com/launcher'],
   ['How to get Premiere Pro for free on PC and Mac (2027)', 'The official trial, step by step.\nDownload Premiere Pro: https://adobe.prf.hn/click/fixture'],
   ['I tested the most popular R6 cheats', 'They call them undetected. Where to buy: https://example.com/shop\nJoin our Discord: https://discord.gg/fixture'],
+  // In the shapes of the false alarms found by hand on 24 Dec 2026 (docs/DATA.md): a crack in a picture, a free program that
+  // does what a paid one does, and a tool whose advertising says "100% safe" next to a short link.
+  ['Remove a crack from an old family photo in Photoshop', 'Three tools and one minute.\nMy page\nhttps://example.com/fixture'],
+  ['Photoshop tutorial: cracked paint texture', 'https://example.com/fixture'],
+  ['Fix cracks in old photos with Photoshop', 'https://example.com/fixture'],
+  ['After Effects: wall crack effect in 5 minutes', 'https://example.com/fixture'],
+  ['First session in Fixture Studio, a free Pro Tools clone', 'Fixture Studio, download from its makers: https://example.com/fixture'],
+  ['Una alternativa gratis a Premiere Pro para port\u00E1tiles viejos', 'Descarga y manual: https://example.com/fixture'],
+  ['Por fin un CapCut Pro gratis: probamos Fixture', 'Fixture es un programa de c\u00F3digo abierto hecho por voluntarios.\nDescarga: https://example.com/fixture'],
+  ['CapCut free vs Pro: which one do you need?', 'Download CapCut here: https://example.com/fixture'],
+  ['I deleted my holiday photos: how I got them back for free', 'The program I used: https://bit.ly/fixture\n\u2705 Easy to use\n\u2705 100% Safe & Secure'],
+  ['C\u00F3mo recuperar archivos borrados de un USB', 'Descarga el programa: https://bit.ly/fixture\n100 % seguro y f\u00E1cil de usar'],
 ];
