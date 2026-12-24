@@ -9,8 +9,9 @@ export interface Correction {
   run: string;
   /** The day it was found. */
   foundOn: string;
-  /** How many of the run's flagged videos could be read again, and how many of those were flagged by mistake. */
-  readAgain: number;
+  /** How many of the run's flagged videos could be read again, null when it is not known; and how many of those were flagged
+   *  by mistake: at least so many of the run, when the first is null. */
+  readAgain: number | null;
   wrong: number;
   /** The claims of the run's section (analysis/claims.ts) that no longer hold. */
   takesBack: readonly string[];
@@ -30,6 +31,16 @@ export const CORRECTIONS: readonly Correction[] = [
     text:
       'Two of the 33 flagged videos of this run that could be read again were honest videos, flagged by mistake, and they held most of its views: the views of this run must not be quoted. ' +
       'The other 31 do hand out a download with warning signs. Signal set v3.1 no longer warns on the two (docs/DATA.md, "Changes of 23 Dec 2026").',
+  },
+  {
+    run: '2026-12-24T0029',
+    foundOn: '2026-12-24',
+    readAgain: null,
+    wrong: 1,
+    takesBack: [],
+    text:
+      'At least one of the flagged videos of this run is an honest video, flagged by mistake: a photo lesson about removing a crack. It holds less than 1 % of the views of the run, so its sums stay. ' +
+      'Signal set v3.2 no longer warns on it (docs/DATA.md, "Changes of 24 Dec 2026").',
   },
 ];
 

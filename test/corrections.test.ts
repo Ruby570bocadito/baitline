@@ -23,7 +23,9 @@ const FIX = CORRECTIONS[0];
 test('a correction says how many of how many, and nothing that leads to a video', () => {
   for (const c of CORRECTIONS) {
     assert.match(c.run, /^\d{4}-\d{2}-\d{2}T\d{4}$/);
-    assert.ok(c.wrong > 0 && c.wrong <= c.readAgain, c.run);
+    assert.ok(c.wrong > 0 && (c.readAgain === null || c.wrong <= c.readAgain), c.run);
+    // "At least" when how many were read again is not known, and then no share can be made of it.
+    assert.equal(/^At least /.test(c.text), c.readAgain === null, c.run);
     assert.equal(correctionOf(c.run), c);
     // No view count, no quoted title, no link: a number of five figures or more would be somebody's views.
     assert.doesNotMatch(c.text, /\d{5,}|\d[.,]\d{3}|https?:|youtu|"[^"]*\?"/i, c.run);
@@ -44,7 +46,13 @@ test('claims.json: the numbers a correction takes back are null, with why, and t
   assert.ok(!('correction' in claims.downloads) && !('correction' in claims.census));
   // The published file, while that run is its family's last one.
   const now = json(ROOT, 'data', 'public', 'claims.json').downloads;
-  if (now && correctionOf(now.run)) assert.deepEqual([now.viewsOnLures.value, now.correction.wrong], [null, FIX.wrong]);
+  const own = correctionOf(now?.run);
+  if (own) {
+    assert.deepEqual([now.correction.wrong, now.correction.readAgain], [own.wrong, own.readAgain], 'run node analysis/claims.ts');
+    for (const k of ['viewsOnLures', 'top7ShareOfViews', 'luresHoldingHalfOfViews', 'mostViewedTemplateShareOfViews'] as const) {
+      if (now[k]) assert.equal(now[k].value === null, own.takesBack.includes(k), k);
+    }
+  } else if (now) assert.ok(!('correction' in now));
 });
 
 test('the videos flagged by mistake are out of the list the extension warns from', () => {
@@ -86,6 +94,42 @@ test('the README and the home page give the correction in place of the views', a
     rmSync(dir, { recursive: true, force: true });
   }
   for (const l of ['en', 'es'] as const) assert.match((T.census.wrong as any)[l]('2', '33'), /\b33\b.*\b2\b/);
+});
+
+test('a mistake that moves no sum: the README and the home page say "at least one", and the views stay', async () => {
+  const fix = CORRECTIONS.find((c) => c.readAgain === null)!;
+  assert.deepEqual(fix.takesBack, []);
+  const fixed = { ...claims, downloads: corrected({ ...claims.downloads, run: fix.run }) };
+  assert.equal(fixed.downloads.viewsOnLures.value, claims.downloads.viewsOnLures.value);
+  const { headline, section } = readme.censusText(fixed);
+  assert.match(headline.replace(/\s+/g, ' '), /signal set v\d\.\d\)\. At least 1 of them is an honest video, flagged by mistake\.$/);
+  const table = section.slice(section.indexOf('### Other fake downloads'));
+  assert.match(table.replace(/\s+/g, ' '), /own flags, and nobody has checked yet how many are right\..*\*\*A correction\.\*\* At least 1 of them is an honest video, flagged by mistake\. The rules that made the mistake are fixed/);
+  assert.match(table, /207,507/, 'the sum stays');
+  assert.doesNotMatch(table, /not given: see below|held most of the views/);
+  assert.doesNotMatch(headline + section, /NaN|undefined|null/);
+  // The place each correction sends the reader to is there.
+  const slugs = readFileSync(join(ROOT, 'docs', 'DATA.md'), 'utf8').split('\n').filter((l) => /^#+ /.test(l)).map((l) => l.replace(/^#+ /, '').trim().toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ /g, '-'));
+  for (const c of CORRECTIONS) {
+    const text = readme.censusText({ ...claims, downloads: corrected({ ...claims.downloads, run: c.run }) }).section;
+    const anchor = /\*\*A correction\.\*\*[\s\S]*?docs\/DATA\.md#([\w-]+)/.exec(text)?.[1];
+    assert.ok(anchor && slugs.includes(anchor), `${c.run}: ${anchor}`);
+  }
+
+  const { T } = await import('../web/src/abismo/copy.js');
+  const { repoFacts }: any = await import('../web/src/abismo/facts.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'baitline-at-least-'));
+  try {
+    writeFileSync(join(dir, 'claims.json'), JSON.stringify({ ...fixed, evaluation: json(ROOT, 'data', 'public', 'claims.json').evaluation }));
+    writeFileSync(join(dir, 'week.json'), readFileSync(join(ROOT, 'data', 'public', 'week.json')));
+    const facts = repoFacts({ data: dir });
+    assert.deepEqual([facts.downloads.views, facts.downloads.wrong], [claims.downloads.viewsOnLures.value, { n: 1, of: null }]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  assert.match((T.census.atLeast as any).en(1), /^At least one of the flagged videos is honest/);
+  assert.match((T.census.atLeast as any).es(1), /^Al menos uno de los marcados es un vídeo honrado/);
+  assert.match((T.census.atLeast as any).es(2), /^Al menos 2 de los marcados son vídeos honrados/);
 });
 
 test('history.json keeps the line as it was and lists the correction beside it, for good', () => {

@@ -301,6 +301,10 @@ export const T = {
       en: (n, of) => `Of the ${of} that could be read again, ${n} were honest videos flagged by mistake, so the views of this census are left out.`,
       es: (n, of) => `De los ${of} que se han podido releer, ${n} eran vídeos honrados marcados por error: por eso no damos las visitas de este censo.`,
     },
+    atLeast: {
+      en: (n) => `At least ${n === 1 ? 'one of the flagged videos is' : `${n} of the flagged videos are`} honest, flagged by mistake. The rule is fixed.`,
+      es: (n) => `Al menos ${n === 1 ? 'uno de los marcados es un vídeo honrado, marcado' : `${n} de los marcados son vídeos honrados, marcados`} por error. La regla ya está corregida.`,
+    },
     date: {
       en: (d, days) => `Census of ${d}: videos published in the ${days} days before.`,
       es: (d, days) => `Censo del ${d}: vídeos publicados en los ${days} días anteriores.`,

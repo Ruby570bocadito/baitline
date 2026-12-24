@@ -39,7 +39,7 @@ Two-factor codes do not help, because an open session is already past them. Noth
   views).
 - **83 of 933** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone, premium
   apps, AI apps, free Robux and Nitro, mods) were flagged as lures in the census of 24 Dec 2026, 00:29 UTC (Baitline's
-  own verdict, signal set v3.1).
+  own verdict, signal set v3.1). At least 1 of them is an honest video, flagged by mistake.
 
 <!-- /census:headline -->
 
@@ -148,6 +148,9 @@ are Baitline's own flags, and nobody has checked yet how many are right.
 | Free AI video and image apps | 86 | 0 | 0 |
 | Free Robux, V-Bucks and Nitro | 199 | 19 | about 4,700 |
 | Roblox and Minecraft mods and extensions | 100 | 2 | not given: fewer than 5 lures |
+
+**A correction.** At least 1 of them is an honest video, flagged by mistake. The rules that made the mistake are fixed
+([how](docs/DATA.md#changes-of-24-dec-2026-signal-set-v32)).
 
 A video that searches of two kinds found counts in both rows, so the kinds do not add up. Of the 348 videos only the
 control searches found (honest tutorials, reviews and official features on the same subjects), Baitline flagged 0;

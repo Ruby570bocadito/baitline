@@ -280,6 +280,13 @@
    "of": 348,
    "scope": "videos found only by the control searches (honest tutorials, reviews and official features on the same subjects) that Baitline flagged; none was labelled, so this is not a false-alarm rate"
   },
+  "correction": {
+   "foundOn": "2026-12-24",
+   "readAgain": null,
+   "wrong": 1,
+   "takesBack": [],
+   "text": "At least one of the flagged videos of this run is an honest video, flagged by mistake: a photo lesson about removing a crack. It holds less than 1 % of the views of the run, so its sums stay. Signal set v3.2 no longer warns on it (docs/DATA.md, \"Changes of 24 Dec 2026\")."
+  },
   "topics": {
    "counts": [
     {

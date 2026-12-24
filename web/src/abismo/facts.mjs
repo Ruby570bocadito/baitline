@@ -31,7 +31,8 @@ const EXAMPLE = {
 /** The numbers of one family of searches that the page shows; their scopes are in the words around them (copy.js). `half` is
  *  how few of the lures hold half of the views, so the total is never read as if every lure had many; `region`, the country
  *  the searches were asked as, null for a run that named none. When some of the flagged videos turned out to be honest
- *  (analysis/corrections.ts), `wrong` says how many of how many read again, and the views are null: not to be shown. */
+ *  (analysis/corrections.ts), `wrong` says how many (of how many read again, or `of` null: at least so many), and the views
+ *  are null when they no longer hold: not to be shown. */
 const numbers = (c) => ({
   date: c.date, days: c.windowDays, region: c.region ?? null,
   seen: c.videosSeen.value, lures: c.lures.value, views: c.viewsOnLures.value, half: c.luresHoldingHalfOfViews?.value ?? null,
