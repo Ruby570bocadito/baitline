@@ -91,10 +91,6 @@ export const APP = {
     share: { en: 'Share', es: 'Compartir' },
     apps: [{ en: 'Messages', es: 'Mensajes' }, { en: 'Copy', es: 'Copiar' }, { en: 'Mail', es: 'Correo' }],
   },
-  scene: {
-    en: 'In dark water, a video hangs from a fishing rod. A small fish with a headlamp looks for whoever is holding it.',
-    es: 'En el agua oscura, un vídeo cuelga de una caña de pescar. Un pez pequeño con una linterna busca a quien la sujeta.',
-  },
   privacy: { en: 'What happens with what you share', es: 'Qué pasa con lo que compartes' },
   noscript: {
     en: 'To check a video this page needs JavaScript.',

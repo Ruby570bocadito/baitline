@@ -34,13 +34,15 @@ const J = JSON.stringify;
 const V = T.check.verdict ?? T.check;
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1';
 
-/** The preview behind a door that writes down every address asked for, and that can be shut: a phone without a connection. */
+/** The preview behind a door that writes down every address asked for, with the page it says it comes from, and that can be
+ *  shut: a phone without a connection. */
 async function startDoor() {
   const site = await startVideoPreview({ port: 0 });
-  const door = { asked: /** @type {string[]} */ ([]), shut: false };
+  const door = { asked: /** @type {string[]} */ ([]), from: /** @type {string[]} */ ([]), shut: false };
   const server = createServer((req, res) => {
     if (door.shut) return req.socket.destroy();
     door.asked.push(`${req.method} ${req.url}`);
+    if (req.headers.referer) door.from.push(req.headers.referer);
     const headers = { ...req.headers, host: `127.0.0.1:${site.port}` };
     if (headers.origin) headers.origin = `http://127.0.0.1:${site.port}`;
     if (headers.referer) headers.referer = headers.referer.replace(/^http:\/\/[^/]+/, `http://127.0.0.1:${site.port}`);
@@ -65,6 +67,8 @@ const say = (name) => `document.documentElement.dataset.say === ${J(name)}`;
 const starts = `document.documentElement.dataset.at === 'start'`;
 const share = (parts) => `/app?${new URLSearchParams(parts)}`;
 const ytApp = (id) => ({ text: `https://youtube.com/watch?v=${id}&si=MadeUpShareCode0` });
+/** What reached the server with a query in it, as the address asked for or as the page it came from. */
+const told = (door) => [...door.asked, ...door.from].filter((a) => a.includes('?'));
 /** The words of the answer that show, in the language of the page. */
 const said = text('#answer');
 const MESSAGE = 'Free Robux here, password: 1234, turn off your antivirus';
@@ -86,7 +90,7 @@ async function sharing(tab, door, lang) {
   check(await waitFor(`navigator.serviceWorker.ready.then((r) => r.active?.state === 'activated' && !!navigator.serviceWorker.controller)`, `${lang}: the service worker`), `${lang}: its service worker is in charge`);
 
   // From the YouTube app.
-  door.asked.length = 0;
+  door.asked.length = door.from.length = 0;
   log.api.video.length = 0;
   const history = await evaluate('history.length');
   await go(door.url + share(ytApp('bltLureVid1')));
@@ -98,7 +102,7 @@ async function sharing(tab, door, lang) {
   check((await evaluate('location.pathname + location.search + location.hash')) === '/app', `${lang}: what was shared is out of the address`, await evaluate('location.href'));
   check((await evaluate('history.length')) <= history + 1, `${lang}: and adds nothing to go back through`);
   check(log.api.video.length === 1 && log.api.video[0].body === J({ id: 'bltLureVid1' }), `${lang}: only the id is sent`, J(log.api.video.map((r) => r.body)));
-  check(door.asked.includes('GET /app') && !door.asked.some((a) => a.includes('?')), `${lang}: what was shared never reaches the server`, door.asked.filter((a) => a.includes('?')).join(' '));
+  check(door.asked.includes('GET /app') && door.from.length > 0 && !told(door).length, `${lang}: what was shared never reaches the server, in an address or in a Referer`, told(door).join(' '));
   check(await evaluate(`document.activeElement?.id === 'answer'`), `${lang}: a screen reader goes to the answer`);
   await tab.shot(null, `share-lure-${lang}.png`);
   // The words of the other language are already there.
@@ -119,7 +123,7 @@ async function sharing(tab, door, lang) {
     await go(door.url + share(parts));
     await waitFor(say(end), `${lang}: shared from ${what}`);
   }
-  check(!door.asked.some((a) => a.includes('?')), `${lang}: none of them reached the server with what was shared`);
+  check(!told(door).length, `${lang}: none of them reached the server with what was shared`, told(door).join(' '));
 }
 
 async function answers(tab, door, lang) {
