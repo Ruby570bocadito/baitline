@@ -1,14 +1,14 @@
 {
- "generatedAt": "2026-12-24T00:29:03.547Z",
+ "generatedAt": "2026-12-24T17:20:49.373Z",
  "scale": "days since publication",
  "trackingSince": "2026-12-21T09:28:27.147Z",
- "tracked": 503,
+ "tracked": 585,
  "missingPublishDate": 0,
- "removed": 21,
- "stillUp": 482,
+ "removed": 22,
+ "stillUp": 563,
  "cleaned": 0,
  "unflagged": 0,
- "medianDaysUp": 7.3,
+ "medianDaysUp": 11.5,
  "steps": [
   {
    "day": 0.5,
@@ -18,139 +18,187 @@
   },
   {
    "day": 1.2,
-   "survival": 0.935,
+   "survival": 0.937,
+   "atRisk": 39,
+   "removed": 1
+  },
+  {
+   "day": 1.3,
+   "survival": 0.912,
+   "atRisk": 38,
+   "removed": 1
+  },
+  {
+   "day": 1.3,
+   "survival": 0.888,
+   "atRisk": 37,
+   "removed": 1
+  },
+  {
+   "day": 1.3,
+   "survival": 0.863,
    "atRisk": 36,
    "removed": 1
   },
   {
-   "day": 1.3,
-   "survival": 0.907,
-   "atRisk": 33,
-   "removed": 1
-  },
-  {
-   "day": 1.3,
-   "survival": 0.878,
-   "atRisk": 32,
-   "removed": 1
-  },
-  {
-   "day": 1.3,
-   "survival": 0.849,
-   "atRisk": 30,
+   "day": 2,
+   "survival": 0.838,
+   "atRisk": 34,
    "removed": 1
   },
   {
    "day": 3.4,
-   "survival": 0.764,
-   "atRisk": 10,
+   "survival": 0.785,
+   "atRisk": 16,
    "removed": 1
   },
   {
    "day": 4.7,
-   "survival": 0.722,
-   "atRisk": 18,
+   "survival": 0.755,
+   "atRisk": 26,
    "removed": 1
   },
   {
    "day": 5.2,
-   "survival": 0.689,
-   "atRisk": 22,
+   "survival": 0.732,
+   "atRisk": 33,
    "removed": 1
   },
   {
    "day": 5.2,
-   "survival": 0.656,
-   "atRisk": 21,
+   "survival": 0.708,
+   "atRisk": 31,
    "removed": 1
   },
   {
    "day": 5.3,
-   "survival": 0.623,
-   "atRisk": 20,
+   "survival": 0.684,
+   "atRisk": 29,
    "removed": 1
   },
   {
    "day": 5.4,
-   "survival": 0.59,
-   "atRisk": 19,
+   "survival": 0.66,
+   "atRisk": 29,
    "removed": 1
   },
   {
    "day": 5.4,
-   "survival": 0.559,
-   "atRisk": 19,
+   "survival": 0.638,
+   "atRisk": 29,
    "removed": 1
   },
   {
    "day": 5.7,
-   "survival": 0.528,
-   "atRisk": 18,
+   "survival": 0.614,
+   "atRisk": 27,
    "removed": 1
   },
   {
    "day": 7.3,
-   "survival": 0.488,
-   "atRisk": 13,
+   "survival": 0.582,
+   "atRisk": 19,
+   "removed": 1
+  },
+  {
+   "day": 8.8,
+   "survival": 0.548,
+   "atRisk": 17,
+   "removed": 1
+  },
+  {
+   "day": 9.3,
+   "survival": 0.502,
+   "atRisk": 12,
+   "removed": 1
+  },
+  {
+   "day": 11.5,
+   "survival": 0.466,
+   "atRisk": 14,
+   "removed": 1
+  },
+  {
+   "day": 22.8,
+   "survival": 0.442,
+   "atRisk": 19,
+   "removed": 1
+  },
+  {
+   "day": 22.8,
+   "survival": 0.417,
+   "atRisk": 18,
+   "removed": 1
+  },
+  {
+   "day": 25.2,
+   "survival": 0.375,
+   "atRisk": 10,
+   "removed": 1
+  },
+  {
+   "day": 55,
+   "survival": 0.36,
+   "atRisk": 24,
    "removed": 1
   }
  ],
- "observedDays": 2.6,
- "observedHours": 63,
+ "observedDays": 3.3,
+ "observedHours": 79.9,
  "followUp": {
   "from": "2026-12-21T09:28:27.147Z",
-  "to": "2026-12-24T00:29:03.547Z"
+  "to": "2026-12-24T17:20:49.373Z"
  },
  "minAtRisk": 10,
- "removedOffCurve": 7,
+ "removedOffCurve": 0,
  "curveFrom": 0.5,
- "longestObservedDays": 2.6,
+ "longestObservedDays": 3.3,
  "afterFlagged": {
   "scale": "days since the census first flagged the lure",
-  "lures": 503,
+  "lures": 585,
   "medianDays": null,
   "stillUp": [],
-  "longestDays": 2.6
+  "longestDays": 3.3
  },
  "viewsGainedAfterFlagged": {
   "value": null,
-  "lures": 503,
+  "lures": 585,
   "archived": 0,
   "minFollowUpDays": 7,
   "rule": "views at each lure's last sighting minus its views when the census first flagged it, summed over the tracked lures that have both (for at most about 30 days after its flag: then its own numbers are dropped and its gain is kept in a sum); null until the census has followed lures for 7 days and 10 lures count"
  },
  "downloads": {
-  "generatedAt": "2026-12-24T00:29:03.547Z",
+  "generatedAt": "2026-12-24T17:20:49.373Z",
   "scale": "days since publication",
   "trackingSince": "2026-12-22T21:33:02.702Z",
-  "tracked": 88,
+  "tracked": 87,
   "missingPublishDate": 0,
-  "removed": 0,
-  "stillUp": 88,
+  "removed": 2,
+  "stillUp": 85,
   "cleaned": 0,
-  "unflagged": 2,
+  "unflagged": 3,
   "medianDaysUp": null,
   "steps": [],
-  "observedDays": 1.1,
-  "observedHours": 26.9,
+  "observedDays": 1.8,
+  "observedHours": 43.8,
   "followUp": {
    "from": "2026-12-22T21:33:02.702Z",
-   "to": "2026-12-24T00:29:03.547Z"
+   "to": "2026-12-24T17:20:49.373Z"
   },
   "minAtRisk": 10,
-  "removedOffCurve": 0,
+  "removedOffCurve": 2,
   "curveFrom": null,
-  "longestObservedDays": 1.1,
+  "longestObservedDays": 1.8,
   "afterFlagged": {
    "scale": "days since the census first flagged the lure",
-   "lures": 88,
+   "lures": 87,
    "medianDays": null,
    "stillUp": [],
-   "longestDays": 1.1
+   "longestDays": 1.8
   },
   "viewsGainedAfterFlagged": {
    "value": null,
-   "lures": 88,
+   "lures": 87,
    "archived": 0,
    "minFollowUpDays": 7,
    "rule": "views at each lure's last sighting minus its views when the census first flagged it, summed over the tracked lures that have both (for at most about 30 days after its flag: then its own numbers are dropped and its gain is kept in a sum); null until the census has followed lures for 7 days and 10 lures count"
