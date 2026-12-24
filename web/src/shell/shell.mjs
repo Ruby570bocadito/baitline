@@ -33,6 +33,7 @@ export const W = {
   check: { en: 'Already downloaded it?', es: '¿Ya lo has descargado?' },
   demo: { en: 'Try the extension', es: 'Prueba la extensión' },
   week: { en: 'For class', es: 'Para clase' },
+  phone: { en: 'On your phone', es: 'En tu móvil' },
   privacy: { en: 'Privacy', es: 'Privacidad' },
   code: { en: 'Code on GitHub', es: 'Código en GitHub' },
   not: { en: 'Baitline is not an antivirus: keep yours on.', es: 'Baitline no es un antivirus: deja el tuyo encendido.' },
@@ -112,9 +113,9 @@ export const squeeze = (css) =>
 
 /**
  * The head of a page: title and description in English (the page's first script swaps the title), the icon, the share
- * image, the two faces of the first screen and the stylesheets.
+ * image, the two faces of the first screen and the stylesheets. `more`: other lines only one page needs.
  */
-export function head({ path, title, description, shell, css = [], script }) {
+export function head({ path, title, description, shell, css = [], script, more = [] }) {
   return `<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -130,7 +131,7 @@ export function head({ path, title, description, shell, css = [], script }) {
   <meta property="og:url" content="${SITE}${path}">
   <meta property="og:image" content="${SITE}/og.png">
   <meta name="twitter:card" content="summary_large_image">
-${preloads(shell.fonts)}
+${more.map((line) => `  ${line}\n`).join('')}${preloads(shell.fonts)}
 ${[shell.css, ...css].map((href) => `  <link rel="stylesheet" href="${href}">`).join('\n')}${script ? `\n  <script src="${script}"></script>` : ''}
 </head>`;
 }
@@ -179,7 +180,7 @@ export const header = ({ here = '', extra = '', langs = langSwitch() } = {}) => 
 export const footer = ({ first = [], here = '' } = {}) => {
   const links = [
     ...first.map(([href, words]) => link(href, words)),
-    ...[['/#check', W.is], ['/check', W.check], ['/week', W.week], ['/demo', W.demo]].filter(([href]) => href !== here).map(([href, words]) => link(href, words)),
+    ...[['/#check', W.is], ['/check', W.check], ['/app', W.phone], ['/week', W.week], ['/demo', W.demo]].filter(([href]) => href !== here).map(([href, words]) => link(href, words)),
     ...LANGS.map((l) => `<a data-l="${l}" lang="${l}" href="/privacy.html#${l}">${esc(W.privacy[l])}</a>`).slice(0, 2),
     `<a href="${REPO}" rel="noreferrer">${both(W.code)}</a>`,
   ];
