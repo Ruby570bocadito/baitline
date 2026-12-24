@@ -40,17 +40,21 @@ more. The census numbers above (in the [README](../README.md)) use the set named
   that warn about the scam. On the first real run of the new searches it warned on 49 of 942 videos and on none of 348
   control videos (honest tutorials); on two cheat runs, on 211 of 849 against v2.5's 202, and on 2 of 365 control
   videos, the same as before.
-- **v3.1**, the current set (23 Dec 2026), reads what the title gives away and leaves honest videos alone more often. Two
+- **v3.1** (23 Dec 2026) reads what the title gives away and leaves honest videos alone more often. Two
   new signals that count only beside another one: the **title offers** a cheat, a crack, a hacked app, a generator or a
   script, and a **link to that download** on a site that is no official store. A title that asks, warns or teaches does
   not count, and neither does a cheat that may be a paid one. It also knows 56 more link lockers and shorteners. And it is
   quiet where v3.0 was wrong: advice to *avoid* links in comments, a Discord for help, class notes behind a short link,
   study hacks and cheat sheets. On the same two cheat runs it warns on 443 of 849 videos, and on 4 of the 365 control
   videos.
+- **v3.2**, the current set (24 Dec 2026), warns on fewer honest videos and adds no signal. A lesson on removing a crack
+  from a photo is not about a cracked Photoshop; a free program that does what a paid one does ("a free Pro Tools clone",
+  "free vs Pro") is not the paid one for free; and "100% safe" in the text of an ordinary video, alone or beside a bit.ly,
+  is advertising. On the same two cheat runs every verdict stays as it was.
 
-These counts are Baitline's own flags, not labels: none of v2.2 to v3.1 has been measured by people yet (round 2 measures
+These counts are Baitline's own flags, not labels: none of v2.2 to v3.2 has been measured by people yet (round 2 measures
 the set that ships). For v3.1 there is one check, done by the AI model that writes the rules: with the rules fixed first, it
 read 83 videos of new searches without seeing Baitline's verdicts. v3.1 warned on 38 of them: 32 lures, no honest video, and
-6 that the text alone does not settle; v3.0 warned on 21, 19 of them lures. Both let many lures through: by a
-rough estimate from a small sample, v3.1 catches about one in three (20–60 %) and v3.0 one in six (9–28 %). How it was read,
-and what changed after, is in [DATA.md](DATA.md#changes-of-23-dec-2026-signal-set-v31-and-a-correction).
+6 that the text alone does not settle; v3.0 warned on 21, 19 of them lures. Both let many lures through: by a rough
+estimate from a small sample, v3.1 catches about one in three (20–60 %) and v3.0 one in six (9–28 %). v3.2 gives those 83
+the same verdicts as v3.1. How they were read, and what changed after, is in [DATA.md](DATA.md#changes-of-23-dec-2026-signal-set-v31-and-a-correction).

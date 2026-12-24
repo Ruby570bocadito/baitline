@@ -52,8 +52,8 @@ what every field means, and what is never published. Everything here is produced
   unrelated videos. The honest alternative is to ship no list at all and rely on the extension's own on-device scoring
   of the page.
 - **Every number says which rules produced it.** Run files, tracker entries, history lines and `latest.json` record the
-  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`, `v2.3`, `v2.4`, `v2.5`, `v3.0`, `v3.1`). Data from
-  before 20 Dec 2026 (runs `2026-12-20T1135` and `2026-12-20T1147`, the tracker entries of that day, and `latest.json`
+  signal set (`SIGNAL_SET` in `src/signals.ts`: `v1`, `v2`, `v2.1`, `v2.2`, `v2.3`, `v2.4`, `v2.5`, `v3.0`, `v3.1`, `v3.2`). Data
+  from before 20 Dec 2026 (runs `2026-12-20T1135` and `2026-12-20T1147`, the tracker entries of that day, and `latest.json`
   of `2026-12-20T1147`) carried no set; all of it was scored with the six v1 signals, so the scripts record it as `v1`.
 - **Every number says which searches produced it.** Run files, history lines, `latest.json` and `claims.json` record
   the query set (`QUERY_SET` in `census/query-set.ts`: `q1`, `q1.1`, `q2`; see "Searches and quota"). A change of
@@ -1092,6 +1092,32 @@ warning signs.
   (`docs/ROUND2.md` says when and why). The videos read on 22 and 23 Dec 2026 cannot measure the downloads family either: that
   needs a later run without them.
 - **`claims.json`**: `ships.signalSet` is `v3.1`.
+
+## Changes of 24 Dec 2026 (signal set v3.2)
+
+- **Five honest videos that v3.1 warned on**, found by reading its warnings one by one in private searches made for this.
+  They are of three kinds, and each got the full warning for words that mean something else there:
+  - **A crack in a picture.** A photo lesson about removing one read as "Photoshop crack". A crack in a picture or in a thing
+    ("cracked paint texture", "wall crack effect") is no cracked program any more; a "Photo Editor crack" still is.
+  - **A free program that does what a paid one does** (three of them) read as the paid one for free. A clone, an alternative or
+    "free vs Pro" offers another program; "a free CapCut Pro: …" does too, when the text says that it is open source. An app
+    that patches the paid one is still flagged, whatever its text says of itself.
+  - **"100% safe" beside a bit.ly**, in the advertising of an ordinary tool. In the text of an ordinary video it says
+    nothing now, alone or with an everyday short link; a title that says it keeps the small note. "No virus" and
+    "undetected", which answer what nobody asked, still count, and so does "100% safe" beside any other sign or under a
+    title that gives a paid program away.
+- **What it changes against `v3.1`.** Nothing on the distinct videos of the two raw exports, 849 of the lure searches and
+  365 only of the control ones: no verdict and no signal (`test/signals-v32.test.ts`, by counts only, where the exports
+  are). On the texts read for this and for v3.1, from other searches, those five stop getting the warning, one more video,
+  which warns about pirated downloads, loses the small note for "100% safe", and no other warning or note changes.
+- **This is a repair, not a measurement.** The AI model that writes the rules (Claude) read the warnings and then changed
+  the rules, so how many it read, and how many were right, would say little about how often v3.2 is wrong, and it is not
+  given. No round has measured v3.2. It is frozen in `analysis/frozen/v3.2`, and round 2 measures it in place of v3.1.
+- **The list of the extension.** A listed video gets the full warning whatever its text says, so a rule alone does not
+  take the warning away from a video that the census has listed. The first run with v3.2 closes the ones it no longer flags
+  (`unflagged` in `survival.json`), the next run of each family writes its list without them, and the extension is built
+  after both.
+- **`claims.json`**: `ships.signalSet` is `v3.2`.
 
 ## Headline numbers, evaluation statistics and blocklist detail (review of 20 Dec 2026)
 
