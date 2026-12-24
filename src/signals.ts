@@ -81,12 +81,18 @@
 //         "undetected" still count, and so do links that open after ads). Pro Tools is also a program that can be cracked.
 //         On the 1,214 distinct videos of the two raw exports it changes no verdict and no signal. docs/DATA.md says what
 //         was read. No blind round has measured it yet.
+//   v3.3  two small notes fewer, and no new signal. Reading the small notes of one search for honest tutorials on 24 Dec 2026
+//         found two with nothing behind them: "Marketplace Pass: minecraft.net/…" read as the password of an archive, and "sin
+//         baneo" among the tags of an XP map for Fortnite. "No ban" alone now says nothing when the title offers no fake
+//         download and gives nothing away and the video hands out none; "undetected" and "no virus" count as before.
+//         On the 1,214 distinct videos of the two raw exports one control video loses the small note of the password, and
+//         nothing else changes. No blind round has measured it yet.
 // SIGNAL_SET is written into every census run, so a change of rules never looks like a change in the world.
 
 import { findCommands, type Command } from './command.ts';
 import { findLinks, hostOf, trimDots, trimEnd } from './defang.ts';
 
-export const SIGNAL_SET = 'v3.2';
+export const SIGNAL_SET = 'v3.3';
 
 export type SignalId =
   | 'run_command'
@@ -108,7 +114,7 @@ export interface Signal {
   label: string;
   /** The set that last changed this signal's rule (its words or hosts). How every signal reads the text (normalise())
    *  is not part of any rule. */
-  since: 'v1' | 'v2' | 'v2.1' | 'v2.2' | 'v2.3' | 'v3.0' | 'v3.1' | 'v3.2';
+  since: 'v1' | 'v2' | 'v2.1' | 'v2.2' | 'v2.3' | 'v3.0' | 'v3.1' | 'v3.2' | 'v3.3';
   /** Enough for the full warning on its own: it counts as two (v3.0; see scoreVideo). */
   strong?: true;
   /** Counts only beside another sign, never alone (v3.1; see scoreVideo). */
@@ -611,7 +617,8 @@ export const isChatHost = (host: string) => listed(CHAT_HOSTS, host);
 const hosts = (description: string) => linksIn(description).map((l) => hostOf(l.url)).filter((h): h is string => h !== null);
 
 // v2.1: "Battle Pass:", "Season Pass:", "Game Pass:" and "WiFi password:" are not archive passwords.
-const NOT_AN_ARCHIVE = 'battle|season|game|xbox|premium|vip|royal|party|wi-?fi';
+// v3.3: nor is "Marketplace Pass: minecraft.net/…".
+const NOT_AN_ARCHIVE = 'battle|season|game|marketplace|xbox|premium|vip|royal|party|wi-?fi';
 // v3.1: "Password: none" locks nothing.
 const NO_PASSWORD = '(?!(?:none|n/a|not? (?:needed|required|password|need)|ninguna|no (?:hay|tiene|lleva|necesita))\\b)';
 const PASSWORD = new RegExp(
@@ -1098,7 +1105,7 @@ export const SIGNALS: Signal[] = [
   {
     id: 'archive_password',
     label: 'Gives a password for a locked archive',
-    since: 'v3.1',
+    since: 'v3.3',
     // "Password: 2026", "Archive passcode: 1234", "Key for Unzip: x", "PASS: 1515", "Contraseña del archivo: 1234". A
     // colon or "=" is required, so "never type your password" does not match.
     test: (_t, d) => anyKept([PASSWORD, PASSWORD_ES, ...PASSWORD_PACKED], d),
@@ -1131,7 +1138,7 @@ export const SIGNALS: Signal[] = [
   {
     id: 'undetected_claim',
     label: 'Promises "undetected", "no ban" or "virus free"',
-    since: 'v3.0',
+    since: 'v3.3',
     test: (t, d) => any(PROMISES, t) || any(PROMISES, d),
     marks: PROMISES,
   },
@@ -1481,6 +1488,13 @@ function onlyAdvertises(title: string, description: string, signals: readonly Si
   if (PAID_GIVEN(title) || any(PROMISES, without(title)) || any(PROMISES, without(description))) return false;
   return ordinaryLinks(title, description, ['link_shortener']).length === 0;
 }
+/** "No ban" and nothing else, under a title that offers no fake download and gives nothing away, in a video that hands out none
+ *  (v3.3): what the tags of an XP map for Fortnite say. "Undetected" and "no virus" are not about the rules of a game, and still count. */
+const NO_BAN = unicode(`${W0}(?:no ban|anti-?ban(?:eo)?|sin (?:riesgo de )?ban(?:eos?|s)?)${W1}`);
+function onlyNoBan(title: string, description: string, signals: readonly SignalId[]): boolean {
+  if (signals.length !== 1 || signals[0] !== 'undetected_claim' || baitTitle(title) || any([GIVEN], title) || handsOut(title, description)) return false;
+  return [title, description].every((text) => !any(PROMISES, readings(text).map((r) => r.text.replace(fresh(NO_BAN), ' ')).join('\n')));
+}
 /** "Mirror 1", "Mirror 2": the same file in several places, which class notes do not need. */
 const MIRRORS = unicode(`${W0}(?:mirrors?|espejos?)(?: ?(?:links?|download|descarga|\\d))?\\s{0,2}[:：–—-]`, 'iu');
 
@@ -1499,7 +1513,7 @@ export const scoreOf = (ids: readonly SignalId[]): number => ids.reduce((n, id) 
  */
 export function scoreVideo(title: string, description: string): Score {
   let signals = plainSigns(title, description);
-  if (onlyWarns(title, description, signals)) signals = [];
+  if (onlyWarns(title, description, signals) || onlyNoBan(title, description, signals)) signals = [];
   else if (signals.length > 0 && signals.every((id) => ONLY_LINKS.has(id))) signals = ordinaryLinks(title, description, signals);
   else if (onlyAdvertises(title, description, signals)) signals = any(PROMISES, title) ? ['undetected_claim'] : [];
   signals.push(...titleSigns(title, description, signals));

@@ -16,7 +16,7 @@
   "census is the free-cheat searches and downloads the searches for other fake downloads: say which one a number belongs to, never add them up or draw them as one trend (one video can be in both), and never quote the evaluation for downloads, which it did not measure. Its topics overlap: never add them up either."
  ],
  "ships": {
-  "signalSet": "v3.2",
+  "signalSet": "v3.3",
   "warningAt": 2,
   "cautionAt": 1,
   "evaluated": false,

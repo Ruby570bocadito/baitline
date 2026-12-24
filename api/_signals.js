@@ -871,7 +871,7 @@ function quoteCommand(text, max) {
 }
 
 // src/signals.ts
-var SIGNAL_SET = "v3.2";
+var SIGNAL_SET = "v3.3";
 var INVISIBLE = /\p{Default_Ignorable_Code_Point}/u;
 var BLANK = /[\t\p{Zs}\u2800\u115F\u1160\u3164\uFFA0]/u;
 var APOSTROPHE = /[\u0060\u00B4\u02BB\u02BC\u2018\u2019\u201B\u2032\uFF07]/u;
@@ -1274,7 +1274,7 @@ var isShortener = (host) => listed(SHORTENERS, host);
 var isFileHost = (host) => listed(FILE_HOSTS, host);
 var isChatHost = (host) => listed(CHAT_HOSTS, host);
 var hosts = (description) => linksIn(description).map((l) => hostOf(l.url)).filter((h) => h !== null);
-var NOT_AN_ARCHIVE = "battle|season|game|xbox|premium|vip|royal|party|wi-?fi";
+var NOT_AN_ARCHIVE = "battle|season|game|marketplace|xbox|premium|vip|royal|party|wi-?fi";
 var NO_PASSWORD = "(?!(?:none|n/a|not? (?:needed|required|password|need)|ninguna|no (?:hay|tiene|lleva|necesita))\\b)";
 var PASSWORD = new RegExp(
   `\\b(?<!(?:${NOT_AN_ARCHIVE}) )(pass(?:word|code)?|pwd|key for unzip|archive (?:key|pass(?:word|code)?))\\s*[:\uFF1A=]\\s*${NO_PASSWORD}\\S+`,
@@ -1598,7 +1598,7 @@ var SIGNALS = [
   {
     id: "archive_password",
     label: "Gives a password for a locked archive",
-    since: "v3.1",
+    since: "v3.3",
     // "Password: 2026", "Archive passcode: 1234", "Key for Unzip: x", "PASS: 1515", "Contraseña del archivo: 1234". A
     // colon or "=" is required, so "never type your password" does not match.
     test: (_t, d) => anyKept([PASSWORD, PASSWORD_ES, ...PASSWORD_PACKED], d),
@@ -1631,7 +1631,7 @@ var SIGNALS = [
   {
     id: "undetected_claim",
     label: 'Promises "undetected", "no ban" or "virus free"',
-    since: "v3.0",
+    since: "v3.3",
     test: (t, d) => any(PROMISES, t) || any(PROMISES, d),
     marks: PROMISES
   },
@@ -1927,13 +1927,18 @@ function onlyAdvertises(title, description, signals) {
   if (PAID_GIVEN(title) || any(PROMISES, without(title)) || any(PROMISES, without(description))) return false;
   return ordinaryLinks(title, description, ["link_shortener"]).length === 0;
 }
+var NO_BAN = unicode(`${W02}(?:no ban|anti-?ban(?:eo)?|sin (?:riesgo de )?ban(?:eos?|s)?)${W12}`);
+function onlyNoBan(title, description, signals) {
+  if (signals.length !== 1 || signals[0] !== "undetected_claim" || baitTitle(title) || any([GIVEN], title) || handsOut(title, description)) return false;
+  return [title, description].every((text) => !any(PROMISES, readings(text).map((r) => r.text.replace(fresh(NO_BAN), " ")).join("\n")));
+}
 var MIRRORS = unicode(`${W02}(?:mirrors?|espejos?)(?: ?(?:links?|download|descarga|\\d))?\\s{0,2}[:\uFF1A\u2013\u2014-]`, "iu");
 var STRONG = new Set(SIGNALS.filter((s) => s.strong).map((s) => s.id));
 var isStrong = (id) => STRONG.has(id);
 var scoreOf = (ids) => ids.reduce((n, id) => n + (isStrong(id) ? 2 : 1), 0);
 function scoreVideo(title, description) {
   let signals = plainSigns(title, description);
-  if (onlyWarns(title, description, signals)) signals = [];
+  if (onlyWarns(title, description, signals) || onlyNoBan(title, description, signals)) signals = [];
   else if (signals.length > 0 && signals.every((id) => ONLY_LINKS.has(id))) signals = ordinaryLinks(title, description, signals);
   else if (onlyAdvertises(title, description, signals)) signals = any(PROMISES, title) ? ["undetected_claim"] : [];
   signals.push(...titleSigns(title, description, signals));

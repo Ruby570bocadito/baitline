@@ -1,9 +1,10 @@
-// Signal set v3.2 (24 Dec 2026): five honest videos that v3.1 warned on, found by reading its warnings one by one, and the
-// videos like them. A crack in a picture is no cracked program; a free program that does what a paid one does is not the paid
-// one "for free"; and "100% safe" beside an everyday short link is advertising. Every video here is made up.
+// The rules set v3.2 brought (24 Dec 2026), as the current set keeps them (test/signals-v33.test.ts): five honest videos that
+// v3.1 warned on, found by reading its warnings one by one, and the videos like them. A crack in a picture is no cracked
+// program; a free program that does what a paid one does is not the paid one "for free"; and "100% safe" beside an everyday
+// short link is advertising. Every video here is made up.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SIGNALS, SIGNAL_SET, offerSpan, scoreVideo } from '../src/signals.ts';
+import { offerSpan, scoreVideo } from '../src/signals.ts';
 import { FROZEN } from '../analysis/frozen/index.ts';
 import { HONEST } from './helpers/honest-videos.ts';
 import { NO_RAW, rawExports } from './helpers/raw-exports.ts';
@@ -15,9 +16,10 @@ const PLACE = 'Link in the pinned comment';
 /** Everything a video could carry that would turn a title that offers a download into a warning. */
 const HAND_OUTS = [`Download: ${SITE}`, SITE, PLACE, 'https://bit.ly/fixture', 'Password: 1234', '100% undetected'];
 
-test('v3.2 is the current set: the signals of v3.1, none added and none taken away', () => {
+test('v3.2 has the signals of v3.1, none added and none taken away', () => {
+  const { SIGNALS, SIGNAL_SET } = FROZEN['v3.2'];
   assert.equal(SIGNAL_SET, 'v3.2');
-  const shape = (s: (typeof SIGNALS)[number]) => [s.id, s.label, s.strong ?? false, s.beside ?? false];
+  const shape = (s: { id: string; label: string; strong?: boolean; beside?: boolean }) => [s.id, s.label, s.strong ?? false, s.beside ?? false];
   assert.deepEqual(SIGNALS.map(shape), FROZEN['v3.1'].SIGNALS.map(shape));
   // The rules that read a title changed; the others are as they were.
   assert.deepEqual(SIGNALS.filter((s) => s.since === 'v3.2').map((s) => s.id), ['disable_antivirus', 'link_in_pinned_comment', 'chat_download', 'talks_to_ai', 'bait_title', 'download_link']);
@@ -121,12 +123,12 @@ test('honest videos that share words with the lures: none gets the full warning'
 
 // The private raw exports, where they are on this machine: counts only. No video, title or label of run 2026-12-20T1529, kept
 // for the blind round, was read for v3.2 (docs/ROUND2.md).
-test('on the distinct videos of the two raw exports: what v3.2 changes against frozen v3.1 (counts only, docs/DATA.md)', { skip: NO_RAW }, () => {
+test('on the distinct videos of the two raw exports: what frozen v3.2 changes against frozen v3.1 (counts only, docs/DATA.md)', { skip: NO_RAW }, () => {
   const count = { lures: { videos: 0, before: 0, after: 0, changed: 0 }, control: { videos: 0, before: 0, after: 0, changed: 0 } };
   for (const v of rawExports().videos) {
     const c = count[v.group === 'control' ? 'control' : 'lures'];
     const before = FROZEN['v3.1'].scoreVideo(v.title, v.description);
-    const after = scoreVideo(v.title, v.description);
+    const after = FROZEN['v3.2'].scoreVideo(v.title, v.description);
     c.videos++;
     if (before.verdict === 'lure') c.before++;
     if (after.verdict === 'lure') c.after++;

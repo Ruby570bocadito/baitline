@@ -1,7 +1,7 @@
 // Writes api/_signals.js: the signal code /api/video runs, bundled from the TypeScript sources into one plain JavaScript
 // module. Vercel runs the files of api/ as plain JavaScript and the deploy folder holds no src/ or extension/, so the
 // function cannot import the .ts files the census and the extension use; this bundle is those same files, nothing
-// added: src/signals.ts (the rules, signal set v3.2), src/command.ts (commands), src/defang.ts (links) and the extension's
+// added: src/signals.ts (the rules, signal set v3.3), src/command.ts (commands), src/defang.ts (links) and the extension's
 // quotes (extension/src/logic.ts evidence(): which lines a warning quotes, and how).
 //
 //   npm run build:api              writes api/_signals.js
