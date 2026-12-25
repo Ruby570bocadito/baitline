@@ -2,11 +2,11 @@
  "about": "Removal as a weak external label: how many videos of one census run YouTube removed in the weeks after it, by Baitline's verdict at that run, without the lures the author reported by hand. Written by analysis/survival.ts from the private removal cohort (census/cohort.ts); counts only, never a video.",
  "run": "2026-12-21T0928",
  "drawnOn": "2026-12-21",
- "lastCheck": "2026-12-24",
+ "lastCheck": "2026-12-25",
  "signalSet": "v2.5",
  "querySet": "q2",
  "followDays": 28,
- "daysFollowed": 3.3,
+ "daysFollowed": 3.9,
  "primaryDay": 21,
  "sampling": "every census lure of the run (a random 250 if there were more), a random 75 of its suspicious census videos (1 signal) and a random 75 of its clean ones (no signal); the group is Baitline's verdict at that run (signal set v2.5) and never changes; videos found only by the control searches are not in it",
  "outcome": "a video counts as removed at the first census that found it no longer public (deleted by YouTube or by its uploader, made private or unlisted, or its channel removed), whoever removed it; one found public again counts as up. byDay counts each group 7, 14, 21, 28 days after the draw (a census within 3 hours counts as that day), null until the follow-up gets there. ci95 is exact with the channel as the cluster: Clopper–Pearson at an effective sample size (effectiveN) between the number of channels and of videos, from the variance of the share between channels (Korn and Graubard); with no removal, or all removed, it is the number of channels",
@@ -76,7 +76,7 @@
   },
   "scope": "the flagged lures without those that share a channel with a lure of the report experiment (inside the drawing run): YouTube often acts on a scam by closing the whole channel, so a report can remove videos nobody reported"
  },
- "status": "too early: 3.3 days of follow-up of the 21 the comparison needs",
+ "status": "too early: 3.9 days of follow-up of the 21 the comparison needs",
  "scope": "removal is a weak signal: YouTube removes videos for many reasons (spam, scams, copyright, the uploader deleting or hiding them) and leaves many lures up. A higher removal share among flagged videos than among the others is agreement with YouTube, from outside Baitline and outside any AI model; it is not a measure of precision or recall, and the groups differ in more than the verdict (age, views, channels)",
  "earlier": []
 }
