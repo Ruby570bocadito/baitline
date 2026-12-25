@@ -23,7 +23,7 @@
   "scope": "the live signal set (src/signals.ts) and the extension's operating points: a warning at 2 or more signals, or at one strong signal (a command to paste and run, which counts as two), and a caution note at 1. Not evaluated: the evaluation measured another set (evaluation.signalSet)"
  },
  "sources": {
-  "census": "latest.json and the run file 2026-12-24T1720.json",
+  "census": "latest.json and the run file 2026-12-25T1957.json",
   "downloads": "latest-downloads.json and the run file 2026-12-25T0623.json",
   "network": "network.json",
   "evaluation": "evaluation.json (round 1)",
@@ -34,71 +34,71 @@
   "reports": "reports.json"
  },
  "census": {
-  "run": "2026-12-24T1720",
-  "date": "2026-12-24T17:20:49.373Z",
+  "run": "2026-12-25T1957",
+  "date": "2026-12-25T19:57:03.508Z",
   "searches": 20,
   "windowDays": 60,
   "region": "US",
-  "signalSet": "v3.2",
+  "signalSet": "v3.3",
   "querySet": "q2",
   "rule": "a video is flagged as a lure at 2 or more signals of the signal set the run used; since v3.0 a strong signal, a command to paste and run, counts as two",
   "videosSeen": {
-   "value": 790,
+   "value": 789,
    "scope": "distinct videos returned by the 20 census searches for free cheats, executors and Robux, asked as from the United States (YouTube answers a search differently by country), published in the 60 days before the run; videos found only by the control searches are not counted"
   },
   "lures": {
-   "value": 425,
-   "of": 790,
-   "share": 0.538,
+   "value": 420,
+   "of": 789,
+   "share": 0.532,
    "scope": "videos Baitline flagged as lures (its verdict, not a label). The blind evaluation of this kind of flag: see evaluation.precision; most lures are not flagged (evaluation.recall)"
   },
   "viewsOnLures": {
-   "value": 4748621,
-   "of": 425,
+   "value": 5195020,
+   "of": 420,
    "scope": "sum of the view counts of the flagged lures at the time of the run: views, not people, and never infections"
   },
   "medianViewsPerLure": {
-   "value": 1405,
-   "of": 425,
+   "value": 1440.5,
+   "of": 420,
    "scope": "median view count of the flagged lures: a typical lure is small"
   },
   "top7ShareOfViews": {
-   "value": 0.26,
-   "views": 1236361,
-   "of": 4748621,
+   "value": 0.25,
+   "views": 1296655,
+   "of": 5195020,
    "scope": "share of the views on flagged lures held by the 7 most-viewed lures: the views total is driven by a few videos"
   },
   "luresHoldingHalfOfViews": {
-   "value": 24,
-   "of": 425,
+   "value": 25,
+   "of": 420,
    "scope": "fewest flagged lures that together hold half of the views on lures"
   },
   "topChannelShareOfViews": {
-   "value": 0.2,
-   "of": 4748621,
+   "value": 0.16,
+   "of": 5195020,
    "scope": "share of the views on flagged lures held by the one channel with the most (never named), to two decimals; no views and no video count of a single channel are published, as they would help identify it (docs/DATA.md)"
   },
   "top2ChannelsShareOfViews": {
-   "value": 0.35,
-   "videos": 36,
-   "of": 4748621,
+   "value": 0.32,
+   "videos": 33,
+   "of": 5195020,
    "scope": "share of the views on flagged lures held by the two channels with the most, to two decimals; videos: their flagged lures together (never per channel)"
   },
   "sharedTemplates": {
-   "value": 33,
-   "channels": 164,
-   "luresWithTemplate": 423,
-   "of": 425,
+   "value": 32,
+   "channels": 153,
+   "luresWithTemplate": 418,
+   "of": 420,
    "largest": {
     "id": "t1",
-    "channels": 27,
-    "videos": 27,
-    "views": 1500
+    "channels": 29,
+    "videos": 29,
+    "views": 1700
    },
    "mostViewed": {
-    "id": "t5",
+    "id": "t4",
     "channels": 11,
-    "videos": 40,
+    "videos": 41,
     "views": 1600000
    },
    "method": "MinHash (64 hashes) of 5-word shingles of the description with links, hosts, handles, password values, numbers and punctuation removed; one template = estimated Jaccard similarity of at least 0.5",
@@ -106,29 +106,29 @@
   },
   "coordination": {
    "rule": "channels joined by a download link or a description template that 2 or more of them share",
-   "channels": 189,
+   "channels": 181,
    "groups": 22,
    "largest": {
-    "channels": 62,
-    "videos": 159,
-    "views": 2200000
+    "channels": 63,
+    "videos": 63,
+    "views": 3100
    },
    "scope": "channels joined by a download link or a description template that 2 or more of them share, from network.json: how many channels, in how many groups, and the largest group (views rounded); never named"
   },
   "largestSharedLink": {
-   "channels": 43,
+   "channels": 34,
    "destinations": 1,
-   "views": 3200,
+   "views": 2700,
    "scope": "the largest group of channels tied by one download link (destinations: how many links tie them), from network.json; views rounded"
   },
   "mostViewedTemplateShareOfViews": {
-   "value": 0.344,
+   "value": 0.3,
    "channels": 11,
-   "videos": 40,
-   "of": 4748621,
+   "videos": 41,
+   "of": 5195020,
    "topTwoChannels": {
-    "share": 0.82,
-    "videos": 22,
+    "share": 0.81,
+    "videos": 21,
     "scope": "the share of this template's views held by its two channels with the most views (to two decimals), and how many of its videos they hold together (never per channel); the other channels hold the rest. Quote the number of channels together with this share (\"N channels; 2 of them hold X% of its views\"), never as if the channels shared it equally"
    },
    "scope": "share of the views on flagged lures held by the most-viewed description template shared by 2 or more channels, computed exactly from the private run file (census/templates.ts); only shares are published, not its views"
@@ -137,23 +137,23 @@
    "querySet": "q2",
    "searches": 5,
    "flaggedFoundBySpanish": {
-    "value": 153,
-    "of": 425
+    "value": 159,
+    "of": 420
    },
    "flaggedOnlyBySpanish": {
-    "value": 53,
-    "of": 425
+    "value": 58,
+    "of": 420
    },
    "languageOfDescription": null,
    "scope": "flagged lures that at least one of the 5 Spanish census searches of query set q2 found, and those that only Spanish searches found (an English search may also have found the others). The language of the descriptions is not recorded in the run file, so these counts say which searches found a lure, not which language it is written in"
   },
   "lureChannels": {
-   "value": 266,
+   "value": 275,
    "scope": "distinct channels with at least one flagged lure in this run (many are hijacked accounts of real creators: never named)"
   },
   "controlFlagged": {
-   "value": 1,
-   "of": 330,
+   "value": 3,
+   "of": 329,
    "scope": "videos found only by the control searches (legitimate tutorials) that Baitline flagged; most were never labelled, so this is not a false-alarm rate (see evaluation.controlFalseAlarms)"
   }
  },
@@ -336,16 +336,16 @@
   "survival": {
    "tracked": 101,
    "withPublishDate": 98,
-   "removed": 2,
+   "removed": 3,
    "followUp": {
     "from": "2026-12-22T21:33:02.702Z",
-    "to": "2026-12-25T06:23:24.758Z",
-    "days": 2.4,
-    "hours": 56.8
+    "to": "2026-12-25T19:57:03.508Z",
+    "days": 2.9,
+    "hours": 70.4
    },
    "curve": false,
    "medianDaysUp": null,
-   "status": "too early: 2 removals in 2.4 days of follow-up, so no survival number can be quoted yet",
+   "status": "too early: 3 removals in 2.9 days of follow-up, so no survival number can be quoted yet",
    "scope": "lures tracked by the census since they were first seen; a lure counts as removed when a later census no longer finds it public",
    "afterFlagged": {
     "medianDays": null,
@@ -745,28 +745,28 @@
   }
  },
  "survival": {
-  "tracked": 585,
-  "withPublishDate": 585,
-  "removed": 26,
+  "tracked": 684,
+  "withPublishDate": 684,
+  "removed": 29,
   "followUp": {
    "from": "2026-12-21T09:28:27.147Z",
-   "to": "2026-12-25T06:23:24.758Z",
-   "days": 3.9,
-   "hours": 92.9
+   "to": "2026-12-25T19:57:03.508Z",
+   "days": 4.4,
+   "hours": 106.5
   },
   "curve": true,
-  "medianDaysUp": 22.8,
-  "status": "half of the lures were still up 22.8 days after publication (Kaplan–Meier with delayed entry, steps with at least 10 lures at risk)",
+  "medianDaysUp": 25.2,
+  "status": "half of the lures were still up 25.2 days after publication (Kaplan–Meier with delayed entry, steps with at least 10 lures at risk)",
   "scope": "lures tracked by the census since they were first seen; a lure counts as removed when a later census no longer finds it public",
   "afterFlagged": {
    "medianDays": null,
    "stillUp": [],
-   "lures": 585,
+   "lures": 684,
    "scope": "Kaplan–Meier on days since the census first flagged each lure (every lure enters when it is flagged; a lure that stops being a lure is censored there): medianDays is when half had been removed, null until it happens; stillUp is the share still up 7, 14, 21 and 28 days after the flag, given only for days that at least 10 lures were followed"
   },
   "viewsGainedAfterFlagged": {
    "value": null,
-   "lures": 585,
+   "lures": 684,
    "scope": "views, not people, and never infections: the views the tracked lures gained between the census that first flagged each one and the last census that saw it up (about 30 days at most per lure), summed over the lures that have both counts (lures); null until the census has followed lures for 7 days"
   },
   "sentence": null
@@ -825,7 +825,7 @@
  "removalLabel": {
   "run": "2026-12-21T0928",
   "drawnOn": "2026-12-21",
-  "daysFollowed": 3.9,
+  "daysFollowed": 4.4,
   "primaryDay": 21,
   "reportedExcluded": 23,
   "groups": {
@@ -847,7 +847,7 @@
     "followed": 75,
     "channels": 65,
     "population": 371,
-    "removedSoFar": 1,
+    "removedSoFar": 2,
     "atPrimaryDay": null
    }
   },
@@ -855,7 +855,7 @@
    "excluded": 55,
    "atPrimaryDay": null
   },
-  "status": "too early: 3.9 days of follow-up of the 21 the comparison needs",
+  "status": "too early: 4.4 days of follow-up of the 21 the comparison needs",
   "scope": "removal is a weak signal: YouTube removes videos for many reasons (spam, scams, copyright, the uploader deleting or hiding them) and leaves many lures up. A higher removal share among flagged videos than among the others is agreement with YouTube, from outside Baitline and outside any AI model; it is not a measure of precision or recall, and the groups differ in more than the verdict (age, views, channels). The lures the author reported by hand are left out (reportedExcluded); intervals treat a channel's videos as one cluster"
  },
  "reportExperiment": {
