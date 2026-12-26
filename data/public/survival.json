@@ -1,206 +1,314 @@
 {
- "generatedAt": "2026-12-25T19:57:03.508Z",
+ "generatedAt": "2026-12-26T13:24:11.046Z",
  "scale": "days since publication",
  "trackingSince": "2026-12-21T09:28:27.147Z",
  "tracked": 684,
  "missingPublishDate": 0,
- "removed": 29,
- "stillUp": 655,
+ "removed": 47,
+ "stillUp": 637,
  "cleaned": 0,
  "unflagged": 0,
- "medianDaysUp": 25.2,
+ "medianDaysUp": 11.1,
  "steps": [
   {
    "day": 0.5,
-   "survival": 0.971,
-   "atRisk": 34,
+   "survival": 0.982,
+   "atRisk": 56,
    "removed": 1
   },
   {
    "day": 0.8,
-   "survival": 0.946,
-   "atRisk": 40,
+   "survival": 0.967,
+   "atRisk": 65,
    "removed": 1
   },
   {
    "day": 0.8,
-   "survival": 0.922,
-   "atRisk": 39,
+   "survival": 0.952,
+   "atRisk": 64,
    "removed": 1
   },
   {
    "day": 0.8,
-   "survival": 0.898,
-   "atRisk": 38,
+   "survival": 0.937,
+   "atRisk": 63,
+   "removed": 1
+  },
+  {
+   "day": 1,
+   "survival": 0.924,
+   "atRisk": 74,
    "removed": 1
   },
   {
    "day": 1.2,
-   "survival": 0.881,
-   "atRisk": 53,
+   "survival": 0.908,
+   "atRisk": 59,
    "removed": 1
   },
   {
    "day": 1.3,
-   "survival": 0.864,
-   "atRisk": 52,
+   "survival": 0.892,
+   "atRisk": 56,
    "removed": 1
   },
   {
    "day": 1.3,
-   "survival": 0.847,
-   "atRisk": 51,
+   "survival": 0.876,
+   "atRisk": 55,
    "removed": 1
   },
   {
    "day": 1.3,
-   "survival": 0.83,
-   "atRisk": 49,
+   "survival": 0.861,
+   "atRisk": 57,
    "removed": 1
   },
   {
    "day": 1.9,
-   "survival": 0.811,
-   "atRisk": 45,
+   "survival": 0.846,
+   "atRisk": 59,
    "removed": 1
   },
   {
    "day": 2,
-   "survival": 0.793,
-   "atRisk": 45,
+   "survival": 0.832,
+   "atRisk": 59,
    "removed": 1
   },
   {
    "day": 2.1,
-   "survival": 0.775,
-   "atRisk": 43,
+   "survival": 0.817,
+   "atRisk": 55,
+   "removed": 1
+  },
+  {
+   "day": 2.5,
+   "survival": 0.803,
+   "atRisk": 58,
+   "removed": 1
+  },
+  {
+   "day": 2.5,
+   "survival": 0.789,
+   "atRisk": 58,
+   "removed": 1
+  },
+  {
+   "day": 2.8,
+   "survival": 0.776,
+   "atRisk": 60,
+   "removed": 1
+  },
+  {
+   "day": 2.8,
+   "survival": 0.762,
+   "atRisk": 59,
    "removed": 1
   },
   {
    "day": 3.4,
-   "survival": 0.754,
-   "atRisk": 38,
-   "removed": 1
-  },
-  {
-   "day": 4.7,
-   "survival": 0.737,
-   "atRisk": 44,
-   "removed": 1
-  },
-  {
-   "day": 5.2,
-   "survival": 0.724,
+   "survival": 0.748,
    "atRisk": 54,
    "removed": 1
   },
   {
+   "day": 4,
+   "survival": 0.732,
+   "atRisk": 45,
+   "removed": 1
+  },
+  {
+   "day": 4,
+   "survival": 0.715,
+   "atRisk": 44,
+   "removed": 1
+  },
+  {
+   "day": 4.7,
+   "survival": 0.703,
+   "atRisk": 58,
+   "removed": 1
+  },
+  {
+   "day": 4.9,
+   "survival": 0.692,
+   "atRisk": 63,
+   "removed": 1
+  },
+  {
    "day": 5.2,
-   "survival": 0.71,
-   "atRisk": 55,
+   "survival": 0.681,
+   "atRisk": 68,
+   "removed": 1
+  },
+  {
+   "day": 5.2,
+   "survival": 0.671,
+   "atRisk": 68,
    "removed": 1
   },
   {
    "day": 5.3,
-   "survival": 0.697,
-   "atRisk": 53,
+   "survival": 0.661,
+   "atRisk": 67,
    "removed": 1
   },
   {
    "day": 5.4,
-   "survival": 0.684,
-   "atRisk": 52,
+   "survival": 0.651,
+   "atRisk": 66,
    "removed": 1
   },
   {
    "day": 5.4,
-   "survival": 0.671,
-   "atRisk": 53,
+   "survival": 0.642,
+   "atRisk": 67,
+   "removed": 1
+  },
+  {
+   "day": 5.4,
+   "survival": 0.632,
+   "atRisk": 67,
+   "removed": 1
+  },
+  {
+   "day": 5.5,
+   "survival": 0.622,
+   "atRisk": 66,
    "removed": 1
   },
   {
    "day": 5.6,
-   "survival": 0.659,
-   "atRisk": 55,
+   "survival": 0.614,
+   "atRisk": 70,
    "removed": 1
   },
   {
    "day": 5.7,
-   "survival": 0.647,
-   "atRisk": 55,
+   "survival": 0.605,
+   "atRisk": 75,
+   "removed": 1
+  },
+  {
+   "day": 5.8,
+   "survival": 0.597,
+   "atRisk": 74,
+   "removed": 1
+  },
+  {
+   "day": 6.3,
+   "survival": 0.589,
+   "atRisk": 71,
+   "removed": 1
+  },
+  {
+   "day": 6.5,
+   "survival": 0.58,
+   "atRisk": 64,
+   "removed": 1
+  },
+  {
+   "day": 6.8,
+   "survival": 0.571,
+   "atRisk": 64,
    "removed": 1
   },
   {
    "day": 7.3,
-   "survival": 0.628,
-   "atRisk": 34,
+   "survival": 0.561,
+   "atRisk": 58,
+   "removed": 1
+  },
+  {
+   "day": 7.3,
+   "survival": 0.551,
+   "atRisk": 56,
    "removed": 1
   },
   {
    "day": 8.8,
-   "survival": 0.608,
-   "atRisk": 32,
+   "survival": 0.536,
+   "atRisk": 38,
    "removed": 1
   },
   {
    "day": 9.3,
-   "survival": 0.578,
-   "atRisk": 20,
+   "survival": 0.519,
+   "atRisk": 32,
+   "removed": 1
+  },
+  {
+   "day": 10,
+   "survival": 0.501,
+   "atRisk": 28,
+   "removed": 1
+  },
+  {
+   "day": 11.1,
+   "survival": 0.483,
+   "atRisk": 28,
    "removed": 1
   },
   {
    "day": 11.5,
-   "survival": 0.55,
-   "atRisk": 21,
+   "survival": 0.465,
+   "atRisk": 27,
+   "removed": 1
+  },
+  {
+   "day": 13.1,
+   "survival": 0.452,
+   "atRisk": 35,
    "removed": 1
   },
   {
    "day": 22.8,
-   "survival": 0.533,
-   "atRisk": 32,
+   "survival": 0.442,
+   "atRisk": 45,
    "removed": 1
   },
   {
    "day": 22.8,
-   "survival": 0.516,
-   "atRisk": 31,
+   "survival": 0.432,
+   "atRisk": 44,
    "removed": 1
   },
   {
    "day": 25.2,
-   "survival": 0.485,
-   "atRisk": 17,
-   "removed": 1
-  },
-  {
-   "day": 27.1,
-   "survival": 0.466,
+   "survival": 0.414,
    "atRisk": 25,
    "removed": 1
   },
   {
+   "day": 27.1,
+   "survival": 0.4,
+   "atRisk": 29,
+   "removed": 1
+  },
+  {
    "day": 55,
-   "survival": 0.451,
-   "atRisk": 32,
+   "survival": 0.39,
+   "atRisk": 40,
    "removed": 1
   }
  ],
- "observedDays": 4.4,
- "observedHours": 106.5,
+ "observedDays": 5.2,
+ "observedHours": 123.9,
  "followUp": {
   "from": "2026-12-21T09:28:27.147Z",
-  "to": "2026-12-25T19:57:03.508Z"
+  "to": "2026-12-26T13:24:11.046Z"
  },
  "minAtRisk": 10,
  "removedOffCurve": 0,
  "curveFrom": 0.5,
- "longestObservedDays": 4.4,
+ "longestObservedDays": 5.2,
  "afterFlagged": {
   "scale": "days since the census first flagged the lure",
   "lures": 684,
   "medianDays": null,
   "stillUp": [],
-  "longestDays": 4.4
+  "longestDays": 5.2
  },
  "viewsGainedAfterFlagged": {
   "value": null,
@@ -210,37 +318,37 @@
   "rule": "views at each lure's last sighting minus its views when the census first flagged it, summed over the tracked lures that have both (for at most about 30 days after its flag: then its own numbers are dropped and its gain is kept in a sum); null until the census has followed lures for 7 days and 10 lures count"
  },
  "downloads": {
-  "generatedAt": "2026-12-25T19:57:03.508Z",
+  "generatedAt": "2026-12-26T13:24:11.046Z",
   "scale": "days since publication",
   "trackingSince": "2026-12-22T21:33:02.702Z",
-  "tracked": 98,
+  "tracked": 106,
   "missingPublishDate": 0,
   "removed": 3,
-  "stillUp": 95,
+  "stillUp": 103,
   "cleaned": 0,
   "unflagged": 3,
   "medianDaysUp": null,
   "steps": [],
-  "observedDays": 2.9,
-  "observedHours": 70.4,
+  "observedDays": 3.7,
+  "observedHours": 87.9,
   "followUp": {
    "from": "2026-12-22T21:33:02.702Z",
-   "to": "2026-12-25T19:57:03.508Z"
+   "to": "2026-12-26T13:24:11.046Z"
   },
   "minAtRisk": 10,
   "removedOffCurve": 3,
   "curveFrom": null,
-  "longestObservedDays": 2.9,
+  "longestObservedDays": 3.7,
   "afterFlagged": {
    "scale": "days since the census first flagged the lure",
-   "lures": 98,
+   "lures": 106,
    "medianDays": null,
    "stillUp": [],
-   "longestDays": 2.9
+   "longestDays": 3.7
   },
   "viewsGainedAfterFlagged": {
    "value": null,
-   "lures": 98,
+   "lures": 106,
    "archived": 0,
    "minFollowUpDays": 7,
    "rule": "views at each lure's last sighting minus its views when the census first flagged it, summed over the tracked lures that have both (for at most about 30 days after its flag: then its own numbers are dropped and its gain is kept in a sum); null until the census has followed lures for 7 days and 10 lures count"

@@ -1,61 +1,61 @@
 {
- "run": "2026-12-25T0623",
- "generatedAt": "2026-12-25T06:23:24.758Z",
- "lureVideos": 81,
- "lureChannels": 78,
- "channelsInSharedClusters": 17,
+ "run": "2026-12-26T1324",
+ "generatedAt": "2026-12-26T13:24:11.046Z",
+ "lureVideos": 73,
+ "lureChannels": 70,
+ "channelsInSharedClusters": 14,
  "sharedDestinations": 4,
  "largestCluster": {
-  "channels": 6,
+  "channels": 4,
   "destinations": 1,
-  "views": 330
+  "views": 590
  },
  "clusters": [
   {
-   "channels": 6,
+   "channels": 4,
+   "destinations": 1,
+   "views": 590
+  },
+  {
+   "channels": 4,
    "destinations": 1,
    "views": 330
-  },
-  {
-   "channels": 4,
-   "destinations": 1,
-   "views": 550
-  },
-  {
-   "channels": 4,
-   "destinations": 1,
-   "views": 290
   },
   {
    "channels": 3,
    "destinations": 1,
    "views": 380
+  },
+  {
+   "channels": 3,
+   "destinations": 1,
+   "views": 270
   }
  ],
  "nodes": [
   {
    "id": "d:1",
    "kind": "destination",
-   "host": "share[.]google",
-   "channels": 6,
-   "videos": 6,
-   "views": 330
+   "host": "other site",
+   "channels": 4,
+   "videos": 4,
+   "views": 590
   },
   {
    "id": "d:2",
    "kind": "destination",
-   "host": "other site",
+   "host": "share[.]google",
    "channels": 4,
    "videos": 4,
-   "views": 550
+   "views": 330
   },
   {
    "id": "d:3",
    "kind": "destination",
    "host": "share[.]google",
-   "channels": 4,
-   "videos": 4,
-   "views": 290
+   "channels": 3,
+   "videos": 3,
+   "views": 380
   },
   {
    "id": "d:4",
@@ -63,7 +63,7 @@
    "host": "share[.]google",
    "channels": 3,
    "videos": 3,
-   "views": 380
+   "views": 270
   },
   {
    "id": "c:1",
@@ -83,7 +83,7 @@
   {
    "id": "c:4",
    "kind": "channel",
-   "oldQuiet": false
+   "oldQuiet": true
   },
   {
    "id": "c:5",
@@ -93,7 +93,7 @@
   {
    "id": "c:6",
    "kind": "channel",
-   "oldQuiet": false
+   "oldQuiet": true
   },
   {
    "id": "c:7",
@@ -113,7 +113,7 @@
   {
    "id": "c:10",
    "kind": "channel",
-   "oldQuiet": true
+   "oldQuiet": false
   },
   {
    "id": "c:11",
@@ -132,21 +132,6 @@
   },
   {
    "id": "c:14",
-   "kind": "channel",
-   "oldQuiet": true
-  },
-  {
-   "id": "c:15",
-   "kind": "channel",
-   "oldQuiet": false
-  },
-  {
-   "id": "c:16",
-   "kind": "channel",
-   "oldQuiet": false
-  },
-  {
-   "id": "c:17",
    "kind": "channel",
    "oldQuiet": true
   }
@@ -170,11 +155,11 @@
   },
   {
    "source": "c:5",
-   "target": "d:1"
+   "target": "d:2"
   },
   {
    "source": "c:6",
-   "target": "d:1"
+   "target": "d:2"
   },
   {
    "source": "c:7",
@@ -186,11 +171,11 @@
   },
   {
    "source": "c:9",
-   "target": "d:2"
+   "target": "d:3"
   },
   {
    "source": "c:10",
-   "target": "d:2"
+   "target": "d:3"
   },
   {
    "source": "c:11",
@@ -198,88 +183,88 @@
   },
   {
    "source": "c:12",
-   "target": "d:3"
+   "target": "d:4"
   },
   {
    "source": "c:13",
-   "target": "d:3"
+   "target": "d:4"
   },
   {
    "source": "c:14",
-   "target": "d:3"
-  },
-  {
-   "source": "c:15",
-   "target": "d:4"
-  },
-  {
-   "source": "c:16",
-   "target": "d:4"
-  },
-  {
-   "source": "c:17",
    "target": "d:4"
   }
  ],
  "templates": {
   "method": "MinHash (64 hashes) of 5-word shingles of the description with links, hosts, handles, password values, numbers and punctuation removed; one template = estimated Jaccard similarity of at least 0.5",
   "threshold": 0.5,
-  "luresWithTemplate": 77,
-  "sharedTemplates": 5,
-  "channelsInSharedTemplates": 31,
+  "luresWithTemplate": 71,
+  "sharedTemplates": 7,
+  "channelsInSharedTemplates": 34,
   "largest": {
    "id": "t1",
    "channels": 16,
    "videos": 16,
-   "views": 4600
+   "views": 5000
   },
   "mostViewed": {
-   "id": "t1",
-   "channels": 16,
-   "videos": 16,
-   "views": 4600
+   "id": "t3",
+   "channels": 2,
+   "videos": 2,
+   "views": 39000
   },
   "clusters": [
    {
     "id": "t1",
     "channels": 16,
     "videos": 16,
-    "views": 4600
+    "views": 5000
    },
    {
     "id": "t2",
     "channels": 8,
-    "videos": 9,
-    "views": 2700
+    "videos": 10,
+    "views": 3000
    },
    {
     "id": "t3",
-    "channels": 3,
-    "videos": 3,
-    "views": 47
+    "channels": 2,
+    "videos": 2,
+    "views": 39000
    },
    {
     "id": "t4",
     "channels": 2,
     "videos": 2,
-    "views": 580
+    "views": 590
    },
    {
     "id": "t5",
     "channels": 2,
     "videos": 2,
+    "views": 290
+   },
+   {
+    "id": "t6",
+    "channels": 2,
+    "videos": 2,
     "views": 250
+   },
+   {
+    "id": "t7",
+    "channels": 2,
+    "videos": 2,
+    "views": 48
    }
   ]
  },
  "coordination": {
   "rule": "channels joined by a download link or a description template that 2 or more of them share",
-  "channels": 36,
-  "groups": 4,
+  "channels": 37,
+  "groups": 6,
   "largest": {
    "channels": 16,
    "videos": 16,
-   "views": 4600
+   "views": 5000
   }
  },
  "hostRule": "generic hosts are named (the file hosts, link shorteners and lockers of src/signals.ts); any other site is \"other site\"",
