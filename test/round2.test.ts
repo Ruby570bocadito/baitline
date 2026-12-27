@@ -61,7 +61,7 @@ test('the seed: a deterministic stream, and the hash read back from the committe
   assert.deepEqual(xs, Array.from({ length: 20 }, b));
   assert.ok(xs.every((x) => x >= 0 && x < 1));
   assert.notDeepEqual(Array.from({ length: 20 }, seededStream('cd'.repeat(32))), xs);
-  assert.equal(publishedSeedHash(readFileSync(join(ROOT, 'docs', 'ROUND2.md'), 'utf8')), null, 'not made yet: the doc holds no hash');
+  assert.equal(publishedSeedHash(readFileSync(join(ROOT, 'docs', 'ROUND2.md'), 'utf8')), '53c3f5fca966d62d930842ee60c57dd0102c573d43742fd2a4aace54e1f46b88', 'made once, on 27 Dec 2026: it never changes');
   const h = sha256('secret');
   assert.equal(publishedSeedHash(`**Seed commitment.** Seed SHA-256: \`${h}\``), h);
 });

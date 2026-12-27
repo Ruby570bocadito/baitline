@@ -1,8 +1,8 @@
 # Round 2: pre-registration
 
-**Status: prepared, not drawn.** Written on 20 Dec 2026, before any round-2 sample, seed or label exists; the shipped
+**Status: seed made, not drawn.** Written on 20 Dec 2026, before any round-2 sample, seed or label existed; the shipped
 set it names was changed on 22, 23 and 24 Dec 2026, the sizes on 23 Dec, and how the disagreements are settled and what the
-report says first on 27 Dec, still before any of them (see "What is measured", "Population and sample" and "Freezing and
+report says first on 27 Dec, still before the seed (see "What is measured", "Population and sample" and "Freezing and
 analysis"). The order is fixed: (1) make the seed, (2) write its hash below, commit this file and publish the commit (in this
 public repository), (3) draw, (4) label, (5) freeze the labels, (6) settle the disagreements and freeze that too, (7) evaluate.
 `node analysis/round2.ts draw` refuses to run unless the seed's hash is in this file as committed.
@@ -100,8 +100,7 @@ round 1 measured?
   and the run file alone.
 - The seed is revealed when the labels are frozen, so anyone with the run can redraw the sample and check it.
 
-**Seed commitment.** Not made yet: before drawing, replace this sentence with the line `node analysis/round2.ts seed`
-prints (Seed SHA-256 followed by the 64-character hash in backticks), commit this file and publish the commit.
+**Seed commitment.** Made on 27 Dec 2026, before the draw. Seed SHA-256: `53c3f5fca966d62d930842ee60c57dd0102c573d43742fd2a4aace54e1f46b88`
 
 ## Blinding
 
