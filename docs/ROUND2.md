@@ -1,10 +1,10 @@
 # Round 2: pre-registration
 
 **Status: prepared, not drawn.** Written on 20 Dec 2026, before any round-2 sample, seed or label exists; the shipped
-set it names was changed on 22, 23 and 24 Dec 2026, and the sizes on 23 Dec, still before any of them (see "What is
-measured" and "Population and sample"). The order is fixed: (1) make the seed, (2) write its hash below, commit this
-file and publish the commit (a Devpost update or a public issue), (3) draw, (4) label, (5) freeze the labels, (6)
-evaluate.
+set it names was changed on 22, 23 and 24 Dec 2026, the sizes on 23 Dec, and how the disagreements are settled and what the
+report says first on 27 Dec, still before any of them (see "What is measured", "Population and sample" and "Freezing and
+analysis"). The order is fixed: (1) make the seed, (2) write its hash below, commit this file and publish the commit (in this
+public repository), (3) draw, (4) label, (5) freeze the labels, (6) settle the disagreements and freeze that too, (7) evaluate.
 `node analysis/round2.ts draw` refuses to run unless the seed's hash is in this file as committed.
 
 Round 1 ([EVALUATION.md](EVALUATION.md)) measured signal set v1 with two AI annotators and no person. Its numbers
@@ -46,6 +46,9 @@ round 1 measured?
   of its videos were also in run `2026-12-20T1147`, round 1's, whose labels both sets were written from: those that round 1
   used are excluded, and the rest can carry the same descriptions (see "near-duplicates"). The estimates for the shipped
   set can still be somewhat optimistic for all that: the results must say so.
+- **The rehearsal.** On 27 Dec 2026 every step below was tried in a copy of the repository, with another seed, labels made up
+  by a script and everything thrown away after. No text of the run was read. It is why the disagreements have a step of their
+  own: before, finding them meant running the evaluation, which shows the results too soon.
 - **What this run cannot measure.** It searched only for free cheats: none of its videos sets off `run_command` and one,
   a control video, sets off `fake_release`. Round 2 says nothing about those two signals or about the other fake
   downloads. They need a round of their own, on a later run of the searches for them (docs/DATA.md, "Changes of 22 Dec
@@ -119,24 +122,31 @@ prints (Seed SHA-256 followed by the 64-character hash in backticks), commit thi
   repository>` makes for them: one file with the practice, the check and the videos in their own order, which opens in any
   browser, keeps their answers on their computer and sends nothing. No searching for the videos, and no extension. The files
   it gives become `labels-A-1.jsonl` and `labels-B-1.jsonl`.
-- **Adjudication.** Every disagreement between the two people is settled by an adjudicator who sees the text and the
-  two labels but not Baitline's verdict (`adjudicated.json`). "Unclear" only if the adjudicator cannot decide either.
+- **Adjudication.** Every disagreement between the two people is settled by an adjudicator, a third person who did not build
+  Baitline either if there is one (the report says who it was), who sees the text and the two labels, not whose they are, and
+  not Baitline's verdict: `node analysis/round2.ts settle` finds them and `node dev/label-kit.mjs --settle` makes the page,
+  which gives `adjudicated.json`. "Unclear" only if the adjudicator cannot decide either.
   Target: at most 5 % undecided. Bounds and the lean-to-decided sensitivity are published whatever the share.
 - **AI models (a second source, never the gold).** Claude Opus and Claude Sonnet, as in round 1, and if possible a
   model from another family. One request per item through the API, no tools and no file access, temperature 0. Each
   description goes in as **quoted data in a delimited block**, with an instruction never to follow anything inside it
   (some descriptions speak to AI readers: `ai-prompt-template.txt`, built by `aiPrompt` in `analysis/round2-lib.ts`).
   The model id and the prompt's SHA-256 are recorded. Files: `model-<name>.jsonl`.
-- `annotators.json` names who labelled and says how the items reached them (`"blinding"`).
+- `annotators.json` says who labelled, without names (`"A"`, `"B"`, `"adjudicator"`), that they are people (`"people": true`) and
+  how the items reached them (`"blinding"`).
 
 ## Freezing and analysis
 
-1. When labelling ends: commit the SHA-256 of every label and adjudication file, and publish the commit, before
-   running any evaluation.
-2. `node analysis/evaluate.ts data/raw/labeling/round-2`, with the analysis code (`analysis/evaluate-lib.ts`,
+1. When both people have finished: `node analysis/round2.ts settle --out <folder>`. It refuses a file that is not complete,
+   prints the SHA-256 of both and says only how many videos they labelled differently. Commit the hashes and publish the
+   commit, before anybody settles anything.
+2. The adjudicator settles them. Commit the SHA-256 of `adjudicated.json` and publish the commit, before running any
+   evaluation. No label changes after its hash is published.
+3. `node analysis/evaluate.ts data/raw/labeling/round-2`, with the analysis code (`analysis/evaluate-lib.ts`,
    `analysis/stats.ts`) as committed with this file; any change made after the draw is listed with the results. It
-   writes `data/public/evaluation-round-2.json`, its section of `docs/EVALUATION.md` and `claims.json`.
-3. The analysis: stratified weights (stratum size / settled videos of the stratum), bounds for undecided videos and the
+   writes `data/public/evaluation-round-2.json`, its section of `docs/EVALUATION.md` and `claims.json`. The report gives the
+   primary estimate first, whatever it says, and the one on all videos next to it.
+4. The analysis: stratified weights (stratum size / settled videos of the stratum), bounds for undecided videos and the
    lean-to-decided sensitivity, 95 % cluster bootstrap (channels within strata), exact Clopper–Pearson intervals where a
    precision is a plain proportion, paired differences on the same resamples ("catches more" only when the interval
    leaves 0 out), agreement weighted back to the census, the near-duplicate domain, and each AI model against the gold.
@@ -159,7 +169,12 @@ node analysis/round2.ts check        # dry run: counts only, writes nothing
 node analysis/round2.ts seed         # once: the secret seed, outside the repository; prints its SHA-256
 # write the hash above, commit this file, publish the commit
 node analysis/round2.ts draw --seed-file <seed file> --items-out <folder outside the repository>
-# labels, adjudication and AI labels into data/raw/labeling/round-2/, their hashes committed, then:
+node dev/label-kit.mjs --items <that folder> --out <another folder outside the repository>
+# the two files of labels into data/raw/labeling/round-2/, then:
+node analysis/round2.ts settle --out <a third folder outside the repository>
+# commit and publish the two hashes it prints
+node dev/label-kit.mjs --settle <that third folder> --out <another folder outside the repository>
+# adjudicated.json and the AI labels into data/raw/labeling/round-2/, their hashes committed and published, then:
 node analysis/evaluate.ts data/raw/labeling/round-2
 ```
 

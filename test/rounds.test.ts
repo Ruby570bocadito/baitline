@@ -438,6 +438,16 @@ test('a round-2 folder is read whole: frozen sets, model labels, near-duplicates
   }
 });
 
+test('a round labelled by people says so, and gives its pre-registered primary estimate first', () => {
+  const r = twoSetRound();
+  const said = (annotators: RoundInput['annotators']) => renderRound(JSON.parse(JSON.stringify(evaluateRound({ ...r, primary: 'newTemplates', annotators }).result)));
+  const people = said({ A: 'a volunteer', B: 'another volunteer', people: true, adjudicator: 'a teacher' });
+  assert.match(people, /Both annotators are people, so their labels are the human check/);
+  assert.doesNotMatch(people, /No person has labelled|annotators were AI models|the two models/);
+  assert.match(people, /\*\*Precision \(primary estimate, on new templates\)\.\*\*[\s\S]*?On all videos: /);
+  assert.match(said({ A: 'Claude Opus', B: 'Claude Sonnet' }), /No person has labelled or adjudicated/);
+});
+
 // Round 1 as published: re-evaluated from the git-ignored labels it must give the same numbers. Runs only where the
 // labels exist; on GitHub (no data/raw) it is skipped. readRound is what analysis/evaluate.ts reads, so both see the same
 // input.

@@ -208,3 +208,32 @@ export function aiPrompt(codebook: string, item: { id: string; title: string; de
 }
 
 export { PER_STRATUM };
+
+export type Label = 'lure' | 'legit' | 'unclear';
+const LABELS: readonly string[] = ['lure', 'legit', 'unclear'];
+
+/** One annotator's label for every video of the round. Throws, in counts only, when a file is not complete: a video without
+ *  a label, twice, from another round, or with a word that is no label. */
+export function completeLabels(who: string, ids: readonly string[], lines: readonly { id?: unknown; label?: unknown }[]): Map<string, Label> {
+  const known = new Set(ids);
+  const labels = new Map<string, Label>();
+  const wrong = { 'of no video of the round': 0, 'that are no label': 0, 'given twice': 0 };
+  for (const { id, label } of lines) {
+    if (typeof id !== 'string' || !known.has(id)) wrong['of no video of the round']++;
+    else if (typeof label !== 'string' || !LABELS.includes(label)) wrong['that are no label']++;
+    else if (labels.has(id)) wrong['given twice']++;
+    else labels.set(id, label as Label);
+  }
+  const problems = Object.entries(wrong).filter(([, n]) => n > 0).map(([what, n]) => `${n} ${what}`);
+  if (labels.size < known.size) problems.push(`${known.size - labels.size} missing`);
+  if (problems.length) throw new Error(`the labels of ${who} are not complete: ${problems.join(', ')} (of ${known.size} videos)`);
+  return labels;
+}
+
+/** What the third person settles: the videos the two labelled differently, with their text and the two labels. Which label
+ *  is whose is not said, and nothing of Baitline's is there. */
+export function disagreements(items: readonly { id: string; title: string; description: string }[], a: ReadonlyMap<string, Label>, b: ReadonlyMap<string, Label>) {
+  return items
+    .filter(({ id }) => a.get(id) !== b.get(id))
+    .map(({ id, title, description }) => ({ id, title, description, labels: [a.get(id)!, b.get(id)!].sort((x, y) => LABELS.indexOf(x) - LABELS.indexOf(y)) }));
+}

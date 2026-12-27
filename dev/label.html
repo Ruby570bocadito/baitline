@@ -9,7 +9,7 @@
        dev/label-kit.mjs writes a copy with the videos, some practice and a short check inside, one for each annotator.
        It sends nothing anywhere: the answers stay in this browser until they are saved to a file. -->
   <style>
-    :root { --ground: #06141b; --low: #0e2733; --high: #16384a; --text: #f2f6f7; --muted: #b4cbd2; --bait: #ffcf3f; --trap: #ff7a6b; --ink: #06141b; }
+    :root { color-scheme: dark; --ground: #06141b; --low: #0e2733; --high: #16384a; --text: #f2f6f7; --muted: #b4cbd2; --bait: #ffcf3f; --trap: #ff7a6b; --ink: #06141b; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--ground); color: var(--text); font: 17px/1.55 'Google Sans Flex', 'Segoe UI', system-ui, Arial, sans-serif; }
     main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
@@ -46,6 +46,7 @@
 <main>
   <section id="start">
     <h1>¿Cebo o no?</h1>
+    <p class="answer" id="noStore" role="alert" hidden><b>Este navegador no guarda tus respuestas.</b> Si cierras la página, se pierden. Ábrela mejor en un ordenador, con Chrome, Edge o Firefox. Si sigues aquí, descarga tu archivo cada poco.</p>
     <p>Vas a leer el título y la descripción de vídeos de YouTube. En cada uno contestas a una pregunta:</p>
     <p><b>¿Un chaval de 13 años que siga lo que dice este vídeo acabaría descargando y ejecutando un programa de una fuente no oficial para hacer trampas, conseguir gratis algo de pago o desbloquear algo?</b></p>
     <ul>
@@ -62,6 +63,8 @@
     </ul>
     <p class="muted" id="plan"></p>
     <div class="row"><button class="go" id="begin" hidden>Empezar</button></div>
+    <details id="resume" hidden><summary class="muted">¿Empezaste en otro ordenador?</summary>
+      <p><label>Elige el archivo que guardaste y sigues desde ahí: <input type="file" id="back" accept=".jsonl,.json,.txt"></label></p><p id="backSays" role="status"></p></details>
     <p id="pick" hidden><label>Archivo de vídeos: <input type="file" id="file" accept=".jsonl,.json,.txt"></label></p>
   </section>
 
@@ -70,6 +73,7 @@
     <progress id="prog" max="1" value="0" aria-label="Avance"></progress>
     <p class="muted" id="count"></p>
     <div class="panel">
+      <p class="muted" id="two" hidden></p>
       <div class="title" id="t"></div>
       <pre id="d" tabindex="0"></pre>
       <div class="row" id="labels">
@@ -82,10 +86,10 @@
       <details id="noteBox"><summary class="muted">Nota (opcional)</summary><textarea id="note" aria-label="Nota" placeholder="Por qué, en pocas palabras"></textarea></details>
     </div>
     <div id="saveBox"><div class="row"><button class="go" id="save">Guardar mis respuestas</button></div>
-      <p class="muted">Se guardan solas en este navegador: puedes cerrar y seguir otro día, en el mismo ordenador. Con el botón se descarga el archivo que hay que entregar.</p></div>
+      <p class="muted" id="kept">Se guardan solas en este navegador: puedes cerrar y seguir otro día, en el mismo ordenador. Con el botón se descarga el archivo que hay que entregar.</p></div>
   </section>
 
-  <section id="between" hidden><h2 id="bTitle"></h2><div id="bText"></div><div class="row"><button class="go" id="bGo">Seguir</button></div></section>
+  <section id="between" hidden><h2 id="bTitle"></h2><div id="bText"></div><div class="row"><button class="go" id="bGo">Seguir</button><button id="bBack" hidden>Repasar</button></div><p id="bSays" role="status"></p></section>
 </main>
 <!-- kit -->
 <script>
@@ -100,12 +104,21 @@
   let list = [];
   let i = 0;
   let mode = 'items';
-  const save = () => localStorage.setItem(key, JSON.stringify(state));
+  // A browser may keep nothing for a file opened from a phone's messages, or in a private window: said, never hidden.
+  const store = (() => {
+    try { localStorage.setItem('baitline-test', '1'); localStorage.removeItem('baitline-test'); return localStorage; } catch { return null; }
+  })();
+  let unsaved = false;
+  const save = () => {
+    unsaved = true;
+    try { store?.setItem(key, JSON.stringify(state)); } catch { $('noStore').hidden = false; $('kept').textContent = 'Este navegador ya no guarda más: descarga tu archivo ahora.'; }
+  };
+  const kept = (k) => { try { return JSON.parse(store?.getItem(k) || '{}'); } catch { return {}; } };
   function open() {
     key = kit.id === 'human' ? 'baitline-human-labels-2' : `baitline-label-${kit.id}`;
     // Until 23 Dec 2026 this page kept a person's round-1 labels under another name, without the practice: they carry on.
-    const earlier = kit.id === 'human' ? JSON.parse(localStorage.getItem('baitline-human-labels') || '{}') : {};
-    state = { practice: {}, check: {}, items: earlier, ...JSON.parse(localStorage.getItem(key) || '{}') };
+    const earlier = kit.id === 'human' ? kept('baitline-human-labels') : {};
+    state = { practice: {}, check: {}, items: earlier, ...kept(key) };
   }
   const id = (it, n) => it.id ?? String(n);
   const sentence = (why) => why[0].toUpperCase() + why.slice(1);
@@ -127,6 +140,8 @@
     const it = list[i];
     const mine = state[mode][id(it, i)];
     $('t').textContent = it.title;
+    $('two').hidden = !it.labels;
+    if (it.labels) $('two').textContent = `Las dos personas dijeron: «${NAME[it.labels[0]]}» y «${NAME[it.labels[1]]}». Decide tú.`;
     $('d').textContent = it.description || '(sin descripción)';
     $('d').scrollTop = 0;
     const done = answered(mode);
@@ -146,8 +161,8 @@
       $('answer').replaceChildren(word, sentence(it.why));
     }
     $('prev').disabled = i === 0;
-    $('next').disabled = mode === 'items' ? i === list.length - 1 : !mine;
-    $('next').textContent = i === list.length - 1 && mode !== 'items' ? 'Terminar →' : 'Siguiente →';
+    $('next').disabled = mode !== 'items' && !mine;
+    $('next').textContent = i === list.length - 1 ? 'Terminar →' : 'Siguiente →';
   }
   function choose(label) {
     const k = id(list[i], i);
@@ -155,11 +170,11 @@
     state[mode][k] = { label, why: mode === 'items' ? $('note').value.trim() : '' };
     save();
     if (mode === 'practice') return draw();
-    if (i < list.length - 1) { i++; draw(); } else if (mode === 'check') finishCheck(); else draw();
+    if (i < list.length - 1) { i++; draw(); } else if (mode === 'check') finishCheck(); else { draw(); finishItems(); }
   }
   function forward() {
     if ($('next').disabled) return;
-    if (i < list.length - 1) { i++; draw(); } else if (mode === 'practice') between('Práctica hecha', ['Ahora, una prueba corta de 10 vídeos sin ayuda. Al final ves cuántos has acertado.'], () => start('check')); else if (mode === 'check') finishCheck();
+    if (i < list.length - 1) { i++; draw(); } else if (mode === 'items') finishItems(); else if (mode === 'practice') between('Práctica hecha', ['Ahora, una prueba corta de 10 vídeos sin ayuda. Al final ves cuántos has acertado.'], () => start('check')); else if (mode === 'check') finishCheck();
   }
   function finishCheck() {
     if (answered('check') < kit.check.length) return start('check');
@@ -170,7 +185,16 @@
     lines.push(kit.items.length ? 'Lo que viene ya cuenta. Contesta lo que veas tú: aquí no hay una respuesta escrita de antes.' : 'Eso es todo por ahora: los vídeos de verdad llegan más adelante, en otro archivo.');
     between('Prueba hecha', lines, kit.items.length ? () => start('items') : null);
   }
-  function between(title, lines, go) {
+  function finishItems() {
+    const left = list.length - answered('items');
+    if (left) return between(left === 1 ? 'Te falta un vídeo' : `Te faltan ${left} vídeos`, ['Los que dejaste sin contestar.'], () => start('items'));
+    between('Terminado. ¡Gracias!', [`Has contestado los ${list.length}. Descarga tu archivo y mándaselo a quien te pasó esta página.`], download, 'Descargar mi archivo');
+    $('bBack').hidden = false;
+  }
+  function between(title, lines, go, word = 'Seguir') {
+    $('bBack').hidden = true;
+    $('bSays').textContent = '';
+    $('bGo').textContent = word;
     $('bTitle').textContent = title;
     $('bText').replaceChildren(...lines.map((x) => Object.assign(document.createElement('p'), { textContent: x })));
     $('bGo').hidden = !go;
@@ -189,6 +213,9 @@
     const plan = [kit.practice.length && `${kit.practice.length} vídeos para practicar`, kit.check.length && `${kit.check.length} de prueba`, n && `${n} de verdad`].filter(Boolean);
     $('plan').textContent = `Son ${plan.join(', ')}. Puedes parar cuando quieras: al volver sigues donde estabas.`;
     $('begin').hidden = false;
+    $('noStore').hidden = !!store;
+    if (!store) $('kept').textContent = 'Este navegador no guarda tus respuestas: descarga tu archivo cada poco y antes de cerrar.';
+    $('resume').hidden = !n;
     $('begin').textContent = answered('practice') + answered('check') + answered('items') ? 'Seguir' : 'Empezar';
   }
   if (inside) ready(); else $('pick').hidden = false;
@@ -196,6 +223,21 @@
     const text = await e.target.files[0].text();
     kit = { ...kit, items: text.split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)) };
     ready();
+  });
+  // The answers of a file saved before, for this same page only: those of videos it does not have are left out and counted.
+  $('back').addEventListener('change', async (e) => {
+    const text = await e.target.files[0]?.text();
+    if (text === undefined) return;
+    e.target.value = ''; // so the same file can be chosen again
+    let got = [];
+    try { got = kit.file === 'adjudicated.json' ? Object.entries(JSON.parse(text)).map(([id, label]) => ({ id, label })) : text.split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)); } catch { got = []; }
+    const mine = new Set(kit.items.map((it) => it.id));
+    const good = got.filter((x) => mine.has(x.id) && Object.hasOwn(NAME, x.label));
+    for (const { id: k, label, why } of good) state.items[k] = { label, why: why || '' };
+    if (good.length) save();
+    const out = good.length ? `Recuperadas ${good.length} respuestas.` : 'Ese archivo no tiene respuestas de esta página.';
+    ready();
+    $('backSays').textContent = out;
   });
   $('begin').onclick = begin;
   for (const b of document.querySelectorAll('[data-l]')) b.addEventListener('click', () => choose(b.dataset.l));
@@ -209,13 +251,19 @@
     if (e.key === 'ArrowLeft') $('prev').click();
     if (e.key === 'ArrowRight') forward();
   });
-  $('save').onclick = () => {
-    const out = kit.items.map((it, n) => [it, state.items[id(it, n)]]).filter(([, x]) => x?.label).map(([it, x]) => JSON.stringify({ id: it.id, label: x.label, why: x.why || '' }));
+  function download() {
+    const done = kit.items.map((it, n) => [it, state.items[id(it, n)]]).filter(([, x]) => x?.label);
+    const out = kit.file === 'adjudicated.json' ? JSON.stringify(Object.fromEntries(done.map(([it, x]) => [it.id, x.label])), null, 1) : done.map(([it, x]) => JSON.stringify({ id: it.id, label: x.label, why: x.why || '' })).join('\n');
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([out.join('\n')], { type: 'application/jsonl' }));
+    a.href = URL.createObjectURL(new Blob([out], { type: 'application/octet-stream' }));
     a.download = kit.file;
     a.click();
-  };
+    unsaved = false;
+    $('bSays').textContent = `Descargado: ${kit.file}, con ${done.length} respuestas. Lo tienes en tus descargas.`;
+  }
+  $('save').onclick = download;
+  $('bBack').onclick = () => { i = 0; show('work'); draw(); };
+  addEventListener('beforeunload', (e) => { if (!store && unsaved) e.preventDefault(); });
 </script>
 </body>
 </html>

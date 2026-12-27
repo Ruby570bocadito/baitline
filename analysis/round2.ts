@@ -12,6 +12,11 @@
 //       Baitline's verdicts under both frozen sets, the channels and the items to data/raw/labeling/round-2/
 //       (git-ignored), and the items alone, with the codebook and instructions, to the items-out folder for the
 //       annotators.
+//   node analysis/round2.ts settle --out <folder outside the repository>
+//       When both people have finished (labels-A-*.jsonl and labels-B-*.jsonl in data/raw/labeling/round-2/): checks that
+//       both files are complete, prints their SHA-256 to commit, and writes the videos they labelled differently for the
+//       person who settles them (dev/label-kit.mjs --settle makes the page). It says how many there are and nothing else:
+//       no result may be seen before every label is final, so analysis/evaluate.ts must not run until then.
 //
 // Inputs (private, git-ignored): data/runs-private/2026-12-20T1529.json and data/raw/2026-12-20T1529.jsonl. The raw
 // export holds descriptions and links: no link is ever printed, opened or written; items are defanged. Without the
@@ -19,7 +24,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { writeFileAtomic } from '../census/files.ts';
@@ -32,6 +37,8 @@ import {
   TEMPLATE_JACCARD,
   aiPrompt,
   blindItems,
+  completeLabels,
+  disagreements,
   drawRound2,
   hasLink,
   publishedSeedHash,
@@ -52,8 +59,8 @@ const DOC = join('docs', 'ROUND2.md');
 const REPO = resolve('.');
 const outside = (p: string) => relative(REPO, resolve(p)).startsWith('..');
 
-if (!['check', 'seed', 'draw'].includes(command)) {
-  console.log('usage: node analysis/round2.ts check | seed [--seed-file <file>] | draw --seed-file <file> --items-out <folder> [--exclude-ids <json>]...');
+if (!['check', 'seed', 'draw', 'settle'].includes(command)) {
+  console.log('usage: node analysis/round2.ts check | seed [--seed-file <file>] | draw --seed-file <file> --items-out <folder> [--exclude-ids <json>]... | settle --out <folder>');
   process.exit(command ? 1 : 0);
 }
 
@@ -67,6 +74,34 @@ if (command === 'seed') {
   console.log(`secret seed saved to ${file} (keep it private until the labels are frozen)`);
   console.log(`Seed SHA-256: \`${sha256(seed)}\``);
   console.log(`next: put that line in ${DOC} ("Seed commitment"), commit and publish the commit, then run "draw"`);
+  process.exit(0);
+}
+
+if (command === 'settle') {
+  const dir = roundDir(ROUND);
+  if (!existsSync(join(dir, 'key.json'))) {
+    console.log('no private data on this machine (round 2 is not drawn here): data/raw is git-ignored; nothing to settle');
+    process.exit(0);
+  }
+  const out = opt('--out');
+  if (!out) throw new Error('settle needs --out <folder outside the repository>');
+  if (!outside(out)) throw new Error(`the folder must be outside the repository: ${out}`);
+  const lines = (f: string) => readFileSync(join(dir, f), 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
+  const files = readdirSync(dir).sort();
+  const items = files.filter((f) => /^items-\d+\.jsonl$/.test(f)).flatMap(lines);
+  const ids = items.map((x) => x.id as string);
+  const read = (who: string) => {
+    const mine = files.filter((f) => f.startsWith(`labels-${who}-`) && f.endsWith('.jsonl'));
+    if (!mine.length) throw new Error(`no labels-${who}-*.jsonl in ${dir} yet`);
+    return { files: mine, labels: completeLabels(who, ids, mine.flatMap(lines)) };
+  };
+  const [a, b] = [read('A'), read('B')];
+  const open = disagreements(items, a.labels, b.labels);
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'items-settle.jsonl'), open.map((x) => JSON.stringify(x)).join('\n'));
+  console.log(`both people labelled the ${ids.length} videos; they differ on ${open.length}, now in ${join(out, 'items-settle.jsonl')}`);
+  for (const f of [...a.files, ...b.files]) console.log(`${f} SHA-256: \`${sha256(readFileSync(join(dir, f)))}\``);
+  console.log('next: node dev/label-kit.mjs --settle <that folder> --out <another folder outside the repository>; put the adjudicated.json it gives in the round folder. Do not evaluate before that');
   process.exit(0);
 }
 

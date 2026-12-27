@@ -4,6 +4,8 @@
 //
 //   node dev/label-kit.mjs --out <folder outside the repository> [--items <folder `round2.ts draw` wrote the items to>]
 //     → etiquetar-A.html and etiquetar-B.html; without --items, practica.html alone (nothing of round 2 is needed)
+//   node dev/label-kit.mjs --out <folder outside the repository> --settle <folder `round2.ts settle` wrote to>
+//     → decidir.html, for a third person: the videos the two labelled differently, with both answers and not whose each is
 //
 // Everything inside comes from the private labelling folder, so the output holds videos' texts (every link defanged): for
 // the annotators only, never in the repository, and to be deleted with the rest of the round's texts.
@@ -17,6 +19,7 @@ const args = process.argv.slice(2);
 const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
 const OUT = opt('--out');
 const ITEMS = opt('--items');
+const SETTLE = opt('--settle');
 const LAB = opt('--lab') ?? join(ROOT, 'data', 'raw', 'labeling');
 const TRAINING = join(LAB, 'round-2-training.json');
 
@@ -48,7 +51,10 @@ const write = (name, kit) => {
 mkdirSync(OUT, { recursive: true });
 const practice = solved(training.practice);
 const check = solved(training.check);
-if (!ITEMS) write('practica.html', { id: 'round-2-practice', file: '', practice, check, items: [] });
+if (SETTLE) {
+  const items = jsonl(join(SETTLE, 'items-settle.jsonl')).map(({ id, title, description, labels }) => ({ id, title: safe(title), description: safe(description), labels }));
+  write('decidir.html', { id: 'round-2-settle', file: 'adjudicated.json', practice, check, items });
+} else if (!ITEMS) write('practica.html', { id: 'round-2-practice', file: '', practice, check, items: [] });
 else {
   for (const [who, file] of [['A', 'items.jsonl'], ['B', 'items-order-2.jsonl']]) {
     const items = jsonl(join(ITEMS, file)).map(({ id, title, description }) => ({ id, title: safe(title), description: safe(description) }));

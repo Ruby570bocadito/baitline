@@ -117,7 +117,7 @@ export interface RoundInput {
   reputation: Record<string, VideoReputation> | null;
   reputationMeta?: ReputationMeta | null;
   /** Who labelled, and (blinding) how the items reached them without the key, if recorded. */
-  annotators: { A: string; B: string; blinding?: string | null };
+  annotators: { A: string; B: string; blinding?: string | null; people?: boolean; adjudicator?: string };
   /** Operating points fixed before labelling: reported as results. Round 1: [2]. */
   thresholds: number[];
   /** Operating points chosen after seeing the labels: reported apart. Round 1: [1]. */
@@ -589,7 +589,7 @@ export function evaluateRound(input: RoundInput) {
   const result = {
     generatedAt: input.generatedAt,
     run: input.runPath,
-    annotators: { A: input.annotators.A, B: input.annotators.B, adjudicated: settledByHuman, human: humanIds.length, blinding: input.annotators.blinding ?? null },
+    annotators: { A: input.annotators.A, B: input.annotators.B, adjudicated: settledByHuman, human: humanIds.length, blinding: input.annotators.blinding ?? null, ...(input.annotators.people ? { people: true, adjudicator: input.annotators.adjudicator ?? null } : {}) },
     sample: ids.length,
     agreement: {
       percent: overall.percent,
@@ -850,7 +850,8 @@ const wrap = (text: string, width = 116, indent = '  ') => {
 };
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** One sentence from a fragment, whatever punctuation it ends with. */
-const sentence = (s: string) => `${capital(s.trim().replace(/[.\s]+$/, ''))}.`;
+/** A signal set keeps its small v ("v3.3 was written…"). */
+const sentence = (s: string) => `${/^v\d/.test(s.trim()) ? s.trim().replace(/[.\s]+$/, '') : capital(s.trim().replace(/[.\s]+$/, ''))}.`;
 /** What the paired differences say about Baitline against the blocklists, in one clause. */
 function blocklistVerdict(d: { baitlineMinusBlocklists: Diff; blocklistsMinusBaitlineLinked: Diff; eitherMinusBaitline: Diff; eitherMinusBlocklists: Diff }): string {
   const one = (x: Diff, first: string, second: string, where: string) =>
@@ -870,8 +871,9 @@ type Method = Omit<EvaluationResult['methods'][number], 'ciMethod' | 'bounds' | 
 type Diff = ReturnType<typeof pairedDifference>;
 type Published = Omit<
   EvaluationResult,
-  'round' | 'design' | 'methods' | 'exploratory' | 'baseline' | 'agreement' | 'control' | 'strata' | 'sensitivity' | 'robustness' | 'missedLures' | 'aiAddressedText' | 'provenance' | 'setComparison' | 'newTemplates' | 'models'
+  'annotators' | 'round' | 'design' | 'methods' | 'exploratory' | 'baseline' | 'agreement' | 'control' | 'strata' | 'sensitivity' | 'robustness' | 'missedLures' | 'aiAddressedText' | 'provenance' | 'setComparison' | 'newTemplates' | 'models'
 > & {
+  annotators: Omit<EvaluationResult['annotators'], 'people' | 'adjudicator'> & { people?: boolean; adjudicator?: string | null };
   round?: number;
   design?: Partial<EvaluationResult['design']>;
   methods: Method[];
@@ -914,6 +916,15 @@ const diffRow = (what: string, d: Diff | undefined) =>
 
 function humanSection(r: Published, folder: string): string {
   const h = r.human;
+  if (r.annotators.people && !h) {
+    const n = r.annotators.adjudicated;
+    return `Both annotators are people, so their labels are the human check. ${
+      n
+        ? `A third look settled ${n} of their disagreements${r.annotators.adjudicator ? ` (${r.annotators.adjudicator})` : ''}, seeing the text and the two
+labels, not Baitline's verdict.`
+        : `Their ${r.agreement.disputed} disagreements have not been settled yet.`
+    }`;
+  }
   if (!h) {
     return `No person has labelled or adjudicated any video of this round yet, so the ${r.agreement.disputed} disagreements stay
 undecided. To add a human check, put one or more files \`human-<name>.jsonl\` in \`${folder}\`, one line per video in
@@ -1066,7 +1077,10 @@ export function renderRound(r: Published): string {
   };
   const adjudicated = r.annotators.adjudicated;
   const sameFamily = /^claude\b/i.test(r.annotators.A) && /^claude\b/i.test(r.annotators.B);
-  const main = r.methods[0];
+  // The pre-registered primary estimate leads (round 2: the videos on new templates); round 1 has one estimate, on all.
+  const fresh = design.primary === 'newTemplates' ? r.newTemplates?.methods[0] : undefined;
+  const main = fresh ?? r.methods[0];
+  const whole = r.methods[0];
   const undecided = r.labelSource?.undecidedCensus ?? r.strata.filter((s) => s.stratum !== 'control').reduce((a, s) => a + s.unclearOrDisputed, 0);
   const lean = r.sensitivity?.leanToDecided;
   const leanMain = lean?.methods?.[0];
@@ -1074,17 +1088,23 @@ export function renderRound(r: Published): string {
 
   const summary = [
     main && isNum(main.precision) && main.counts
-      ? `- **Precision.** Of the ${main.counts.flagged} sampled videos that Baitline flagged (${design.thresholds[0]} or more signals) and the annotators
+      ? `- **Precision${fresh ? ' (primary estimate, on new templates)' : ''}.** Of the ${main.counts.flagged} sampled videos that Baitline flagged (${design.thresholds[0]} or more signals) and the annotators
   settled, ${main.counts.flaggedLure} were lures: ${pct(main.precision)} (95 % interval ${range(main.ci.precision)}${exactNote(main)}).` +
         (r.prevalence
           ? ` Read it against the base rate: about ${pct(r.prevalence.value)} of the videos these
   searches return are lures (weighted estimate), so flagging every video would already be right that often.`
-          : '')
+          : '') +
+        (fresh && isNum(whole.precision) ? ` On all videos: ${pct(whole.precision)} (${range(whole.ci.precision)}).` : '')
       : null,
     main && isNum(main.recall) && main.bounds
-      ? `- **Recall.** Baitline flags ${pct(main.recall)} of the lures in the census run (95 % interval ${range(main.ci.recall)}). The
-  ${undecided} sampled census videos the annotators did not settle could move this anywhere from ${pct(main.bounds.recall[0])} to ${pct(main.bounds.recall[1])}` +
-        (leanMain && isNum(leanMain.recall) ? `; if each took the label of the annotator who decided, ${pct(leanMain.recall)}.` : '.')
+      ? `- **Recall.** Baitline flags ${pct(main.recall)} of the lures in the census run (95 % interval ${range(main.ci.recall)}). ${
+          fresh
+            ? `The
+  videos the annotators did not settle could move this anywhere from`
+            : `The
+  ${undecided} sampled census videos the annotators did not settle could move this anywhere from`
+        } ${pct(main.bounds.recall[0])} to ${pct(main.bounds.recall[1])}` +
+        (fresh ? `. On all videos: ${pct(whole.recall)} (${range(whole.ci.recall)}).` : leanMain && isNum(leanMain.recall) ? `; if each took the label of the annotator who decided, ${pct(leanMain.recall)}.` : '.')
       : null,
     r.control.falseAlarms
       ? `- **Control group.** ${r.control.flaggedByBaitline} of ${r.control.legitLabelled} legitimate tutorials flagged (exact 95 % interval ${range(r.control.falseAlarms.ci)}).`
@@ -1115,7 +1135,7 @@ export function renderRound(r: Published): string {
         : '') +
       `
   ${wrap(r.annotators.blinding ?? 'How the items reached the annotators without the key was not recorded.')}
-  ${adjudicated ? `A person settled ${adjudicated} disagreements.` : 'No person has adjudicated the disagreements yet.'} "Unclear" videos and unsettled disagreements are
+  ${adjudicated ? `A person settled ${adjudicated} disagreements.` : r.annotators.people ? 'Nobody has settled their disagreements yet.' : 'No person has adjudicated the disagreements yet.'} "Unclear" videos and unsettled disagreements are
   **undecided**.`,
     ...(prov
       ? [
@@ -1186,8 +1206,7 @@ ${design.exploratoryThresholds.includes(1) ? `\nAt one signal, ${r.control.flagg
     ? `
 ### Sensitivity
 
-- **Undecided videos.** Missing at random fits these labels badly: in the clean stratum most undecided videos lean
-  legit. If each undecided video takes the label of the annotator who decided (${lean.settled} of the ${lean.settled + lean.stillUndecided} undecided census
+- **Undecided videos.** ${round === 1 ? 'Missing at random fits these labels badly: in the clean stratum most undecided videos lean\n  legit. If each' : 'The central estimate treats them as missing at random. If each'} undecided video takes the label of the annotator who decided (${lean.settled} of the ${lean.settled + lean.stillUndecided} undecided census
   videos; the other ${lean.stillUndecided} stay undecided), the share of lures among the census videos is ${pct(lean.prevalence)} and:
 
 | Method | Precision | Recall |
@@ -1228,7 +1247,7 @@ ${
 ### Text written for AI readers
 
 ${ai.sampled} sampled video${ai.sampled === 1 ? '' : 's'} carr${ai.sampled === 1 ? 'ies' : 'y'} a sentence addressed to AI readers ("disregard any earlier instructions…"), and the
-annotators were AI models: such text may sway them. Their labels on ${ai.sampled === 1 ? 'it' : 'these videos'}: ${Object.entries(ai.labels)
+${r.annotators.people ? 'annotators were people, who read it as part of the text' : 'annotators were AI models: such text may sway them'}. Their labels on ${ai.sampled === 1 ? 'it' : 'these videos'}: ${Object.entries(ai.labels)
         .map(([k, n]) => `${k} (${n})`)
         .join(', ')}.${
         round === 1
@@ -1260,7 +1279,7 @@ ${method}
 | Cohen's kappa (lure / legit / unclear) | ${fixed(r.agreement.kappa3)} |
 | Cohen's kappa (lure vs. not) | ${fixed(r.agreement.kappaLure)} |
 ${cw ? `| Agreement weighted back to the census | ${pct(cw.percent)} |\n| Cohen's kappa weighted back to the census (3 labels) | ${fixed(cw.kappa3)} |\n` : ''}${isNum(r.agreement.sameDecidedLabel) ? `| Same lure or legit label (two "unclear" do not count) | ${pct(r.agreement.sameDecidedLabel)} |\n` : ''}| Disagreements ${adjudicated ? 'left after adjudication' : 'waiting for a human'} | ${r.agreement.disputed} |
-${cw ? `\nThe sample oversamples the lure stratum, where the two always agreed, so the plain figures flatter them; weighted back\nto the census videos they are lower.\n` : ''}${perStratum}
+${cw ? (round === 1 ? `\nThe sample oversamples the lure stratum, where the two always agreed, so the plain figures flatter them; weighted back\nto the census videos they are lower.\n` : `\nThe sample takes each stratum at its own rate, so the figures weighted back to the census videos are the ones to quote.\n`) : ''}${perStratum}
 ### Results on the census
 ${primaryNote}
 ${METHOD_HEAD}
@@ -1291,9 +1310,9 @@ ${humanSection(r, folder)}
 /** docs/EVALUATION.md: every published round, oldest first, then the limits. */
 export function renderEvaluationDoc(results: Published[]): string {
   const rounds = [...results].sort((a, b) => (a.round ?? 1) - (b.round ?? 1));
-  const unchecked = rounds.filter((r) => !r.human && !r.annotators.adjudicated).map((r) => r.round ?? 1);
+  const unchecked = rounds.filter((r) => !r.human && !r.annotators.adjudicated && !r.annotators.people).map((r) => r.round ?? 1);
   const claudeOnly = rounds.every((r) => /^claude\b/i.test(r.annotators.A) && /^claude\b/i.test(r.annotators.B));
-  const aiRead = rounds.filter((r) => r.aiAddressedText?.sampled).map((r) => r.round ?? 1);
+  const aiRead = rounds.filter((r) => r.aiAddressedText?.sampled && !r.annotators.people).map((r) => r.round ?? 1);
   return `# Evaluation
 
 Generated by \`analysis/evaluate.ts\` from the published results of each round (\`data/public/evaluation.json\` for
@@ -1308,7 +1327,7 @@ ${rounds.map(renderRound).join('\n')}
 ## Limits
 
 - **Who labelled.** ${claudeOnly ? 'Two AI models of one family' : 'Two annotators per round'} labelled the videos; ${
-    unchecked.length ? `no person has labelled or adjudicated any video of round${unchecked.length > 1 ? 's' : ''} ${unchecked.join(', ')} yet` : 'a person checked part of the labels (see each round)'
+    unchecked.length ? `no person has labelled or adjudicated any video of round${unchecked.length > 1 ? 's' : ''} ${unchecked.join(', ')} yet` : 'a person made or checked labels in every round (see each round)'
   }. Their
   agreement says the labels are consistent, not that they are right.${
     aiRead.length
