@@ -1,40 +1,30 @@
 {
- "run": "2026-12-27T1856",
- "generatedAt": "2026-12-27T18:56:31.730Z",
- "lureVideos": 73,
- "lureChannels": 69,
- "channelsInSharedClusters": 17,
- "sharedDestinations": 5,
+ "run": "2026-12-28T1912",
+ "generatedAt": "2026-12-28T19:12:44.015Z",
+ "lureVideos": 83,
+ "lureChannels": 80,
+ "channelsInSharedClusters": 14,
+ "sharedDestinations": 3,
  "largestCluster": {
-  "channels": 4,
+  "channels": 7,
   "destinations": 1,
-  "views": 720
+  "views": 340
  },
  "clusters": [
   {
-   "channels": 4,
+   "channels": 7,
    "destinations": 1,
-   "views": 720
+   "views": 340
   },
   {
    "channels": 4,
    "destinations": 1,
-   "views": 620
-  },
-  {
-   "channels": 4,
-   "destinations": 1,
-   "views": 100
+   "views": 630
   },
   {
    "channels": 3,
    "destinations": 1,
    "views": 280
-  },
-  {
-   "channels": 2,
-   "destinations": 1,
-   "views": 1600
   }
  ],
  "nodes": [
@@ -42,9 +32,9 @@
    "id": "d:1",
    "kind": "destination",
    "host": "share[.]google",
-   "channels": 4,
-   "videos": 4,
-   "views": 720
+   "channels": 7,
+   "videos": 7,
+   "views": 340
   },
   {
    "id": "d:2",
@@ -52,31 +42,15 @@
    "host": "other site",
    "channels": 4,
    "videos": 4,
-   "views": 620
+   "views": 630
   },
   {
    "id": "d:3",
    "kind": "destination",
    "host": "share[.]google",
-   "channels": 4,
-   "videos": 4,
-   "views": 100
-  },
-  {
-   "id": "d:4",
-   "kind": "destination",
-   "host": "share[.]google",
    "channels": 3,
    "videos": 3,
    "views": 280
-  },
-  {
-   "id": "d:5",
-   "kind": "destination",
-   "host": "other site",
-   "channels": 2,
-   "videos": 2,
-   "views": 1600
   },
   {
    "id": "c:1",
@@ -91,12 +65,12 @@
   {
    "id": "c:3",
    "kind": "channel",
-   "oldQuiet": true
+   "oldQuiet": false
   },
   {
    "id": "c:4",
    "kind": "channel",
-   "oldQuiet": false
+   "oldQuiet": true
   },
   {
    "id": "c:5",
@@ -116,7 +90,7 @@
   {
    "id": "c:8",
    "kind": "channel",
-   "oldQuiet": true
+   "oldQuiet": false
   },
   {
    "id": "c:9",
@@ -131,7 +105,7 @@
   {
    "id": "c:11",
    "kind": "channel",
-   "oldQuiet": false
+   "oldQuiet": true
   },
   {
    "id": "c:12",
@@ -141,27 +115,12 @@
   {
    "id": "c:13",
    "kind": "channel",
-   "oldQuiet": false
+   "oldQuiet": true
   },
   {
    "id": "c:14",
    "kind": "channel",
    "oldQuiet": true
-  },
-  {
-   "id": "c:15",
-   "kind": "channel",
-   "oldQuiet": true
-  },
-  {
-   "id": "c:16",
-   "kind": "channel",
-   "oldQuiet": false
-  },
-  {
-   "id": "c:17",
-   "kind": "channel",
-   "oldQuiet": false
   }
  ],
  "links": [
@@ -183,15 +142,15 @@
   },
   {
    "source": "c:5",
-   "target": "d:2"
+   "target": "d:1"
   },
   {
    "source": "c:6",
-   "target": "d:2"
+   "target": "d:1"
   },
   {
    "source": "c:7",
-   "target": "d:2"
+   "target": "d:1"
   },
   {
    "source": "c:8",
@@ -199,15 +158,15 @@
   },
   {
    "source": "c:9",
-   "target": "d:3"
+   "target": "d:2"
   },
   {
    "source": "c:10",
-   "target": "d:3"
+   "target": "d:2"
   },
   {
    "source": "c:11",
-   "target": "d:3"
+   "target": "d:2"
   },
   {
    "source": "c:12",
@@ -215,31 +174,19 @@
   },
   {
    "source": "c:13",
-   "target": "d:4"
+   "target": "d:3"
   },
   {
    "source": "c:14",
-   "target": "d:4"
-  },
-  {
-   "source": "c:15",
-   "target": "d:4"
-  },
-  {
-   "source": "c:16",
-   "target": "d:5"
-  },
-  {
-   "source": "c:17",
-   "target": "d:5"
+   "target": "d:3"
   }
  ],
  "templates": {
   "method": "MinHash (64 hashes) of 5-word shingles of the description with links, hosts, handles, password values, numbers and punctuation removed; one template = estimated Jaccard similarity of at least 0.5",
   "threshold": 0.5,
-  "luresWithTemplate": 70,
-  "sharedTemplates": 6,
-  "channelsInSharedTemplates": 33,
+  "luresWithTemplate": 79,
+  "sharedTemplates": 4,
+  "channelsInSharedTemplates": 28,
   "largest": {
    "id": "t1",
    "channels": 16,
@@ -247,10 +194,10 @@
    "views": 5500
   },
   "mostViewed": {
-   "id": "t3",
-   "channels": 2,
-   "videos": 2,
-   "views": 36000
+   "id": "t1",
+   "channels": 16,
+   "videos": 16,
+   "views": 5500
   },
   "clusters": [
    {
@@ -261,40 +208,28 @@
    },
    {
     "id": "t2",
-    "channels": 9,
-    "videos": 11,
-    "views": 3400
+    "channels": 6,
+    "videos": 8,
+    "views": 3100
    },
    {
     "id": "t3",
-    "channels": 2,
-    "videos": 2,
-    "views": 36000
+    "channels": 4,
+    "videos": 4,
+    "views": 120
    },
    {
     "id": "t4",
     "channels": 2,
     "videos": 2,
-    "views": 600
-   },
-   {
-    "id": "t5",
-    "channels": 2,
-    "videos": 2,
-    "views": 260
-   },
-   {
-    "id": "t6",
-    "channels": 2,
-    "videos": 2,
-    "views": 72
+    "views": 610
    }
   ]
  },
  "coordination": {
   "rule": "channels joined by a download link or a description template that 2 or more of them share",
-  "channels": 38,
-  "groups": 6,
+  "channels": 31,
+  "groups": 3,
   "largest": {
    "channels": 16,
    "videos": 16,

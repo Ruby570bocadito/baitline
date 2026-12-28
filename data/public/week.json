@@ -15,11 +15,11 @@
  "firstSeenThisWeek": 857,
  "lure": {
   "redactedTitle": "Roblox script hub · 2026",
-  "viewsBand": "tens of thousands",
+  "viewsBand": null,
   "publishedIn": {
-   "unit": "week",
-   "from": "2026-12-21",
-   "to": "2026-12-27"
+   "unit": "year",
+   "from": "2026-01-01",
+   "to": "2026-12-31"
   },
   "firstSeen": "2026-12-25",
   "stillUp": true,
@@ -43,7 +43,7 @@
  "traceability": {
   "rule": "at least 10 of the census videos on disk (the lure among them) share the card's head, \"free\", views band and publication period: the period is the week if they do, else the month, else the year, and then the views band is dropped. The census sees only the top search results, so this is a lower bound of what a search would have to sift through: hard to trace, not impossible",
   "minimum": 10,
-  "matchingCensusVideos": 27,
+  "matchingCensusVideos": 214,
   "met": true
  },
  "rounding": {
