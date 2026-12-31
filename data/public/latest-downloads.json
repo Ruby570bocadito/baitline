@@ -1,52 +1,52 @@
 {
- "generatedAt": "2026-12-30T02:46:34.276Z",
- "run": "2026-12-30T0246",
+ "generatedAt": "2026-12-31T17:57:55.160Z",
+ "run": "2026-12-31T1757",
  "family": "downloads",
  "signalSet": "v3.3",
  "querySet": "d1",
  "windowDays": 60,
  "region": "US",
  "queries": 20,
- "videosSeen": 939,
- "lures": 66,
- "suspicious": 54,
- "lureChannelsOldQuiet": 26,
- "lureChannels": 62,
+ "videosSeen": 950,
+ "lures": 78,
+ "suspicious": 55,
+ "lureChannelsOldQuiet": 27,
+ "lureChannels": 76,
  "control": {
-  "videos": 348,
+  "videos": 341,
   "flaggedAsLure": 0
  },
  "talksToAi": {
   "videos": 0,
   "channels": 0
  },
- "viewsOnLures": 146697,
+ "viewsOnLures": 59272,
  "topics": [
   {
    "topic": "cracked-programs",
    "searches": 4,
-   "videos": 181,
+   "videos": 182,
    "lures": 53,
-   "viewsOnLures": 38000
+   "viewsOnLures": 42000
   },
   {
    "topic": "gta-6-fake-versions",
    "searches": 4,
    "videos": 184,
-   "lures": 1,
-   "viewsOnLures": null
+   "lures": 0,
+   "viewsOnLures": 0
   },
   {
    "topic": "premium-apps",
    "searches": 4,
-   "videos": 192,
-   "lures": 7,
-   "viewsOnLures": 21000
+   "videos": 200,
+   "lures": 6,
+   "viewsOnLures": 12000
   },
   {
    "topic": "fake-ai-apps",
    "searches": 2,
-   "videos": 85,
+   "videos": 86,
    "lures": 0,
    "viewsOnLures": 0
   },
@@ -54,41 +54,44 @@
    "topic": "free-robux-nitro",
    "searches": 4,
    "videos": 198,
-   "lures": 4,
-   "viewsOnLures": null
+   "lures": 19,
+   "viewsOnLures": 5100
   },
   {
    "topic": "fake-mods-extensions",
    "searches": 2,
    "videos": 100,
-   "lures": 1,
-   "viewsOnLures": null
+   "lures": 0,
+   "viewsOnLures": 0
   }
  ],
  "topicRule": "videos found by at least one census search of the topic: a video that searches of two topics found counts in both, so the topics do not add up to the totals. A topic with fewer than 5 videos gives no counts (null), and its views on lures are given only with 0 or at least 5 lures",
  "trackingSince": "2026-12-22T21:33:02.702Z",
- "tracked": 134,
- "trackedRemoved": 10,
+ "tracked": 144,
+ "trackedRemoved": 14,
  "trackedCleaned": 3,
  "trackedReopened": 0,
  "trackerCheck": {
-  "asked": 58,
-  "alive": 55,
-  "removed": 3,
+  "asked": 50,
+  "alive": 49,
+  "removed": 1,
   "cleaned": 0,
   "reopened": 0,
   "unchecked": 0,
-  "rechecked": 7
+  "rechecked": 13
  },
  "liveLureHashes": [
   "001be534f1b8409c",
   "00a5bbb0c9782ea9",
+  "02c60c880b91c96b",
   "03b5acbd19638a6c",
+  "047b4dec44967889",
+  "04b7e24faae3e0b3",
   "0803fd6cefb67ba8",
   "09f3c3c48fb713c2",
   "0b4d7053f01b080b",
+  "0d55df68419b34df",
   "0de314d8fdf2647c",
-  "10ee828f1f1bb44a",
   "1388b3e02a6cc1f7",
   "1597c1d1e81e3aa9",
   "1632736d30a1ca9d",
@@ -105,9 +108,11 @@
   "2ec61dc999084ec9",
   "2f61761e26daaa24",
   "31a10f987faa3128",
+  "31ac42a5cae32c2e",
   "371a6c1aab5a2a73",
   "3925f49650fa57e1",
   "397fadc361e8fac6",
+  "3bab5e824545619c",
   "3cad77f3b84ba4fb",
   "3e99a5cb7e64eb9e",
   "3f9c73f92e538180",
@@ -162,22 +167,21 @@
   "a27c4642ca312545",
   "a3519acded90b1fe",
   "a69b2a656626dab3",
+  "a6f70dfc65f48302",
   "a89ac0f39d6bc0a4",
   "aa80699891925486",
   "abe49f839b6bb54b",
-  "ac02918d3fe53851",
   "b0e201f42d7a9673",
   "b12ba85f96b970be",
   "b32fc0b2f91b3288",
   "b4364a369c0f6a10",
   "b8f11f767d0fbb99",
-  "ba674656f54dbc10",
+  "beb0d67b4de2d269",
   "c10b8e59894e5798",
   "c2c42100046af18d",
   "c3297d4abb25ed28",
   "c43fb5be40e416bb",
   "c62ddbfd9b8ef218",
-  "d013ec543ef3e54b",
   "d02467f2566d621b",
   "d2a8c46c9ffeb42f",
   "d4d887fdcfb93d29",
@@ -191,6 +195,7 @@
   "e060c4dd45cf09c4",
   "e15599ae5bfc4a5e",
   "e17913397c248933",
+  "e24a7ad4e806d29c",
   "e2ff5c3fbdf0f45c",
   "e3b6bdf6a528714a",
   "e44690f304d98020",
@@ -200,21 +205,40 @@
   "e9e0838e981c5d75",
   "ee5e83cf09ca819d",
   "f42bdd407fa8c87c",
+  "f70997e4e7047661",
   "f897dd3d290f052b",
   "fa6240d117713629"
  ],
  "sharedDestinations": [
   {
+   "host": "share[.]google",
+   "channels": 6,
+   "videos": 6,
+   "views": 330
+  },
+  {
+   "host": "share[.]google",
+   "channels": 5,
+   "videos": 5,
+   "views": 820
+  },
+  {
    "host": "other site",
    "channels": 4,
    "videos": 4,
-   "views": 640
+   "views": 670
   },
   {
    "host": "share[.]google",
    "channels": 3,
    "videos": 3,
-   "views": 230
+   "views": 280
+  },
+  {
+   "host": "share[.]google",
+   "channels": 2,
+   "videos": 2,
+   "views": 420
   }
  ],
  "rounding": {

@@ -37,8 +37,8 @@ Two-factor codes do not help, because an open session is already past them. Noth
 - **5,707,586 views** on those 474 lures: views, not people.
 - **24.2%** of those views are on videos that share one description, copied by 8 channels (2 of them hold 83% of its
   views).
-- **66 of 939** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone, premium
-  apps, AI apps, free Robux and Nitro, mods) were flagged as lures in the census of 30 Dec 2026, 02:46 UTC (Baitline's
+- **78 of 950** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone, premium
+  apps, AI apps, free Robux and Nitro, mods) were flagged as lures in the census of 31 Dec 2026, 17:57 UTC (Baitline's
   own verdict, signal set v3.3).
 
 <!-- /census:headline -->
@@ -142,24 +142,24 @@ In turns with the free cheats, the census searches for the other fake downloads 
 security firms have documented. Same rules, other searches: the blind evaluation below did not measure them, so these
 are Baitline's own flags, and nobody has checked yet how many are right.
 
-| Census run of 30 Dec 2026, 02:46 UTC, scored with signal set v3.3 | Videos checked | Flagged as lures | Views on those lures (views, not people) |
+| Census run of 31 Dec 2026, 17:57 UTC, scored with signal set v3.3 | Videos checked | Flagged as lures | Views on those lures (views, not people) |
 |---|---|---|---|
-| All 20 searches, in English and Spanish, published in the last 60 days | 939 | **66**, from 62 channels | **146,697**, at least half of them on a single video |
-| Cracked programs and activators | 181 | 53 | about 38,000 |
-| GTA 6 for PC, phone or beta | 184 | 1 | not given: fewer than 5 lures |
-| Premium apps for free and modded APKs | 192 | 7 | about 21,000 |
-| Free AI video and image apps | 85 | 0 | 0 |
-| Free Robux, V-Bucks and Nitro | 198 | 4 | not given: fewer than 5 lures |
-| Roblox and Minecraft mods and extensions | 100 | 1 | not given: fewer than 5 lures |
+| All 20 searches, in English and Spanish, published in the last 60 days | 950 | **78**, from 76 channels | **59,272**, half of them on just 3 videos |
+| Cracked programs and activators | 182 | 53 | about 42,000 |
+| GTA 6 for PC, phone or beta | 184 | 0 | 0 |
+| Premium apps for free and modded APKs | 200 | 6 | about 12,000 |
+| Free AI video and image apps | 86 | 0 | 0 |
+| Free Robux, V-Bucks and Nitro | 198 | 19 | about 5,100 |
+| Roblox and Minecraft mods and extensions | 100 | 0 | 0 |
 
-A video that searches of two kinds found counts in both rows, so the kinds do not add up. Of the 348 videos only the
+A video that searches of two kinds found counts in both rows, so the kinds do not add up. Of the 341 videos only the
 control searches found (honest tutorials, reviews and official features on the same subjects), Baitline flagged 0;
 none was labelled.
 
 <!-- /census:section -->
 
 The census runs by itself on [GitHub Actions](.github/workflows/census.yml), and every number is in
-[`claims.json`](data/public/claims.json) with its scope. <!-- census:run -->The free-cheat numbers on this page come from its run of 30 Dec 2026, 23:30 UTC, and those of the other fake downloads from its run of 30 Dec 2026, 02:46 UTC.<!-- /census:run -->
+[`claims.json`](data/public/claims.json) with its scope. <!-- census:run -->The free-cheat numbers on this page come from its run of 30 Dec 2026, 23:30 UTC, and those of the other fake downloads from its run of 31 Dec 2026, 17:57 UTC.<!-- /census:run -->
 
 ## Does it work?
 
