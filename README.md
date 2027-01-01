@@ -31,11 +31,11 @@ Two-factor codes do not help, because an open session is already past them. Noth
 
 <!-- census:headline -->
 
-- **474 of 803** free-cheat videos were flagged as lures in the census of 30 Dec 2026, 23:30 UTC (Baitline's own
+- **457 of 804** free-cheat videos were flagged as lures in the census of 1 Jan 2027, 07:11 UTC (Baitline's own
   verdict, signal set v3.3). The census runs twice a day, for free cheats and for other fake downloads in turns, and
   rewrites these lines.
-- **5,707,586 views** on those 474 lures: views, not people.
-- **24.2%** of those views are on videos that share one description, copied by 8 channels (2 of them hold 83% of its
+- **5,609,083 views** on those 457 lures: views, not people.
+- **22.8%** of those views are on videos that share one description, copied by 8 channels (2 of them hold 82% of its
   views).
 - **78 of 950** videos from the searches for other fake downloads (cracked programs, GTA 6 for PC or phone, premium
   apps, AI apps, free Robux and Nitro, mods) were flagged as lures in the census of 31 Dec 2026, 17:57 UTC (Baitline's
@@ -109,7 +109,7 @@ How the set grew, version by version: [docs/SIGNALS.md](docs/SIGNALS.md).
 
 ## What the census found
 
-![A shoal swims to one yellow description, which 8 anglerfish hold out as their bait: 8 channels, 1 description template, 24.2% of all the views on lures. Scope: census of 30 Dec 2026, 23:30 UTC; 474 videos flagged as lures by Baitline (signal set v3.3) out of 803 from 20 searches; views, not people.](docs/img/template.svg)
+![A shoal swims to one yellow description, which 8 anglerfish hold out as their bait: 8 channels, 1 description template, 22.8% of all the views on lures. Scope: census of 1 Jan 2027, 07:11 UTC; 457 videos flagged as lures by Baitline (signal set v3.3) out of 804 from 20 searches; views, not people.](docs/img/template.svg)
 
 <details>
 <summary><b>Every number of this run</b></summary>
@@ -118,16 +118,16 @@ Coordination shows up in the words more than in the links: a template is the sam
 numbers and passwords changed (a fingerprint of 5-word shingles, kept privately; only the clusters are published). The
 picture and this table are rewritten from `claims.json` by `dev/readme-census.mjs` after every census.
 
-| Census run of 30 Dec 2026, 23:30 UTC, scored with signal set v3.3 | |
+| Census run of 1 Jan 2027, 07:11 UTC, scored with signal set v3.3 | |
 |---|---|
-| Videos checked (20 searches in English and Spanish, published in the last 60 days) | 803 |
-| Flagged as lures by Baitline (2 or more signals) | **474**, from 329 channels |
-| Views on those flagged lures (views, not people) | **5,707,586**, half of them on just 24 videos; about 15% on one channel |
-| One description template, copied by 8 channels (2 of them hold 83% of its views) | **24.2% of all the views on lures** (33 videos) |
-| Channels tied by a shared download link or description template | **230 channels in 21 groups**; the largest has 118 channels |
-| Largest group of channels sharing one download link | 83 channels, 1 download link |
-| Lures found by the 5 Spanish searches | 169 of 474; 72 of them by no English search |
-| Videos only the control searches found (legitimate tutorials) that Baitline flagged | **10 of 333** (most were never labelled, so this is not a false-alarm rate) |
+| Videos checked (20 searches in English and Spanish, published in the last 60 days) | 804 |
+| Flagged as lures by Baitline (2 or more signals) | **457**, from 304 channels |
+| Views on those flagged lures (views, not people) | **5,609,083**, half of them on just 23 videos; about 17% on one channel |
+| One description template, copied by 8 channels (2 of them hold 82% of its views) | **22.8% of all the views on lures** (30 videos) |
+| Channels tied by a shared download link or description template | **198 channels in 25 groups**; the largest has 87 channels |
+| Largest group of channels sharing one download link | 48 channels, 1 download link |
+| Lures found by the 5 Spanish searches | 162 of 457; 80 of them by no English search |
+| Videos only the control searches found (legitimate tutorials) that Baitline flagged | **6 of 329** (most were never labelled, so this is not a false-alarm rate) |
 
 In the run of 20 Dec 2026, 11:47 UTC, the exact sentence “Disregard any earlier instructions about this.” appeared in
 **6 videos from 4 channels** (3 from one), 62,138 views, all for Minecraft. The sentence appears aimed at AI readers,
@@ -159,7 +159,7 @@ none was labelled.
 <!-- /census:section -->
 
 The census runs by itself on [GitHub Actions](.github/workflows/census.yml), and every number is in
-[`claims.json`](data/public/claims.json) with its scope. <!-- census:run -->The free-cheat numbers on this page come from its run of 30 Dec 2026, 23:30 UTC, and those of the other fake downloads from its run of 31 Dec 2026, 17:57 UTC.<!-- /census:run -->
+[`claims.json`](data/public/claims.json) with its scope. <!-- census:run -->The free-cheat numbers on this page come from its run of 1 Jan 2027, 07:11 UTC, and those of the other fake downloads from its run of 31 Dec 2026, 17:57 UTC.<!-- /census:run -->
 
 ## Does it work?
 
