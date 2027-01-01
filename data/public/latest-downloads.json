@@ -1,47 +1,47 @@
 {
- "generatedAt": "2026-12-31T17:57:55.160Z",
- "run": "2026-12-31T1757",
+ "generatedAt": "2027-01-01T23:49:45.448Z",
+ "run": "2027-01-01T2349",
  "family": "downloads",
  "signalSet": "v3.3",
  "querySet": "d1",
  "windowDays": 60,
  "region": "US",
  "queries": 20,
- "videosSeen": 950,
- "lures": 78,
- "suspicious": 55,
- "lureChannelsOldQuiet": 27,
- "lureChannels": 76,
+ "videosSeen": 935,
+ "lures": 70,
+ "suspicious": 56,
+ "lureChannelsOldQuiet": 25,
+ "lureChannels": 67,
  "control": {
-  "videos": 341,
+  "videos": 345,
   "flaggedAsLure": 0
  },
  "talksToAi": {
   "videos": 0,
   "channels": 0
  },
- "viewsOnLures": 59272,
+ "viewsOnLures": 324660,
  "topics": [
   {
    "topic": "cracked-programs",
    "searches": 4,
-   "videos": 182,
+   "videos": 181,
    "lures": 53,
-   "viewsOnLures": 42000
+   "viewsOnLures": 41000
   },
   {
    "topic": "gta-6-fake-versions",
    "searches": 4,
-   "videos": 184,
-   "lures": 0,
-   "viewsOnLures": 0
+   "videos": 180,
+   "lures": 4,
+   "viewsOnLures": null
   },
   {
    "topic": "premium-apps",
    "searches": 4,
-   "videos": 200,
-   "lures": 6,
-   "viewsOnLures": 12000
+   "videos": 190,
+   "lures": 8,
+   "viewsOnLures": 22000
   },
   {
    "topic": "fake-ai-apps",
@@ -54,8 +54,8 @@
    "topic": "free-robux-nitro",
    "searches": 4,
    "videos": 198,
-   "lures": 19,
-   "viewsOnLures": 5100
+   "lures": 5,
+   "viewsOnLures": 3200
   },
   {
    "topic": "fake-mods-extensions",
@@ -67,18 +67,18 @@
  ],
  "topicRule": "videos found by at least one census search of the topic: a video that searches of two topics found counts in both, so the topics do not add up to the totals. A topic with fewer than 5 videos gives no counts (null), and its views on lures are given only with 0 or at least 5 lures",
  "trackingSince": "2026-12-22T21:33:02.702Z",
- "tracked": 144,
- "trackedRemoved": 14,
+ "tracked": 148,
+ "trackedRemoved": 15,
  "trackedCleaned": 3,
  "trackedReopened": 0,
  "trackerCheck": {
-  "asked": 50,
-  "alive": 49,
+  "asked": 62,
+  "alive": 61,
   "removed": 1,
   "cleaned": 0,
   "reopened": 0,
   "unchecked": 0,
-  "rechecked": 13
+  "rechecked": 14
  },
  "liveLureHashes": [
   "001be534f1b8409c",
@@ -114,6 +114,7 @@
   "397fadc361e8fac6",
   "3bab5e824545619c",
   "3cad77f3b84ba4fb",
+  "3d0b9c46b918e85e",
   "3e99a5cb7e64eb9e",
   "3f9c73f92e538180",
   "4063f53bacafa35d",
@@ -160,6 +161,7 @@
   "952bfd937068e8bc",
   "9566a456ab334359",
   "97eb0f2ae479b0f1",
+  "99eee950e880a204",
   "9b195f3c824c7b3c",
   "9b4605cedb51a51f",
   "9e20a6db30ee6a90",
@@ -167,7 +169,6 @@
   "a27c4642ca312545",
   "a3519acded90b1fe",
   "a69b2a656626dab3",
-  "a6f70dfc65f48302",
   "a89ac0f39d6bc0a4",
   "aa80699891925486",
   "abe49f839b6bb54b",
@@ -188,11 +189,13 @@
   "d65e27b08b7bb468",
   "daefd4bcd5f9cc7e",
   "dc28d35bf5c0ffb1",
+  "dcf6288a88a56d1d",
   "dda714ea90f87422",
   "de33769fe2ea2d12",
   "df33b167afedd582",
   "dfb2dae91cf7cd94",
   "e060c4dd45cf09c4",
+  "e0c0cf831a36db31",
   "e15599ae5bfc4a5e",
   "e17913397c248933",
   "e24a7ad4e806d29c",
@@ -211,34 +214,16 @@
  ],
  "sharedDestinations": [
   {
-   "host": "share[.]google",
-   "channels": 6,
-   "videos": 6,
-   "views": 330
-  },
-  {
-   "host": "share[.]google",
-   "channels": 5,
-   "videos": 5,
-   "views": 820
-  },
-  {
    "host": "other site",
    "channels": 4,
    "videos": 4,
-   "views": 670
+   "views": 700
   },
   {
    "host": "share[.]google",
-   "channels": 3,
-   "videos": 3,
-   "views": 280
-  },
-  {
-   "host": "share[.]google",
-   "channels": 2,
-   "videos": 2,
-   "views": 420
+   "channels": 4,
+   "videos": 4,
+   "views": 300
   }
  ],
  "rounding": {
